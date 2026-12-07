@@ -790,12 +790,12 @@ final class GameMatch
         return null;
     }
 
-    /** What entering a tile costs this Champion: forest slows everyone but a Champion with Light Step. */
+    /** What entering a tile costs this Champion: forest slows everyone but a Champion with Light Step or Roots (the roots run through every wood). */
     private function stepCost(int $player, Hex $hex, ?Hex $from = null): int
     {
         $terrain = $this->board->terrainAt($hex);
         $owner = $this->board->ownerOf($hex);
-        $cost = $terrain === Terrain::Forest && ($this->hasPerk($player, 'light_step') || ($owner === $player && $this->hasPerk($player, 'roots'))) ? 1 : $terrain->moveCost();
+        $cost = $terrain === Terrain::Forest && ($this->hasPerk($player, 'light_step') || $this->hasPerk($player, 'roots')) ? 1 : $terrain->moveCost();
         // roots: Forest on a Rootwarden's ground is hard going for everyone else
         if ($terrain === Terrain::Forest && $owner !== null && $owner !== $player && $this->hasPerk($owner, 'roots')) {
             $cost++;

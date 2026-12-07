@@ -246,7 +246,7 @@ it('shows every viewer the same map, with terrain on every tile', function () {
     [$game, $host, $guest] = startedGame();
     $cells = fn ($seat) => asSeat($seat)->get(route('games.show', $game))->viewData('page')['props']['game']['match']['cells'];
     $mine = $cells($host);
-    expect($mine)->toBe($cells($guest))->and(array_unique(array_column($mine, 'terrain')))->toContain('mountain', 'forest', 'reactor_core', 'energy_well', 'plain');
+    expect($mine)->toBe($cells($guest))->and(array_unique(array_column($mine, 'terrain')))->toContain('forest', 'reactor_core', 'energy_well', 'plain');
     // mountains can never be claimed
     foreach ($mine as $c) {
         expect($c['terrain'] !== 'mountain' || $c['claimable'] === false)->toBeTrue();

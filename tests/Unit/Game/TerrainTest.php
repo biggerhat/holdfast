@@ -16,6 +16,11 @@ function terrainBoard(int $radius): Board
 {
     $b = new Board(HexGrid::hexagon($radius));
     MapGenerator::apply($b, $radius);
+    foreach ($b->grid->cells() as $h) {
+        if ($h->distanceTo(new Hex(0, 0)) === 2 && min(abs($h->q), abs($h->r), abs($h->s())) === 1) {
+            $b->setTerrain($h, Terrain::Mountain);   // bare rock is placed by hand now: generated maps use walls
+        }
+    }
 
     return $b;
 }

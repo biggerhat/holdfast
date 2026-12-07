@@ -260,6 +260,9 @@ it('Rootwarden: enemies pay 1 more for Forest on its tiles, it walks its own For
     expect($step->invoke($m, 2, $a))->toBe(1)->and($step->invoke($m, 1, $a))->toBe(1);
     $m->board->setTerrain($a, Terrain::Forest);
     expect($step->invoke($m, 1, $a))->toBe(1)->and($step->invoke($m, 2, $a))->toBe(2);   // Shade's light step: 1 for Forest, +1 for the roots
+    $b = new Hex(0, 1);
+    $m->board->setTerrain($b, Terrain::Forest);
+    expect($step->invoke($m, 1, $b))->toBe(1);   // the roots run through any wood, not only its own
     $m->board->setTerrain($a, Terrain::Plain);
     $m->playCard(1, 1, new CardTarget(hex: $a));
     expect($m->board->terrainAt($a))->toBe(Terrain::Forest);

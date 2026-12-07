@@ -12,7 +12,7 @@
 - **Walls stand on tile edges** (`Board::addWall`, keyed `Board::edgeKey`), not on tiles. They block walking, forced movement (a push into one does collision damage), Ram, "each adjacent enemy" effects, retreats, and any aimed card (`GameMatch::canSee`). Mountains are separate: impassable tiles that also block sight, now used sparingly.
 - **Cards opt out with `"pierce": true`** in `cards.json` (and say "Pierces walls." in their text). It only skips walls: mountains still block sight. This is the main per-card balance lever for walls.
 - **Movement that is not walking ignores walls by default:** jumps (blink), drones (launch and move), and the Rootwarden's root network does not grow through them. Flight (the Aeronaut's `flight` perk) is movement-only: it walks past walls for 1 extra movement per wall crossed, while targeting across walls stays a `pierce` decision per card.
-- Generated maps put walls in point-symmetric pairs and `Maps::walkable` guarantees every open tile can still be reached.
+- The classic map has no bare rock: each of the six lanes to the core is walled on both sides (`MapGenerator`). Generated maps put walls in point-symmetric pairs and `Maps::walkable` guarantees every open tile can still be reached.
 
 ## Time limits
 

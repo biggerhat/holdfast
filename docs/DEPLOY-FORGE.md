@@ -17,7 +17,7 @@ APP_URL=https://your.domain
 APP_KEY=            # php artisan key:generate --show
 
 SESSION_SECURE_COOKIE=true
-HOLDFAST_BOT_DELAY_MS=700
+HOLDFAST_BOT_DELAY_MS=1500
 
 BROADCAST_CONNECTION=reverb
 REVERB_APP_ID=      # any numbers

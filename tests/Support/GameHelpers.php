@@ -1,5 +1,6 @@
 <?php
 
+use App\Game\Board\Terrain;
 use App\Game\Cards\CardRegistry;
 use App\Game\Cards\CardTarget;
 use App\Game\Cards\Deck;
@@ -26,6 +27,18 @@ function rtable(array $hands, int $players = 2, bool $terrain = false): GameMatc
         $decks[$id] = Deck::fromDefinitions([...($hands[$id] ?? []), ...array_fill(0, 20, 'energy-strike')]);
     }
     [$m] = GameMatch::start(RuleSet::default(['startingHand' => 0, 'terrain' => $terrain]), $ids, [], $decks, $registry, new Randomizer(new Mt19937(1)));
+    if ($terrain) {
+        foreach ($m->board->grid->cells() as $h) {
+            if ($h->distanceTo(new Hex(0, 0)) === 2 && min(abs($h->q), abs($h->r), abs($h->s())) === 1) {
+                $m->board->setTerrain($h, Terrain::Mountain);   // the generated map no longer has bare rock; these tests need some
+            }
+            if ($h->distanceTo(new Hex(0, 0)) === 2) {
+                foreach ($h->neighbors() as $n) {
+                    $m->board->grid->contains($n) && $m->board->removeWall($h, $n);   // and the walls round the core would hide what they test
+                }
+            }
+        }
+    }
     foreach ($ids as $id) {
         $deck = $m->players[$id]->deck;
         $n = count($hands[$id] ?? []);

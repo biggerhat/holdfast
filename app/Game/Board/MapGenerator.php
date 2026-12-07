@@ -10,7 +10,7 @@ use App\Game\Hex\Hex;
  *
  *   centre        Reactor Core, the objective
  *   ring 1        Forest around the core
- *   ring 2        Mountains between the six approaches, leaving the corner-to-centre lanes open
+ *   ring 2        Forest between the six approaches, walled off from each lane (a wall on either side of it)
  *   even rings 4+ Walls beside each lane (a wall across the ring on either side of it), Forest between the approaches
  *   odd rings 3+  Forest in the same places
  *   ring 2        a Communications Array on each corner lane
@@ -28,10 +28,10 @@ final class MapGenerator
                 $board->setTerrain($hex, $terrain);
             }
         }
-        // a wall across the ring on each side of every lane, where bare rock used to stand: the same from every corner
+        // a wall across the ring on each side of every lane (including beside the core, where bare rock used to stand): the same from every corner
         foreach ($board->grid->cells() as $hex) {
             $d = $hex->distanceTo(new Hex(0, 0));
-            if ($d < 4 || $d >= $radius || $d % 2 !== 0 || min(abs($hex->q), abs($hex->r), abs($hex->s())) !== 1) {
+            if ($d < 2 || $d === 3 || $d >= $radius || $d % 2 !== 0 || min(abs($hex->q), abs($hex->r), abs($hex->s())) !== 1) {
                 continue;
             }
             foreach ($hex->neighbors() as $n) {
@@ -52,7 +52,6 @@ final class MapGenerator
             $d === 1 => Terrain::Forest,
             $d === 2 && $m === 0 => Terrain::CommsArray,
             $d === $radius => $m === 1 ? Terrain::EnergyWell : Terrain::Plain,
-            $m === 1 && $d === 2 => Terrain::Mountain,   // one ring of bare rock beside the core: walls do the blocking farther out
             $m === 1 => Terrain::Forest,
             default => Terrain::Plain,
         };

@@ -227,7 +227,7 @@
                 "reaction": "ground-out",
                 "passive": {
                     "name": "Living Roots",
-                    "text": "Your Range is only 1, but your attacks can reach any enemy standing on or touching a tile you own that connects, unbroken, to the one you stand on. Walls and distance do not matter, but a hit down the roots deals 1 less damage. Cut the chain and the reach is gone. Forest on your own tiles costs you only 1 to enter, and 1 more than usual for everyone else.",
+                    "text": "Your Range is only 1, but your attacks can reach any enemy standing on or touching a tile you own that connects, unbroken, to the one you stand on. Walls and distance do not matter, but a hit down the roots deals 1 less damage. Cut the chain and the reach is gone. Every Forest costs you only 1 to enter, and Forest on your own tiles costs everyone else 1 more than usual.",
                     "perks": ["roots"]
                 }
             },
