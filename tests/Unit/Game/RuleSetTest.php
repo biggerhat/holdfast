@@ -1,0 +1,32 @@
+<?php
+
+use App\Game\Rules\Defeat;
+use App\Game\Rules\RuleSet;
+
+it('defaults to the guide baseline', function () {
+    $r = RuleSet::default();
+    expect($r->startingHand)->toBe(5)->and($r->maxHandSize)->toBe(5)
+        ->and($r->startingEnergy)->toBe(3)->and($r->energyPerTurn)->toBe(3)->and($r->pitchesPerTurn)->toBe(1)->and($r->energyCap)->toBe(6)
+        ->and($r->defeat)->toBe(Defeat::RespawnOrEliminate);
+});
+
+it('scales the board with player count', function (int $players, int $radius) {
+    expect(RuleSet::default()->boardRadiusFor($players))->toBe($radius);
+})->with([[2, 3], [3, 4], [4, 4], [5, 5], [6, 5]]);
+
+it('rejects unsupported player counts', fn () => RuleSet::default()->boardRadiusFor(7))->throws(InvalidArgumentException::class);
+
+it('computes tiles to win: 51% of 61 is 32 by ceiling', function () {
+    $r = RuleSet::default();
+    expect($r->tilesToWin(37))->toBe(19)->and($r->tilesToWin(61))->toBe(32)->and($r->tilesToWin(91))->toBe(47);
+});
+
+it('accepts overrides, including the defeat mode by name', function () {
+    $r = RuleSet::default(['energyPerTurn' => 3, 'defeat' => 'permanent']);
+    expect($r->energyPerTurn)->toBe(3)->and($r->defeat)->toBe(Defeat::Permanent)->and($r->energyCap)->toBe(6);
+});
+
+it('rounds respawn health up', function () {
+    $r = RuleSet::default();
+    expect($r->respawnHealth(14))->toBe(7)->and($r->respawnHealth(9))->toBe(5)->and($r->respawnHealth(11))->toBe(6);
+});

@@ -1,0 +1,57 @@
+<?php
+
+use App\Http\Controllers\Games\GameActionController;
+use App\Http\Controllers\Games\GameController;
+use App\Http\Controllers\ReferenceController;
+use App\Models\Game;
+use App\Models\Seat;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+
+Route::get('/', [ReferenceController::class, 'home'])->name('home');
+
+// Public reference pages
+Route::get('/rules', [ReferenceController::class, 'rules'])->name('rules');
+Route::get('/characters', [ReferenceController::class, 'characters'])->name('characters');
+Route::get('/cards', [ReferenceController::class, 'cards'])->name('cards');
+
+// Each throttle has its own bucket name: unnamed throttles share one counter per client across every route that uses them.
+// Games are playable by guests: a seat is held by a secret in a cookie (or the rejoin link), an account is optional.
+Route::post('/games/practice', [GameController::class, 'practice'])->name('games.practice')->middleware('throttle:20,1,games-practice');
+Route::get('/games/new', [GameController::class, 'create'])->name('games.create');
+Route::post('/games', [GameController::class, 'store'])->name('games.store')->middleware('throttle:20,1,games-create');
+Route::prefix('/games/{game:uuid}')->name('games.')->group(function () {
+    Route::get('/', [GameController::class, 'show'])->name('show');
+    Route::get('/log', [GameController::class, 'log'])->name('log');
+    Route::get('/join', [GameController::class, 'joinForm'])->name('join');
+    Route::get('/watch', [GameController::class, 'watch'])->name('watch');
+    Route::post('/join', [GameController::class, 'join'])->name('join.store')->middleware('throttle:30,1,games-join');
+    Route::get('/seats/{token}', [GameController::class, 'rejoin'])->name('rejoin')->middleware('throttle:30,1,games-rejoin');
+    Route::put('/loadout', [GameController::class, 'loadout'])->name('loadout')->middleware('throttle:60,1,games-loadout');
+    Route::post('/bots', [GameController::class, 'addBot'])->name('bots.store')->middleware('throttle:30,1,games-bots');
+    Route::delete('/bots/{number}', [GameController::class, 'removeBot'])->whereNumber('number')->name('bots.destroy')->middleware('throttle:30,1,games-bots');
+    Route::post('/bots/step', [GameController::class, 'stepBot'])->name('bots.step')->middleware('throttle:900,1,games-bot-step');
+    Route::post('/deploy', [GameController::class, 'deploy'])->name('deploy')->middleware('throttle:60,1,games-deploy');
+    Route::post('/draft', [GameController::class, 'draft'])->name('draft')->middleware('throttle:60,1,games-draft');
+    Route::post('/start', [GameController::class, 'start'])->name('start')->middleware('throttle:20,1,games-start');
+    Route::post('/actions', [GameActionController::class, 'store'])->name('actions')->middleware('throttle:240,1,games-actions');
+});
+
+Route::get('dashboard', function (Request $request) {
+    $matches = Seat::query()->where('user_id', $request->user()->id)->with('game')->latest('id')->limit(30)->get()
+        ->map(fn (Seat $s) => [
+            'uuid' => $s->game->uuid,
+            'status' => $s->game->status,
+            'practice' => (bool) $s->game->practice,
+            'result' => $s->game->status === Game::FINISHED ? ($s->game->winner_seat === $s->number ? 'won' : 'lost') : null,
+            'champion' => $s->champion,
+            'map' => $s->game->map,
+            'when' => $s->game->updated_at?->diffForHumans(),
+        ])->all();
+
+    return Inertia::render('Dashboard', ['matches' => $matches]);
+})->middleware(['auth', 'verified'])->name('dashboard');
+
+require __DIR__.'/settings.php';
+require __DIR__.'/auth.php';

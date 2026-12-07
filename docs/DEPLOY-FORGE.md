@@ -1,0 +1,100 @@
+# Deploying Holdfast on Laravel Forge
+
+Holdfast is one Laravel app plus one websocket server (Reverb). Reverb only announces "game X is now at version N"; every page then fetches its own private view over HTTP, and a 15-second poll covers a dropped socket. So a Reverb outage degrades the game to slower updates; it does not break it.
+
+## 1. Site
+
+- PHP 8.4, Nginx. Web directory `/public`. Create the site, then install the repository with a branch deploy.
+- **Database:** SQLite is fine for a small group (one file, no setup). Create `database/database.sqlite` on the server, set `DB_CONNECTION=sqlite` and leave `DB_DATABASE` unset (defaults to that file). Use MySQL instead if many games run at once: SQLite takes a write lock per save.
+- **Sessions, cache, queue** use the database (`SESSION_DRIVER=database`, `QUEUE_CONNECTION=database`). Broadcasts are sent immediately (`ShouldBroadcastNow`), so no queue worker is needed for play.
+
+## 2. Environment
+
+```
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://your.domain
+APP_KEY=            # php artisan key:generate --show
+
+SESSION_SECURE_COOKIE=true
+HOLDFAST_BOT_DELAY_MS=700
+
+BROADCAST_CONNECTION=reverb
+REVERB_APP_ID=      # any numbers
+REVERB_APP_KEY=     # any random string
+REVERB_APP_SECRET=  # any random string
+REVERB_HOST=your.domain
+REVERB_PORT=443
+REVERB_SCHEME=https
+REVERB_SERVER_HOST=0.0.0.0
+REVERB_SERVER_PORT=8080
+REVERB_ALLOWED_ORIGINS=https://your.domain
+
+VITE_REVERB_APP_KEY="${REVERB_APP_KEY}"
+VITE_REVERB_HOST="${REVERB_HOST}"
+VITE_REVERB_PORT="${REVERB_PORT}"
+VITE_REVERB_SCHEME="${REVERB_SCHEME}"
+```
+
+The `VITE_*` values are baked into the JavaScript at build time, so set them **before** the first deploy and redeploy after changing them.
+
+## 3. Reverb
+
+Forge can run Reverb for the site (the Reverb option on the site's application settings: it starts the daemon and adds the Nginx proxy). If you set it up by hand instead:
+
+- A daemon (Forge → Daemons) running `php artisan reverb:start` in the site directory, restarted on every deploy with `php artisan reverb:restart`.
+- An Nginx location that proxies the websocket path to port 8080 with the upgrade headers:
+
+```
+location /app {
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header Scheme $scheme;
+    proxy_set_header SERVER_PORT $server_port;
+    proxy_set_header REMOTE_ADDR $remote_addr;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "Upgrade";
+    proxy_pass http://0.0.0.0:8080;
+}
+location /apps { proxy_pass http://0.0.0.0:8080; proxy_set_header Host $http_host; }
+```
+
+Raise the system open-files limit if you ever expect hundreds of simultaneous viewers.
+
+## 4. Deploy script
+
+```
+cd $FORGE_SITE_PATH
+git pull origin $FORGE_SITE_BRANCH
+
+$FORGE_COMPOSER install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+
+npm ci
+npm run build
+
+( flock -w 10 9 || exit 1
+    echo 'Restarting FPM...'; sudo -S service $FORGE_PHP_FPM reload ) 9>/tmp/fpmlock
+
+$FORGE_PHP artisan migrate --force
+$FORGE_PHP artisan optimize
+$FORGE_PHP artisan reverb:restart
+```
+
+`npm ci` needs Node 20+ on the server (Forge installs it). A migration runs on every deploy: this release adds `games.deploy_choice` and `games.deploy`.
+
+## 5. After the first deploy
+
+1. Open the site over https and start a practice match: the board, the bot's moves and the log should all update without a refresh.
+2. In the browser console, a websocket to `wss://your.domain/app/...` should be open. If it is not, the game still plays through the 15-second poll: check the Nginx proxy and the `VITE_REVERB_*` values.
+3. Open a match from a second device with its **watch link** to confirm spectators see no hands.
+
+## 6. Backups
+
+- SQLite: schedule a nightly `sqlite3 database/database.sqlite ".backup '/home/forge/backups/holdfast-$(date +%F).sqlite'"` (Forge scheduler) and copy it off the server. With MySQL, use Forge's database backups.
+- Matches are small. Finished games can be deleted after a while if the table grows.
+
+## 7. Things to watch
+
+- `throttle` limits are per IP (create 20/min, actions 240/min, bot step 900/min). Behind Forge's Nginx the client IP is correct as long as `TrustProxies` is not widened; check `bootstrap/app.php` if a load balancer is added later.
+- Rejoin links are passwords for a seat. They are only shown to their owner.
+- Regenerate `resources/game/draft_ratings.json` after changing cards or bots (`php artisan holdfast:simulate --games=13000 --map=mixed --ratings=resources/game/draft_ratings.json`); it is just a data file, no migration.

@@ -1,0 +1,31 @@
+
+## Design principle: the three parts of a team
+
+- **Champion = the board.** It changes how you interact with the board: movement, range, tiles, traps, forced movement.
+- **Coach = decisions.** It changes how you approach decisions: card flow, information, tempo, and what the opponent may answer with.
+- **Sponsor = resources.** It changes how you manage resources: Energy, equipment and supplies, yours and the enemy's.
+- Damage, Health and defence (damage, heal, ward, reduce_damage, retaliate) belong to everyone.
+- `App\Game\Cards\Axes` classifies each effect; `tests/Unit/Game/DesignAxesTest.php` fails if a card that only one pack plays sits on another kind's axis. New cards must pass it.
+
+## Walls and `pierce`
+
+- **Walls stand on tile edges** (`Board::addWall`, keyed `Board::edgeKey`), not on tiles. They block walking, forced movement (a push into one does collision damage), Ram, "each adjacent enemy" effects, retreats, and any aimed card (`GameMatch::canSee`). Mountains are separate: impassable tiles that also block sight, now used sparingly.
+- **Cards opt out with `"pierce": true`** in `cards.json` (and say "Pierces walls." in their text). It only skips walls: mountains still block sight. This is the main per-card balance lever for walls.
+- **Movement that is not walking ignores walls by default:** jumps (blink), drones (launch and move), and the Rootwarden's root network does not grow through them. Flight (the Aeronaut's `flight` perk) is movement-only: it walks past walls for 1 extra movement per wall crossed, while targeting across walls stays a `pierce` decision per card.
+- Generated maps put walls in point-symmetric pairs and `Maps::walkable` guarantees every open tile can still be reached.
+
+## Time limits
+
+- `RuleSet::roundLimit` (35) ends a match on tiles, then Health. `overloadFromRound` (15): from then on whoever holds strictly the fewest tiles takes 1 damage at the start of their turn (2 from ten rounds later). Overload damage must not end the turn (`dealDamage(..., endsTurn: false)`).
+- Practice matches (`games.practice`) show lessons beside the board (`MatchPanel.vue` `lesson`).
+
+## Deployment choice (optional rule)
+
+- `games.deploy_choice` (set at creation) adds a `deploying` status between the lobby/draft and the match: the board is laid out from a fixed seed (`GameMatch::layoutBoard`), seats choose start tiles one at a time in a random order (public picks, `Engine\Deployment::legal`: edge tiles only, standable, at least 3 tiles from every other pick), bots choose with `Deployment::botChoice`, and when the last pick is in the **turn order is shuffled** (`GameMatch::start(..., $deployed)` then logs `turn_order`).
+- Bot duels measure it: `holdfast:duel --deploy` also reports `first_won / games` (first mover wins about 55–58% either way, so the shuffle makes that edge a coin flip rather than removing it).
+- Spectators: `games.watch` shows a started match with no seat (no hands, no controls).
+- Hosting notes: `docs/DEPLOY-FORGE.md`.
+
+## Artwork
+
+- Real art is optional and drop-in: `resources/art/...` by the naming rules in `docs/ART.md`, discovered by `resources/js/lib/art.ts` (`import.meta.glob`). `ChampionPortrait`, `CardArt` and `HexBoard` (tile, token and drone art) use it when present and draw the SVG otherwise. `npm run art` lists what exists.

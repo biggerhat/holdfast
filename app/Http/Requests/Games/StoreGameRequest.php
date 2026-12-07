@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Http\Requests\Games;
+
+use App\Game\Board\Maps;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreGameRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:40'],
+            'max_players' => ['required', 'integer', 'between:2,6'],
+            'mode' => ['nullable', Rule::in(['standard', 'draft'])],
+            'deploy_choice' => ['nullable', 'boolean'],
+            'map' => ['nullable', 'string', Rule::in(array_keys(Maps::NAMES))],
+        ];
+    }
+}

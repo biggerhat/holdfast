@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -70 120 140" width="360" height="420" style="color:#ff4d7a">
+<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<radialGradient id="bg" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#ff4d7a" stop-opacity=".28"/><stop offset="1" stop-color="#05080f" stop-opacity="0"/></radialGradient></defs>
+<rect x="-60" y="-70" width="120" height="140" fill="#070d18"/><rect x="-60" y="-70" width="120" height="140" fill="url(#bg)"/>
+<path d="M0,-66 L52,-36 V36 L0,66 L-52,36 V-36 Z" fill="none" stroke="#ff4d7a" stroke-opacity=".25" stroke-width="1.2"/>
+<g><path d="M-40,70 C-40,40 -26,34 0,34 C26,34 40,40 40,70 Z" fill="#0b1626" stroke="#1d3a52" stroke-width="1.5"/>
+        <path d="M-30,30 C-34,-30 34,-30 30,30 L18,14 V-6 H-18 V14 Z" fill="#0b1626" stroke="#1d3a52" stroke-width="1.5"/>
+        <path d="M-22,-10 C-22,-34 22,-34 22,-10 V14 H-22 Z" fill="#0f2238" stroke="#ff4d7a" stroke-width="1.8"/>
+        <circle cx="8" cy="-4" r="10" fill="#05080f" stroke="#ff4d7a" stroke-width="2.2" filter="url(#glow)"/>
+        <circle cx="8" cy="-4" r="4" fill="#ff4d7a"/>
+        <path d="M-2,-4 H-8 M8,-18 V-14 M8,6 V10 M18,-4 H22" stroke="#ff4d7a" stroke-width="1.5"/>
+        <path d="M-10,2 H-18" stroke="#ff4d7a" stroke-width="3" stroke-opacity=".5"/>
+        <path d="M-56,48 L40,40" stroke="#ff4d7a" stroke-width="3" stroke-linecap="round" stroke-opacity=".6"/></g></svg>

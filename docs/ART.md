@@ -1,0 +1,38 @@
+# Adding artwork
+
+The game draws everything procedurally (SVG) by default. Put an image in `resources/art/` with the right name and it replaces the drawn version, with no code change. Anything without art keeps the drawn look, so you can add pieces one at a time. Check progress with `npm run art`.
+
+## Naming
+
+| What | File | Shape |
+| --- | --- | --- |
+| Champion / Coach / Sponsor bust (pickers, draft, Characters, home) | `resources/art/champions/<id>/portrait.png` (or `coaches/`, `sponsors/`) | 120 x 140 px ratio (about 6:7); export at 2x or 3x (240 x 280 or 360 x 420) |
+| Coach / Sponsor badge (round, beside the name) | `resources/art/coaches/<id>/emblem.png` (or `sponsors/`) | Square, about 256 x 256; cropped to a circle |
+| Champion piece on the board | `resources/art/champions/<id>/token.png` | Square, subject centred, about 256 x 256. It is cropped to a circle with the player's colour as the ring, so keep the subject inside the middle 85% |
+| Terrain tile | `resources/art/terrain/<plain\|mountain\|forest\|reactor_core\|energy_well\|comms_array>.png` | A flat-top hexagon fitted to a rectangle about 2 : 1.73 (for example 512 x 444). Draw to the edge; the game clips it to the hex and adds the owner's tint and outline on top |
+| Drone | `resources/art/drone.png` | Square, about 128 x 128, transparent background |
+| Card illustration | `resources/art/cards/<card id>.png` | 8 : 5 (for example 640 x 400). The frame, cost, name and text stay in code |
+
+Accepted formats: `png`, `webp`, `jpg`, `avif`, `svg`. Use WebP or PNG; keep each file under about 150 KB (the whole set is bundled and served from the site).
+
+Ids come from `resources/game/components.json` (`warden`, `shade`, `aeronaut`, ...) and `resources/game/cards.json`.
+
+## Style guide to settle first
+
+Before commissioning or generating many pieces, fix these so everything matches:
+
+- **Camera and light:** terrain is seen from above; tokens and portraits face the viewer. Light from the top left.
+- **Palette:** the board is dark navy with neon accents. Player colours (cyan, pink, lime, amber, violet, orange) must stay readable on every terrain tile, so keep terrain art darker and less saturated than the ring colours.
+- **Readability at small size:** a token is about 30 px on screen. Strong silhouette and one or two accent colours beat detail.
+- **Per champion:** one signature colour or shape that survives at 30 px (the drawn emblems are a guide: shield, crosshair, mask, and so on).
+
+## Adding a new character
+
+1. Add it to `resources/game/components.json` (stats, cards, perk) and its cards to `cards.json`; run the tests, which check card counts and the design axes.
+2. Drop `portrait` and `token` into `resources/art/champions/<id>/`.
+3. If it has a new perk, the rule goes in the engine, not in the art.
+4. Run `php artisan holdfast:simulate --games=2000` to see whether it is balanced against the rest before regenerating `draft_ratings.json`.
+
+## Placeholders
+
+`resources/art-templates/` holds a placeholder for every slot, generated from the drawn art (`npm run art:templates` rebuilds it). `npm run art:placeholders` copies them into `resources/art/` where nothing exists yet, and never overwrites real art. Terrain, drone and champion portraits are installed now. Tokens and coach/sponsor emblems stay in the templates folder only: the drawn token takes each player's colour, and a fixed picture cannot, so install one (copy `token.svg` into `resources/art/champions/<id>/`) only when it is real art with its own look. To go back to the drawn look for a slot, delete its file from `resources/art/`.

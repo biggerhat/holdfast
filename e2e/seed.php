@@ -1,0 +1,58 @@
+<?php
+
+use App\Models\Game;
+use Illuminate\Contracts\Console\Kernel;
+
+// Puts a started game into a known position for a browser scenario.
+//   php e2e/seed.php <game-uuid> <scenario>
+// Run with the same DB_DATABASE as the server under test (e2e/run.mjs does this).
+// Everything is set to Ada (seat 1, at 3,0) in the Play phase with Bo (seat 2) next to her at 2,0, both on 8 Energy.
+
+require __DIR__.'/../vendor/autoload.php';
+$app = require __DIR__.'/../bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
+
+$hands = [
+    'reactions' => [['energy-strike', 'energy-strike', 'energy-strike'], ['brace', 'fall-back']],
+    'reactions-empty' => [['energy-strike', 'energy-strike', 'energy-strike'], []],
+    'struggle' => [['crushing-blow', 'energy-strike', 'energy-strike'], []],
+    'traps' => [['snare', 'static-mine'], []],
+    'comms' => [['snare', 'static-mine'], []],
+    'equipment' => [['servo-boots', 'sabotage', 'battery-pack'], []],
+];
+// equipment already in play, by seat index
+$inPlay = ['equipment' => [1 => ['uplink', 'ablative-plating']]];
+[$uuid, $scenario] = [$argv[1] ?? null, $argv[2] ?? null];
+if (! $uuid || ! isset($hands[$scenario])) {
+    fwrite(STDERR, 'usage: seed.php <uuid> <'.implode('|', array_keys($hands))."> \n");
+    exit(1);
+}
+
+$game = Game::where('uuid', $uuid)->firstOrFail();
+$state = $game->state;
+foreach ($hands[$scenario] as $i => $hand) {
+    $table = $inPlay[$scenario][$i] ?? [];
+    $k = count($table);
+    $cards = array_values([...$table, ...$hand, ...array_fill(0, 20, 'plan-ahead')]);
+    $state['players'][$i]['deck'] = [
+        'cards' => array_combine(range(1, count($cards)), $cards),
+        // an empty hand must be [], because range(1, 0) is [1, 0]
+        'hand' => $hand === [] ? [] : range($k + 1, $k + count($hand)),
+        'discard' => [], 'removed' => [],
+        'draw' => range($k + count($hand) + 1, count($cards)),
+    ];
+    $state['players'][$i]['equipment'] = array_map(fn ($card, $n) => ['instance' => $n + 1, 'card' => $card, 'charge' => 0], $table, array_keys($table));
+    $state['players'][$i]['energy'] = 8;
+}
+$state['players'][1]['hex'] = '2,0';
+$state['phase'] = 'play';
+$state['has_moved'] = true;   // nobody is dug in
+
+if ($scenario === 'comms') {
+    // Ada owns the Communications Array on her lane; Bo has a mine within its sight
+    $state['board']['traps'] = ['1,-1' => ['owner' => 2, 'kind' => 'mine']];
+    $state['board']['owners']['2,0'] = 1;
+}
+
+$game->update(['state' => $state, 'version' => $game->version + 1]);
+echo "seeded {$scenario}\n";

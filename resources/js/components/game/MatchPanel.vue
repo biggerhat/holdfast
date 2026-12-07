@@ -1,0 +1,956 @@
+<script setup lang="ts">
+import CardFace from '@/components/game/CardFace.vue';
+import CardFlash from '@/components/game/CardFlash.vue';
+import GameLog from '@/components/game/GameLog.vue';
+import HandCard from '@/components/game/HandCard.vue';
+import HexBoard from '@/components/game/HexBoard.vue';
+import KeywordText from '@/components/game/KeywordText.vue';
+import PilePanel from '@/components/game/PilePanel.vue';
+import ScoreStrip from '@/components/game/ScoreStrip.vue';
+import SeatMark from '@/components/game/SeatMark.vue';
+import StrugglePanel from '@/components/game/StrugglePanel.vue';
+import { Button } from '@/components/ui/button';
+import { useTurnAlert } from '@/composables/useTurnAlert';
+import { areAdjacent, edgeKey } from '@/lib/hex';
+import { type GameView, type MatchState } from '@/types/game';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+
+const props = defineProps<{ game: GameView; watchLink?: string }>();
+const copied = ref(false);
+async function copyWatch() {
+    if (!props.watchLink) return;
+    await navigator.clipboard?.writeText(props.watchLink).catch(() => {});
+    copied.value = true;
+    setTimeout(() => (copied.value = false), 1800);
+}
+const m = computed(() => props.game.match as MatchState);
+const errors = computed(() => usePage().props.errors as Record<string, string>);
+
+const you = computed(() => props.game.you);
+const myPlayer = computed(() => m.value.players.find((p) => p.seat === you.value));
+const isMyTurn = computed(() => you.value !== null && m.value.turn.active === you.value && props.game.status === 'active');
+const pending = computed(() => m.value.pending);
+/** I am the one being asked to answer a card (not to bid in a struggle) */
+const amResponder = computed(() => pending.value?.stage === 'respond' && pending.value.responder === you.value && props.game.status === 'active');
+const inStruggle = computed(() => pending.value?.stage === 'struggle');
+const myBidTurn = computed(() => inStruggle.value && pending.value?.responder === you.value && props.game.status === 'active');
+const emblems = computed(() => Object.fromEntries(props.game.seats.map((s) => [s.number, s.champion])) as Record<number, string>);
+const seatNames = computed(() => Object.fromEntries(props.game.seats.map((s) => [s.number, s.name])) as Record<number, string>);
+/** my turn, and nothing is waiting on anyone */
+const canAct = computed(() => isMyTurn.value && pending.value === null);
+const phase = computed(() => m.value.turn.phase);
+const name = (seat: number) => props.game.seats.find((s) => s.number === seat)?.name ?? `Player ${seat}`;
+
+const path = ref<string[]>([]);
+const selected = ref<number | null>(null);
+const busy = ref(false);
+
+// hand cards and the signature cards on the Champion sheet are played the same way
+const usable = computed(() => [...(m.value.mine?.hand ?? []), ...(m.value.mine?.signature ?? [])]);
+const selectedCard = computed(() => usable.value.find((c) => c.instance === selected.value) ?? null);
+const reachable = computed(() => new Set(canAct.value ? (m.value.mine?.reachable ?? []) : []));
+const respawn = computed(() => new Set(isMyTurn.value ? (m.value.mine?.respawn ?? []) : []));
+const cardHexes = computed(() => new Set([...(selectedCard.value?.options.hexes ?? []), ...(selectedCard.value?.options.drones ?? [])]));
+const cardDrones = computed(() => new Set(selectedCard.value?.options.drones ?? []));
+// Swarmkeeper: pick one of your drones to move, or choose to launch a new one, then click a neighbouring hex
+const droneSel = ref<string | null>(null);
+const launching = ref(false);
+const myDrones = computed(() => m.value.players.find((p) => p.seat === you.value)?.drones ?? []);
+const hasSwarm = computed(() => !!myPlayer.value?.signature.passive?.text.includes('drones'));
+const droneHint = computed(() =>
+    launching.value
+        ? 'Click an empty hex next to your Champion or a drone to launch one (1 movement).'
+        : droneSel.value
+          ? 'Click an adjacent hex to move this drone (1 movement per hex).'
+          : '',
+);
+const cardSeats = computed(() => new Set(selectedCard.value?.options.players ?? []));
+// what the board highlights as "click here": respawn tiles, a card's tiles, or nothing
+// Coming back costs tiles: first pick where to return, then which other tiles to give up.
+const returnTo = ref<string | null>(null);
+const giveUp = ref<string[]>([]);
+const cost = computed(() => m.value.mine?.respawn_cost ?? 0);
+const targets = computed(() => {
+    if (phase.value !== 'respawn') return cardHexes.value;
+    if (returnTo.value === null) return respawn.value;
+    return new Set((m.value.mine?.owned ?? []).filter((k) => k !== returnTo.value));
+});
+const marked = computed(() => new Set(phase.value === 'respawn' ? [...giveUp.value, ...(returnTo.value ? [returnTo.value] : [])] : []));
+
+// anything the server changed under us (a new turn, someone else's action) invalidates a half-made plan
+const receivedAt = ref(Date.now());
+const tick = ref(Date.now());
+let ticker: ReturnType<typeof setInterval> | undefined;
+onMounted(() => (ticker = setInterval(() => (tick.value = Date.now()), 1000)));
+
+watch(
+    () => props.game.version,
+    () => {
+        // a refresh that lands while a path is being planned (e.g. the echo of my own last action) keeps it if it is still walkable
+        if (!path.value.length || !path.value.every((k) => reachable.value.has(k))) path.value = [];
+        selected.value = null;
+        droneSel.value = null;
+        launching.value = false;
+        returnTo.value = null;
+        giveUp.value = [];
+        receivedAt.value = Date.now();
+    },
+);
+
+/** Seconds the player being waited on has left, counted down locally from what the server last said. */
+const secondsLeft = computed(() =>
+    pending.value ? Math.max(0, pending.value.seconds_left - Math.floor((tick.value - receivedAt.value) / 1000)) : 0,
+);
+
+// If I have nothing I could play in answer, pass for me after a moment. The wait is the same whether or not I hold a Reaction,
+// so it gives nothing away; it only saves a click.
+let autoPass: ReturnType<typeof setTimeout> | undefined;
+watch(
+    () => [props.game.version, amResponder.value] as const,
+    () => {
+        clearTimeout(autoPass);
+        // a contest is always an option worth a decision, so it is never skipped for the player
+        if (amResponder.value && !pending.value?.can_contest && !usable.value.some((c) => c.options.playable)) {
+            autoPass = setTimeout(() => send({ type: 'pass_reaction' }), 1200);
+        }
+    },
+    { immediate: true },
+);
+// Bots play one move per pause so people can watch. Every browser at the table nudges the server; it ignores nudges that come too early.
+let botNudge: ReturnType<typeof setInterval> | undefined;
+watch(
+    () => props.game.bot_turn,
+    (on) => {
+        clearInterval(botNudge);
+        if (on && props.game.you !== null) {
+            const nudge = () => router.post(route('games.bots.step', { game: props.game.uuid }), {}, { preserveScroll: true, preserveState: true });
+            botNudge = setInterval(nudge, Math.max(150, props.game.bot_delay_ms));
+        }
+    },
+    { immediate: true },
+);
+onBeforeUnmount(() => {
+    clearInterval(botNudge);
+    clearInterval(ticker);
+    clearTimeout(autoPass);
+});
+
+function send(payload: Record<string, any>) {
+    if (busy.value) return;
+    busy.value = true;
+    router.post(route('games.actions', { game: props.game.uuid }), payload, {
+        preserveScroll: true,
+        preserveState: true,
+        onSuccess: () => {
+            path.value = [];
+            selected.value = null;
+        },
+        onFinish: () => (busy.value = false),
+    });
+}
+
+function onHex(key: string) {
+    if (pending.value) {
+        // the only thing to do during a window is answer it
+        if (amResponder.value && selectedCard.value && cardHexes.value.has(key))
+            send({ type: 'react', instance: selectedCard.value.instance, target_hex: key });
+        return;
+    }
+    if (!isMyTurn.value || !myPlayer.value) return;
+    if (phase.value === 'respawn') {
+        if (cost.value === 0) {
+            if (respawn.value.has(key)) send({ type: 'respawn', hex: key });
+        } else if (key === returnTo.value) {
+            returnTo.value = null;
+            giveUp.value = [];
+        } else if (returnTo.value === null) {
+            if (respawn.value.has(key)) returnTo.value = key;
+        } else if (giveUp.value.includes(key)) {
+            giveUp.value = giveUp.value.filter((k) => k !== key);
+        } else if (targets.value.has(key) && giveUp.value.length < cost.value) {
+            giveUp.value = [...giveUp.value, key];
+        }
+        return;
+    }
+    if (selectedCard.value) {
+        if (cardHexes.value.has(key)) send({ type: 'play_card', instance: selectedCard.value.instance, target_hex: key });
+        return;
+    }
+    if (launching.value) {
+        launching.value = false;
+        send({ type: 'deploy_drone', hex: key });
+        return;
+    }
+    if (myDrones.value.includes(key)) {
+        droneSel.value = droneSel.value === key ? null : key;
+        return;
+    }
+    if (droneSel.value) {
+        const from = droneSel.value;
+        droneSel.value = null;
+        send({ type: 'move_drone', from, hex: key });
+        return;
+    }
+    if (reachable.value.size === 0) return;
+    const last = path.value.at(-1) ?? myPlayer.value.hex;
+    if (key === path.value.at(-1)) {
+        path.value = path.value.slice(0, -1);
+    } else if (
+        last &&
+        reachable.value.has(key) &&
+        areAdjacent(last, key) &&
+        (myPlayer.value.flies || !m.value.walls.includes(edgeKey(last, key))) &&
+        !path.value.includes(key) &&
+        path.value.length < m.value.turn.remaining_move
+    ) {
+        path.value = [...path.value, key];
+    }
+}
+
+const destroying = computed(
+    () =>
+        !!selectedCard.value?.options.players.length &&
+        m.value.cards[selectedCard.value.card].effect_types.some((t) => t === 'destroy_equipment' || t === 'steal_equipment'),
+);
+/** equipment an enemy has that the selected card could destroy */
+const canDestroy = (seat: number) => !pending.value && destroying.value && cardSeats.value.has(seat);
+const canPitch = computed(() => !busy.value && (m.value.mine?.pitches_left ?? 0) > 0);
+const canUseOwn = computed(() => canAct.value && phase.value === 'play');
+const cashable = (item: { card: string; charge: number; cashed?: boolean }) => {
+    const cash = m.value.cards[item.card].equipment?.cash_in;
+    return !!cash && item.charge >= cash.cost && !item.cashed;
+};
+
+function onChampion(seat: number) {
+    if (!pending.value && selectedCard.value && cardSeats.value.has(seat) && !destroying.value)
+        send({ type: 'play_card', instance: selectedCard.value.instance, target_player: seat });
+}
+
+function pick(instance: number) {
+    path.value = [];
+    selected.value = selected.value === instance ? null : instance;
+}
+
+const needsNoTarget = computed(
+    () =>
+        selectedCard.value &&
+        selectedCard.value.options.hexes.length === 0 &&
+        selectedCard.value.options.players.length === 0 &&
+        ['none', 'self'].includes(m.value.cards[selectedCard.value.card].target),
+);
+const playSelected = () => selectedCard.value && send({ type: pending.value ? 'react' : 'play_card', instance: selectedCard.value.instance });
+const skip = () => send({ type: 'skip_response' });
+const contest = (bid: number) => send({ type: 'contest', bid });
+const placeBid = (bid: number) => send({ type: 'bid', bid });
+const concede = () => send({ type: 'concede' });
+const cardName = (id: string) => m.value.cards[id]?.name ?? id;
+
+const hint = computed(() => {
+    if (props.game.status === 'finished') return '';
+    if (inStruggle.value) return myBidTurn.value ? 'Raise the bid, or give up.' : `Waiting for ${name(pending.value!.responder)} to bid…`;
+    if (pending.value) {
+        if (amResponder.value) {
+            if (selectedCard.value)
+                return needsNoTarget.value
+                    ? 'Press Play card to answer.'
+                    : 'Pick a highlighted hex: click one of the glowing hexes on the board to retreat there. That plays the card.';
+            return usable.value.some((c) => c.options.playable) ? 'Pick a Reaction to answer with, or pass.' : 'You have nothing to answer with.';
+        }
+        return `Waiting for ${name(pending.value.responder)} to respond…`;
+    }
+    if (!isMyTurn.value) return `Waiting for ${name(m.value.turn.active)}…`;
+    if (phase.value === 'respawn') {
+        if (cost.value === 0) return 'Your Champion was defeated. Pick one of your tiles to return to.';
+        if (returnTo.value === null)
+            return `Your Champion was defeated. Coming back costs ${cost.value} tile${cost.value > 1 ? 's' : ''}. First pick the tile to return to.`;
+        return `Now pick ${cost.value} of your other tiles to give up (${giveUp.value.length} of ${cost.value}). Click the return tile to start over.`;
+    }
+    if (selectedCard.value)
+        return destroying.value
+            ? 'Choose which of their equipment to destroy.'
+            : needsNoTarget.value
+              ? 'Press Play card.'
+              : 'Pick a highlighted target on the board.';
+    if (phase.value === 'move' && m.value.turn.remaining_move === 0) return 'No movement left. Press Done moving to play cards.';
+    if (phase.value === 'move')
+        return path.value.length
+            ? `Moving ${path.value.length} of ${m.value.turn.remaining_move}. Confirm, or click the last hex to undo.`
+            : `Click adjacent hexes to plan a path (up to ${m.value.turn.remaining_move}), then confirm.`;
+    if (m.value.turn.remaining_move > 0)
+        // movement left in the Play phase: from a card ("then move") or from putting the move off
+        return path.value.length
+            ? `Moving ${path.value.length} of ${m.value.turn.remaining_move}. Confirm, or click the last hex to undo.`
+            : `You can move up to ${m.value.turn.remaining_move} hex${m.value.turn.remaining_move > 1 ? 'es' : ''}: click the highlighted hexes beside your Champion, then confirm. Or play another card, or end your turn.`;
+    return 'Play cards, then end your turn.';
+});
+
+// Practice matches: a short lesson for whatever is happening right now, so a first game teaches itself.
+const lessonsOff = ref(typeof localStorage !== 'undefined' && localStorage.getItem('holdfast.lessons') === 'off');
+const toggleLessons = () => {
+    lessonsOff.value = !lessonsOff.value;
+    localStorage.setItem('holdfast.lessons', lessonsOff.value ? 'off' : 'on');
+};
+const lesson = computed<{ title: string; body: string } | null>(() => {
+    if (!props.game.practice || props.game.status !== 'active') return null;
+    const t = m.value.turn;
+    if (inStruggle.value)
+        return {
+            title: 'Power Struggle',
+            body: 'Both of you bid Energy to win a contested card. The higher bid wins the extra effect, and both of you pay what you bid. Bid when the card matters, and give up when it does not.',
+        };
+    if (pending.value)
+        return amResponder.value
+            ? {
+                  title: 'Reactions',
+                  body: 'You can answer a card with a Reaction: they cost Energy but can cancel it, shave damage, or step you out of range. Your hand shows which are usable. Passing is always fine.',
+              }
+            : { title: 'Waiting', body: 'Your card is open for an answer. Your opponent may react or pass, and then it resolves.' };
+    if (!isMyTurn.value)
+        return {
+            title: "Your opponent's turn",
+            body: 'Watch where they walk: every tile they step on becomes theirs. You can still react to their cards, and your Energy refills on your turn.',
+        };
+    if (phase.value === 'respawn')
+        return {
+            title: 'Defeated',
+            body: 'Falling costs you tiles, and you come back at half Health on a tile you still own. Staying healthy matters as much as striking.',
+        };
+    const tail = [
+        m.value.walls.length ? ' Walls on tile edges stop walking and aimed cards; a card that says it pierces walls ignores them.' : '',
+        t.overload_from && t.round >= t.overload_from
+            ? ' The Overload is on: whoever holds the fewest tiles takes damage each turn, so keep expanding.'
+            : '',
+    ].join('');
+    if (phase.value === 'move')
+        return {
+            title: t.round <= 2 ? 'Claim ground' : 'Move',
+            body: `You win by owning ${t.tiles_to_win} tiles, and every tile you step on becomes yours. Click the lit hexes next to your Champion to plan a path, then confirm. Moving first claims ground; moving after your cards is possible but costs 1 Speed.${tail}`,
+        };
+    return {
+        title: 'Cards and Energy',
+        body: `Cards cost Energy (shown on the card). Short of Energy? Pitch a card once a turn to gain the number printed on it. Attacks need an enemy in range: select a card to see its targets lit up. When you are done, end your turn.${tail}`,
+    };
+});
+
+// the map key floats over the board; once someone closes it, it stays closed
+const keyOpen = ref(typeof localStorage === 'undefined' || localStorage.getItem('holdfast.key') !== 'closed');
+const toggleKey = () => {
+    keyOpen.value = !keyOpen.value;
+    localStorage.setItem('holdfast.key', keyOpen.value ? 'open' : 'closed');
+};
+
+// --- telling people it is their move ------------------------------------------------------------
+const needsMe = computed(
+    () => props.game.status === 'active' && ((isMyTurn.value && pending.value === null) || amResponder.value || myBidTurn.value),
+);
+const pageTitle = computed(() => `${needsMe.value ? '● Your move · ' : ''}${props.game.practice ? 'Practice' : 'Match'}`);
+const { sound, toggleSound } = useTurnAlert(needsMe);
+
+// --- what the others just did -----------------------------------------------------------------------
+const maxLogId = () => Math.max(0, ...(props.game.log ?? []).map((e) => e.id ?? 0));
+let lastSeen = maxLogId();
+const flash = ref<{ who: string; seat: number; verb: string; card: string | null } | null>(null);
+let flashTimer: ReturnType<typeof setTimeout> | undefined;
+watch(
+    () => props.game.log,
+    (log) => {
+        const fresh = (log ?? []).filter((e) => (e.id ?? 0) > lastSeen);
+        if (!fresh.length) return;
+        lastSeen = Math.max(lastSeen, ...fresh.map((e) => e.id ?? 0));
+        const shown = [...fresh]
+            .reverse()
+            .find((e) => ['card_played', 'reaction_played', 'equipment_played', 'trap_set'].includes(e.type) && e.data.player !== you.value);
+        if (!shown) return;
+        const verb =
+            { card_played: 'played', reaction_played: 'answered with', equipment_played: 'put into play', trap_set: 'set a trap' }[shown.type] ??
+            'played';
+        flash.value = { who: name(shown.data.player), seat: shown.data.player, verb, card: shown.data.card ?? null };
+        clearTimeout(flashTimer);
+        flashTimer = setTimeout(() => (flash.value = null), 2800);
+    },
+);
+onBeforeUnmount(() => clearTimeout(flashTimer));
+
+/** What happened since my last turn, so coming back to a game after a pause is not a puzzle. */
+const recapOpenFor = ref<number | null>(null);
+const recap = computed<string[]>(() => {
+    if (!isMyTurn.value || pending.value || you.value === null) return [];
+    const log = props.game.log ?? [];
+    let from = -1;
+    log.forEach((e, i) => {
+        if (e.type === 'turn_ended' && e.data.player === you.value) from = i;
+    });
+    if (from < 0) return [];
+    const played: Record<number, string[]> = {};
+    let damage = 0;
+    let lost = 0;
+    for (const e of log.slice(from + 1)) {
+        const d = e.data;
+        if (['card_played', 'reaction_played', 'equipment_played'].includes(e.type) && d.player !== you.value)
+            (played[d.player] ??= []).push(d.card ? cardName(d.card) : 'a face-down card');
+        else if (e.type === 'damage_dealt' && d.target === you.value) damage += d.amount;
+        else if (e.type === 'tile_claimed' && d.previous_owner === you.value) lost++;
+    }
+    const out: string[] = [];
+    for (const [seat, cards] of Object.entries(played)) out.push(`${name(Number(seat))} played ${cards.join(', ')}.`);
+    if (damage) out.push(`You took ${damage} damage.`);
+    if (lost) out.push(`You lost ${lost} tile${lost > 1 ? 's' : ''}.`);
+    return out;
+});
+const showRecap = computed(() => recap.value.length > 0 && recapOpenFor.value !== m.value.turn.round);
+
+// --- piles, shortcuts, and a nudge before ending a turn ---------------------------------------------------------
+const pile = ref<{ title: string; ids: string[] } | null>(null);
+const helpOpen = ref(false);
+const nudge = computed(() => {
+    if (!canAct.value || phase.value === 'respawn' || !myPlayer.value) return '';
+    const playable = (m.value.mine?.hand ?? []).filter(
+        (c) => c.options.playable && m.value.cards[c.card].cost <= myPlayer.value!.energy && m.value.cards[c.card].type !== 'reaction',
+    ).length;
+    return myPlayer.value.energy >= 1 && playable > 0
+        ? `${myPlayer.value.energy} Energy and ${playable} playable card${playable > 1 ? 's' : ''} unused`
+        : '';
+});
+const handIndex = computed(() => [...(m.value.mine?.hand ?? []), ...(m.value.mine?.signature ?? [])]);
+function cancelAll() {
+    selected.value = null;
+    path.value = [];
+    launching.value = false;
+    droneSel.value = null;
+}
+function onKey(e: KeyboardEvent) {
+    const t = e.target as HTMLElement | null;
+    if (e.ctrlKey || e.metaKey || e.altKey || (t && ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) || pile.value) return;
+    const k = e.key;
+    if (k === '?') {
+        helpOpen.value = !helpOpen.value;
+    } else if (k === 'Escape') {
+        if (helpOpen.value) helpOpen.value = false;
+        else cancelAll();
+    } else if (/^[1-9]$/.test(k)) {
+        const c = handIndex.value[Number(k) - 1];
+        if (c?.options.playable) pick(c.instance);
+    } else if (k === 'Enter') {
+        if (canAct.value && path.value.length) send({ type: 'move', path: path.value });
+        else if (needsNoTarget.value) playSelected();
+    } else if ((k === 'Backspace' || k === 'u') && path.value.length) {
+        path.value = path.value.slice(0, -1);
+    } else if (k === 'd' && canAct.value && phase.value === 'move') {
+        send({ type: 'end_move' });
+    } else if (k === 'e' && canAct.value && phase.value !== 'respawn') {
+        send({ type: 'end_turn' });
+    } else if (k === 'p' && amResponder.value) {
+        send({ type: 'pass_reaction' });
+    }
+}
+onMounted(() => window.addEventListener('keydown', onKey));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
+
+const winner = computed(() => (props.game.winner_seat ? name(props.game.winner_seat) : null));
+</script>
+
+<template>
+    <div class="flex min-h-screen flex-col bg-slate-950 text-slate-100 lg:h-screen lg:overflow-hidden">
+        <Head :title="pageTitle" />
+        <header class="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-slate-800 px-4 py-2 text-sm">
+            <span class="font-semibold"
+                >Round {{ m.turn.round }}<span v-if="m.turn.round_limit" class="font-normal text-slate-400"> / {{ m.turn.round_limit }}</span></span
+            >
+            <span
+                v-if="m.turn.overload_from && m.turn.round >= m.turn.overload_from"
+                class="rounded bg-red-900/60 px-2 py-0.5 text-xs text-red-200"
+                title="Whoever holds the fewest tiles takes damage at the start of their turn"
+                >Overload</span
+            >
+            <span class="flex items-center gap-2">
+                <SeatMark :seat="m.turn.active" :size="16" />
+                {{ isMyTurn ? 'Your turn' : `${name(m.turn.active)}'s turn` }}
+                <span class="rounded bg-slate-800 px-2 py-0.5 text-xs uppercase tracking-wide text-slate-300">{{ phase }}</span>
+            </span>
+            <span class="text-slate-400">First to {{ m.turn.tiles_to_win }} tiles wins</span>
+            <span v-if="winner" class="ml-auto rounded bg-amber-500 px-3 py-1 font-bold text-slate-950">{{ winner }} wins!</span>
+            <span v-if="you === null" class="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300" data-testid="spectating">Watching</span>
+            <span class="ml-auto flex items-center gap-3 text-xs text-slate-400">
+                <button
+                    v-if="watchLink && you !== null"
+                    type="button"
+                    class="hover:text-slate-100 hover:underline"
+                    title="Anyone with this link can watch, without seeing any hands"
+                    @click="copyWatch"
+                >
+                    {{ copied ? 'Link copied' : 'Copy watch link' }}
+                </button>
+                <button
+                    type="button"
+                    class="hover:text-slate-100 hover:underline"
+                    :aria-pressed="sound"
+                    title="A short beep when it is your move and this tab is in the background"
+                    @click="toggleSound"
+                >
+                    Sound {{ sound ? 'on' : 'off' }}
+                </button>
+                <button type="button" class="hover:text-slate-100 hover:underline" aria-keyshortcuts="?" @click="helpOpen = true">Keys (?)</button>
+            </span>
+        </header>
+        <ScoreStrip :match="m" :seats="game.seats" :you="you" />
+
+        <CardFlash v-if="flash" :who="flash.who" :seat="flash.seat" :verb="flash.verb" :card="flash.card ? m.cards[flash.card] : null" />
+        <PilePanel v-if="pile" :title="pile.title" :ids="pile.ids" :cards="m.cards" @close="pile = null" />
+        <Teleport to="body">
+            <div
+                v-if="helpOpen"
+                class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Keyboard shortcuts"
+                @click.self="helpOpen = false"
+            >
+                <div class="w-full max-w-sm rounded-lg border border-slate-700 bg-slate-900 p-4 text-sm text-slate-100">
+                    <div class="mb-3 flex items-center justify-between">
+                        <h2 class="text-lg font-bold">Keyboard shortcuts</h2>
+                        <button type="button" class="rounded border border-slate-600 px-3 py-1 hover:bg-slate-800" @click="helpOpen = false">
+                            Close
+                        </button>
+                    </div>
+                    <dl class="grid grid-cols-[5rem_1fr] gap-y-1.5">
+                        <dt class="hud-num text-cyan-300">1 – 9</dt>
+                        <dd>Select a card in your hand (the number is on the card)</dd>
+                        <dt class="hud-num text-cyan-300">Enter</dt>
+                        <dd>Confirm the planned move, or play the selected card</dd>
+                        <dt class="hud-num text-cyan-300">U / Backspace</dt>
+                        <dd>Undo the last planned step</dd>
+                        <dt class="hud-num text-cyan-300">D</dt>
+                        <dd>Done moving</dd>
+                        <dt class="hud-num text-cyan-300">E</dt>
+                        <dd>End your turn</dd>
+                        <dt class="hud-num text-cyan-300">P</dt>
+                        <dd>Pass when asked to answer a card</dd>
+                        <dt class="hud-num text-cyan-300">Esc</dt>
+                        <dd>Cancel a selection or a planned path</dd>
+                        <dt class="hud-num text-cyan-300">?</dt>
+                        <dd>Show or hide this list</dd>
+                    </dl>
+                </div>
+            </div>
+        </Teleport>
+
+        <div class="grid flex-1 gap-4 p-4 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <main class="flex min-w-0 flex-col gap-3 lg:min-h-0 lg:overflow-y-auto">
+                <div
+                    class="relative h-[70vw] max-h-[34rem] min-h-[20rem] flex-1 rounded-lg border border-slate-800 bg-slate-900/60 p-2 lg:h-auto lg:max-h-none lg:min-h-[20rem]"
+                >
+                    <div class="absolute left-2 top-2 z-10 max-w-[15rem] text-xs">
+                        <button
+                            type="button"
+                            class="rounded border border-slate-700 bg-slate-900/90 px-2 py-1 text-slate-300 hover:text-white"
+                            :aria-expanded="keyOpen"
+                            data-testid="map-key-toggle"
+                            @click="toggleKey"
+                        >
+                            {{ keyOpen ? 'Hide key' : 'Map key' }}
+                        </button>
+                        <ul
+                            v-if="keyOpen"
+                            class="mt-1 space-y-1 rounded border border-slate-700 bg-slate-900/95 p-2 text-slate-300"
+                            aria-label="Map key"
+                        >
+                            <li><span class="text-slate-100">▲ Mountain</span>: blocks movement and sight</li>
+                            <li v-if="m.walls.length">
+                                <span class="text-amber-200">▬ Wall</span>: nothing walks, is pushed or is aimed across it, unless a card pierces
+                                walls
+                            </li>
+                            <li><span class="text-emerald-400">▲▲ Forest</span>: costs 2 to enter</li>
+                            <li><span class="text-amber-400">◎ Reactor Core</span>: owner gains 1 Energy a turn</li>
+                            <li><span class="text-cyan-400">◆ Energy Well</span>: first visit gains 2 Energy</li>
+                            <li><span class="text-violet-400">⌒ Comms Array</span>: owner sees enemy traps within 3</li>
+                        </ul>
+                    </div>
+                    <HexBoard
+                        :cells="m.cells"
+                        :walls="m.walls"
+                        :players="m.players"
+                        :active-seat="m.turn.active"
+                        :reachable="reachable"
+                        :path="path"
+                        :targets="targets"
+                        :marked="marked"
+                        :target-seats="cardSeats"
+                        :drone-targets="cardDrones"
+                        :selected-drone="droneSel"
+                        :you="you"
+                        :emblems="emblems"
+                        :traps="m.mine?.traps"
+                        :spotted="m.mine?.spotted"
+                        @hex="onHex"
+                        @champion="onChampion"
+                    />
+                </div>
+
+                <StrugglePanel
+                    v-if="pending && inStruggle && pending.struggle"
+                    mode="bid"
+                    :card="m.cards[pending.card]"
+                    :attacker="pending.struggle.attacker"
+                    :defender="pending.struggle.defender"
+                    :struggle="pending.struggle"
+                    :you="you"
+                    :my-turn="myBidTurn"
+                    :my-energy="myPlayer?.energy ?? 0"
+                    :names="seatNames"
+                    :busy="busy"
+                    :seconds-left="secondsLeft"
+                    @bid="placeBid"
+                    @concede="concede"
+                    @skip="skip"
+                />
+                <StrugglePanel
+                    v-else-if="pending && amResponder && pending.can_contest"
+                    mode="contest"
+                    :card="m.cards[pending.card]"
+                    :attacker="pending.source"
+                    :defender="pending.responder"
+                    :struggle="null"
+                    :you="you"
+                    :my-turn="true"
+                    :my-energy="myPlayer?.energy ?? 0"
+                    :names="seatNames"
+                    :busy="busy"
+                    :seconds-left="secondsLeft"
+                    @contest="contest"
+                />
+                <div
+                    v-if="pending && !inStruggle"
+                    role="status"
+                    class="flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 text-sm"
+                    :class="amResponder ? 'border-amber-400 bg-amber-950/60 text-amber-100' : 'border-slate-700 bg-slate-900 text-slate-300'"
+                >
+                    <div v-if="m.cards[pending.card]" class="hidden w-36 shrink-0 sm:block" data-testid="pending-card">
+                        <CardFace :card="m.cards[pending.card]" as="div" />
+                    </div>
+                    <span>
+                        <strong>{{ name(pending.source) }}</strong> played <strong>{{ cardName(pending.card) }}</strong><template v-if="amResponder">
+                            and it affects you.</template
+                        ><template v-else>. Waiting for {{ name(pending.responder) }}.</template>
+                    </span>
+                    <span class="text-xs tabular-nums opacity-70">{{ secondsLeft }}s</span>
+                    <Button v-if="amResponder" size="sm" variant="secondary" :disabled="busy" @click="send({ type: 'pass_reaction' })">Pass</Button>
+                    <Button
+                        v-else-if="secondsLeft === 0"
+                        size="sm"
+                        variant="outline"
+                        class="border-slate-600 bg-transparent text-slate-100 hover:bg-slate-800 hover:text-white"
+                        :disabled="busy"
+                        @click="skip"
+                        >Skip</Button
+                    >
+                </div>
+
+                <div
+                    v-if="showRecap"
+                    class="flex items-start gap-3 rounded-md border border-sky-800 bg-sky-950/40 px-3 py-2 text-sm text-sky-100"
+                    data-testid="recap"
+                >
+                    <div class="flex-1"><span class="font-semibold">Since your last turn: </span>{{ recap.join(' ') }}</div>
+                    <button type="button" class="text-xs text-sky-300 hover:underline" @click="recapOpenFor = m.turn.round">Dismiss</button>
+                </div>
+
+                <p class="min-h-5 text-sm" :class="errors.action ? 'text-rose-400' : 'text-slate-400'">{{ errors.action ?? (droneHint || hint) }}</p>
+
+                <div
+                    v-if="amResponder && selectedCard"
+                    class="sticky bottom-0 z-10 -mx-4 flex flex-wrap gap-2 border-t border-slate-800 bg-slate-950/95 px-4 py-2 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0"
+                >
+                    <Button v-if="needsNoTarget" :disabled="busy" @click="playSelected">Play card</Button>
+                    <span v-else class="self-center text-sm text-amber-300">Now click a glowing hex on the board.</span>
+                    <Button
+                        variant="outline"
+                        class="border-slate-600 bg-transparent text-slate-100 hover:bg-slate-800 hover:text-white"
+                        @click="selected = null"
+                        >Cancel</Button
+                    >
+                </div>
+
+                <div
+                    v-if="canAct"
+                    class="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-2 border-t border-slate-800 bg-slate-950/95 px-4 py-2 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0"
+                    data-testid="actions"
+                >
+                    <Button
+                        v-if="phase === 'respawn' && returnTo && giveUp.length === cost"
+                        :disabled="busy"
+                        @click="send({ type: 'respawn', hex: returnTo, lose: giveUp })"
+                        >Return and give up {{ cost }} tile{{ cost > 1 ? 's' : '' }}</Button
+                    >
+                    <Button
+                        v-if="hasSwarm && (phase === 'move' || m.turn.remaining_move > 0) && !selectedCard"
+                        variant="outline"
+                        class="border-slate-600 bg-transparent text-slate-100 hover:bg-slate-800 hover:text-white"
+                        :disabled="busy"
+                        @click="
+                            launching = !launching;
+                            droneSel = null;
+                            path = [];
+                        "
+                        >{{ launching ? 'Cancel launch' : 'Launch drone' }}</Button
+                    >
+                    <Button v-if="path.length" :disabled="busy" @click="send({ type: 'move', path })">Confirm move ({{ path.length }})</Button>
+                    <Button
+                        v-if="path.length"
+                        variant="outline"
+                        class="border-slate-600 bg-transparent text-slate-100 hover:bg-slate-800 hover:text-white"
+                        @click="path = path.slice(0, -1)"
+                        >Undo step</Button
+                    >
+                    <Button
+                        v-if="path.length"
+                        variant="outline"
+                        class="border-slate-600 bg-transparent text-slate-100 hover:bg-slate-800 hover:text-white"
+                        @click="path = []"
+                        >Clear path</Button
+                    >
+                    <Button v-if="needsNoTarget" :disabled="busy" @click="playSelected">Play card</Button>
+                    <Button
+                        v-if="selectedCard"
+                        variant="outline"
+                        class="border-slate-600 bg-transparent text-slate-100 hover:bg-slate-800 hover:text-white"
+                        @click="selected = null"
+                        >Cancel</Button
+                    >
+                    <Button v-if="phase === 'move'" variant="secondary" :disabled="busy" @click="send({ type: 'end_move' })">Done moving</Button>
+                    <Button
+                        v-if="phase === 'move' && !path.length && m.mine && m.turn.remaining_move === myPlayer?.speed"
+                        variant="outline"
+                        class="border-slate-600 bg-transparent text-slate-100 hover:bg-slate-800 hover:text-white"
+                        :disabled="busy"
+                        title="Play your cards first, then walk (one Speed less). You give up Steady Aim this turn."
+                        @click="send({ type: 'move_later' })"
+                        >Move after my cards</Button
+                    >
+                    <Button v-if="phase !== 'respawn'" variant="secondary" :disabled="busy" @click="send({ type: 'end_turn' })">End turn</Button>
+                    <span v-if="nudge" class="text-xs text-amber-300" data-testid="nudge">{{ nudge }}</span>
+                </div>
+
+                <section v-if="m.mine" aria-label="Your hand">
+                    <div class="mb-1 flex items-center gap-4 text-sm text-slate-400">
+                        <span class="font-semibold uppercase tracking-wide">Your hand ({{ m.mine.hand.length }})</span>
+                        <span v-if="myPlayer">⚡ {{ myPlayer.energy }}/{{ m.turn.energy_cap }} Energy</span>
+                        <span v-if="myPlayer"
+                            >Draw {{ myPlayer.draw_count }} ·
+                            <span
+                                role="button"
+                                tabindex="0"
+                                class="cursor-pointer underline decoration-dotted hover:text-slate-100"
+                                @click="pile = { title: 'Your discard pile', ids: myPlayer.discard }"
+                                @keydown.enter="pile = { title: 'Your discard pile', ids: myPlayer.discard }"
+                                >Discard {{ myPlayer.discard.length }}</span
+                            ></span
+                        >
+                    </div>
+                    <p v-for="(ids, seat) in m.mine.seen_hands" :key="seat" data-testid="seen-hand" class="mb-1 text-sm text-amber-300">
+                        {{ name(Number(seat)) }}'s hand:
+                        <span v-if="!ids.length" class="ml-2 text-slate-400">empty</span>
+                        <span v-for="(id, i) in ids" :key="i" class="ml-2 rounded-sm border border-amber-400/40 px-2 py-0.5">{{
+                            m.cards[id]?.name ?? id
+                        }}</span>
+                    </p>
+                    <p v-if="m.mine.peek.length" data-testid="peek" class="mb-1 text-sm text-cyan-300">
+                        Top of your deck, next first:
+                        <span v-for="(id, i) in m.mine.peek" :key="i" class="ml-2 rounded-sm border border-cyan-400/40 px-2 py-0.5">{{
+                            m.cards[id]?.name ?? id
+                        }}</span>
+                    </p>
+                    <div class="flex gap-3 overflow-x-auto pb-3 pt-3">
+                        <HandCard
+                            v-for="(c, hi) in m.mine.hand"
+                            :key="c.instance"
+                            :hotkey="hi + 1"
+                            :card="m.cards[c.card]"
+                            :options="c.options"
+                            :selected="selected === c.instance"
+                            :can-pitch="canPitch"
+                            @pick="pick(c.instance)"
+                            @pitch="send({ type: 'pitch', instance: c.instance })"
+                        />
+                        <p v-if="!m.mine.hand.length" class="text-sm text-slate-400">No cards in hand.</p>
+                        <div v-if="m.mine.signature.length" class="mx-1 w-px shrink-0 self-stretch bg-slate-700" aria-hidden="true" />
+                        <HandCard
+                            v-for="(c, si) in m.mine.signature"
+                            :key="c.instance"
+                            :hotkey="m.mine.hand.length + si + 1"
+                            :card="m.cards[c.card]"
+                            :options="c.options"
+                            :selected="selected === c.instance"
+                            signature
+                            @pick="pick(c.instance)"
+                        />
+                    </div>
+                </section>
+            </main>
+
+            <aside class="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:overflow-y-auto">
+                <div
+                    v-if="game.practice && game.status === 'active'"
+                    class="rounded-md border border-cyan-900 bg-cyan-950/40 px-3 py-2 text-sm"
+                    data-testid="lesson"
+                >
+                    <div class="flex items-center justify-between">
+                        <span class="font-semibold text-cyan-200">{{ lessonsOff || !lesson ? 'Practice match' : `Lesson: ${lesson.title}` }}</span>
+                        <button type="button" class="text-xs text-cyan-300 hover:underline" @click="toggleLessons">
+                            {{ lessonsOff ? 'Show lessons' : 'Hide lessons' }}
+                        </button>
+                    </div>
+                    <p v-if="!lessonsOff && lesson" class="mt-1 text-slate-300">{{ lesson.body }}</p>
+                </div>
+                <section class="space-y-2" aria-label="Players">
+                    <article
+                        v-for="p in m.players"
+                        :key="p.seat"
+                        class="rounded-lg border bg-slate-900 p-3 text-sm"
+                        :class="p.seat === m.turn.active ? 'border-sky-500' : 'border-slate-800'"
+                    >
+                        <div class="flex items-center gap-2">
+                            <SeatMark :seat="p.seat" :size="16" />
+                            <span class="font-semibold">{{ name(p.seat) }}</span>
+                            <span v-if="p.seat === you" class="text-xs text-slate-400">(you)</span>
+                            <span v-if="p.eliminated" class="ml-auto rounded bg-rose-900 px-2 text-xs">out</span>
+                            <span v-else-if="p.defeated" class="ml-auto rounded bg-amber-900 px-2 text-xs">defeated</span>
+                        </div>
+                        <div class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-slate-300">
+                            <span>❤ {{ p.health }}/{{ p.max_health }}</span>
+                            <span>⚡ {{ p.energy }}/{{ p.energy_cap ?? m.turn.energy_cap }}</span>
+                            <span>▣ {{ p.tiles }}/{{ m.turn.tiles_to_win }} tiles</span>
+                            <span>🂠 {{ p.hand_count ?? '?' }}/{{ p.max_hand }} in hand</span>
+                            <span>Speed {{ p.speed }}</span>
+                            <span>Range {{ p.range }}</span>
+                        </div>
+                        <p
+                            v-if="
+                                p.rooted ||
+                                p.silenced ||
+                                p.ward ||
+                                p.flies ||
+                                p.cloaked ||
+                                p.veiled ||
+                                p.renown ||
+                                p.forecast ||
+                                p.bounty ||
+                                p.incoming
+                            "
+                            class="mt-2 flex flex-wrap gap-1 text-xs"
+                            data-testid="statuses"
+                        >
+                            <span
+                                v-if="p.rooted"
+                                class="rounded-sm border border-lime-400/40 px-1.5 py-0.5 text-lime-300"
+                                title="Cannot walk this turn"
+                                >Rooted</span
+                            >
+                            <span
+                                v-if="p.silenced"
+                                class="rounded-sm border border-orange-400/40 px-1.5 py-0.5 text-orange-300"
+                                title="Cannot play Reactions this turn"
+                                >Silenced</span
+                            >
+                            <span v-if="p.ward" class="rounded-sm border border-sky-400/40 px-1.5 py-0.5 text-sky-300" title="Absorbs the next damage"
+                                >Ward {{ p.ward }}</span
+                            >
+                            <span v-if="p.flies" class="rounded-sm border border-slate-400/40 px-1.5 py-0.5 text-slate-200" title="Walks past walls"
+                                >Flies</span
+                            >
+                            <span v-if="p.cloaked" class="rounded-sm border border-violet-400/40 px-1.5 py-0.5 text-violet-300">Cloaked</span>
+                            <span v-if="p.veiled" class="rounded-sm border border-slate-500 px-1.5 py-0.5 text-slate-300">Veiled</span>
+                            <span v-if="p.renown" class="rounded-sm border border-amber-400/40 px-1.5 py-0.5 text-amber-300"
+                                >★ Renown {{ p.renown }}</span
+                            >
+                            <span v-if="p.bounty" class="rounded-sm border border-rose-400/40 px-1.5 py-0.5 text-rose-300"
+                                >Bounty {{ p.bounty }}</span
+                            >
+                            <span v-if="p.incoming" class="rounded-sm border border-emerald-400/40 px-1.5 py-0.5 text-emerald-300"
+                                >+{{ p.incoming }} Energy incoming</span
+                            >
+                            <span v-if="p.forecast" class="rounded-sm border border-cyan-400/40 px-1.5 py-0.5 text-cyan-300"
+                                >Forecast: {{ p.forecast }}</span
+                            >
+                        </p>
+                        <details v-if="p.signature.passive" class="mt-2 text-xs text-slate-300" data-testid="passive">
+                            <summary class="cursor-pointer select-none">
+                                <span class="font-semibold text-slate-100">{{ p.signature.passive.name }}.</span>
+                                <span class="text-cyan-300">details</span>
+                            </summary>
+                            <p class="mt-1 text-slate-300">{{ p.signature.passive.text }}</p>
+                        </details>
+                        <button
+                            v-if="p.seat !== you && p.discard.length"
+                            type="button"
+                            class="mt-2 text-xs text-slate-300 underline decoration-dotted hover:text-slate-100"
+                            @click="pile = { title: `${name(p.seat)}'s discard pile`, ids: p.discard }"
+                        >
+                            Their discard pile ({{ p.discard.length }})
+                        </button>
+                        <p v-if="p.drones?.length" class="mt-2 text-xs text-slate-300" data-testid="drone-slots">
+                            ◆ {{ p.drones.length }} drone{{ p.drones.length > 1 ? 's' : '' }} (each fills an item slot)
+                        </p>
+                        <ul v-if="p.equipment.length" class="mt-2 space-y-1" :aria-label="`${name(p.seat)} equipment`">
+                            <li
+                                v-for="item in p.equipment"
+                                :key="item.instance"
+                                data-testid="equipment"
+                                class="rounded border border-slate-700 bg-slate-800/60 p-2 text-xs"
+                                :class="canDestroy(p.seat) ? 'border-amber-500 ring-1 ring-amber-500' : ''"
+                            >
+                                <div class="flex items-center gap-2">
+                                    <span class="font-semibold text-slate-100">{{ m.cards[item.card].name }}</span>
+                                    <span v-if="m.cards[item.card].equipment?.cash_in" class="ml-auto text-amber-300" title="Charge">
+                                        ⚡ {{ item.charge
+                                        }}<template v-if="m.cards[item.card].equipment?.cash_in"
+                                            >/{{ m.cards[item.card].equipment?.cash_in?.cost }}</template
+                                        >
+                                    </span>
+                                </div>
+                                <p class="mt-1 text-slate-300"><KeywordText :text="m.cards[item.card].text" /></p>
+                                <div v-if="p.seat === you && canUseOwn && m.cards[item.card].equipment?.cash_in" class="mt-2 flex flex-wrap gap-1">
+                                    <Button
+                                        size="sm"
+                                        variant="secondary"
+                                        :disabled="busy || (myPlayer?.energy ?? 0) < 1"
+                                        @click="send({ type: 'charge', instance: item.instance, amount: 1 })"
+                                        >Charge +1</Button
+                                    >
+                                    <Button size="sm" :disabled="busy || !cashable(item)" @click="send({ type: 'cash_in', instance: item.instance })"
+                                        >Cash in</Button
+                                    >
+                                </div>
+                                <Button
+                                    v-if="canDestroy(p.seat)"
+                                    size="sm"
+                                    class="mt-2"
+                                    :disabled="busy"
+                                    @click="
+                                        send({
+                                            type: 'play_card',
+                                            instance: selectedCard!.instance,
+                                            target_player: p.seat,
+                                            target_item: item.instance,
+                                        })
+                                    "
+                                    >Destroy this</Button
+                                >
+                            </li>
+                        </ul>
+                    </article>
+                </section>
+
+                <section class="min-h-0 flex-1 rounded-lg border border-slate-800 bg-slate-900 p-3">
+                    <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Log</h2>
+                    <div class="max-h-72 overflow-y-auto">
+                        <GameLog :log="game.log ?? []" :seats="game.seats" :cards="m.cards" />
+                        <Link v-if="you !== null" :href="route('games.log', game.uuid)" class="mt-2 block text-xs text-cyan-300 hover:underline"
+                            >Full match log</Link
+                        >
+                    </div>
+                </section>
+            </aside>
+        </div>
+    </div>
+</template>

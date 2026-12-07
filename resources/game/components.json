@@ -1,0 +1,638 @@
+{
+    "champions": [
+        {
+            "id": "warden",
+            "name": "Juggernaut",
+            "archetype": "Siege Frame",
+            "stats": {
+                "health": 14,
+                "speed": 2,
+                "range": 1
+            },
+            "cards": {
+                "bulwark": 3,
+                "garrison": 2,
+                "shield-bash": 2,
+                "riposte": 2,
+                "rampart": 2,
+                "hold-the-line": 2,
+                "crushing-blow": 1,
+                "brace": 1,
+                "take-back": 1,
+                "shockwave": 1,
+                "forced-march": 1,
+                "ram": 2
+            },
+            "signature": {
+                "action": "ground-slam",
+                "reaction": "hold-fast",
+                "passive": {
+                    "name": "Siege Frame",
+                    "text": "Immovable: you cannot be pushed, pulled or swapped. Dug in: while you have not moved this turn, and through the enemy turn after one where you stayed put, you take 1 less damage from every hit, and on your own turn you have +1 Range. Enemy cards cannot claim, neutralize or flip your tiles within 1 of you.",
+                    "perks": ["fortified", "immovable", "siege"]
+                }
+            },
+            "blurb": "A walking fortress with a pilot inside. The Juggernaut plants its feet on contested ground and dares you to move it.",
+            "tips": [
+                "Nothing can push or pull you. Gravity, shoves and swaps do nothing: the other Champion has to go through you.",
+                "Stay put and you gain Range and armour. Move only when the move is worth it, or Ram into a fight and then dig in.",
+                "Ram covers up to 3 hexes in a straight line, claiming as it goes: the Juggernaut's way of being where the fight is.",
+                "Hull Plating and Field Repair turn a turn of standing still into territory and Health."
+            ],
+            "lore": "The frame is older than the colony that built it. Its pilot, last of a line of marshals, bolted herself into it the day the convoys stopped coming, and has not climbed out since. The servos still hum when the gate is under threat.",
+            "quote": "\"You can have the ground when the frame stops moving.\""
+        },
+        {
+            "id": "marksman",
+            "name": "Marksman",
+            "archetype": "Sharpshooter",
+            "stats": {
+                "health": 10,
+                "speed": 3,
+                "range": 2
+            },
+            "cards": {
+                "aimed-shot": 3,
+                "snap-shot": 4,
+                "pin-down": 3,
+                "dead-eye": 2,
+                "steady-hands": 3,
+                "targeting-scope": 1,
+                "tripwire": 2,
+                "fall-back": 2
+            },
+            "signature": {
+                "action": "called-shot",
+                "reaction": "take-cover",
+                "passive": {
+                    "name": "Steady Aim",
+                    "text": "+1 Range on a turn you have not moved.",
+                    "perks": ["steady_aim"]
+                }
+            },
+            "blurb": "Fragile but far-reaching. The Marksman wins by never being where the fight is.",
+            "tips": [
+                "Steady Aim gives +1 Range if you don't move, and Steady Hands adds +2: with both you can hit from 5 hexes away.",
+                "Pin Down roots a target: it can't close the gap next turn. Dead Eye can't be answered, so save it for the finishing blow.",
+                "Tripwire watches the lanes you can't cover: an enemy that steps on it stops moving for the turn.",
+                "10 Health means a Power Struggle you lose can be the whole game: keep Energy back for Reactions."
+            ],
+            "lore": "A survey sniper who spent a decade mapping hostile worlds from a kilometer away. The Marksman has never needed to see your face to know where you'll be standing. She just waits for you to settle.",
+            "quote": "\"Take your time. I have all of it.\""
+        },
+        {
+            "id": "shade",
+            "name": "Shade",
+            "archetype": "Infiltrator",
+            "stats": {
+                "health": 10,
+                "speed": 3,
+                "range": 1
+            },
+            "cards": {
+                "backstab": 4,
+                "sprint": 2,
+                "shadowstep": 2,
+                "cutthroat": 3,
+                "hit-and-run": 3,
+                "smoke-screen": 2,
+                "seize-ground": 1,
+                "servo-boots": 1,
+                "scorch": 1,
+                "snare": 1
+            },
+            "signature": {
+                "action": "ambush",
+                "reaction": "vanish",
+                "passive": {
+                    "name": "Light Step",
+                    "text": "Forest costs you 1 to enter, like any other tile.",
+                    "perks": ["light_step"]
+                }
+            },
+            "blurb": "Fast, slippery and annoying. The Shade claims ground nobody was watching.",
+            "tips": [
+                "Shadowstep and Sprint let you reach any corner of the board in one turn. Pick the tile nobody is guarding.",
+                "Hit and Run hits and then moves you out: Cutthroat can't be answered. Neither is much damage: the plan is movement, not a duel.",
+                "Scorched Earth erases tiles around a hex within 3: break up a rival's territory in one card.",
+                "Low Range 1 means you must get close, so choose your targets."
+            ],
+            "lore": "Nobody knows the Shade's real name, which is the point. Licensed couriers lose cargo in the dark between claim stakes, and the Shade is usually the one who found the gap first.",
+            "quote": "\"Blink, and I was never here.\""
+        },
+        {
+            "id": "graviton",
+            "name": "Graviton",
+            "archetype": "Controller",
+            "stats": {
+                "health": 14,
+                "speed": 3,
+                "range": 2
+            },
+            "cards": {
+                "tractor-beam": 3,
+                "repulsor": 2,
+                "mass-shift": 2,
+                "event-horizon": 1,
+                "gravity-crush": 3,
+                "riptide": 2,
+                "gravity-assist": 2,
+                "energy-strike": 2,
+                "seize-ground": 2,
+                "advance": 1
+            },
+            "signature": {
+                "action": "singularity",
+                "reaction": "phase-shift",
+                "passive": {
+                    "name": "Gravity Well",
+                    "text": "Pulling or pushing an enemy strips them of their tiles along the way: every tile they are dragged off or across that they own becomes neutral. Once a turn, forcing someone also gives you 1 more hex of movement.",
+                    "perks": ["gravity_well", "undertow"]
+                }
+            },
+            "blurb": "Bends the battlefield. The Graviton drags enemies out of position, or drives them into walls.",
+            "tips": [
+                "Pulls and pushes cost the target its ground: drag an enemy off and across its own territory and those tiles go neutral. Pushes into a mountain, edge or Champion also deal 3 collision damage.",
+                "Gravity Well: the first pull or push each turn gives +1 movement, so open with gravity, then walk.",
+                "Event Horizon pulls everyone within 2 inward: a great opening move against a crowd.",
+                "Anchor and Phase Shift stop you being moved: the same tricks work on you."
+            ],
+            "lore": "A deep-field engineer whose drive core cracked and never healed. The accident left gravity bending around him, like a weight he can lift but not put down. He treats the whole board as one slope, and everyone on it as something that can roll.",
+            "quote": "\"Everything falls toward something. I choose what.\""
+        },
+        {
+            "id": "revenant",
+            "name": "Revenant",
+            "archetype": "Undying",
+            "stats": {
+                "health": 9,
+                "speed": 3,
+                "range": 1
+            },
+            "cards": {
+                "death-rattle": 3,
+                "grave-mark": 3,
+                "second-wind": 2,
+                "haunt": 3,
+                "cheat-death": 2,
+                "energy-strike": 1,
+                "brace": 1,
+                "combat-stim": 1,
+                "claymore": 1,
+                "static-mine": 1,
+                "restless-step": 2
+            },
+            "signature": {
+                "action": "grudge",
+                "reaction": "last-stand",
+                "passive": {
+                    "name": "Afterimage",
+                    "text": "When your Champion falls, it leaves a hidden Static Mine on that tile. The next enemy to step there takes 3 damage.",
+                    "perks": ["afterimage"]
+                }
+            },
+            "blurb": "She has died before, and it did not take. Every fall teaches her something the living cannot learn.",
+            "tips": [
+                "Afterimage turns a defeat into a trap: your killer takes the tile, but whoever steps onto it next sets off your mine.",
+                "Grudge, Haunt and Second Wind all grow with every fall: a Revenant that has died twice hits harder and heals more.",
+                "Death Rattle and Grave Mark punish anyone who gets close: you win by making attacks expensive.",
+                "Last Stand costs 3 Energy, so keep some in the bank on the opponent's turn when you are low on Health."
+            ],
+            "lore": "She was on the first claim party to die, and the first to come back. The Holdfast keeps no record of how many times it has happened since. She does not talk about the pattern, only about the debts.",
+            "quote": "\"I've already died for this ground. Try again.\""
+        },
+        {
+            "id": "rootwarden",
+            "name": "Rootwarden",
+            "archetype": "Roots",
+            "stats": {
+                "health": 11,
+                "speed": 3,
+                "range": 1
+            },
+            "cards": {
+                "arc-lash": 4,
+                "surge": 3,
+                "blackout": 2,
+                "splice": 2,
+                "live-rail": 2,
+                "feedback": 1,
+                "substation": 2,
+                "seize-ground": 1,
+                "cut-them-off": 1,
+                "overgrowth": 2
+            },
+            "signature": {
+                "action": "overload",
+                "reaction": "ground-out",
+                "passive": {
+                    "name": "Living Roots",
+                    "text": "Your Range is only 1, but your attacks can reach any enemy standing on or touching a tile you own that connects, unbroken, to the one you stand on. Walls and distance do not matter, but a hit down the roots deals 1 less damage. Cut the chain and the reach is gone. Forest on your own tiles costs you only 1 to enter, and 1 more than usual for everyone else.",
+                    "perks": ["roots"]
+                }
+            },
+            "blurb": "Wins by territory. Every tile you own is another inch of reach and another snag for the enemy, and every tile taken from you is a severed root.",
+            "tips": [
+                "Your reach is your root network: claim tiles in a connected chain and you can strike from anywhere along it.",
+                "Hits down the roots deal 1 less damage, so Taproot Strike and scaling cards are your finishers.",
+                "Overgrowth turns your ground into Forest: 3 to enter for most enemies, 1 for you. Grow a thicket across the lane they need.",
+                "Enemies that flip or neutralise a tile in the middle of your chain cut off everything beyond it: Graviton's Undertow is your nemesis."
+            ],
+            "lore": "A grafter who seeded a dying colony with something that learned faster than she did. Now the roots run under every tile she holds, and they answer to her. She no longer needs to stand near what she touches.",
+            "quote": "\"Everything I've rooted is already in reach.\""
+        },
+        {
+            "id": "swarmkeeper",
+            "name": "Swarmkeeper",
+            "archetype": "Swarm",
+            "stats": {
+                "health": 10,
+                "speed": 5,
+                "range": 1
+            },
+            "cards": {
+                "launch-drone": 3,
+                "sting": 4,
+                "focus-fire": 2,
+                "warp-jump": 2,
+                "kamikaze": 2,
+                "scorched-wake": 1,
+                "overclock": 2,
+                "fall-back": 2,
+                "brace": 1,
+                "seize-ground": 1
+            },
+            "signature": {
+                "action": "hive-mind",
+                "reaction": "dispersal",
+                "passive": {
+                    "name": "Swarm Command",
+                    "text": "Each drone takes one of your item slots, shared with equipment. Spend 1 movement to launch a drone onto an open tile next to your Champion or another drone, and spend movement to move a drone a hex: your Speed is shared between your Champion and your swarm. A drone blocks its tile for everyone, and any damaging card kills it with no answer. Cards marked as drone cards measure their range from your Champion or any drone.",
+                    "perks": ["swarm"]
+                }
+            },
+            "blurb": "A distributed mind. The Swarmkeeper doesn't stand in one place: it is wherever its drones are.",
+            "tips": [
+                "Your Speed is one pool: spend it on yourself or on the swarm. Launching a drone costs 1, moving one a hex costs 1.",
+                "Drones hold their tile: enemies cannot walk through them, so they have to shoot them down. Any damage kills one, so keep them out of area attacks.",
+                "Drones share your item slots with equipment: every drone you field is a piece of equipment you can't carry.",
+                "Sting and Focus Fire reach from any drone, so a drone near the enemy is a gun without moving you.",
+                "Warp Jump, Kamikaze and Scorched Wake spend a drone for a bigger effect: drones are ammunition as much as units."
+            ],
+            "lore": "She wasn't the first to talk to the colony, but she was the first it answered. Now a hundred small minds share a single will, and the board is her body.",
+            "quote": "\"Where I stand is a matter of opinion.\""
+        },
+        {
+            "id": "aeronaut",
+            "name": "Aeronaut",
+            "archetype": "Flight",
+            "stats": {
+                "health": 8,
+                "speed": 3,
+                "range": 1
+            },
+            "cards": {
+                "strafing-run": 4,
+                "dive-bomb": 3,
+                "wing-clip": 3,
+                "afterburner": 2,
+                "seize-ground": 1,
+                "fall-back": 3,
+                "brace": 4
+            },
+            "signature": {
+                "action": "air-raid",
+                "reaction": "barrel-roll",
+                "passive": {
+                    "name": "Jetpack",
+                    "text": "Your Champion flies: walking ignores walls, though crossing one costs 1 more movement. Walls still stop your cards unless they say they pierce, and you cannot enter Mountains.",
+                    "perks": ["flight"]
+                }
+            },
+            "blurb": "Nothing on the ground holds an Aeronaut. Walls are open doors for its feet, and closed ones for its guns.",
+            "tips": [
+                "Walls cost you nothing to walk past, so flank where others have to go round: the far side of a wall is yours to take.",
+                "Your cards are not so free: a wall still blocks a strafing run, so land beside the target instead. Air Raid pierces walls.",
+                "Dive Bomb lands you anywhere within 3 and hurts everyone next to the landing hex, a fine way to start a fight or leave one.",
+                "Wing Clip into a wall does 3 damage: walls are your weapon as much as your road.",
+                "You are fragile, with 9 Health. Fall Back and Barrel Roll are how you stay alive."
+            ],
+            "lore": "She bought a surplus jetpack for the scrap value and found the fuel was still good. Now the colony's walls are only suggestions, and the colony's guards are learning to look up.",
+            "quote": "\"Walls are for people who stay on the ground.\""
+        }
+    ],
+    "coaches": [
+        {
+            "id": "commander",
+            "name": "Commander",
+            "archetype": "General",
+            "cards": {
+                "rally": 2,
+                "stand-orders": 2,
+                "coordinated-strike": 2,
+                "command-post": 1,
+                "press-the-attack": 2,
+                "countermand": 2,
+                "muster": 2,
+                "battle-hymn": 2,
+                "contingency-plan": 2,
+                "suppressing-fire": 2,
+                "datapad": 1
+            },
+            "blurb": "Tempo. More plays per turn than they can answer, and orders that keep the pressure on.",
+            "tips": [
+                "Stand Orders costs nothing and lets you pitch two more cards this turn: turn a hand of weak cards into one huge play.",
+                "Countermand cancels a card and draws one: you decide when their plan stops.",
+                "Command Post raises your hand size, and later spends its charge for three cards.",
+                "Press the Attack both hurts every adjacent enemy and draws: play it when they are crowded."
+            ],
+            "lore": "Orders carry further than bullets, and the Commander's carry farthest of all. Every turn she gives, someone moves, someone claims, and the line grows.",
+            "quote": "\"One more hex. Then one more.\""
+        },
+        {
+            "id": "saboteur",
+            "name": "Saboteur",
+            "archetype": "Saboteur",
+            "cards": {
+                "jam-signals": 3,
+                "radio-silence": 3,
+                "scramble": 2,
+                "cut-the-wires": 3,
+                "hoard-tax": 2,
+                "static-burst": 3,
+                "interrupt": 2,
+                "fall-back": 1,
+                "wire-tap": 1
+            },
+            "blurb": "Denial and disruption. You win by what the enemy can no longer do, not by where you stand.",
+            "tips": [
+                "Radio Silence and Scramble stop the target playing Reactions for the rest of the turn: play one first, then hit them with whatever you like.",
+                "Jam Signals, Scramble and Cut the Wires strip cards from their hand: a Champion with no cards has no plan.",
+                "A silenced enemy cannot even pitch to afford an answer, so strike while they are shut out."
+            ],
+            "lore": "Spent a career removing walls other people were counting on. The Saboteur's rule: nobody ever checks the ground they trust, or the gear they were handed.",
+            "quote": "\"It's only a trap if you notice.\""
+        },
+        {
+            "id": "gravimetrist",
+            "name": "Gravimetrist",
+            "archetype": "Gravimetrist",
+            "cards": {
+                "anchor": 4,
+                "counterweight": 3,
+                "lock-on": 2,
+                "scout-the-pattern": 3,
+                "slip-the-noose": 2,
+                "interrupt": 2,
+                "plan-ahead": 2,
+                "fall-back": 2
+            },
+            "blurb": "Counterplay. Hold your ground, read what is coming, and have the answer in hand.",
+            "tips": [
+                "Scout the Pattern pulls the first Reaction from your draw pile into your hand and draws a card: you will have the answer when it matters.",
+                "Lock On hits and silences: no Reactions from the target for the rest of the turn.",
+                "Anchor and Counterweight stop you being pulled, pushed or swapped by the gravity decks.",
+                "Pair with a Champion that plays big cards at close range: you buy the turn they need."
+            ],
+            "lore": "A technician who calibrates the colony's tidal anchors and keeps things where they belong. In a pinch, the same instruments will keep people where they belong too.",
+            "quote": "\"Balance is a matter of applying the right force.\""
+        },
+        {
+            "id": "ghost-operator",
+            "name": "Ghost Operator",
+            "archetype": "Ghost",
+            "cards": {
+                "cloak": 3,
+                "static-veil": 2,
+                "quiet-reload": 2,
+                "wiretap": 2,
+                "targeted-jamming": 2,
+                "shadow-strike": 3,
+                "phase-out": 3,
+                "mole": 1,
+                "interrupt": 1,
+                "fall-back": 1
+            },
+            "blurb": "Interference. They see little, you see everything, and the first they hear of you is the knife.",
+            "tips": [
+                "Cloak makes you untargetable from more than 1 hex away until your next turn: it does not stop them walking up to you.",
+                "Shadow Strike deals 5 while you are cloaked, and 2 otherwise. Cloak, wait for them to close in, then strike.",
+                "Static Veil, Quiet Reload and Mole are played face down: the enemy sees that you played a card, not which. Veil also hides your hand size and discard pile.",
+                "Wiretap, Mole and Targeted Jamming show you their whole hand until your next turn. Targeted Jamming also strips the most expensive card in it."
+            ],
+            "lore": "No one has ever confirmed her name. Her file is a list of things that did not happen: the signal that never came, the squad that was never there.",
+            "quote": "\"Whoever you think I am, I'm already somewhere else.\""
+        },
+        {
+            "id": "celebrity-general",
+            "name": "Celebrity General",
+            "archetype": "Presence",
+            "cards": {
+                "grandstand": 3,
+                "public-challenge": 3,
+                "heckle": 2,
+                "standing-ovation": 2,
+                "grand-finale": 2,
+                "bodyguards": 2,
+                "whisper-campaign": 2,
+                "autograph": 2,
+                "interrupt": 2
+            },
+            "blurb": "Pressure. Every move is public, every play adds to the legend, and the finale makes them pay for the show.",
+            "tips": [
+                "Renown builds on almost everything you do (up to 6) and carries from turn to turn. Spend it all at once with Grand Finale, or draw with Standing Ovation and keep it.",
+                "Public Challenge and Whisper Campaign are Contestable: if the enemy takes the struggle, the damage and discards are cancelled, but you still keep the renown.",
+                "Heckle and the challenges make the enemy draw fewer cards next turn: they walk into their turn with a smaller hand.",
+                "Bodyguards turns a hit into renown: take the hit, grow the legend."
+            ],
+            "lore": "He has never lost a battle on the record, because the record is written by his own press office. His worst enemies say the myth fights harder than the man. They are right, and he knows it.",
+            "quote": "\"They don't need to beat me. They need to believe they can.\""
+        },
+        {
+            "id": "machine-oracle",
+            "name": "Machine Oracle",
+            "archetype": "Oracle",
+            "cards": {
+                "forecast-strike": 3,
+                "forecast-calm": 2,
+                "forecast-barrage": 2,
+                "forecast-rush": 2,
+                "forecast-approach": 2,
+                "foresight": 2,
+                "divination": 2,
+                "probability-wave": 2,
+                "precognition": 2,
+                "rewind": 1
+            },
+            "blurb": "Prediction. Name what the enemy will do next turn, in public, and be right.",
+            "tips": [
+                "A forecast is public: the enemy knows what you expect. Forecast: Strike pays off if they attack, Forecast: Calm if they hold back. Make them choose between doing the obvious and paying you.",
+                "Forecast: Rush and Approach reward you for reading movement: if they move 3+ hexes, or end within 2 of you, you draw and deal 2.",
+                "One forecast waits at a time, and it pays only for the next enemy turn. Probability Wave draws 3 if one is waiting.",
+                "Foresight and Divination let you see what you draw next, and put a poor card at the bottom."
+            ],
+            "lore": "A defence-grid brain that survived its own colony by running every possible tomorrow. It no longer predicts to win. It predicts to be unsurprised.",
+            "quote": "\"I have already seen what you are about to do. It doesn't end well for you.\""
+        }
+    ],
+    "sponsors": [
+        {
+            "id": "helix-dynamics",
+            "name": "Helix Dynamics",
+            "archetype": "Biotech Conglomerate",
+            "cards": {
+                "regen-graft": 2,
+                "dermal-plating": 1,
+                "neural-booster": 1,
+                "symbiote": 2,
+                "growth-catalyst": 3,
+                "stim-injector": 3,
+                "cellular-surge": 3,
+                "adaptive-response": 3,
+                "private-physician": 1,
+                "requisition": 1
+            },
+            "blurb": "Biological upgrades that grow on their own. Plant them early; they pay off while the other side is still spending.",
+            "tips": [
+                "Helix equipment gains 1 charge at the start of each of your turns, with no Energy needed: the sooner you play it, the sooner it pays.",
+                "Growth Catalyst gives every piece of equipment 2 charge: play it with two or three grafts in play.",
+                "Your item slots are shared with drones and everything else: a Symbiote is cheap, a Neural Booster is a long-term investment.",
+                "Cellular Surge, Stim Injectors and Adaptive Response turn small hits and small gains into Energy."
+            ],
+            "lore": "Helix sells the future one cell at a time. The first dose is always free, and the contract is written into the genome.",
+            "quote": "\"You are already one of ours. You just haven't noticed yet.\""
+        },
+        {
+            "id": "ironclad-industries",
+            "name": "Ironclad Industries",
+            "archetype": "Arms Manufacturer",
+            "cards": {
+                "heavy-armor": 1,
+                "ablative-plating": 1,
+                "arc-emitter": 2,
+                "modular-frame": 1,
+                "retool": 3,
+                "bulk-order": 3,
+                "reactive-armor": 1,
+                "frag-grenade": 1,
+                "field-test": 2,
+                "targeting-scope": 1,
+                "cluster-bomb": 1,
+                "ration-pack": 2,
+                "requisition": 1
+            },
+            "blurb": "Heavy kit, built to last. The more of it you carry, the more every card is worth.",
+            "tips": [
+                "Modular Frame gives you 2 extra item slots for the price of 1: it is how you carry a whole armoury.",
+                "Bulk Order, Field Test and Retool all pay more for every piece of equipment in play.",
+                "Heavy Armor and Ablative Plating make you hard to hurt; Arc Emitter turns spent charge into a close-range blast.",
+                "Frag Grenades and Cluster Bombs are single-use explosives: save them for the turn that matters."
+            ],
+            "lore": "A century of contracts and not one complaint from a customer who survived. Ironclad has never lost a war, because it has always sold to both sides.",
+            "quote": "\"Everything we make works exactly as intended.\""
+        },
+        {
+            "id": "frontier-extraction",
+            "name": "Frontier Extraction Group",
+            "archetype": "Mining Conglomerate",
+            "cards": {
+                "mining-rig": 3,
+                "orbital-refinery": 1,
+                "battery-pack": 1,
+                "prospecting-claim": 3,
+                "strip-mine": 3,
+                "quarterly-dividend": 2,
+                "futures-contract": 2,
+                "emergency-shield": 2,
+                "non-compete": 1,
+                "ore-silo": 1,
+                "gold-rush": 1
+            },
+            "blurb": "The ground is a balance sheet. Dig in, own more of it, and let the income compound.",
+            "tips": [
+                "Mining Rig and Orbital Refinery pay Energy at the start of every turn: the earlier they land, the more they return.",
+                "Prospecting Claim costs 1 now and returns 3 on your turn after next: plan around the delay.",
+                "Strip Mine and Quarterly Dividend pay for the tiles you hold: lead on territory and the money follows.",
+                "Battery Pack and Ore Silo raise how much Energy you can hold: without them the cap leaves your income on the table."
+            ],
+            "lore": "They didn't build the frontier. They bought the deed to it, and then every road across it. Anything that comes out of the ground comes out with their name on it.",
+            "quote": "\"Everything under your feet already has an owner.\""
+        },
+        {
+            "id": "black-ledger",
+            "name": "The Black Ledger",
+            "archetype": "Criminal Network",
+            "cards": {
+                "repossession": 2,
+                "sabotage": 2,
+                "skim": 3,
+                "shakedown": 2,
+                "hit-contract": 1,
+                "cleaner": 1,
+                "cover-story": 3,
+                "laundered-funds": 3,
+                "burn-notice": 2,
+                "collections": 1
+            },
+            "blurb": "What's yours becomes theirs. Equipment, Energy, anything not nailed down, and the nails too.",
+            "tips": [
+                "Repossession takes an enemy's equipment for you to use: it keeps its charge. If your slots are full it is destroyed instead.",
+                "Skim and Shakedown move Energy from them to you, so a ledger deck out-earns its own deck list.",
+                "Sabotage and Burn Notice destroy gear outright when taking it is not an option.",
+                "Cover Story punishes whoever hits you. The Ledger always has something on them."
+            ],
+            "lore": "No one knows who runs the Ledger. Everyone knows what it costs to be on the wrong page.",
+            "quote": "\"You'll never miss it. You'll never see it again, either.\""
+        },
+        {
+            "id": "prometheus-initiative",
+            "name": "Prometheus Initiative",
+            "archetype": "Research Foundation",
+            "cards": {
+                "excavation": 3,
+                "relic-cache": 3,
+                "singularity-seed": 2,
+                "resonance-pulse": 2,
+                "stasis-shard": 3,
+                "alien-reactor": 1,
+                "unstable-core": 2,
+                "precursor-lens": 1,
+                "containment-field": 2,
+                "requisition": 1
+            },
+            "blurb": "Fragments of something much older, put to work once. Each relic is a single devastating answer.",
+            "tips": [
+                "Excavation takes the first Item out of your draw pile: it finds you the right relic when you need one.",
+                "Relics are single-use, powerful and cheap: Resonance Pulse, Singularity Seed and Stasis Shard each change a turn.",
+                "Alien Reactor and Unstable Core gain charge each turn and pay off in one burst. Unstable Core's burst hurts anyone next to you.",
+                "Containment Field and your wards keep you alive until the relics land."
+            ],
+            "lore": "Prometheus was founded to study what the old civilisation left behind. It has since stopped asking whether it should.",
+            "quote": "\"It was already here. We only needed to turn it on.\""
+        },
+        {
+            "id": "galaxy-entertainment",
+            "name": "Galaxy Entertainment Network",
+            "archetype": "Media Empire",
+            "cards": {
+                "bounty": 3,
+                "broadcast-drone": 2,
+                "studio-lights": 2,
+                "ratings-boost": 3,
+                "exclusive-rights": 3,
+                "crowd-favourite": 3,
+                "dramatic-comeback": 2,
+                "main-event": 2
+            },
+            "blurb": "Every fight is a broadcast. Big plays pay out, and the audience always wants a finish.",
+            "tips": [
+                "Bounty puts Energy on an enemy's head: the next player to hurt them is paid. Place it, then collect it.",
+                "Broadcast Drone pays 2 Energy for every hit of 4 or more, and Studio Lights pays 2 for every Power Struggle you win.",
+                "Ratings Boost pays for every card played this turn: save it for a big turn.",
+                "Dramatic Comeback keeps you alive on the last Health, and pays for the drama."
+            ],
+            "lore": "GEN has never started a war. It has simply broadcast every one of them, and made sure the ratings stay up.",
+            "quote": "\"If it isn't on camera, did it even happen?\""
+        }
+    ]
+}

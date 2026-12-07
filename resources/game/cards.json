@@ -1,0 +1,4401 @@
+[
+    {
+        "id": "energy-strike",
+        "name": "Energy Strike",
+        "type": "action",
+        "cost": 1,
+        "contest": "contestable",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 3,
+                "to": "target"
+            }
+        ],
+        "text": "Deal 3 damage. The target may contest it.",
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "extra_damage",
+                    "amount": 1
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "reduce_damage",
+                    "amount": 1
+                }
+            ]
+        },
+        "pitch": 1
+    },
+    {
+        "id": "seize-ground",
+        "name": "Seize Ground",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "tile",
+        "effects": [
+            {
+                "type": "claim_tile",
+                "at": "target"
+            }
+        ],
+        "text": "Claim a tile within 2.",
+        "range": 2,
+        "pitch": 1
+    },
+    {
+        "id": "crushing-blow",
+        "name": "Siege Cannon",
+        "type": "action",
+        "cost": 3,
+        "contest": "high_stakes",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 5,
+                "to": "target"
+            }
+        ],
+        "text": "Deal 5 damage. Starts a Power Struggle.",
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "extra_damage",
+                    "amount": 3
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "reduce_damage",
+                    "amount": 3
+                }
+            ]
+        },
+        "pitch": 0
+    },
+    {
+        "id": "brace",
+        "name": "Brace Servos",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "reduce_damage",
+                "amount": 2
+            }
+        ],
+        "text": "Reduce the damage you would take from that card by 2.",
+        "trigger": "damaged",
+        "pitch": 2
+    },
+    {
+        "id": "combat-stim",
+        "name": "Combat Stim",
+        "type": "item",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "extra_move",
+                "amount": 2
+            }
+        ],
+        "text": "Move up to 2 additional hexes this turn.",
+        "subtype": "consumable",
+        "pitch": 2
+    },
+    {
+        "id": "advance",
+        "name": "Advance",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "extra_move",
+                "amount": 1
+            }
+        ],
+        "text": "Move 1 additional hex this turn.",
+        "pitch": 2
+    },
+    {
+        "id": "plan-ahead",
+        "name": "Plan Ahead",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "draw",
+                "amount": 2
+            }
+        ],
+        "text": "Draw 2 cards.",
+        "pitch": 1
+    },
+    {
+        "id": "fall-back",
+        "name": "Fall Back",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "retreat"
+            }
+        ],
+        "text": "Move to an adjacent empty hex. If you are then out of that card's range, it does nothing to you.",
+        "trigger": "damaged",
+        "pitch": 2
+    },
+    {
+        "id": "interrupt",
+        "name": "Interrupt",
+        "type": "reaction",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "cancel"
+            }
+        ],
+        "text": "Cancel that card's effects against you. Cannot answer a High Stakes card.",
+        "trigger": "targeted",
+        "answers": ["uncontested", "contestable"],
+        "pitch": 1
+    },
+    {
+        "id": "datapad",
+        "name": "Tactical Datapad",
+        "type": "item",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "draw",
+                "amount": 1
+            }
+        ],
+        "text": "Draw 1 card.",
+        "subtype": "consumable",
+        "pitch": 2
+    },
+    {
+        "id": "orbital-strike",
+        "name": "Orbital Strike",
+        "type": "action",
+        "cost": 4,
+        "contest": "high_stakes",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 4,
+                "to": "target"
+            }
+        ],
+        "text": "Deal 4 damage from up to 3 hexes away. Starts a Power Struggle. Pierces walls.",
+        "range": 3,
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "extra_damage",
+                    "amount": 2
+                },
+                {
+                    "type": "draw",
+                    "amount": 1
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "reduce_damage",
+                    "amount": 3
+                }
+            ]
+        },
+        "pitch": 0,
+        "pierce": true
+    },
+    {
+        "id": "requisition",
+        "name": "Requisition",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "gain_energy",
+                "amount": 2
+            }
+        ],
+        "text": "Gain 2 Energy.",
+        "pitch": 1
+    },
+    {
+        "id": "emergency-shield",
+        "name": "Emergency Shield",
+        "type": "reaction",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "reduce_damage",
+                "amount": 3
+            }
+        ],
+        "text": "Reduce the damage you would take from that card by 3.",
+        "trigger": "damaged",
+        "pitch": 2
+    },
+    {
+        "id": "corporate-lawyers",
+        "name": "Legal Injunction",
+        "type": "reaction",
+        "cost": 3,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "cancel"
+            },
+            {
+                "type": "draw_self",
+                "amount": 1
+            }
+        ],
+        "text": "Cancel that card's effects against you and draw a card. Cannot answer a High Stakes card.",
+        "trigger": "targeted",
+        "answers": ["uncontested", "contestable"],
+        "pitch": 1
+    },
+    {
+        "id": "ration-pack",
+        "name": "Ration Pack",
+        "type": "item",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "heal",
+                "amount": 3,
+                "to": "self"
+            }
+        ],
+        "text": "Restore 3 Health.",
+        "subtype": "consumable",
+        "pitch": 2
+    },
+    {
+        "id": "frag-grenade",
+        "name": "Frag Grenade",
+        "type": "item",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 3,
+                "to": "target"
+            }
+        ],
+        "text": "Deal 3 damage to an enemy within 2.",
+        "subtype": "consumable",
+        "range": 2,
+        "pitch": 1
+    },
+    {
+        "id": "static-mine",
+        "name": "Static Mine",
+        "type": "item",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "tile",
+        "range": 1,
+        "subtype": "trap",
+        "effects": [
+            {
+                "type": "place_trap",
+                "kind": "mine"
+            }
+        ],
+        "text": "Secretly mine an adjacent open tile. The next enemy to step there takes 3 damage.",
+        "pitch": 1
+    },
+    {
+        "id": "aimed-shot",
+        "name": "Aimed Shot",
+        "type": "action",
+        "cost": 2,
+        "contest": "contestable",
+        "target": "enemy",
+        "range": 3,
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 4,
+                "to": "target"
+            }
+        ],
+        "text": "Deal 4 damage to an enemy within 3. The target may contest it.",
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "extra_damage",
+                    "amount": 2
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "reduce_damage",
+                    "amount": 2
+                }
+            ]
+        },
+        "pitch": 0
+    },
+    {
+        "id": "snap-shot",
+        "name": "Snap Shot",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "enemy",
+        "range": 2,
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 3,
+                "to": "target"
+            }
+        ],
+        "text": "Deal 3 damage to an enemy within 2.",
+        "pitch": 1
+    },
+    {
+        "id": "backstab",
+        "name": "Backstab",
+        "type": "action",
+        "cost": 2,
+        "contest": "contestable",
+        "target": "enemy",
+        "range": 1,
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 3,
+                "to": "target"
+            }
+        ],
+        "text": "Deal 3 damage to an adjacent enemy. The target may contest it.",
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "extra_damage",
+                    "amount": 1
+                },
+                {
+                    "type": "draw",
+                    "amount": 1
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "reduce_damage",
+                    "amount": 2
+                }
+            ]
+        },
+        "pitch": 0
+    },
+    {
+        "id": "sprint",
+        "name": "Sprint",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "extra_move",
+                "amount": 2
+            }
+        ],
+        "text": "Move up to 2 additional hexes this turn.",
+        "pitch": 1
+    },
+    {
+        "id": "hold-the-line",
+        "name": "Deploy Pylons",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "claim_adjacent",
+                "around": "self"
+            }
+        ],
+        "text": "Claim every tile around your Champion.",
+        "pitch": 1
+    },
+    {
+        "id": "servo-boots",
+        "name": "Servo Boots",
+        "type": "item",
+        "subtype": "equipment",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. +1 Speed. Charge it, then spend 3 charge to move 4 more.",
+        "equipment": {
+            "passive": [
+                {
+                    "stat": "speed",
+                    "amount": 1
+                }
+            ],
+            "cash_in": {
+                "cost": 3,
+                "effects": [
+                    {
+                        "type": "extra_move",
+                        "amount": 4
+                    }
+                ]
+            }
+        },
+        "pitch": 1
+    },
+    {
+        "id": "targeting-scope",
+        "name": "Targeting Scope",
+        "type": "item",
+        "subtype": "equipment",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. +1 Range. Spend 2 charge to draw 2 cards and discard the scope.",
+        "equipment": {
+            "passive": [
+                {
+                    "stat": "range",
+                    "amount": 1
+                }
+            ],
+            "cash_in": {
+                "cost": 2,
+                "effects": [
+                    {
+                        "type": "draw",
+                        "amount": 2
+                    }
+                ],
+                "consume": true
+            }
+        },
+        "pitch": 1
+    },
+    {
+        "id": "ablative-plating",
+        "name": "Ablative Plating",
+        "type": "item",
+        "subtype": "equipment",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. Each hit you take does 1 less damage. Spend 4 charge to heal 5 and discard the plating.",
+        "equipment": {
+            "passive": [
+                {
+                    "stat": "armor",
+                    "amount": 1
+                }
+            ],
+            "cash_in": {
+                "cost": 4,
+                "effects": [
+                    {
+                        "type": "heal",
+                        "amount": 5,
+                        "to": "self"
+                    }
+                ],
+                "consume": true
+            }
+        },
+        "pitch": 1
+    },
+    {
+        "id": "battery-pack",
+        "name": "Battery Pack",
+        "type": "item",
+        "subtype": "equipment",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. You can hold 3 more Energy than usual. Spend 4 charge to gain 5 Energy.",
+        "equipment": {
+            "passive": [
+                {
+                    "stat": "energy_cap",
+                    "amount": 3
+                }
+            ],
+            "cash_in": {
+                "cost": 4,
+                "effects": [
+                    {
+                        "type": "gain_energy",
+                        "amount": 5
+                    }
+                ]
+            }
+        },
+        "pitch": 1
+    },
+    {
+        "id": "uplink",
+        "name": "Command Uplink",
+        "type": "item",
+        "subtype": "equipment",
+        "cost": 3,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. Your maximum hand size is 1 higher.",
+        "equipment": {
+            "passive": [
+                {
+                    "stat": "hand_size",
+                    "amount": 1
+                }
+            ]
+        },
+        "pitch": 2
+    },
+    {
+        "id": "sabotage",
+        "name": "Sabotage",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "range": 3,
+        "effects": [
+            {
+                "type": "destroy_equipment"
+            }
+        ],
+        "text": "Destroy one piece of an enemy's equipment within 3.",
+        "pitch": 1
+    },
+    {
+        "id": "coordinated-strike",
+        "name": "Coordinated Strike",
+        "type": "action",
+        "cost": 2,
+        "contest": "contestable",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 3,
+                "to": "target"
+            }
+        ],
+        "text": "Deal 3 damage to an enemy within 3. The target may contest it. Win the struggle to draw a card.",
+        "pitch": 1,
+        "range": 3,
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "draw",
+                    "amount": 1
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "gain_energy",
+                    "amount": 1
+                }
+            ]
+        }
+    },
+    {
+        "id": "arc-emitter",
+        "name": "Arc Emitter",
+        "type": "item",
+        "subtype": "equipment",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. Spend 3 charge to deal 3 damage to each adjacent enemy.",
+        "equipment": {
+            "passive": [],
+            "cash_in": {
+                "cost": 3,
+                "effects": [
+                    {
+                        "type": "damage",
+                        "amount": 3,
+                        "to": "adjacent_enemies"
+                    }
+                ]
+            }
+        },
+        "pitch": 1
+    },
+    {
+        "id": "heavy-armor",
+        "name": "Heavy Armor",
+        "type": "item",
+        "subtype": "equipment",
+        "cost": 4,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. Each hit you take does 2 less damage.",
+        "equipment": {
+            "passive": [
+                {
+                    "stat": "armor",
+                    "amount": 2
+                }
+            ]
+        },
+        "pitch": 1
+    },
+    {
+        "id": "futures-contract",
+        "name": "Futures Contract",
+        "type": "item",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "gain_energy",
+                "amount": 3
+            }
+        ],
+        "text": "Gain 3 Energy.",
+        "pitch": 0,
+        "subtype": "consumable"
+    },
+    {
+        "id": "rally",
+        "name": "Rally",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "draw",
+                "amount": 1
+            },
+            {
+                "type": "extra_move",
+                "amount": 1
+            }
+        ],
+        "text": "Draw a card and move 1 more hex.",
+        "pitch": 1
+    },
+    {
+        "id": "command-post",
+        "name": "Command Post",
+        "type": "item",
+        "subtype": "equipment",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. Your maximum hand size is 1 higher. Spend 3 charge, then discard it, to draw 3 cards.",
+        "equipment": {
+            "passive": [
+                {
+                    "stat": "hand_size",
+                    "amount": 1
+                }
+            ],
+            "cash_in": {
+                "cost": 3,
+                "effects": [
+                    {
+                        "type": "draw",
+                        "amount": 3
+                    }
+                ],
+                "consume": true
+            }
+        },
+        "pitch": 1
+    },
+    {
+        "id": "ground-slam",
+        "name": "Seismic Slam",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 4,
+                "to": "adjacent_enemies"
+            }
+        ],
+        "text": "Signature. Deal 4 damage to each adjacent enemy.",
+        "pitch": 0
+    },
+    {
+        "id": "hold-fast",
+        "name": "Emergency Plating",
+        "type": "reaction",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "reduce_damage",
+                "amount": 4
+            }
+        ],
+        "text": "Signature. Reduce the damage you would take from that card by 4.",
+        "pitch": 0,
+        "trigger": "damaged"
+    },
+    {
+        "id": "called-shot",
+        "name": "Called Shot",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target"
+            }
+        ],
+        "text": "Signature. Deal 2 damage to an enemy within 3.",
+        "pitch": 0,
+        "range": 3
+    },
+    {
+        "id": "take-cover",
+        "name": "Take Cover",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "retreat"
+            },
+            {
+                "type": "reduce_damage",
+                "amount": 1
+            }
+        ],
+        "text": "Signature. Move to an adjacent empty hex and take 1 less damage. If you are then out of that card's range, it does nothing to you.",
+        "pitch": 0,
+        "trigger": "damaged"
+    },
+    {
+        "id": "ambush",
+        "name": "Ambush",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target"
+            },
+            {
+                "type": "extra_move",
+                "amount": 1
+            }
+        ],
+        "text": "Signature. Deal 2 damage to an adjacent enemy, then move up to 1.",
+        "pitch": 0,
+        "range": 1
+    },
+    {
+        "id": "vanish",
+        "name": "Vanish",
+        "type": "reaction",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "retreat"
+            },
+            {
+                "type": "reduce_damage",
+                "amount": 2
+            }
+        ],
+        "text": "Signature. Move to an adjacent empty hex and take 2 less damage. If you are then out of that card's range, it does nothing to you.",
+        "pitch": 0,
+        "trigger": "damaged"
+    },
+    {
+        "id": "tractor-beam",
+        "name": "Tractor Beam",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "enemy",
+        "range": 3,
+        "effects": [
+            {
+                "type": "pull",
+                "amount": 2
+            },
+            {
+                "type": "damage",
+                "amount": 1,
+                "to": "target"
+            }
+        ],
+        "text": "Pull an enemy within 3 up to 2 hexes toward you, then deal 1 damage.",
+        "pitch": 1
+    },
+    {
+        "id": "repulsor",
+        "name": "Repulsor",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "range": 2,
+        "effects": [
+            {
+                "type": "push",
+                "amount": 2
+            }
+        ],
+        "text": "Push an enemy within 2 up to 2 hexes away. If it hits a Mountain, the board's edge or another Champion, it takes 3 damage.",
+        "pitch": 1
+    },
+    {
+        "id": "mass-shift",
+        "name": "Mass Shift",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "range": 3,
+        "effects": [
+            {
+                "type": "swap"
+            }
+        ],
+        "text": "Swap places with an enemy within 3.",
+        "pitch": 1
+    },
+    {
+        "id": "anchor",
+        "name": "Anchor",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "anchor"
+            },
+            {
+                "type": "reduce_damage",
+                "amount": 1
+            }
+        ],
+        "text": "You cannot be pulled, pushed or swapped by that card, and you take 1 less damage from it.",
+        "trigger": "targeted",
+        "pitch": 1
+    },
+    {
+        "id": "singularity",
+        "name": "Singularity",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "range": 3,
+        "effects": [
+            {
+                "type": "pull",
+                "amount": 2
+            },
+            {
+                "type": "damage",
+                "amount": 3,
+                "to": "target"
+            }
+        ],
+        "text": "Signature. Pull an enemy within 3 up to 2 hexes toward you, then deal 3 damage.",
+        "pitch": 0
+    },
+    {
+        "id": "phase-shift",
+        "name": "Phase Shift",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "anchor"
+            },
+            {
+                "type": "reduce_damage",
+                "amount": 2
+            }
+        ],
+        "text": "Signature. You cannot be pulled, pushed or swapped by that card, and you take 2 less damage from it.",
+        "trigger": "targeted",
+        "pitch": 0
+    },
+    {
+        "id": "grudge",
+        "name": "Grudge",
+        "type": "action",
+        "cost": 2,
+        "contest": "contestable",
+        "target": "enemy",
+        "range": 2,
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target",
+                "per_death": 1,
+                "per_death_max": 2
+            }
+        ],
+        "text": "Signature. Deal 2 damage, plus 1 for each time you have fallen (up to +2). The target may contest it.",
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "extra_damage",
+                    "amount": 1
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "reduce_damage",
+                    "amount": 1
+                }
+            ]
+        },
+        "pitch": 0
+    },
+    {
+        "id": "last-stand",
+        "name": "Last Stand",
+        "type": "reaction",
+        "cost": 3,
+        "contest": "uncontested",
+        "target": "none",
+        "trigger": "damaged",
+        "effects": [
+            {
+                "type": "survive"
+            }
+        ],
+        "text": "Signature. If that card would defeat you, you are left with 1 Health instead.",
+        "pitch": 0
+    },
+    {
+        "id": "recall",
+        "name": "Recall",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "recall",
+                "amount": 1
+            }
+        ],
+        "text": "Return the card you discarded most recently to your hand.",
+        "pitch": 1
+    },
+    {
+        "id": "rewind",
+        "name": "Rewind",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "recycle"
+            },
+            {
+                "type": "draw",
+                "amount": 2
+            }
+        ],
+        "text": "Shuffle your discard pile into your draw pile, then draw 2 cards.",
+        "pitch": 1
+    },
+    {
+        "id": "foresight",
+        "name": "Foresight",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "draw",
+                "amount": 1
+            },
+            {
+                "type": "foresight",
+                "amount": 2
+            }
+        ],
+        "text": "Draw 1 card, then look at the top 2 cards of your draw pile.",
+        "pitch": 1
+    },
+    {
+        "id": "bulwark",
+        "name": "Hull Plating",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "ward",
+                "amount": 4
+            }
+        ],
+        "text": "Gain a ward of 4: it soaks up damage from cards until the start of your next turn.",
+        "pitch": 2
+    },
+    {
+        "id": "garrison",
+        "name": "Field Repair",
+        "type": "action",
+        "cost": 3,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "claim_adjacent",
+                "around": "self"
+            },
+            {
+                "type": "heal",
+                "amount": 2,
+                "to": "self"
+            }
+        ],
+        "text": "Claim every tile around your Champion and restore 2 Health.",
+        "pitch": 1
+    },
+    {
+        "id": "shield-bash",
+        "name": "Piston Fist",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target"
+            },
+            {
+                "type": "push",
+                "amount": 1
+            }
+        ],
+        "text": "Deal 2 damage to an adjacent enemy, then push it 1 hex away. If it hits something, it takes 3 more.",
+        "pitch": 1,
+        "range": 1
+    },
+    {
+        "id": "riposte",
+        "name": "Counter-Fire",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "reduce_damage",
+                "amount": 1
+            },
+            {
+                "type": "retaliate",
+                "amount": 2
+            }
+        ],
+        "text": "Reduce the damage you would take by 1. If you are still hurt, the attacker takes 2 damage.",
+        "pitch": 2,
+        "trigger": "damaged"
+    },
+    {
+        "id": "rampart",
+        "name": "Reactive Armor",
+        "type": "reaction",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "reduce_damage",
+                "amount": 3
+            },
+            {
+                "type": "retaliate",
+                "amount": 1
+            }
+        ],
+        "text": "Reduce the damage you would take by 3. If you are still hurt, the attacker takes 1 damage.",
+        "pitch": 1,
+        "trigger": "damaged"
+    },
+    {
+        "id": "pin-down",
+        "name": "Pin Down",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target"
+            },
+            {
+                "type": "root"
+            }
+        ],
+        "text": "Deal 2 damage to an enemy within 3. It cannot move on its next turn.",
+        "pitch": 1,
+        "range": 3
+    },
+    {
+        "id": "dead-eye",
+        "name": "Dead Eye",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 4,
+                "to": "target"
+            }
+        ],
+        "text": "Deal 4 damage to an enemy within 4. It cannot be answered. Pierces walls.",
+        "pitch": 0,
+        "range": 4,
+        "unblockable": true,
+        "pierce": true
+    },
+    {
+        "id": "steady-hands",
+        "name": "Steady Hands",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "extra_range",
+                "amount": 2
+            },
+            {
+                "type": "draw",
+                "amount": 1
+            }
+        ],
+        "text": "You have +2 Range this turn. Draw a card.",
+        "pitch": 2
+    },
+    {
+        "id": "shadowstep",
+        "name": "Shadowstep",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "tile",
+        "effects": [
+            {
+                "type": "blink"
+            }
+        ],
+        "text": "Jump to an open hex within 2.",
+        "pitch": 2,
+        "range": 2
+    },
+    {
+        "id": "cutthroat",
+        "name": "Cutthroat",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target"
+            }
+        ],
+        "text": "Deal 2 damage to an adjacent enemy. It cannot be answered.",
+        "pitch": 1,
+        "range": 1,
+        "unblockable": true
+    },
+    {
+        "id": "smoke-screen",
+        "name": "Smoke Screen",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "ward",
+                "amount": 1
+            },
+            {
+                "type": "extra_move",
+                "amount": 1
+            }
+        ],
+        "text": "Gain a ward of 1 and move 1 additional hex this turn.",
+        "pitch": 2
+    },
+    {
+        "id": "event-horizon",
+        "name": "Event Horizon",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "pull_area",
+                "amount": 1,
+                "radius": 2
+            }
+        ],
+        "text": "Pull every enemy within 2 one hex toward you.",
+        "pitch": 0
+    },
+    {
+        "id": "gravity-crush",
+        "name": "Gravity Crush",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 3,
+                "to": "target"
+            },
+            {
+                "type": "neutralize_tile",
+                "at": "target"
+            }
+        ],
+        "text": "Deal 3 damage to an enemy within 2 and make the tile it stands on neutral.",
+        "pitch": 1,
+        "range": 2
+    },
+    {
+        "id": "riptide",
+        "name": "Riptide",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "pull",
+                "amount": 3
+            },
+            {
+                "type": "damage",
+                "amount": 1,
+                "to": "target"
+            }
+        ],
+        "text": "Pull an enemy within 4 up to 3 hexes toward you, then deal 1 damage.",
+        "pitch": 1,
+        "range": 4
+    },
+    {
+        "id": "gravity-assist",
+        "name": "Gravity Assist",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "tile",
+        "effects": [
+            {
+                "type": "blink"
+            }
+        ],
+        "text": "Fall toward an open hex within 4.",
+        "pitch": 2,
+        "range": 4
+    },
+    {
+        "id": "death-rattle",
+        "name": "Death Rattle",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "retaliate",
+                "amount": 3
+            }
+        ],
+        "text": "If that card hurts you, its owner takes 3 damage.",
+        "pitch": 2,
+        "trigger": "damaged"
+    },
+    {
+        "id": "grave-mark",
+        "name": "Grave Mark",
+        "type": "item",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "place_trap",
+                "kind": "mine",
+                "at": "self"
+            }
+        ],
+        "text": "Secretly mine the tile you stand on. The next enemy to step there takes 3 damage.",
+        "pitch": 1,
+        "subtype": "trap"
+    },
+    {
+        "id": "second-wind",
+        "name": "Second Wind",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "heal",
+                "amount": 2,
+                "to": "self",
+                "scale": {
+                    "by": "deaths",
+                    "per": 1,
+                    "every": 1,
+                    "max": 3
+                }
+            }
+        ],
+        "text": "Restore 2 Health, plus 1 for each time you have fallen (up to +3).",
+        "pitch": 1
+    },
+    {
+        "id": "haunt",
+        "name": "Haunt",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 1,
+                "to": "target",
+                "scale": {
+                    "by": "deaths",
+                    "per": 1,
+                    "every": 1,
+                    "max": 2
+                }
+            },
+            {
+                "type": "heal",
+                "amount": 1,
+                "to": "self"
+            }
+        ],
+        "text": "Deal 1 damage, plus 1 for each time you have fallen (up to +2). Restore 1 Health. Pierces walls.",
+        "pitch": 1,
+        "range": 3,
+        "pierce": true
+    },
+    {
+        "id": "cheat-death",
+        "name": "Cheat Death",
+        "type": "reaction",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "reduce_damage",
+                "amount": 3
+            }
+        ],
+        "text": "Reduce the damage you would take by 3.",
+        "pitch": 1,
+        "trigger": "damaged"
+    },
+    {
+        "id": "contingency-plan",
+        "name": "Contingency Plan",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "reduce_damage",
+                "amount": 1
+            },
+            {
+                "type": "draw_self",
+                "amount": 1
+            }
+        ],
+        "text": "Reduce the damage you would take by 1 and draw a card.",
+        "pitch": 2,
+        "trigger": "damaged"
+    },
+    {
+        "id": "tripwire",
+        "name": "Tripwire",
+        "type": "item",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "tile",
+        "effects": [
+            {
+                "type": "place_trap",
+                "kind": "snare"
+            }
+        ],
+        "text": "Secretly trap an open tile within 2. The next enemy to step there stops moving for the turn.",
+        "pitch": 1,
+        "range": 2,
+        "subtype": "trap"
+    },
+    {
+        "id": "claymore",
+        "name": "Claymore",
+        "type": "item",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "tile",
+        "effects": [
+            {
+                "type": "place_trap",
+                "kind": "mine"
+            }
+        ],
+        "text": "Secretly mine an open tile within 2. The next enemy to step there takes 3 damage.",
+        "pitch": 1,
+        "range": 2,
+        "subtype": "trap"
+    },
+    {
+        "id": "cut-the-wires",
+        "name": "Cut the Wires",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target"
+            },
+            {
+                "type": "discard",
+                "amount": 1
+            }
+        ],
+        "text": "Deal 2 damage to an enemy within 3. It discards a random card.",
+        "pitch": 1,
+        "range": 3
+    },
+    {
+        "id": "jam-signals",
+        "name": "Jam Signals",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "discard",
+                "amount": 1
+            },
+            {
+                "type": "damage",
+                "amount": 1,
+                "to": "target"
+            }
+        ],
+        "text": "An enemy within 3 takes 1 damage and discards a random card. Pierces walls.",
+        "pitch": 1,
+        "range": 3,
+        "pierce": true
+    },
+    {
+        "id": "press-the-attack",
+        "name": "Press the Attack",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "adjacent_enemies"
+            },
+            {
+                "type": "draw",
+                "amount": 1
+            }
+        ],
+        "text": "Deal 2 damage to each adjacent enemy and draw a card.",
+        "pitch": 0
+    },
+    {
+        "id": "muster",
+        "name": "Muster",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "draw",
+                "amount": 0,
+                "scale": {
+                    "by": "tiles",
+                    "per": 1,
+                    "every": 5,
+                    "max": 3
+                }
+            }
+        ],
+        "text": "Draw 1 card for every 5 tiles you own (up to 3).",
+        "pitch": 2
+    },
+    {
+        "id": "slip-the-noose",
+        "name": "Slip the Noose",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "anchor"
+            },
+            {
+                "type": "reduce_damage",
+                "amount": 1
+            },
+            {
+                "type": "draw_self",
+                "amount": 1
+            }
+        ],
+        "text": "You cannot be pulled, pushed or swapped by that card, you take 1 less damage and draw a card.",
+        "pitch": 2,
+        "trigger": "targeted"
+    },
+    {
+        "id": "counterweight",
+        "name": "Counterweight",
+        "type": "reaction",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "reduce_damage",
+                "amount": 2
+            },
+            {
+                "type": "anchor"
+            }
+        ],
+        "text": "Take 2 less damage, and you cannot be pulled, pushed or swapped by that card.",
+        "pitch": 1,
+        "trigger": "targeted"
+    },
+    {
+        "id": "quarterly-dividend",
+        "name": "Quarterly Dividend",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "gain_energy",
+                "amount": 1,
+                "scale": {
+                    "by": "tiles",
+                    "per": 1,
+                    "every": 4,
+                    "max": 2
+                }
+            }
+        ],
+        "text": "Gain 1 Energy, plus 1 for every 4 tiles you own (up to +2).",
+        "pitch": 1
+    },
+    {
+        "id": "non-compete",
+        "name": "Non-Compete Clause",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "drain",
+                "amount": 4
+            }
+        ],
+        "text": "An enemy within 3 loses 4 Energy.",
+        "pitch": 1,
+        "range": 3
+    },
+    {
+        "id": "field-test",
+        "name": "Field Test",
+        "type": "action",
+        "cost": 2,
+        "contest": "contestable",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target",
+                "scale": {
+                    "by": "equipment",
+                    "per": 1,
+                    "every": 1,
+                    "max": 3
+                }
+            }
+        ],
+        "text": "Deal 2 damage, plus 1 for each piece of equipment you have in play (up to +3). The target may contest it.",
+        "pitch": 1,
+        "range": 2,
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "extra_damage",
+                    "amount": 1
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "reduce_damage",
+                    "amount": 1
+                }
+            ]
+        }
+    },
+    {
+        "id": "bulk-order",
+        "name": "Bulk Order",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "gain_energy",
+                "amount": 1,
+                "scale": {
+                    "by": "equipment",
+                    "per": 1,
+                    "every": 1,
+                    "max": 3
+                }
+            }
+        ],
+        "text": "Gain 1 Energy, plus 1 for each piece of equipment you have in play (up to +3).",
+        "pitch": 1
+    },
+    {
+        "id": "reactive-armor",
+        "name": "Reactive Armor",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "reduce_damage",
+                "amount": 2
+            },
+            {
+                "type": "retaliate",
+                "amount": 1
+            }
+        ],
+        "text": "Reduce the damage you would take by 2. If you are still hurt, the attacker takes 1 damage.",
+        "pitch": 2,
+        "trigger": "damaged"
+    },
+    {
+        "id": "tariff",
+        "name": "Tariff",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "drain",
+                "amount": 2
+            },
+            {
+                "type": "gain_energy",
+                "amount": 2
+            }
+        ],
+        "text": "An enemy within 3 loses 2 Energy and you gain 2.",
+        "pitch": 1,
+        "range": 3
+    },
+    {
+        "id": "hit-contract",
+        "name": "Hit Contract",
+        "type": "action",
+        "cost": 3,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 3,
+                "to": "target"
+            },
+            {
+                "type": "drain",
+                "amount": 2
+            }
+        ],
+        "text": "Deal 3 damage to an enemy within 3 and make it lose 2 Energy. It cannot be answered.",
+        "pitch": 0,
+        "range": 3,
+        "unblockable": true
+    },
+    {
+        "id": "cleaner",
+        "name": "Cleaner",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "heal",
+                "amount": 2,
+                "to": "self"
+            },
+            {
+                "type": "ward",
+                "amount": 1
+            }
+        ],
+        "text": "Restore 2 Health and gain a ward of 1.",
+        "pitch": 1
+    },
+    {
+        "id": "burn-notice",
+        "name": "Burn Notice",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "destroy_equipment"
+            },
+            {
+                "type": "drain",
+                "amount": 1
+            }
+        ],
+        "text": "Destroy one piece of an enemy's equipment within 3 and make it lose 1 Energy.",
+        "pitch": 1,
+        "range": 3
+    },
+    {
+        "id": "veto",
+        "name": "Veto",
+        "type": "reaction",
+        "cost": 4,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "gain_energy",
+                "amount": 1
+            },
+            {
+                "type": "cancel"
+            }
+        ],
+        "text": "Cancel that card's effects against you and gain 1 Energy. Can answer anything, even a High Stakes card.",
+        "pitch": 1,
+        "trigger": "targeted"
+    },
+    {
+        "id": "private-physician",
+        "name": "Private Physician",
+        "type": "action",
+        "cost": 3,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "heal",
+                "amount": 2,
+                "to": "self"
+            },
+            {
+                "type": "ward",
+                "amount": 2
+            }
+        ],
+        "text": "Restore 2 Health and gain a ward of 2.",
+        "pitch": 1
+    },
+    {
+        "id": "prize-hunt",
+        "name": "Prize Hunt",
+        "type": "action",
+        "cost": 2,
+        "contest": "contestable",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target",
+                "scale": {
+                    "by": "tiles",
+                    "per": 1,
+                    "every": 4,
+                    "max": 2
+                }
+            }
+        ],
+        "text": "Deal 2 damage, plus 1 for every 4 tiles you own (up to +2). The target may contest it.",
+        "pitch": 1,
+        "range": 3,
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "extra_damage",
+                    "amount": 1
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "reduce_damage",
+                    "amount": 1
+                }
+            ]
+        }
+    },
+    {
+        "id": "arc-lash",
+        "name": "Thorn Lash",
+        "type": "action",
+        "cost": 2,
+        "contest": "contestable",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target"
+            }
+        ],
+        "text": "Deal 2 damage to an enemy within your Range, or anywhere on or touching your roots (1 less down the roots). The target may contest it.",
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "extra_damage",
+                    "amount": 1
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "reduce_damage",
+                    "amount": 1
+                }
+            ]
+        },
+        "pitch": 1
+    },
+    {
+        "id": "overload",
+        "name": "Taproot Strike",
+        "type": "action",
+        "cost": 2,
+        "contest": "contestable",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target",
+                "scale": {
+                    "by": "tiles",
+                    "per": 1,
+                    "every": 4,
+                    "max": 3
+                }
+            }
+        ],
+        "text": "Signature. Deal 2 damage, plus 1 for every 4 tiles you own (up to +3). Reaches along the roots.",
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "extra_damage",
+                    "amount": 1
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "reduce_damage",
+                    "amount": 1
+                }
+            ]
+        },
+        "pitch": 0
+    },
+    {
+        "id": "ground-out",
+        "name": "Bark Skin",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "reduce_damage",
+                "amount": 2
+            },
+            {
+                "type": "retaliate",
+                "amount": 1
+            }
+        ],
+        "text": "Signature. Reduce the damage you would take by 2. If you are still hurt, the attacker takes 1 damage.",
+        "trigger": "damaged",
+        "pitch": 0
+    },
+    {
+        "id": "surge",
+        "name": "Strangling Vines",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target"
+            },
+            {
+                "type": "root"
+            }
+        ],
+        "text": "Deal 2 damage. The target cannot move on its next turn. Travels the roots.",
+        "pitch": 1
+    },
+    {
+        "id": "splice",
+        "name": "Graft",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "tile",
+        "range": 2,
+        "effects": [
+            {
+                "type": "claim_tile",
+                "at": "target"
+            },
+            {
+                "type": "gain_energy",
+                "amount": 1
+            }
+        ],
+        "text": "Claim a tile within 2 and gain 1 Energy.",
+        "pitch": 1
+    },
+    {
+        "id": "live-rail",
+        "name": "Snare Root",
+        "type": "item",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "place_trap",
+                "kind": "snare",
+                "at": "self"
+            }
+        ],
+        "text": "Secretly bury a root under the tile you stand on. The next enemy to step there stops moving for the turn.",
+        "pitch": 1,
+        "subtype": "trap"
+    },
+    {
+        "id": "feedback",
+        "name": "Thorns",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "retaliate",
+                "amount": 2
+            }
+        ],
+        "text": "If the attack hurts you, the attacker takes 2 damage.",
+        "trigger": "damaged",
+        "pitch": 2
+    },
+    {
+        "id": "substation",
+        "name": "Bloom",
+        "type": "action",
+        "cost": 3,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "claim_adjacent",
+                "around": "self"
+            },
+            {
+                "type": "draw",
+                "amount": 1
+            }
+        ],
+        "text": "Claim every open tile around you and draw a card.",
+        "pitch": 1
+    },
+    {
+        "id": "blackout",
+        "name": "Choking Spores",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "root"
+            },
+            {
+                "type": "discard",
+                "amount": 1
+            }
+        ],
+        "text": "The target cannot move on its next turn and discards a random card. Travels the roots.",
+        "pitch": 1
+    },
+    {
+        "id": "hit-and-run",
+        "name": "Hit and Run",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target"
+            },
+            {
+                "type": "extra_move",
+                "amount": 1
+            }
+        ],
+        "text": "Deal 2 damage to an adjacent enemy, then move 1.",
+        "pitch": 1,
+        "range": 1
+    },
+    {
+        "id": "situation-report",
+        "name": "Situation Report",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "reveal"
+            },
+            {
+                "type": "draw",
+                "amount": 1
+            }
+        ],
+        "text": "See an enemy's whole hand until your next turn, and draw a card.",
+        "pitch": 2,
+        "range": 6
+    },
+    {
+        "id": "regroup",
+        "name": "Regroup",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "refresh",
+                "amount": 1
+            }
+        ],
+        "text": "Discard your hand, then draw that many cards plus 1.",
+        "pitch": 1
+    },
+    {
+        "id": "radio-silence",
+        "name": "Radio Silence",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "silence"
+            },
+            {
+                "type": "discard",
+                "amount": 1
+            },
+            {
+                "type": "damage",
+                "amount": 1,
+                "to": "target"
+            }
+        ],
+        "text": "An enemy takes 1 damage, cannot play Reactions for the rest of this turn, and discards a random card. Pierces walls.",
+        "pitch": 1,
+        "range": 6,
+        "pierce": true
+    },
+    {
+        "id": "scramble",
+        "name": "Scramble",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "discard",
+                "amount": 2
+            },
+            {
+                "type": "silence"
+            },
+            {
+                "type": "damage",
+                "amount": 1,
+                "to": "target"
+            }
+        ],
+        "text": "An enemy takes 1 damage, discards 2 random cards and cannot play Reactions this turn. Pierces walls.",
+        "pitch": 0,
+        "range": 6,
+        "pierce": true
+    },
+    {
+        "id": "stand-orders",
+        "name": "Stand Orders",
+        "type": "action",
+        "cost": 0,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "extra_pitch",
+                "amount": 2
+            }
+        ],
+        "text": "You may pitch up to 2 more cards this turn.",
+        "pitch": 1
+    },
+    {
+        "id": "countermand",
+        "name": "Countermand",
+        "type": "reaction",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "cancel"
+            },
+            {
+                "type": "draw_self",
+                "amount": 1
+            }
+        ],
+        "text": "Cancel that card's effects against you and draw a card. Cannot answer a High Stakes card.",
+        "pitch": 1,
+        "trigger": "targeted",
+        "answers": ["uncontested", "contestable"]
+    },
+    {
+        "id": "lock-on",
+        "name": "Lock On",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target"
+            },
+            {
+                "type": "silence"
+            }
+        ],
+        "text": "Deal 2 damage to an enemy. It cannot play Reactions for the rest of this turn. Pierces walls.",
+        "pitch": 1,
+        "range": 6,
+        "pierce": true
+    },
+    {
+        "id": "scout-the-pattern",
+        "name": "Scout the Pattern",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "tutor",
+                "card_type": "reaction",
+                "amount": 1
+            },
+            {
+                "type": "draw",
+                "amount": 1
+            }
+        ],
+        "text": "Take the first Reaction in your draw pile into your hand, and draw a card.",
+        "pitch": 1
+    },
+    {
+        "id": "restless-step",
+        "name": "Restless Step",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "extra_move",
+                "amount": 2
+            },
+            {
+                "type": "ward",
+                "amount": 1
+            }
+        ],
+        "text": "Move up to 2 more and gain a ward of 1.",
+        "pitch": 1
+    },
+    {
+        "id": "snare",
+        "name": "Snare",
+        "type": "item",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "tile",
+        "range": 1,
+        "subtype": "trap",
+        "effects": [
+            {
+                "type": "place_trap",
+                "kind": "snare"
+            }
+        ],
+        "text": "Secretly trap an adjacent open tile. The next enemy to step there stops moving for the turn.",
+        "pitch": 1
+    },
+    {
+        "id": "scorch",
+        "name": "Scorched Earth",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "tile",
+        "range": 3,
+        "effects": [
+            {
+                "type": "neutralize_adjacent",
+                "around": "target"
+            }
+        ],
+        "text": "Every tile around a hex within 3 becomes neutral.",
+        "pitch": 1
+    },
+    {
+        "id": "forced-march",
+        "name": "Thruster Burst",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "extra_move",
+                "amount": 2
+            }
+        ],
+        "text": "Move up to 2 additional hexes this turn.",
+        "pitch": 1
+    },
+    {
+        "id": "cut-them-off",
+        "name": "Sever",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "tile",
+        "range": 2,
+        "effects": [
+            {
+                "type": "neutralize_tile",
+                "at": "target"
+            }
+        ],
+        "text": "Make a tile within 2 neutral.",
+        "pitch": 1
+    },
+    {
+        "id": "shockwave",
+        "name": "Seismic Pulse",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "adjacent_enemies"
+            }
+        ],
+        "text": "Deal 2 damage to each adjacent enemy.",
+        "pitch": 1
+    },
+    {
+        "id": "take-back",
+        "name": "Reclaim",
+        "type": "action",
+        "cost": 3,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "flip_adjacent",
+                "around": "self"
+            }
+        ],
+        "text": "Every adjacent enemy-owned tile becomes yours.",
+        "pitch": 1
+    },
+    {
+        "id": "launch-drone",
+        "name": "Launch Drone",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "tile",
+        "range": 2,
+        "from_drone": true,
+        "effects": [
+            {
+                "type": "deploy_drone"
+            }
+        ],
+        "text": "Put a drone on an open tile within 2 of your Champion or any of your drones (a drone fills an item slot). Drones fly: walls do not stop it.",
+        "pitch": 2,
+        "pierce": true
+    },
+    {
+        "id": "sting",
+        "name": "Sting",
+        "type": "action",
+        "cost": 1,
+        "contest": "contestable",
+        "target": "enemy",
+        "from_drone": true,
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target"
+            }
+        ],
+        "text": "Deal 2 damage to an enemy next to your Champion or any of your drones. Or shoot down an enemy drone there. The target may contest it.",
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "extra_damage",
+                    "amount": 1
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "reduce_damage",
+                    "amount": 1
+                }
+            ]
+        },
+        "pitch": 1
+    },
+    {
+        "id": "focus-fire",
+        "name": "Focus Fire",
+        "type": "action",
+        "cost": 2,
+        "contest": "contestable",
+        "target": "enemy",
+        "from_drone": true,
+        "range": 2,
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 3,
+                "to": "target"
+            }
+        ],
+        "text": "Deal 3 damage to an enemy within 2 of your Champion or any of your drones. Or shoot down an enemy drone there. The target may contest it.",
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "extra_damage",
+                    "amount": 1
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "reduce_damage",
+                    "amount": 1
+                }
+            ]
+        },
+        "pitch": 0
+    },
+    {
+        "id": "warp-jump",
+        "name": "Warp Jump",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "tile",
+        "drone_target": true,
+        "effects": [
+            {
+                "type": "sacrifice"
+            },
+            {
+                "type": "blink"
+            }
+        ],
+        "text": "Spend one of your drones: your Champion jumps to its tile.",
+        "pitch": 1
+    },
+    {
+        "id": "kamikaze",
+        "name": "Kamikaze",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "tile",
+        "drone_target": true,
+        "unblockable": true,
+        "effects": [
+            {
+                "type": "sacrifice"
+            },
+            {
+                "type": "damage",
+                "amount": 3,
+                "to": "around_target"
+            }
+        ],
+        "text": "Spend one of your drones: it bursts for 3 damage to each enemy next to it, and destroys enemy drones next to it. Cannot be answered.",
+        "pitch": 0
+    },
+    {
+        "id": "scorched-wake",
+        "name": "Scorched Wake",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "tile",
+        "drone_target": true,
+        "effects": [
+            {
+                "type": "sacrifice"
+            },
+            {
+                "type": "neutralize_adjacent",
+                "around": "target"
+            }
+        ],
+        "text": "Spend one of your drones: every tile around it becomes neutral.",
+        "pitch": 1
+    },
+    {
+        "id": "overclock",
+        "name": "Overclock",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "extra_move",
+                "amount": 3
+            }
+        ],
+        "text": "You have 3 more movement this turn, to spend on your Champion or your drones.",
+        "pitch": 2
+    },
+    {
+        "id": "hive-mind",
+        "name": "Hive Mind",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "tile",
+        "range": 3,
+        "from_drone": true,
+        "effects": [
+            {
+                "type": "deploy_drone"
+            },
+            {
+                "type": "extra_move",
+                "amount": 2
+            }
+        ],
+        "text": "Signature. Put a drone on an open tile within 3, and gain 2 movement.",
+        "pitch": 0
+    },
+    {
+        "id": "dispersal",
+        "name": "Dispersal",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "reduce_damage",
+                "amount": 2
+            },
+            {
+                "type": "retreat"
+            }
+        ],
+        "trigger": "damaged",
+        "text": "Signature. Take 2 less damage and slip to an adjacent empty hex.",
+        "pitch": 0
+    },
+    {
+        "id": "overgrowth",
+        "name": "Overgrowth",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "tile",
+        "range": 2,
+        "effects": [
+            {
+                "type": "overgrow"
+            }
+        ],
+        "text": "Turn a plain tile you own within 2 into Forest. Forest costs 2 to enter: 1 for you, 3 for enemies on your ground.",
+        "pitch": 2
+    },
+    {
+        "id": "ram",
+        "name": "Ram",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "range": 3,
+        "effects": [
+            {
+                "type": "ram"
+            },
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target"
+            }
+        ],
+        "text": "Charge in a straight line at an enemy up to 3 away, claiming the tiles you cross, then deal 2 damage and shove it 1 hex. Needs a clear path.",
+        "pitch": 1
+    },
+    {
+        "id": "cloak",
+        "name": "Cloak",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "cloak"
+            },
+            {
+                "type": "draw",
+                "amount": 1
+            }
+        ],
+        "text": "Become cloaked until your next turn: enemies can only target you from right next to you. Draw a card.",
+        "pitch": 1
+    },
+    {
+        "id": "static-veil",
+        "name": "Static Veil",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "veil"
+            },
+            {
+                "type": "draw",
+                "amount": 1
+            }
+        ],
+        "text": "Played face down. Until your next turn nobody can see your hand size or your discard pile. Draw a card.",
+        "pitch": 1,
+        "covert": true
+    },
+    {
+        "id": "quiet-reload",
+        "name": "Quiet Reload",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "draw",
+                "amount": 2
+            }
+        ],
+        "text": "Played face down. Draw 2 cards.",
+        "pitch": 1,
+        "covert": true
+    },
+    {
+        "id": "wiretap",
+        "name": "Wiretap",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "reveal"
+            },
+            {
+                "type": "draw",
+                "amount": 1
+            }
+        ],
+        "text": "See an enemy's whole hand until your next turn, and draw a card.",
+        "pitch": 1,
+        "range": 3
+    },
+    {
+        "id": "targeted-jamming",
+        "name": "Targeted Jamming",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "reveal"
+            },
+            {
+                "type": "discard",
+                "amount": 1,
+                "mode": "costliest"
+            }
+        ],
+        "text": "See an enemy's whole hand until your next turn. It discards the most expensive card in it.",
+        "pitch": 1,
+        "range": 3
+    },
+    {
+        "id": "shadow-strike",
+        "name": "Shadow Strike",
+        "type": "action",
+        "cost": 2,
+        "contest": "contestable",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target",
+                "scale": {
+                    "by": "cloaked",
+                    "per": 3,
+                    "every": 1,
+                    "max": 3
+                }
+            },
+            {
+                "type": "decloak"
+            }
+        ],
+        "text": "Deal 2 damage to an adjacent enemy, or 5 if you are cloaked. You are no longer cloaked. The target may contest it.",
+        "pitch": 1,
+        "range": 1,
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "draw",
+                    "amount": 1
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "reduce_damage",
+                    "amount": 1
+                }
+            ]
+        }
+    },
+    {
+        "id": "phase-out",
+        "name": "Phase Out",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "reduce_damage",
+                "amount": 2
+            },
+            {
+                "type": "cloak"
+            }
+        ],
+        "text": "Reduce the damage you would take by 2, and become cloaked until your next turn.",
+        "pitch": 1,
+        "trigger": "damaged"
+    },
+    {
+        "id": "mole",
+        "name": "Mole",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "reveal"
+            },
+            {
+                "type": "draw",
+                "amount": 2
+            }
+        ],
+        "text": "Played face down. See an enemy's whole hand until your next turn, and draw 2 cards.",
+        "pitch": 1,
+        "range": 3,
+        "covert": true
+    },
+    {
+        "id": "grandstand",
+        "name": "Grandstand",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "renown",
+                "amount": 2
+            },
+            {
+                "type": "draw",
+                "amount": 1
+            }
+        ],
+        "text": "Gain 2 renown and draw a card.",
+        "pitch": 1
+    },
+    {
+        "id": "public-challenge",
+        "name": "Public Challenge",
+        "type": "action",
+        "cost": 2,
+        "contest": "contestable",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target"
+            },
+            {
+                "type": "shrink_hand",
+                "amount": 1
+            },
+            {
+                "type": "renown",
+                "amount": 1
+            }
+        ],
+        "text": "Deal 2 damage to an enemy within 3; it draws 1 fewer card next turn. Gain 1 renown, whatever they answer. If the target contests and wins, the rest does not happen; if you win the struggle, draw a card and deal 1 more.",
+        "pitch": 1,
+        "range": 3,
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "draw",
+                    "amount": 1
+                },
+                {
+                    "type": "extra_damage",
+                    "amount": 1
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "cancel"
+                }
+            ]
+        }
+    },
+    {
+        "id": "heckle",
+        "name": "Heckle",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "shrink_hand",
+                "amount": 1
+            },
+            {
+                "type": "renown",
+                "amount": 1
+            }
+        ],
+        "text": "An enemy within 3 draws 1 fewer card next turn. Gain 1 renown.",
+        "pitch": 1,
+        "range": 3
+    },
+    {
+        "id": "standing-ovation",
+        "name": "Standing Ovation",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "draw",
+                "amount": 1,
+                "scale": {
+                    "by": "renown",
+                    "per": 1,
+                    "every": 1,
+                    "max": 4
+                }
+            }
+        ],
+        "text": "Draw 1 card, plus 1 for each renown you have (up to 4 more).",
+        "pitch": 1
+    },
+    {
+        "id": "grand-finale",
+        "name": "Grand Finale",
+        "type": "action",
+        "cost": 3,
+        "contest": "contestable",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 3,
+                "to": "target",
+                "scale": {
+                    "by": "renown",
+                    "per": 1,
+                    "every": 1,
+                    "max": 6
+                }
+            },
+            {
+                "type": "spend_renown"
+            }
+        ],
+        "text": "Deal 3 damage to an enemy within 3, plus 1 for each renown you have. Then lose all your renown. The target may contest it.",
+        "pitch": 0,
+        "range": 3,
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "extra_damage",
+                    "amount": 1
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "reduce_damage",
+                    "amount": 2
+                }
+            ]
+        }
+    },
+    {
+        "id": "bodyguards",
+        "name": "Bodyguards",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "reduce_damage",
+                "amount": 2
+            },
+            {
+                "type": "renown",
+                "amount": 1
+            }
+        ],
+        "text": "Reduce the damage you would take by 2, and gain 1 renown.",
+        "pitch": 1,
+        "trigger": "damaged"
+    },
+    {
+        "id": "whisper-campaign",
+        "name": "Whisper Campaign",
+        "type": "action",
+        "cost": 2,
+        "contest": "contestable",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "discard",
+                "amount": 1
+            },
+            {
+                "type": "shrink_hand",
+                "amount": 1
+            },
+            {
+                "type": "renown",
+                "amount": 1
+            }
+        ],
+        "text": "An enemy within 3 discards a random card and draws 1 fewer card next turn. Gain 1 renown. The target may contest it: if they win, none of it happens to them.",
+        "pitch": 1,
+        "range": 3,
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "draw",
+                    "amount": 2
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "cancel"
+                }
+            ]
+        }
+    },
+    {
+        "id": "autograph",
+        "name": "Autograph",
+        "type": "action",
+        "cost": 0,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "renown",
+                "amount": 1
+            }
+        ],
+        "text": "Gain 1 renown.",
+        "pitch": 1
+    },
+    {
+        "id": "forecast-strike",
+        "name": "Forecast: Strike",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "forecast",
+                "kind": "attack",
+                "draw": 2
+            }
+        ],
+        "text": "Forecast: the next enemy turn includes a damaging card. If it does, draw 2 cards.",
+        "pitch": 1
+    },
+    {
+        "id": "forecast-calm",
+        "name": "Forecast: Calm",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "forecast",
+                "kind": "quiet",
+                "draw": 1,
+                "heal": 2
+            }
+        ],
+        "text": "Forecast: the next enemy turn includes no damaging card. If so, draw a card and restore 2 Health.",
+        "pitch": 1
+    },
+    {
+        "id": "forecast-barrage",
+        "name": "Forecast: Barrage",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "forecast",
+                "kind": "barrage",
+                "draw": 2,
+                "damage": 1
+            }
+        ],
+        "text": "Forecast: the enemy plays 3 or more cards next turn. If so, draw 2 cards and deal them 1 damage.",
+        "pitch": 1
+    },
+    {
+        "id": "forecast-rush",
+        "name": "Forecast: Rush",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "forecast",
+                "kind": "rush",
+                "draw": 1,
+                "damage": 2
+            }
+        ],
+        "text": "Forecast: the enemy moves 3 or more hexes next turn. If so, draw a card and deal them 2 damage.",
+        "pitch": 1
+    },
+    {
+        "id": "forecast-approach",
+        "name": "Forecast: Approach",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "forecast",
+                "kind": "approach",
+                "draw": 1,
+                "damage": 2
+            }
+        ],
+        "text": "Forecast: the enemy ends its next turn within 2 hexes of you. If so, draw a card and deal them 2 damage.",
+        "pitch": 1
+    },
+    {
+        "id": "divination",
+        "name": "Divination",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "foresight",
+                "amount": 3
+            },
+            {
+                "type": "cull"
+            }
+        ],
+        "text": "Look at the top 3 cards of your draw pile, then put the top one on the bottom.",
+        "pitch": 1
+    },
+    {
+        "id": "probability-wave",
+        "name": "Probability Wave",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "draw",
+                "amount": 1,
+                "scale": {
+                    "by": "forecast",
+                    "per": 2,
+                    "every": 1,
+                    "max": 2
+                }
+            }
+        ],
+        "text": "Draw a card, plus 2 more if one of your forecasts is waiting.",
+        "pitch": 1
+    },
+    {
+        "id": "precognition",
+        "name": "Precognition",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "reduce_damage",
+                "amount": 2
+            },
+            {
+                "type": "draw_self",
+                "amount": 1
+            }
+        ],
+        "text": "Reduce the damage you would take by 2 and draw a card.",
+        "pitch": 1,
+        "trigger": "damaged"
+    },
+    {
+        "id": "battle-hymn",
+        "name": "Battle Hymn",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "draw",
+                "amount": 2
+            },
+            {
+                "type": "extra_pitch",
+                "amount": 1
+            }
+        ],
+        "text": "Draw 2 cards. You may pitch 1 more card this turn.",
+        "pitch": 1
+    },
+    {
+        "id": "suppressing-fire",
+        "name": "Suppressing Fire",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 1,
+                "to": "target"
+            },
+            {
+                "type": "draw",
+                "amount": 1
+            }
+        ],
+        "text": "Deal 1 damage to an enemy within 2 and draw a card.",
+        "pitch": 1,
+        "range": 2
+    },
+    {
+        "id": "hoard-tax",
+        "name": "Hoard Tax",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "discard",
+                "amount": 1,
+                "scale": {
+                    "by": "enemy_hand",
+                    "per": 1,
+                    "every": 2,
+                    "max": 2
+                }
+            },
+            {
+                "type": "damage",
+                "amount": 1,
+                "to": "target"
+            }
+        ],
+        "text": "An enemy within 3 takes 1 damage and discards a random card, plus 1 more for every 2 cards in its hand (up to 2 more).",
+        "pitch": 1,
+        "range": 3
+    },
+    {
+        "id": "static-burst",
+        "name": "Static Burst",
+        "type": "action",
+        "cost": 2,
+        "contest": "contestable",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target"
+            },
+            {
+                "type": "silence"
+            }
+        ],
+        "text": "Deal 2 damage to an enemy within 3. It cannot play Reactions for the rest of this turn. The target may contest it.",
+        "pitch": 1,
+        "range": 3,
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "extra_damage",
+                    "amount": 1
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "reduce_damage",
+                    "amount": 1
+                }
+            ]
+        }
+    },
+    {
+        "id": "regen-graft",
+        "name": "Regen Graft",
+        "type": "item",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. Gains 1 charge at the start of each of your turns. Spend 3 charge to restore 4 Health and discard the graft.",
+        "pitch": 1,
+        "subtype": "equipment",
+        "equipment": {
+            "passive": [],
+            "cash_in": {
+                "cost": 3,
+                "effects": [
+                    {
+                        "type": "heal",
+                        "amount": 4,
+                        "to": "self"
+                    }
+                ],
+                "consume": true
+            },
+            "auto_charge": 1
+        }
+    },
+    {
+        "id": "dermal-plating",
+        "name": "Dermal Plating",
+        "type": "item",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. Each hit you take does 1 less damage. Gains 1 charge each turn. Spend 3 charge to gain a ward of 3.",
+        "pitch": 1,
+        "subtype": "equipment",
+        "equipment": {
+            "passive": [
+                {
+                    "stat": "armor",
+                    "amount": 1
+                }
+            ],
+            "cash_in": {
+                "cost": 3,
+                "effects": [
+                    {
+                        "type": "ward",
+                        "amount": 3
+                    }
+                ],
+                "consume": false
+            },
+            "auto_charge": 1
+        }
+    },
+    {
+        "id": "neural-booster",
+        "name": "Neural Booster",
+        "type": "item",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. Your maximum hand size is 1 higher. Gains 1 charge each turn. Spend 4 charge to gain 4 Energy and discard it.",
+        "pitch": 1,
+        "subtype": "equipment",
+        "equipment": {
+            "passive": [
+                {
+                    "stat": "hand_size",
+                    "amount": 1
+                }
+            ],
+            "cash_in": {
+                "cost": 4,
+                "effects": [
+                    {
+                        "type": "gain_energy",
+                        "amount": 4
+                    }
+                ],
+                "consume": true
+            },
+            "auto_charge": 1
+        }
+    },
+    {
+        "id": "symbiote",
+        "name": "Symbiote",
+        "type": "item",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. Gains 1 charge each turn. Spend 2 charge to gain 2 Energy.",
+        "pitch": 1,
+        "subtype": "equipment",
+        "equipment": {
+            "passive": [],
+            "cash_in": {
+                "cost": 2,
+                "effects": [
+                    {
+                        "type": "gain_energy",
+                        "amount": 2
+                    }
+                ],
+                "consume": false
+            },
+            "auto_charge": 1
+        }
+    },
+    {
+        "id": "growth-catalyst",
+        "name": "Growth Catalyst",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "text": "Every piece of equipment you have in play gains 2 charge.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "charge_all",
+                "amount": 2
+            }
+        ]
+    },
+    {
+        "id": "stim-injector",
+        "name": "Stim Injector",
+        "type": "item",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "text": "Restore 1 Health and gain 1 Energy.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "heal",
+                "amount": 1,
+                "to": "self"
+            },
+            {
+                "type": "gain_energy",
+                "amount": 1
+            }
+        ],
+        "subtype": "consumable"
+    },
+    {
+        "id": "cellular-surge",
+        "name": "Cellular Surge",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "text": "Gain 1 Energy, plus 1 for each piece of equipment you have in play (up to +3).",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "gain_energy",
+                "amount": 1,
+                "scale": {
+                    "by": "equipment",
+                    "per": 1,
+                    "every": 1,
+                    "max": 3
+                }
+            }
+        ]
+    },
+    {
+        "id": "adaptive-response",
+        "name": "Adaptive Response",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Reduce the damage you would take by 2 and gain 1 Energy.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "reduce_damage",
+                "amount": 2
+            },
+            {
+                "type": "gain_energy",
+                "amount": 1
+            }
+        ],
+        "trigger": "damaged"
+    },
+    {
+        "id": "modular-frame",
+        "name": "Modular Frame",
+        "type": "item",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. Gives you 2 more item slots while in play (so net 1 more).",
+        "pitch": 1,
+        "subtype": "equipment",
+        "equipment": {
+            "passive": [
+                {
+                    "stat": "slots",
+                    "amount": 2
+                }
+            ],
+            "cash_in": null
+        }
+    },
+    {
+        "id": "retool",
+        "name": "Retool",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "text": "Every piece of equipment you have in play gains 1 charge. Gain 1 Energy.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "charge_all",
+                "amount": 1
+            },
+            {
+                "type": "gain_energy",
+                "amount": 1
+            }
+        ]
+    },
+    {
+        "id": "cluster-bomb",
+        "name": "Cluster Bomb",
+        "type": "item",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "self",
+        "text": "Deal 3 damage to each adjacent enemy.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 3,
+                "to": "adjacent_enemies"
+            }
+        ],
+        "subtype": "consumable"
+    },
+    {
+        "id": "mining-rig",
+        "name": "Mining Rig",
+        "type": "item",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. Gain 1 Energy at the start of each of your turns.",
+        "pitch": 1,
+        "subtype": "equipment",
+        "equipment": {
+            "passive": [
+                {
+                    "stat": "income",
+                    "amount": 1
+                }
+            ],
+            "cash_in": null
+        }
+    },
+    {
+        "id": "orbital-refinery",
+        "name": "Orbital Refinery",
+        "type": "item",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. Gain 2 Energy at the start of each of your turns.",
+        "pitch": 1,
+        "subtype": "equipment",
+        "equipment": {
+            "passive": [
+                {
+                    "stat": "income",
+                    "amount": 2
+                }
+            ],
+            "cash_in": null
+        }
+    },
+    {
+        "id": "prospecting-claim",
+        "name": "Prospecting Claim",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "text": "Stake a claim: gain 5 Energy at the start of your turn after next.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "deferred_energy",
+                "amount": 5,
+                "turns": 2
+            }
+        ]
+    },
+    {
+        "id": "strip-mine",
+        "name": "Strip Mine",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "self",
+        "text": "Gain 1 Energy for every 3 tiles you own (up to 3).",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "gain_energy",
+                "amount": 0,
+                "scale": {
+                    "by": "tiles",
+                    "per": 1,
+                    "every": 3,
+                    "max": 3
+                }
+            }
+        ]
+    },
+    {
+        "id": "repossession",
+        "name": "Repossession",
+        "type": "action",
+        "cost": 3,
+        "contest": "uncontested",
+        "target": "enemy",
+        "text": "Take one piece of an enemy's equipment within 3 for yourself (it is destroyed if you have no room).",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "steal_equipment"
+            }
+        ],
+        "range": 3
+    },
+    {
+        "id": "skim",
+        "name": "Skim",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "enemy",
+        "text": "An enemy within 3 loses 1 Energy and you gain 1.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "drain",
+                "amount": 1
+            },
+            {
+                "type": "gain_energy",
+                "amount": 1
+            }
+        ],
+        "range": 3
+    },
+    {
+        "id": "shakedown",
+        "name": "Shakedown",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "text": "An enemy within 3 loses 2 Energy and you gain 2.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "drain",
+                "amount": 2
+            },
+            {
+                "type": "gain_energy",
+                "amount": 2
+            }
+        ],
+        "range": 3
+    },
+    {
+        "id": "cover-story",
+        "name": "Cover Story",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Reduce the damage you would take by 1. If you are still hurt, the attacker takes 1 damage.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "reduce_damage",
+                "amount": 1
+            },
+            {
+                "type": "retaliate",
+                "amount": 1
+            }
+        ],
+        "trigger": "damaged"
+    },
+    {
+        "id": "laundered-funds",
+        "name": "Laundered Funds",
+        "type": "item",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "text": "Gain 2 Energy.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "gain_energy",
+                "amount": 2
+            }
+        ],
+        "subtype": "consumable"
+    },
+    {
+        "id": "excavation",
+        "name": "Excavation",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "text": "Take the first Item in your draw pile into your hand.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "dig",
+                "amount": 1
+            }
+        ]
+    },
+    {
+        "id": "relic-cache",
+        "name": "Relic Cache",
+        "type": "item",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "self",
+        "text": "Gain 3 Energy and a ward of 2.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "gain_energy",
+                "amount": 3
+            },
+            {
+                "type": "ward",
+                "amount": 2
+            }
+        ],
+        "subtype": "consumable"
+    },
+    {
+        "id": "singularity-seed",
+        "name": "Singularity Seed",
+        "type": "item",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "text": "An enemy within 3 loses 4 Energy and you gain 4.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "drain",
+                "amount": 4
+            },
+            {
+                "type": "gain_energy",
+                "amount": 4
+            }
+        ],
+        "subtype": "consumable",
+        "range": 3
+    },
+    {
+        "id": "resonance-pulse",
+        "name": "Resonance Pulse",
+        "type": "item",
+        "cost": 3,
+        "contest": "uncontested",
+        "target": "enemy",
+        "text": "Deal 5 damage to an enemy within 3.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 5,
+                "to": "target"
+            }
+        ],
+        "subtype": "consumable",
+        "range": 3
+    },
+    {
+        "id": "stasis-shard",
+        "name": "Stasis Shard",
+        "type": "item",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "text": "Gain a ward of 5.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "ward",
+                "amount": 5
+            }
+        ],
+        "subtype": "consumable"
+    },
+    {
+        "id": "alien-reactor",
+        "name": "Alien Reactor",
+        "type": "item",
+        "cost": 3,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. Gains 1 charge each turn. Spend 4 charge to gain 8 Energy and discard it.",
+        "pitch": 1,
+        "subtype": "equipment",
+        "equipment": {
+            "passive": [],
+            "cash_in": {
+                "cost": 4,
+                "effects": [
+                    {
+                        "type": "gain_energy",
+                        "amount": 8
+                    }
+                ],
+                "consume": true
+            },
+            "auto_charge": 1
+        }
+    },
+    {
+        "id": "unstable-core",
+        "name": "Unstable Core",
+        "type": "item",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. Each hit you take does 1 less damage. Gains 1 charge each turn. Spend 3 charge to deal 4 damage to each adjacent enemy and discard it.",
+        "pitch": 1,
+        "subtype": "equipment",
+        "equipment": {
+            "passive": [
+                {
+                    "stat": "armor",
+                    "amount": 1
+                }
+            ],
+            "cash_in": {
+                "cost": 3,
+                "effects": [
+                    {
+                        "type": "damage",
+                        "amount": 4,
+                        "to": "adjacent_enemies"
+                    }
+                ],
+                "consume": true
+            },
+            "auto_charge": 1
+        }
+    },
+    {
+        "id": "precursor-lens",
+        "name": "Precursor Lens",
+        "type": "item",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. Your maximum hand size is 1 higher. Spend 3 charge to gain 5 Energy and discard it.",
+        "pitch": 1,
+        "subtype": "equipment",
+        "equipment": {
+            "passive": [
+                {
+                    "stat": "hand_size",
+                    "amount": 1
+                }
+            ],
+            "cash_in": {
+                "cost": 3,
+                "effects": [
+                    {
+                        "type": "gain_energy",
+                        "amount": 5
+                    }
+                ],
+                "consume": true
+            }
+        }
+    },
+    {
+        "id": "containment-field",
+        "name": "Containment Field",
+        "type": "reaction",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Reduce the damage you would take by 3.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "reduce_damage",
+                "amount": 3
+            }
+        ],
+        "trigger": "damaged"
+    },
+    {
+        "id": "bounty",
+        "name": "Bounty",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "enemy",
+        "text": "Put a bounty of 4 Energy on an enemy within 4. The next time anyone damages it, they gain that Energy.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "bounty",
+                "amount": 4
+            }
+        ],
+        "range": 4
+    },
+    {
+        "id": "broadcast-drone",
+        "name": "Broadcast Drone",
+        "type": "item",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. Whenever you deal 3 or more damage with one hit, gain 2 Energy.",
+        "pitch": 1,
+        "subtype": "equipment",
+        "equipment": {
+            "passive": [],
+            "cash_in": null,
+            "payout": {
+                "on": "big_hit",
+                "min": 3,
+                "energy": 2
+            }
+        }
+    },
+    {
+        "id": "studio-lights",
+        "name": "Studio Lights",
+        "type": "item",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. Whenever you win a Power Struggle, gain 2 Energy.",
+        "pitch": 1,
+        "subtype": "equipment",
+        "equipment": {
+            "passive": [],
+            "cash_in": null,
+            "payout": {
+                "on": "struggle_win",
+                "energy": 2
+            }
+        }
+    },
+    {
+        "id": "ratings-boost",
+        "name": "Ratings Boost",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "text": "Gain 1 Energy for each card you have played this turn, this one included (up to 4).",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "gain_energy",
+                "amount": 0,
+                "scale": {
+                    "by": "cards_played",
+                    "per": 1,
+                    "every": 1,
+                    "max": 4
+                }
+            }
+        ]
+    },
+    {
+        "id": "exclusive-rights",
+        "name": "Exclusive Rights",
+        "type": "item",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "text": "Gain 2 Energy and a ward of 1.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "gain_energy",
+                "amount": 2
+            },
+            {
+                "type": "ward",
+                "amount": 1
+            }
+        ],
+        "subtype": "consumable"
+    },
+    {
+        "id": "crowd-favourite",
+        "name": "Crowd Favourite",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Reduce the damage you would take by 1 and gain 1 Energy.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "reduce_damage",
+                "amount": 1
+            },
+            {
+                "type": "gain_energy",
+                "amount": 1
+            }
+        ],
+        "trigger": "damaged"
+    },
+    {
+        "id": "dramatic-comeback",
+        "name": "Dramatic Comeback",
+        "type": "reaction",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "That card cannot take your last Health. Gain 3 Energy.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "survive"
+            },
+            {
+                "type": "gain_energy",
+                "amount": 3
+            }
+        ],
+        "trigger": "damaged"
+    },
+    {
+        "id": "main-event",
+        "name": "Main Event",
+        "type": "action",
+        "cost": 2,
+        "contest": "contestable",
+        "target": "enemy",
+        "text": "Deal 3 damage to an enemy within 3 and put a bounty of 2 Energy on it. The target may contest it.",
+        "pitch": 1,
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 3,
+                "to": "target"
+            },
+            {
+                "type": "bounty",
+                "amount": 2
+            }
+        ],
+        "range": 3,
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "gain_energy",
+                    "amount": 1
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "reduce_damage",
+                    "amount": 1
+                }
+            ]
+        }
+    },
+    {
+        "id": "ore-silo",
+        "name": "Ore Silo",
+        "type": "item",
+        "subtype": "equipment",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "text": "Equipment. You can hold 4 more Energy than usual.",
+        "equipment": {
+            "passive": [
+                {
+                    "stat": "energy_cap",
+                    "amount": 4
+                }
+            ],
+            "cash_in": null
+        },
+        "pitch": 1
+    },
+    {
+        "id": "strafing-run",
+        "name": "Strafing Run",
+        "type": "action",
+        "cost": 1,
+        "contest": "contestable",
+        "target": "enemy",
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target"
+            }
+        ],
+        "text": "Deal 2 damage to an enemy within range. The target may contest it.",
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "extra_damage",
+                    "amount": 1
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "reduce_damage",
+                    "amount": 1
+                }
+            ]
+        },
+        "pitch": 1
+    },
+    {
+        "id": "dive-bomb",
+        "name": "Dive Bomb",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "tile",
+        "range": 3,
+        "effects": [
+            {
+                "type": "blink"
+            },
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "around_target"
+            }
+        ],
+        "text": "Fly to an open hex within 3, over anything, and deal 2 damage to each enemy next to it.",
+        "pitch": 1
+    },
+    {
+        "id": "afterburner",
+        "name": "Afterburner",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "extra_move",
+                "amount": 3
+            }
+        ],
+        "text": "You have 3 more movement this turn.",
+        "pitch": 2
+    },
+    {
+        "id": "wing-clip",
+        "name": "Wing Clip",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "enemy",
+        "range": 2,
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 1,
+                "to": "target"
+            },
+            {
+                "type": "push",
+                "amount": 1
+            }
+        ],
+        "text": "Deal 1 damage to an enemy within 2 and push it 1 hex. If it hits a wall, a Mountain or another Champion, it takes 3 damage.",
+        "pitch": 1
+    },
+    {
+        "id": "air-raid",
+        "name": "Air Raid",
+        "type": "action",
+        "cost": 2,
+        "contest": "contestable",
+        "target": "enemy",
+        "range": 2,
+        "pierce": true,
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 3,
+                "to": "target"
+            }
+        ],
+        "text": "Signature. Deal 3 damage to an enemy within 2. Pierces walls. The target may contest it.",
+        "struggle": {
+            "attacker_wins": [
+                {
+                    "type": "extra_damage",
+                    "amount": 1
+                }
+            ],
+            "defender_wins": [
+                {
+                    "type": "reduce_damage",
+                    "amount": 1
+                }
+            ]
+        },
+        "pitch": 0
+    },
+    {
+        "id": "barrel-roll",
+        "name": "Barrel Roll",
+        "type": "reaction",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "none",
+        "effects": [
+            {
+                "type": "reduce_damage",
+                "amount": 1
+            },
+            {
+                "type": "retreat"
+            }
+        ],
+        "trigger": "damaged",
+        "text": "Signature. Take 1 less damage and slip to an adjacent empty hex.",
+        "pitch": 0
+    },
+    {
+        "id": "wire-tap",
+        "name": "Wire Tap",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "enemy",
+        "range": 3,
+        "pierce": true,
+        "effects": [
+            {
+                "type": "shrink_hand",
+                "amount": 1
+            },
+            {
+                "type": "discard",
+                "amount": 1
+            }
+        ],
+        "text": "An enemy within 3 discards a random card and draws 1 fewer card next turn. Pierces walls.",
+        "pitch": 1
+    },
+    {
+        "id": "gold-rush",
+        "name": "Gold Rush",
+        "type": "action",
+        "cost": 1,
+        "contest": "uncontested",
+        "target": "self",
+        "effects": [
+            {
+                "type": "gain_energy",
+                "amount": 1,
+                "scale": {
+                    "by": "tiles",
+                    "per": 1,
+                    "every": 2,
+                    "max": 3
+                }
+            }
+        ],
+        "text": "Gain 1 Energy, and 1 more for every 2 tiles you own (up to 3 more).",
+        "pitch": 1
+    },
+    {
+        "id": "collections",
+        "name": "Collections",
+        "type": "action",
+        "cost": 2,
+        "contest": "uncontested",
+        "target": "enemy",
+        "range": 3,
+        "effects": [
+            {
+                "type": "damage",
+                "amount": 2,
+                "to": "target"
+            },
+            {
+                "type": "drain",
+                "amount": 2
+            },
+            {
+                "type": "gain_energy",
+                "amount": 1
+            }
+        ],
+        "text": "Deal 2 damage to an enemy within 3. It loses 2 Energy and you gain 1.",
+        "pitch": 1
+    }
+]

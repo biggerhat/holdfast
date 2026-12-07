@@ -1,0 +1,73 @@
+import { execFileSync } from 'node:child_process';
+import { chromium } from 'playwright-core';
+
+export const ok = (message) => console.log(`    ✓ ${message}`);
+
+export async function launch() {
+    return chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox'] });
+}
+
+/** Two players in separate browser contexts (so separate cookies), with page errors and failed requests reported. */
+export async function twoPlayers(browser, base) {
+    const open = async () => {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+        const page = await context.newPage();
+        page.on('pageerror', (e) => console.log('    PAGEERROR', e.message));
+        page.on('response', (r) => {
+            if (r.status() >= 400) console.log('    HTTP', r.status(), r.url().replace(base, ''));
+        });
+
+        return page;
+    };
+
+    return [await open(), await open()];
+}
+
+/** Ada creates a game and Bo joins by the link, so both are in the lobby. Returns the game's uuid. */
+export async function joinLobby(a, b, base) {
+    await a.goto(`${base}/games/new`);
+    await a.fill('input', 'Ada');
+    await a.click('text=Create game');
+    await a.waitForSelector('text=Waiting for players');
+    const invite = await a.inputValue('input[readonly] >> nth=0');
+    await b.goto(invite);
+    await b.fill('input', 'Bo');
+    await b.click('text=Take a seat');
+    await b.waitForSelector('text=Waiting for players');
+    // exact: a substring match would hit the hidden "Saboteur" option first
+    await a.getByText('Bo', { exact: true }).waitFor();
+
+    return invite.split('/games/')[1].split('/')[0];
+}
+
+/** The lobby, then Ada starts the match and both see the board. */
+export async function startMatch(a, b, base) {
+    const uuid = await joinLobby(a, b, base);
+    await a.click('text=Start match');
+    await a.waitForSelector('svg[aria-label="Game board"]');
+    await b.waitForSelector('svg[aria-label="Game board"]');
+
+    return uuid;
+}
+
+/** Put the game in a known position (see e2e/seed.php) and reload both pages. */
+export async function seed(a, b, uuid, scenario) {
+    execFileSync('php', ['e2e/seed.php', uuid, scenario], { env: process.env, stdio: ['ignore', 'ignore', 'inherit'] });
+    await Promise.all([a.reload(), b.reload()]);
+    await Promise.all([a.waitForSelector('section[aria-label="Your hand"]'), b.waitForSelector('section[aria-label="Your hand"]')]);
+}
+
+export const card = (page, name) => page.locator('section[aria-label="Your hand"] button', { hasText: name }).first();
+export const text = (page) => page.evaluate(() => document.body.innerText);
+export const hp = async (page, seat) =>
+    (
+        await page
+            .locator('article')
+            .nth(seat - 1)
+            .innerText()
+    ).match(/❤\s*(\d+)\/14/)[1];
+export const titles = (page) => page.evaluate(() => [...document.querySelectorAll('svg title')].map((t) => t.textContent));
+
+export function expect(condition, message) {
+    if (!condition) throw new Error(message);
+}
