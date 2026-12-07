@@ -64,6 +64,8 @@ function describe(p: Prize): string {
     )[p.type];
 }
 const prizes = (list: Prize[] | undefined) => (list ?? []).map(describe).join(', ') || 'nothing extra';
+const WIN_LABEL: Record<string, string> = { draw: 'draw', gain_energy: '+⚡', heal: 'heal' };
+const winText = (w: { type: string; amount: number }) => `${WIN_LABEL[w.type] ?? w.type} ${w.amount}`;
 const creditOf = (seat: number) => (seat === props.attacker ? (props.struggle?.attacker_credit ?? 0) : (props.struggle?.defender_credit ?? 0));
 const bidOf = (seat: number) => (seat === props.attacker ? (props.struggle?.attacker_bid ?? 0) : (props.struggle?.defender_bid ?? 0));
 </script>
@@ -166,7 +168,7 @@ const bidOf = (seat: number) => (seat === props.attacker ? (props.struggle?.atta
                     @click="toggle(c.instance)"
                 >
                     {{ c.name }} <span class="font-bold text-fuchsia-300">+{{ c.pitch }}</span
-                    ><span v-if="c.win" class="ml-1 text-emerald-300" title="If you win the struggle">★ {{ ({ draw: 'draw', gain_energy: '+⚡', heal: 'heal' } as Record<string, string>)[c.win.type] }} {{ c.win.amount }}</span>
+                    ><span v-if="c.win" class="ml-1 text-emerald-300" title="If you win the struggle">★ {{ winText(c.win) }}</span>
                 </button>
             </div>
         </div>
