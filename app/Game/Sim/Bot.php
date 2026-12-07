@@ -708,12 +708,85 @@ final class Bot
         return $best === null ? null : [$best[0], $best[1], $best[2]];
     }
 
+    /**
+     * Bid or give up. Energy is spent as before (a modest bid); when the card at stake is worth a lot, a bot that is
+     * short of Energy also pitches the cards it will miss least, as long as the swing is worth more than they cost.
+     */
+    private function struggleMove(GameMatch $m, int $who): void
+    {
+        $p = $m->players[$who];
+        $s = $m->pending['struggle'];
+        $key = $who === $s['attacker'] ? 'a' : 'd';
+        $credit = $s[$key.'_credit'] ?? 0;
+        $next = $m->standingBid() + 1;
+        $swing = $this->struggleSwing($m, $who);
+        $cap = max((int) $this->w['bid_max'], $swing >= 5 ? (int) floor($swing * 0.6) : 0);
+        $roll = $this->rng->getInt(0, 99) < (int) round(100 * $this->w['bid_prob']);
+        $energyLeft = $p->energy + $credit;
+        if ($next <= $energyLeft && $next <= $cap && $roll) {
+            $this->rec($m->bid($who, $next));
+
+            return;
+        }
+        if ($this->level !== 'easy' && $next > $energyLeft && $swing >= 3 && $next <= $cap + 2) {
+            $left = $m->rules->struggleCards - ($s[$key.'_n'] ?? 0);
+            $hand = array_values(array_filter($p->deck->hand, fn (int $i) => $m->registry->card($p->deck->definitionId($i))->pitch >= 1));
+            $best = null;
+            $need = $next - $energyLeft;
+            $n = count($hand);
+            for ($mask = 1; $mask < (1 << $n); $mask++) {
+                $pick = [];
+                $got = 0;
+                $lost = 0.0;
+                for ($b = 0; $b < $n; $b++) {
+                    if ($mask & (1 << $b)) {
+                        $c = $m->registry->card($p->deck->definitionId($hand[$b]));
+                        $pick[] = $hand[$b];
+                        $got += $c->pitch;
+                        $lost += 1.0 + 0.6 * $c->cost + (($m->cardOptions($who, $hand[$b])['playable'] ?? false) ? 1.0 : 0.0);
+                    }
+                }
+                if (count($pick) > $left || $got < $need) {
+                    continue;
+                }
+                $cost = $lost + 0.3 * ($got - $need);   // overshoot is wasted
+                if ($best === null || $cost < $best[0]) {
+                    $best = [$cost, $pick];
+                }
+            }
+            // worth it only if winning swings more than the cards cost, and a hard bot wants a clear margin
+            if ($best !== null && $swing * ($this->level === 'hard' ? 0.9 : 0.75) > $best[0] + $p->energy * 0.2 && $roll) {
+                $this->rec($m->bid($who, $next, $best[1]));
+                $this->stats['pitches']++;
+
+                return;
+            }
+        }
+        $this->rec($m->concede($who));
+    }
+
+    /** What a struggle is worth to this bot: what winning gives it plus what winning denies the other side (1 Energy = 1). */
+    private function struggleSwing(GameMatch $m, int $who): float
+    {
+        $s = $m->pending['struggle'];
+        $card = $m->registry->card($m->pending['card']);
+        $value = fn (array $prizes) => array_sum(array_map(fn (array $pz) => match ($pz['type']) {
+            'extra_damage', 'reduce_damage', 'gain_energy' => (float) ($pz['amount'] ?? 0),
+            'draw' => 1.5 * ($pz['amount'] ?? 0),
+            'cancel' => 3.0,
+            default => 0.0,
+        }, $prizes));
+        $mine = $who === $s['attacker'] ? 'attacker_wins' : 'defender_wins';
+        $theirs = $who === $s['attacker'] ? 'defender_wins' : 'attacker_wins';
+
+        return $value($card->struggle[$mine] ?? []) + $value($card->struggle[$theirs] ?? []);
+    }
+
     private function respond(GameMatch $m, int $who): bool
     {
         try {
             if ($m->stage() === 'struggle') {
-                $next = $m->standingBid() + 1;
-                $next <= min($m->players[$who]->energy, (int) $this->w['bid_max']) && $this->rng->getInt(0, 99) < (int) round(100 * $this->w['bid_prob']) ? $this->rec($m->bid($who, $next)) : $this->rec($m->concede($who));
+                $this->struggleMove($m, $who);
 
                 return true;
             }

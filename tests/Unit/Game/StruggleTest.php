@@ -242,3 +242,25 @@ it('validates struggle data when cards load', function (array $override, string 
     'unknown prize' => [['struggle' => ['attacker_wins' => [['type' => 'explode', 'amount' => 1]], 'defender_wins' => []]], 'unknown struggle prize'],
     'prize without amount' => [['struggle' => ['attacker_wins' => [['type' => 'extra_damage']], 'defender_wins' => []]], 'amount'],
 ]);
+
+it('lets a bid be paid with pitched cards, which are lost whatever happens', function () {
+    $m = intoStruggle('crushing-blow', ['energy-strike', 'energy-strike', 'energy-strike'], e1: 12, e2: 4);
+    expect($m->registry->card('energy-strike')->pitch)->toBe(1)->and($m->bidCeiling(2))->toBe(4 + 2);   // Energy plus the best two cards
+    expect(fn () => $m->bid(2, 7, [1, 2]))->toThrow(RuleViolation::class, 'Not enough')
+        ->and(fn () => $m->bid(2, 2, [1, 2, 3]))->toThrow(RuleViolation::class, 'At most 2');
+    $m->bid(2, 2);
+    $m->bid(1, 3);
+    $events = $m->bid(2, 5, [1, 2]);   // 5 = 2 from the cards + 3 Energy
+    expect($m->players[2]->deck->inHand(1))->toBeFalse()->and($m->players[2]->deck->inHand(3))->toBeTrue()
+        ->and(rtypes($events))->toContain('card_pitched')->and($m->pending['struggle']['d_credit'])->toBe(2)
+        ->and($m->bidCeiling(2))->toBe(4 + 2);   // no more cards may be pitched
+    $m->concede(1);
+    expect($m->players[2]->energy)->toBe(1);   // paid 3 Energy, the cards paid the rest
+});
+
+it('concedes for you when even your cards cannot cover a raise', function () {
+    $m = intoStruggle('crushing-blow', ['energy-strike'], e1: 8, e2: 1);
+    $m->bid(2, 1);
+    $m->bid(1, 2 + $m->registry->card('energy-strike')->pitch + 1);   // beyond Energy 1 plus the one card
+    expect($m->pending)->toBeNull();
+});

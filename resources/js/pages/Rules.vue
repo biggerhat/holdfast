@@ -222,6 +222,11 @@ const terrain = [
                         (often extra damage, or less damage taken).
                     </p>
                     <p><strong>High Stakes</strong> cards start a struggle automatically and offer bigger rewards.</p>
+                    <p>
+                        <strong>Pitch cards into your bid.</strong> If Energy runs short, discard up to two cards from your hand: each adds its pitch
+                        value to your bid. Those cards are gone win or lose. Cards that show a ★ also pay out for you if your bid wins: draw a card,
+                        gain 1 Energy or heal 1. Cards you pitch are public, so your opponent can read your hand from them.
+                    </p>
                     <p class="rounded-sm border-l-4 border-amber-400 bg-amber-400/5 p-3 text-sm">
                         Tip: bidding can be worth more than the card itself. Hold some Energy back on your opponent's turn.
                     </p>

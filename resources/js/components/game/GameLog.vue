@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import CardFace from '@/components/game/CardFace.vue';
 import SeatMark from '@/components/game/SeatMark.vue';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { seatColour, type CardDef, type LogEntry, type SeatInfo } from '@/types/game';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 const props = withDefaults(defineProps<{ log: LogEntry[]; seats: SeatInfo[]; cards: Record<string, CardDef>; limit?: number }>(), { limit: 40 });
 
@@ -143,7 +145,11 @@ function describe(e: LogEntry): string | null {
         case 'foresight':
             return `${name(d.player)} looked at the top of their deck.`;
         case 'card_pitched':
-            return `${name(d.player)} pitched ${cardName(d.card)} for ${d.gained} Energy.`;
+            return d.into_bid
+                ? `${name(d.player)} pitched ${cardName(d.card)} into the bid (+${d.into_bid}).`
+                : `${name(d.player)} pitched ${cardName(d.card)} for ${d.gained} Energy.`;
+        case 'struggle_clause':
+            return `${cardName(d.card)} pays off for ${name(d.player)}: ${({ draw: 'draws a card', gain_energy: 'gains 1 Energy', heal: 'heals 1' } as Record<string, string>)[d.type] ?? d.type}.`;
         case 'equipment_played':
             return `${name(d.player)} put ${cardName(d.card)} into play.`;
         case 'equipment_charged':
@@ -179,22 +185,41 @@ const TONE: Record<string, string> = {
 };
 
 interface Line {
-    segments: { text: string; seat?: number }[];
+    segments: { text: string; seat?: number; card?: string }[];
     tone: string;
     heading: boolean;
 }
 
 const escapeRe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** Split a sentence around the players' names so each can be drawn in its own colour and shape. */
-function segmentsOf(text: string): Line['segments'] {
+/** Every card id an entry mentions, so only those names in its sentence become links (a card called "Boots" must not light up a player's name). */
+function cardsIn(data: Record<string, any>): string[] {
+    const ids = new Set<string>();
+    const visit = (v: unknown) => {
+        if (typeof v === 'string' && props.cards[v]) ids.add(v);
+        else if (Array.isArray(v)) v.forEach(visit);
+    };
+    Object.values(data).forEach(visit);
+    return [...ids];
+}
+
+/** Split a sentence around the players' names (each drawn in its own colour and shape) and the cards it mentions (clickable). */
+function segmentsOf(text: string, cardIds: string[]): Line['segments'] {
     const names = props.seats.filter((s) => s.name).map((s) => ({ n: s.number, name: s.name }));
-    if (!names.length) return [{ text }];
-    const re = new RegExp(`(?<![\\w])(${names.map((x) => escapeRe(x.name)).join('|')})(?![\\w])`, 'g');
+    const cards = cardIds.map((id) => ({ id, name: props.cards[id].name }));
+    const all = [...names.map((x) => x.name), ...cards.map((x) => x.name)].sort((a, b) => b.length - a.length);
+    if (!all.length) return [{ text }];
+    const re = new RegExp(`(?<![\\w])(${all.map(escapeRe).join('|')})(?![\\w])`, 'g');
     return text
         .split(re)
         .filter((t) => t !== '')
-        .map((t) => ({ text: t, seat: names.find((x) => x.name === t)?.n }));
+        .map((t) => {
+            const seat = names.find((x) => x.name === t)?.n;
+            return seat ? { text: t, seat } : { text: t, card: cards.find((x) => x.name === t)?.id };
+        });
 }
+
+const viewing = ref<string | null>(null);
+const viewed = computed(() => (viewing.value ? props.cards[viewing.value] : null));
 
 const lines = computed<Line[]>(() =>
     props.log
@@ -202,7 +227,7 @@ const lines = computed<Line[]>(() =>
         .filter((x): x is { e: LogEntry; text: string } => x.text !== null)
         .slice(-props.limit)
         .reverse()
-        .map(({ e, text }) => ({ segments: segmentsOf(text), tone: TONE[e.type] ?? '', heading: e.type === 'turn_started' })),
+        .map(({ e, text }) => ({ segments: segmentsOf(text, cardsIn(e.data)), tone: TONE[e.type] ?? '', heading: e.type === 'turn_started' })),
 );
 </script>
 
@@ -221,9 +246,25 @@ const lines = computed<Line[]>(() =>
                 <span v-if="seg.seat" class="font-semibold" :style="{ color: seatColour(seg.seat) }"
                     ><SeatMark :seat="seg.seat" :size="11" /> {{ seg.text }}</span
                 >
+                <button
+                    v-else-if="seg.card"
+                    type="button"
+                    class="rounded-sm font-medium text-cyan-300 underline decoration-dotted underline-offset-2 hover:text-cyan-200 focus-visible:outline focus-visible:outline-1 focus-visible:outline-cyan-300"
+                    data-testid="log-card"
+                    @click="viewing = seg.card!"
+                >
+                    {{ seg.text }}
+                </button>
                 <template v-else>{{ seg.text }}</template>
             </template>
         </li>
         <li v-if="!lines.length" class="text-slate-400">Nothing yet.</li>
     </ol>
+    <Dialog :open="viewed !== null" @update:open="(o: boolean) => !o && (viewing = null)">
+        <DialogContent class="w-72 border-slate-700 bg-slate-950 p-6 pt-8 text-slate-100">
+            <DialogTitle class="sr-only">{{ viewed?.name }}</DialogTitle>
+            <DialogDescription class="sr-only">Card details</DialogDescription>
+            <div v-if="viewed" data-testid="card-dialog"><CardFace :card="viewed" /></div>
+        </DialogContent>
+    </Dialog>
 </template>

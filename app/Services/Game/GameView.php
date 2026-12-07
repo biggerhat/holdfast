@@ -165,6 +165,10 @@ class GameView
                     'defender_bid' => $m->pending['struggle']['d_bid'],
                     'turn' => $m->pending['struggle']['turn'],
                     'standing' => $m->standingBid(),
+                    'attacker_credit' => $m->pending['struggle']['a_credit'] ?? 0,
+                    'defender_credit' => $m->pending['struggle']['d_credit'] ?? 0,
+                    'attacker_cards' => $m->pending['struggle']['a_n'] ?? 0,
+                    'defender_cards' => $m->pending['struggle']['d_n'] ?? 0,
                 ] : null,
                 // the target of a Contestable card may answer it with a struggle instead of a Reaction
                 'can_contest' => $viewer !== null && $m->stage() === 'respond' && $m->reactionResponder() === $viewer
@@ -201,6 +205,8 @@ class GameView
                 // enemy hands this player has been shown by Reveal, until their next turn
                 'seen_hands' => (object) collect($mine->spy)->mapWithKeys(fn (int $s) => [$s => array_map(fn (int $i) => $m->players[$s]->deck->definitionId($i), $m->players[$s]->deck->hand)])->all(),
                 'pitches_left' => $m->pitchesLeft($viewer),
+                'bid_ceiling' => $m->bidCeiling($viewer),
+                'struggle_cards' => $m->rules->struggleCards,
                 'reachable' => array_map(fn (Hex $h) => $h->key(), $m->reachableHexes($viewer)),
                 'respawn' => $m->phase === Phase::Respawn && $viewer === $m->activePlayerId()
                     ? array_map(fn (Hex $h) => $h->key(), $m->respawnOptions($viewer))

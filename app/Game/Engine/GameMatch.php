@@ -790,17 +790,12 @@ final class GameMatch
         return null;
     }
 
-    /** What entering a tile costs this Champion: forest slows everyone but a Champion with Light Step or Roots (the roots run through every wood). */
+    /** What entering a tile costs this Champion: forest slows everyone but a Champion with Light Step or Roots. */
     private function stepCost(int $player, Hex $hex, ?Hex $from = null): int
     {
         $terrain = $this->board->terrainAt($hex);
         $owner = $this->board->ownerOf($hex);
         $cost = $terrain === Terrain::Forest && ($this->hasPerk($player, 'light_step') || $this->hasPerk($player, 'roots')) ? 1 : $terrain->moveCost();
-        // roots: Forest on a Rootwarden's ground is hard going for everyone else
-        if ($terrain === Terrain::Forest && $owner !== null && $owner !== $player && $this->hasPerk($owner, 'roots')) {
-            $cost++;
-        }
-
         // flight: crossing a wall in the air costs one more
         if ($from !== null && $this->hasPerk($player, 'flight') && $this->board->hasWall($from, $hex)) {
             $cost++;
@@ -1267,7 +1262,7 @@ final class GameMatch
      *
      * @return list<Event>
      */
-    public function contest(int $player, int $bid): array
+    public function contest(int $player, int $bid, array $pitch = []): array
     {
         $this->assertResponder($player);
         $card = $this->registry->card($this->pending['card']);
@@ -1277,31 +1272,92 @@ final class GameMatch
         if ($bid < 1) {
             throw new RuleViolation('Open the struggle with at least 1 Energy.');
         }
-        if ($bid > $this->players[$player]->energy) {
-            throw new RuleViolation('Not enough Energy.');
-        }
+        [$credit, $events] = $this->pitchIntoBid($player, $pitch, 0, 0, $bid);
         $this->pending['contested'] = true;
         $this->pending['contest_bid'] = $bid;
+        $this->pending['contest_credit'] = $credit;
+        $this->pending['contest_cards'] = count($pitch);
+        $this->pending['contest_ids'] = $this->lastPitched;
 
-        return [new Event('struggle_contested', ['player' => $player, 'card' => $card->id, 'bid' => $bid]), ...$this->advanceWindow()];
+        return [...$events, new Event('struggle_contested', ['player' => $player, 'card' => $card->id, 'bid' => $bid]), ...$this->advanceWindow()];
+    }
+
+    /**
+     * Discard cards from hand to count their pitch value toward a bid (they are lost whatever happens). Returns the
+     * side's total credit and the events. A bid is paid from credit first, then Energy.
+     *
+     * @param  list<int>  $instances
+     * @return array{0: int, 1: list<Event>}
+     */
+    /** @var list<string> the cards the last pitchIntoBid threw away */
+    private array $lastPitched = [];
+
+    private function pitchIntoBid(int $player, array $instances, int $credit, int $used, int $bid): array
+    {
+        $this->lastPitched = [];
+        $p = $this->players[$player];
+        $instances = array_values(array_unique(array_map('intval', $instances)));
+        if ($used + count($instances) > $this->rules->struggleCards) {
+            throw new RuleViolation("At most {$this->rules->struggleCards} cards can be pitched into one struggle.");
+        }
+        $events = [];
+        $add = 0;
+        foreach ($instances as $instance) {
+            if (! $p->deck->inHand($instance)) {
+                throw new RuleViolation('That card is not in your hand.');
+            }
+            $card = $this->registry->card($p->deck->definitionId($instance));
+            if ($card->pitch < 1) {
+                throw new RuleViolation("{$card->name} cannot be pitched.");
+            }
+            $add += $card->pitch;
+        }
+        if ($bid - ($credit + $add) > $p->energy) {
+            throw new RuleViolation('Not enough Energy, even with those cards.');
+        }
+        foreach ($instances as $instance) {
+            $card = $this->registry->card($p->deck->definitionId($instance));
+            $p->deck->discardFromHand($instance);
+            $events[] = new Event('card_pitched', ['player' => $player, 'instance' => $instance, 'card' => $card->id, 'gained' => 0, 'into_bid' => $card->pitch]);
+            $this->lastPitched[] = $card->id;
+        }
+
+        return [$credit + $add, $events];
+    }
+
+    /** The most this player could bid right now: Energy, credit already pitched in, and the best cards they may still pitch. */
+    public function bidCeiling(int $player): int
+    {
+        $s = $this->pending['struggle'] ?? null;
+        $key = $s === null || $player === $s['attacker'] ? 'a' : 'd';
+        $left = $this->rules->struggleCards - ($s[$key.'_n'] ?? 0);
+        $values = [];
+        foreach ($this->players[$player]->deck->hand as $instance) {
+            $values[] = $this->registry->card($this->players[$player]->deck->definitionId($instance))->pitch;
+        }
+        rsort($values);
+
+        return $this->players[$player]->energy + ($s[$key.'_credit'] ?? 0) + array_sum(array_slice($values, 0, max(0, $left)));
     }
 
     /** Raise the standing bid in a Power Struggle. A bid is your total commitment, not an addition to it. @return list<Event> */
-    public function bid(int $player, int $amount): array
+    public function bid(int $player, int $amount, array $pitch = []): array
     {
         $this->assertResponder($player, 'struggle');
         $standing = $this->standingBid();
         if ($amount <= $standing) {
             throw new RuleViolation("You must bid more than {$standing}.");
         }
-        if ($amount > $this->players[$player]->energy) {
-            throw new RuleViolation('Not enough Energy.');
-        }
         $s = &$this->pending['struggle'];
-        $s[$player === $s['attacker'] ? 'a_bid' : 'd_bid'] = $amount;
+        $key = $player === $s['attacker'] ? 'a' : 'd';
+        [$credit, $events] = $this->pitchIntoBid($player, $pitch, $s[$key.'_credit'] ?? 0, $s[$key.'_n'] ?? 0, $amount);
+        $s[$key.'_credit'] = $credit;
+        $s[$key.'_n'] = ($s[$key.'_n'] ?? 0) + count($pitch);
+        $s[$key.'_ids'] = [...($s[$key.'_ids'] ?? []), ...$this->lastPitched];
+        $s[$key.'_bid'] = $amount;
         $s['turn'] = $player === $s['attacker'] ? $s['defender'] : $s['attacker'];
 
-        return [new Event('struggle_bid', ['player' => $player, 'bid' => $amount]), ...$this->struggleAdvance()];
+        return [...$events, new Event('struggle_bid', ['player' => $player, 'bid' => $amount]), ...$this->struggleAdvance()];
     }
 
     /** Give up the struggle. Both sides still pay what they committed. @return list<Event> */
@@ -1333,7 +1389,7 @@ final class GameMatch
     private function struggleAdvance(): array
     {
         $actor = $this->pending['struggle']['turn'];
-        if ($this->players[$actor]->energy <= $this->standingBid()) {
+        if ($this->bidCeiling($actor) <= $this->standingBid()) {
             return $this->concedeFor($actor, true);
         }
 
@@ -1350,6 +1406,9 @@ final class GameMatch
         $this->pending['struggle'] = [
             'attacker' => $attacker, 'defender' => $defender, 'a_bid' => 0,
             'd_bid' => $contested ? $this->pending['contest_bid'] : 0,
+            'a_credit' => 0, 'a_n' => 0,
+            'd_credit' => $contested ? ($this->pending['contest_credit'] ?? 0) : 0, 'd_n' => $contested ? ($this->pending['contest_cards'] ?? 0) : 0,
+            'a_ids' => [], 'd_ids' => $contested ? ($this->pending['contest_ids'] ?? []) : [],
             // a High Stakes card puts the target on the spot first; a contest the target opened is answered by the attacker
             'turn' => $contested ? $attacker : $defender,
         ];
@@ -1371,8 +1430,9 @@ final class GameMatch
         $pending = $this->pending;
         $s = $pending['struggle'];
         $card = $this->registry->card($pending['card']);
-        $this->players[$s['attacker']]->energy -= $s['a_bid'];
-        $this->players[$s['defender']]->energy -= $s['d_bid'];
+        // a bid is paid from the cards pitched into it first, then Energy
+        $this->players[$s['attacker']]->energy -= max(0, $s['a_bid'] - ($s['a_credit'] ?? 0));
+        $this->players[$s['defender']]->energy -= max(0, $s['d_bid'] - ($s['d_credit'] ?? 0));
 
         $mods = $pending['mods'];
         $prizes = $card->struggle[$winner === $s['attacker'] ? 'attacker_wins' : 'defender_wins'];
@@ -1381,6 +1441,29 @@ final class GameMatch
             'winner' => $winner, 'attacker' => $s['attacker'], 'defender' => $s['defender'], 'card' => $card->id, 'attacker_spent' => $s['a_bid'], 'defender_spent' => $s['d_bid'],
             'prizes' => array_map(fn (array $p) => $p['type'].(isset($p['amount']) ? ':'.$p['amount'] : ''), $prizes),
         ]);
+        // cards the winner pitched into the bid pay out their own clause
+        foreach ($s[$winner === $s['attacker'] ? 'a_ids' : 'd_ids'] ?? [] as $pitchedId) {
+            $clause = $this->registry->card($pitchedId)->struggleWin;
+            if ($clause === null) {
+                continue;
+            }
+            $events[] = new Event('struggle_clause', ['player' => $winner, 'card' => $pitchedId, 'type' => $clause['type'], 'amount' => $clause['amount']]);
+            switch ($clause['type']) {
+                case 'draw':
+                    array_push($events, ...$this->drawCards($winner, $clause['amount']));
+                    break;
+                case 'gain_energy':
+                    $gained = $this->gainEnergy($winner, $clause['amount']);
+                    $events[] = new Event('energy_gained', ['player' => $winner, 'amount' => $gained, 'energy' => $this->players[$winner]->energy]);
+                    break;
+                case 'heal':
+                    $w = $this->players[$winner];
+                    $before = $w->health;
+                    $w->health = min($w->stats->health, $w->health + $clause['amount']);
+                    $events[] = new Event('healed', ['player' => $winner, 'amount' => $w->health - $before, 'health' => $w->health]);
+                    break;
+            }
+        }
         foreach ($prizes as $prize) {
             switch ($prize['type']) {
                 case 'extra_damage':

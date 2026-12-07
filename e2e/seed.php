@@ -16,6 +16,7 @@ $hands = [
     'reactions' => [['energy-strike', 'energy-strike', 'energy-strike'], ['brace', 'fall-back']],
     'reactions-empty' => [['energy-strike', 'energy-strike', 'energy-strike'], []],
     'struggle' => [['crushing-blow', 'energy-strike', 'energy-strike'], []],
+    'struggle-pitch' => [['crushing-blow'], ['plan-ahead', 'plan-ahead']],
     'traps' => [['snare', 'static-mine'], []],
     'comms' => [['snare', 'static-mine'], []],
     'equipment' => [['servo-boots', 'sabotage', 'battery-pack'], []],
@@ -52,6 +53,10 @@ if ($scenario === 'comms') {
     // Ada owns the Communications Array on her lane; Bo has a mine within its sight
     $state['board']['traps'] = ['1,-1' => ['owner' => 2, 'kind' => 'mine']];
     $state['board']['owners']['2,0'] = 1;
+}
+
+if ($scenario === 'struggle-pitch') {
+    $state['players'][1]['energy'] = 1;   // Bo can only afford a bid of 1 without cards
 }
 
 $game->update(['state' => $state, 'version' => $game->version + 1]);

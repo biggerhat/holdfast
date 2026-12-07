@@ -20,6 +20,8 @@ final readonly class RuleSet
         public int $pitchesPerTurn = 1,
         /** Cards a player may pitch, to afford a Reaction, during each opponent's turn. */
         public int $pitchesPerOpponentTurn = 1,
+        /** Cards each side may pitch into its bid during one Power Struggle (their pitch value counts toward the bid, and they are lost win or lose). */
+        public int $struggleCards = 2,
         public int $energyCap = 6,
         /** If false, a player's first turn uses the starting Energy as its allowance instead of adding the per-turn gain. */
         public bool $firstTurnGainsEnergy = false,

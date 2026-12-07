@@ -241,8 +241,19 @@ const needsNoTarget = computed(
 );
 const playSelected = () => selectedCard.value && send({ type: pending.value ? 'react' : 'play_card', instance: selectedCard.value.instance });
 const skip = () => send({ type: 'skip_response' });
-const contest = (bid: number) => send({ type: 'contest', bid });
-const placeBid = (bid: number) => send({ type: 'bid', bid });
+const contest = (bid: number, pitch: number[] = []) => send({ type: 'contest', bid, pitch });
+const placeBid = (bid: number, pitch: number[] = []) => send({ type: 'bid', bid, pitch });
+/** the cards in my hand that could be pitched into a bid */
+const pitchable = computed(() =>
+    (m.value.mine?.hand ?? [])
+        .filter((c) => (m.value.cards[c.card]?.pitch ?? 0) >= 1)
+        .map((c) => ({
+            instance: c.instance,
+            name: m.value.cards[c.card].name,
+            pitch: m.value.cards[c.card].pitch,
+            win: m.value.cards[c.card].struggle_win ?? null,
+        })),
+);
 const concede = () => send({ type: 'concede' });
 const cardName = (id: string) => m.value.cards[id]?.name ?? id;
 
@@ -597,6 +608,15 @@ const winner = computed(() => (props.game.winner_seat ? name(props.game.winner_s
                     :you="you"
                     :my-turn="myBidTurn"
                     :my-energy="myPlayer?.energy ?? 0"
+                    :pitchable="pitchable"
+                    :cards-left="
+                        Math.max(
+                            0,
+                            (m.mine?.struggle_cards ?? 0) -
+                                (you === pending.struggle.attacker ? pending.struggle.attacker_cards : pending.struggle.defender_cards),
+                        )
+                    "
+                    :my-credit="you === pending.struggle.attacker ? pending.struggle.attacker_credit : pending.struggle.defender_credit"
                     :names="seatNames"
                     :busy="busy"
                     :seconds-left="secondsLeft"
@@ -614,6 +634,9 @@ const winner = computed(() => (props.game.winner_seat ? name(props.game.winner_s
                     :you="you"
                     :my-turn="true"
                     :my-energy="myPlayer?.energy ?? 0"
+                    :pitchable="pitchable"
+                    :cards-left="m.mine?.struggle_cards ?? 0"
+                    :my-credit="0"
                     :names="seatNames"
                     :busy="busy"
                     :seconds-left="secondsLeft"

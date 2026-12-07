@@ -75,6 +75,8 @@ export interface CardDef {
     equipment: { passive: { stat: string; amount: number }[]; cash_in: { cost: number; consume: boolean } | null } | null;
     effect_types: string[];
     pitch: number;
+    /** pitched into a Power Struggle bid you win: what you get */
+    struggle_win?: { type: 'draw' | 'gain_energy' | 'heal'; amount: number } | null;
 }
 
 export interface Prize {
@@ -89,6 +91,11 @@ export interface StruggleState {
     defender_bid: number;
     turn: number;
     standing: number;
+    /** value of the cards each side has already pitched into its bid, and how many */
+    attacker_credit: number;
+    defender_credit: number;
+    attacker_cards: number;
+    defender_cards: number;
 }
 
 export interface CardOptions {
@@ -151,6 +158,9 @@ export interface MatchState {
         /** Enemy hands shown to you by Reveal, by seat, until your next turn. */
         seen_hands: Record<string, string[]>;
         pitches_left: number;
+        /** the most I could bid: Energy plus what cards I may still pitch into it */
+        bid_ceiling: number;
+        struggle_cards: number;
         owned: string[];
         traps: Record<string, 'snare' | 'mine'>;
         spotted: Record<string, 'snare' | 'mine'>;

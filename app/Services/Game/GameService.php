@@ -478,8 +478,8 @@ class GameService
         return match ($a['type']) {
             'react' => $match->react($player, (int) $a['instance'], isset($a['target_hex']) ? Hex::fromKey($a['target_hex']) : null),
             'pass_reaction' => $match->passReaction($player),
-            'contest' => $match->contest($player, (int) $a['bid']),
-            'bid' => $match->bid($player, (int) $a['bid']),
+            'contest' => $match->contest($player, (int) $a['bid'], (array) ($a['pitch'] ?? [])),
+            'bid' => $match->bid($player, (int) $a['bid'], (array) ($a['pitch'] ?? [])),
             'concede' => $match->concede($player),
             'skip_response' => $match->forcePass(),
             'move' => $match->move($player, array_map(Hex::fromKey(...), $a['path'])),

@@ -251,7 +251,7 @@ it('a Reaction can give Energy: Veto cancels and pays you', function () {
     expect($m->players[2]->health)->toBe($hp)->and($m->players[2]->energy)->toBe(1);   // paid 4, got 1 back
 });
 
-it('Rootwarden: enemies pay 1 more for Forest on its tiles, it walks its own Forest for 1, and Overgrowth plants Forest only on its plain tiles', function () {
+it('Rootwarden: it walks any Forest for 1, and Overgrowth plants Forest only on its plain tiles', function () {
     $m = fxTable(['overgrowth'], 'rootwarden', 'shade');
     $a = new Hex(1, 0);
     $m->board->claim($a, 1);
@@ -259,7 +259,7 @@ it('Rootwarden: enemies pay 1 more for Forest on its tiles, it walks its own For
     $step = new ReflectionMethod($m, 'stepCost');
     expect($step->invoke($m, 2, $a))->toBe(1)->and($step->invoke($m, 1, $a))->toBe(1);
     $m->board->setTerrain($a, Terrain::Forest);
-    expect($step->invoke($m, 1, $a))->toBe(1)->and($step->invoke($m, 2, $a))->toBe(2);   // Shade's light step: 1 for Forest, +1 for the roots
+    expect($step->invoke($m, 1, $a))->toBe(1)->and($step->invoke($m, 2, $a))->toBe(1);   // Shade's light step also walks Forest for 1
     $b = new Hex(0, 1);
     $m->board->setTerrain($b, Terrain::Forest);
     expect($step->invoke($m, 1, $b))->toBe(1);   // the roots run through any wood, not only its own

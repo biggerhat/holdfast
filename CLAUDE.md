@@ -29,3 +29,10 @@
 ## Artwork
 
 - Real art is optional and drop-in: `resources/art/...` by the naming rules in `docs/ART.md`, discovered by `resources/js/lib/art.ts` (`import.meta.glob`). `ChampionPortrait`, `CardArt` and `HexBoard` (tile, token and drone art) use it when present and draw the SVG otherwise. `npm run art` lists what exists.
+
+## Power Struggle pitching
+
+- A bid is paid from cards first, then Energy: each side may pitch up to `RuleSet::struggleCards` (2) cards into its bids (`GameMatch::bid/contest`, `pitchIntoBid`, `bidCeiling`); pitched cards are lost win or lose, and a player who cannot beat the standing bid even with their cards concedes automatically.
+- Cards with `struggle_win` in `cards.json` (all pitch-2 cards: draw / gain_energy / heal 1, by pack kind) pay the winner when pitched into the winning bid.
+- Bots pitch in `Bot::struggleMove`, weighing the struggle's swing against the cost of the cards (easy bots never pitch).
+- Log card names are clickable (`GameLog.vue` opens the card in a dialog); only cards named in that entry's data are linked.

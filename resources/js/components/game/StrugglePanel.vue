@@ -14,20 +14,42 @@ const props = defineProps<{
     you: number | null;
     myTurn: boolean;
     myEnergy: number;
+    /** cards in my hand that can be pitched into the bid, how many more I may, and the value I have already pitched in */
+    pitchable: { instance: number; name: string; pitch: number; win: { type: string; amount: number } | null }[];
+    cardsLeft: number;
+    myCredit: number;
     names: Record<number, string>;
     busy: boolean;
     secondsLeft: number;
 }>();
 
-const emit = defineEmits<{ bid: [n: number]; concede: []; contest: [n: number]; skip: [] }>();
+const emit = defineEmits<{ bid: [n: number, pitch: number[]]; concede: []; contest: [n: number, pitch: number[]]; skip: [] }>();
+
+const chosen = ref<number[]>([]);
+const extra = computed(() => props.pitchable.filter((c) => chosen.value.includes(c.instance)).reduce((t, c) => t + c.pitch, 0));
+function toggle(instance: number) {
+    if (chosen.value.includes(instance)) chosen.value = chosen.value.filter((i) => i !== instance);
+    else if (chosen.value.length < props.cardsLeft) chosen.value = [...chosen.value, instance];
+}
+// a card that left the hand (or a new bid round) clears the selection
+watch(
+    () => props.pitchable.map((c) => c.instance).join(),
+    () => (chosen.value = chosen.value.filter((i) => props.pitchable.some((c) => c.instance === i))),
+);
 
 const standing = computed(() => (props.mode === 'contest' ? 0 : (props.struggle?.standing ?? 0)));
 const min = computed(() => standing.value + 1);
-const max = computed(() => props.myEnergy);
+const max = computed(() => props.myEnergy + props.myCredit + extra.value);
 const amount = ref(min.value);
 // keep the stepper inside what is legal as the standing bid and my Energy change
 watch([min, max], () => (amount.value = Math.min(Math.max(amount.value, min.value), Math.max(max.value, min.value))), { immediate: true });
 const canAfford = computed(() => max.value >= min.value);
+function send() {
+    const pitch = chosen.value;
+    chosen.value = [];
+    if (props.mode === 'contest') emit('contest', amount.value, pitch);
+    else emit('bid', amount.value, pitch);
+}
 
 function describe(p: Prize): string {
     const n = p.amount ?? 0;
@@ -42,6 +64,7 @@ function describe(p: Prize): string {
     )[p.type];
 }
 const prizes = (list: Prize[] | undefined) => (list ?? []).map(describe).join(', ') || 'nothing extra';
+const creditOf = (seat: number) => (seat === props.attacker ? (props.struggle?.attacker_credit ?? 0) : (props.struggle?.defender_credit ?? 0));
 const bidOf = (seat: number) => (seat === props.attacker ? (props.struggle?.attacker_bid ?? 0) : (props.struggle?.defender_bid ?? 0));
 </script>
 
@@ -63,7 +86,10 @@ const bidOf = (seat: number) => (seat === props.attacker ? (props.struggle?.atta
                     <span class="font-semibold">{{ names[seat] }}</span>
                     <span class="text-xs text-slate-400">{{ seat === attacker ? 'attacker' : 'defender' }}</span>
                 </div>
-                <div class="mt-1 text-2xl font-bold tabular-nums">⚡ {{ bidOf(seat) }}</div>
+                <div class="mt-1 text-2xl font-bold tabular-nums">
+                    ⚡ {{ bidOf(seat) }}
+                    <span v-if="creditOf(seat) > 0" class="text-xs font-normal text-fuchsia-300">({{ creditOf(seat) }} from cards)</span>
+                </div>
             </div>
         </div>
 
@@ -99,15 +125,13 @@ const bidOf = (seat: number) => (seat === props.attacker ? (props.struggle?.atta
                     @click="amount++"
                     >+</Button
                 >
-                <Button
-                    class="bg-fuchsia-600 text-white hover:bg-fuchsia-500"
-                    :disabled="busy"
-                    @click="mode === 'contest' ? emit('contest', amount) : emit('bid', amount)"
-                >
+                <Button class="bg-fuchsia-600 text-white hover:bg-fuchsia-500" :disabled="busy" @click="send()">
                     {{ mode === 'contest' ? `Contest with ${amount}` : `Bid ${amount}` }}
                 </Button>
             </template>
-            <span v-else class="text-xs text-slate-400">You cannot afford to raise.</span>
+            <span v-else class="text-xs text-slate-400"
+                >You cannot afford to raise yet{{ pitchable.length && cardsLeft ? ': pitch a card below' : '' }}.</span
+            >
             <Button
                 v-if="mode === 'bid'"
                 variant="outline"
@@ -117,7 +141,34 @@ const bidOf = (seat: number) => (seat === props.attacker ? (props.struggle?.atta
             >
                 Give up
             </Button>
-            <span class="ml-auto text-xs text-slate-400">You have ⚡ {{ myEnergy }}</span>
+            <span class="ml-auto text-xs text-slate-400"
+                >You have ⚡ {{ myEnergy }}<template v-if="myCredit > 0"> + {{ myCredit }} pitched</template
+                ><template v-if="extra > 0"> + {{ extra }} from cards</template></span
+            >
+        </div>
+        <div v-if="((mode === 'bid' && myTurn) || mode === 'contest') && pitchable.length && cardsLeft > 0" class="mt-2" data-testid="struggle-pitch">
+            <div class="mb-1 text-xs text-slate-400">
+                Pitch up to {{ cardsLeft }} card{{ cardsLeft === 1 ? '' : 's' }} into your bid. They count toward it and are lost, win or lose.
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+                <button
+                    v-for="c in pitchable"
+                    :key="c.instance"
+                    type="button"
+                    class="rounded border px-2 py-1 text-xs"
+                    :class="
+                        chosen.includes(c.instance)
+                            ? 'border-fuchsia-300 bg-fuchsia-600/40 text-white'
+                            : 'border-slate-600 bg-slate-900/70 text-slate-200 hover:bg-slate-800'
+                    "
+                    :disabled="!chosen.includes(c.instance) && chosen.length >= cardsLeft"
+                    :aria-pressed="chosen.includes(c.instance)"
+                    @click="toggle(c.instance)"
+                >
+                    {{ c.name }} <span class="font-bold text-fuchsia-300">+{{ c.pitch }}</span
+                    ><span v-if="c.win" class="ml-1 text-emerald-300" title="If you win the struggle">★ {{ ({ draw: 'draw', gain_energy: '+⚡', heal: 'heal' } as Record<string, string>)[c.win.type] }} {{ c.win.amount }}</span>
+                </button>
+            </div>
         </div>
         <div v-else class="flex items-center gap-3 text-xs text-slate-300">
             <span>Waiting for {{ names[struggle?.turn ?? defender] }} to bid or give up…</span>
