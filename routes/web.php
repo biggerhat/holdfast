@@ -15,6 +15,7 @@ Route::get('/', [ReferenceController::class, 'home'])->name('home');
 Route::get('/rules', [ReferenceController::class, 'rules'])->name('rules');
 Route::get('/characters', [ReferenceController::class, 'characters'])->name('characters');
 Route::get('/cards', [ReferenceController::class, 'cards'])->name('cards');
+Route::get('/updates', [ReferenceController::class, 'updates'])->name('updates');
 Route::get('/credits', [ReferenceController::class, 'credits'])->name('credits');
 Route::get('/cards/{card}/print', [ReferenceController::class, 'printCard'])->name('cards.print');
 

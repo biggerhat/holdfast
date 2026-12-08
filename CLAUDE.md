@@ -35,6 +35,10 @@
 
 - Card pictures: each card has a game-icons.net icon (`resources/art/card-icons/<id>.svg`, credited on `/credits`); see `docs/ART.md`. Card faces (`CardFace.vue`) are always 5:7 and laid out in container units, so every card is the same size and style at any width.
 
+## Updates page
+
+- `/updates` lists player-facing changes from `resources/game/updates.json` (newest date first; each entry has `date`, `title`, `summary` and `items` of `{tag, text}`). Add an entry (or items to today's) with each PR that changes how the game plays or looks. Tags used: Rules, Cards, Champions, Balance, Screen, Art.
+
 ## Power Struggle pitching
 
 - A bid is paid from cards first, then Energy: each side may pitch up to `RuleSet::struggleCards` (2) cards into its bids (`GameMatch::bid/contest`, `pitchIntoBid`, `bidCeiling`); pitched cards are lost win or lose, and a player who cannot beat the standing bid even with their cards concedes automatically.

@@ -62,6 +62,15 @@ class ReferenceController extends Controller
         return Inertia::render('Cards', ['cards' => array_values($this->cardMap()), 'owners' => $owners]);
     }
 
+    /** What changed lately, newest first (edit resources/game/updates.json). */
+    public function updates(): Response
+    {
+        $entries = json_decode((string) file_get_contents(resource_path('game/updates.json')), true);
+        usort($entries, fn ($a, $b) => strcmp($b['date'], $a['date']));
+
+        return Inertia::render('Updates', ['entries' => $entries]);
+    }
+
     /** Who made the art and under what licence (the card icons from game-icons.net need a credit). */
     public function credits(): Response
     {

@@ -8,6 +8,7 @@ const links = [
     { name: 'rules', label: 'Rules' },
     { name: 'characters', label: 'Characters' },
     { name: 'cards', label: 'Cards' },
+    { name: 'updates', label: 'Updates' },
 ];
 const here = (name: string) => route().current(name);
 </script>

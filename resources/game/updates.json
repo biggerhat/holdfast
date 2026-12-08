@@ -1,0 +1,73 @@
+[
+    {
+        "date": "2026-12-08",
+        "title": "Free movement, shorter games and finished cards",
+        "summary": "Turns flow more naturally, games stop dragging on, and every card now has its own picture.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "No more Move phase. Your Speed is one pool you can spend any time in your turn: walk, play a card, walk again."
+            },
+            {
+                "tag": "Rules",
+                "text": "The turn order is drawn before turn 1, so the creator no longer always goes first. The second seat starts with 2 extra tiles."
+            },
+            {
+                "tag": "Rules",
+                "text": "A fallen Champion can only respawn if it can pay the tile cost and keep a tile. Run out of tiles and you are out. Games are shorter (median 17 rounds down to 14)."
+            },
+            {
+                "tag": "Cards",
+                "text": "New keyword Closer: after this card resolves your turn is over. Shockwave, Shield Bash, Garrison, Take Back and Private Physician are Closers."
+            },
+            {
+                "tag": "Cards",
+                "text": "New keyword Spoils: pitch the card into a winning Power Struggle bid and you get the reward too. It sits on its own line."
+            },
+            {
+                "tag": "Cards",
+                "text": "Power Struggle is now a bold keyword at the end of card text, instead of a repeated sentence."
+            },
+            {
+                "tag": "Cards",
+                "text": "Equipment shows charge with a battery icon, and Discharge (N) is the keyword for spending charge: \"Discharge (3): Heal 4, then discard.\""
+            },
+            {
+                "tag": "Champions",
+                "text": "The Marksman is now the Bounty Hunter, with six renamed cards: Warrant Shot, Quick Draw, Pin the Mark, Dead or Alive, Take Aim and Bear Trap."
+            },
+            {
+                "tag": "Champions",
+                "text": "Champion Health retuned for the new rules: Warden 14, Graviton 13, Revenant 11, Swarmkeeper 11, Bounty Hunter 10, Shade 10, Rootwarden 9, Aeronaut 8."
+            },
+            {
+                "tag": "Balance",
+                "text": "Helix Dynamics is toned down (Symbiote needs 3 charge, Growth Catalyst adds 1) and Machine Oracle is stronger (better Forecasts)."
+            },
+            {
+                "tag": "Screen",
+                "text": "Every card is the same shape and style everywhere, drawn as a proper card with a picture, cost, type and pitch value."
+            },
+            {
+                "tag": "Screen",
+                "text": "Your hand is made of smaller cards. Tap the eye on a card to see it full size; tapping the card itself just selects it."
+            },
+            {
+                "tag": "Screen",
+                "text": "The board no longer jumps when a card is played: the waiting and Power Struggle banners now sit over the bottom of the board."
+            },
+            {
+                "tag": "Screen",
+                "text": "Players are quick-info rows (health, share of the tiles to win, Energy, cards) that roll down for the full detail, and the log scrolls in its own space."
+            },
+            {
+                "tag": "Screen",
+                "text": "The site menu is available inside games, and there is a Credits page for the card art."
+            },
+            {
+                "tag": "Art",
+                "text": "Every card has its own icon from game-icons.net, tinted to the card's colour. Finished 750x1050 card images can be exported."
+            }
+        ]
+    }
+]
