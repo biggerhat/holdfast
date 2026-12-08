@@ -17,6 +17,8 @@ export const GLOSSARY: [term: string, definition: string][] = [
     ['Renown', 'Builds up as the Celebrity General plays well, and is spent for damage or draws.'],
     ['Bounty', 'Energy placed on an enemy: whoever next damages it takes the Energy.'],
     ['Struggle', 'A Power Struggle: attacker and target take turns raising an Energy bid, and the higher bid wins the prize.'],
+    ['Spoils', 'Pitch this card into a Power Struggle bid and win, and you get this as well. The card is lost either way.'],
+    ['Closer', 'Once this card has resolved, your turn is over: no more cards, no more walking.'],
     ['Contest', 'The target of a Contestable card may start a Power Struggle over it.'],
     ['Drone', 'A small unit that fills an item slot, blocks its tile, and dies to any damaging card with no answer.'],
     ['Pull', 'Drag a Champion toward the caster in a straight line, stopping beside them.'],

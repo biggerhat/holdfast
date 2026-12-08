@@ -91,7 +91,7 @@
                 "amount": 2
             }
         ],
-        "text": "Reduce the damage you would take from that card by 2. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Reduce the damage you would take from that card by 2. Spoils: heal 1.",
         "trigger": "damaged",
         "pitch": 2,
         "struggle_win": {
@@ -112,7 +112,7 @@
                 "amount": 2
             }
         ],
-        "text": "Move up to 2 additional hexes this turn. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Move up to 2 additional hexes this turn. Spoils: heal 1.",
         "subtype": "consumable",
         "pitch": 2,
         "struggle_win": {
@@ -133,7 +133,7 @@
                 "amount": 1
             }
         ],
-        "text": "Move 1 additional hex this turn. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Move 1 additional hex this turn. Spoils: heal 1.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
@@ -168,7 +168,7 @@
                 "type": "retreat"
             }
         ],
-        "text": "Move to an adjacent empty hex. If you are then out of that card's range, it does nothing to you. Pitched into a Power Struggle you win: draw 1 card.",
+        "text": "Move to an adjacent empty hex. If you are then out of that card's range, it does nothing to you. Spoils: draw 1 card.",
         "trigger": "damaged",
         "pitch": 2,
         "struggle_win": {
@@ -206,7 +206,7 @@
                 "amount": 1
             }
         ],
-        "text": "Draw 1 card. Pitched into a Power Struggle you win: draw 1 card.",
+        "text": "Draw 1 card. Spoils: draw 1 card.",
         "subtype": "consumable",
         "pitch": 2,
         "struggle_win": {
@@ -280,7 +280,7 @@
                 "amount": 3
             }
         ],
-        "text": "Reduce the damage you would take from that card by 3. Pitched into a Power Struggle you win: gain 1 Energy.",
+        "text": "Reduce the damage you would take from that card by 3. Spoils: gain 1 Energy.",
         "trigger": "damaged",
         "pitch": 2,
         "struggle_win": {
@@ -323,7 +323,7 @@
                 "to": "self"
             }
         ],
-        "text": "Restore 3 Health. Pitched into a Power Struggle you win: gain 1 Energy.",
+        "text": "Restore 3 Health. Spoils: gain 1 Energy.",
         "subtype": "consumable",
         "pitch": 2,
         "struggle_win": {
@@ -609,7 +609,7 @@
         "cost": 3,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Your maximum hand size is 1 higher. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Equipment. Your maximum hand size is 1 higher. Spoils: heal 1.",
         "equipment": {
             "passive": [
                 {
@@ -1130,7 +1130,7 @@
                 "amount": 4
             }
         ],
-        "text": "Gain a ward of 4: it soaks up damage from cards until the start of your next turn. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Gain a ward of 4: it soaks up damage from cards until the start of your next turn. Spoils: heal 1.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
@@ -1155,7 +1155,7 @@
                 "to": "self"
             }
         ],
-        "text": "Claim every tile around your Champion and restore 2 Health. Ends your turn.",
+        "text": "Claim every tile around your Champion and restore 2 Health. Closer.",
         "pitch": 1,
         "ends_turn": true
     },
@@ -1177,7 +1177,7 @@
                 "amount": 1
             }
         ],
-        "text": "Deal 2 damage to an adjacent enemy, then push it 1 hex away. If it hits something, it takes 3 more. Ends your turn.",
+        "text": "Deal 2 damage to an adjacent enemy, then push it 1 hex away. If it hits something, it takes 3 more. Closer.",
         "pitch": 1,
         "range": 1,
         "ends_turn": true
@@ -1199,7 +1199,7 @@
                 "amount": 2
             }
         ],
-        "text": "Reduce the damage you would take by 1. If you are still hurt, the attacker takes 2 damage. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Reduce the damage you would take by 1. If you are still hurt, the attacker takes 2 damage. Spoils: heal 1.",
         "pitch": 2,
         "trigger": "damaged",
         "struggle_win": {
@@ -1286,7 +1286,7 @@
                 "amount": 1
             }
         ],
-        "text": "You have +2 Range this turn. Draw a card. Pitched into a Power Struggle you win: heal 1.",
+        "text": "You have +2 Range this turn. Draw a card. Spoils: heal 1.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
@@ -1305,7 +1305,7 @@
                 "type": "blink"
             }
         ],
-        "text": "Jump to an open hex within 2. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Jump to an open hex within 2. Spoils: heal 1.",
         "pitch": 2,
         "range": 2,
         "struggle_win": {
@@ -1349,7 +1349,7 @@
                 "amount": 1
             }
         ],
-        "text": "Gain a ward of 1 and move 1 additional hex this turn. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Gain a ward of 1 and move 1 additional hex this turn. Spoils: heal 1.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
@@ -1429,7 +1429,7 @@
                 "type": "blink"
             }
         ],
-        "text": "Fall toward an open hex within 4. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Fall toward an open hex within 4. Spoils: heal 1.",
         "pitch": 2,
         "range": 4,
         "struggle_win": {
@@ -1450,7 +1450,7 @@
                 "amount": 3
             }
         ],
-        "text": "If that card hurts you, its owner takes 3 damage. Pitched into a Power Struggle you win: heal 1.",
+        "text": "If that card hurts you, its owner takes 3 damage. Spoils: heal 1.",
         "pitch": 2,
         "trigger": "damaged",
         "struggle_win": {
@@ -1563,7 +1563,7 @@
                 "amount": 1
             }
         ],
-        "text": "Reduce the damage you would take by 1 and draw a card. Pitched into a Power Struggle you win: draw 1 card.",
+        "text": "Reduce the damage you would take by 1 and draw a card. Spoils: draw 1 card.",
         "pitch": 2,
         "trigger": "damaged",
         "struggle_win": {
@@ -1692,7 +1692,7 @@
                 }
             }
         ],
-        "text": "Draw 1 card for every 5 tiles you own (up to 3). Pitched into a Power Struggle you win: draw 1 card.",
+        "text": "Draw 1 card for every 5 tiles you own (up to 3). Spoils: draw 1 card.",
         "pitch": 2,
         "struggle_win": {
             "type": "draw",
@@ -1719,7 +1719,7 @@
                 "amount": 1
             }
         ],
-        "text": "You cannot be pulled, pushed or swapped by that card, you take 1 less damage and draw a card. Pitched into a Power Struggle you win: draw 1 card.",
+        "text": "You cannot be pulled, pushed or swapped by that card, you take 1 less damage and draw a card. Spoils: draw 1 card.",
         "pitch": 2,
         "trigger": "targeted",
         "struggle_win": {
@@ -1863,7 +1863,7 @@
                 "amount": 1
             }
         ],
-        "text": "Reduce the damage you would take by 2. If you are still hurt, the attacker takes 1 damage. Pitched into a Power Struggle you win: gain 1 Energy.",
+        "text": "Reduce the damage you would take by 2. If you are still hurt, the attacker takes 1 damage. Spoils: gain 1 Energy.",
         "pitch": 2,
         "trigger": "damaged",
         "struggle_win": {
@@ -1994,7 +1994,7 @@
                 "amount": 2
             }
         ],
-        "text": "Restore 2 Health and gain a ward of 2. Ends your turn.",
+        "text": "Restore 2 Health and gain a ward of 2. Closer.",
         "pitch": 1,
         "ends_turn": true
     },
@@ -2197,7 +2197,7 @@
                 "amount": 2
             }
         ],
-        "text": "If the attack hurts you, the attacker takes 2 damage. Pitched into a Power Struggle you win: heal 1.",
+        "text": "If the attack hurts you, the attacker takes 2 damage. Spoils: heal 1.",
         "trigger": "damaged",
         "pitch": 2,
         "struggle_win": {
@@ -2282,7 +2282,7 @@
                 "amount": 1
             }
         ],
-        "text": "See an enemy's whole hand until your next turn, and draw a card. Pitched into a Power Struggle you win: heal 1.",
+        "text": "See an enemy's whole hand until your next turn, and draw a card. Spoils: heal 1.",
         "pitch": 2,
         "range": 6,
         "struggle_win": {
@@ -2540,7 +2540,7 @@
                 "to": "adjacent_enemies"
             }
         ],
-        "text": "Deal 2 damage to each adjacent enemy. Ends your turn.",
+        "text": "Deal 2 damage to each adjacent enemy. Closer.",
         "pitch": 1,
         "ends_turn": true
     },
@@ -2557,7 +2557,7 @@
                 "around": "self"
             }
         ],
-        "text": "Every adjacent enemy-owned tile becomes yours. Ends your turn.",
+        "text": "Every adjacent enemy-owned tile becomes yours. Closer.",
         "pitch": 1,
         "ends_turn": true
     },
@@ -2575,7 +2575,7 @@
                 "type": "deploy_drone"
             }
         ],
-        "text": "Put a drone on an open tile within 2 of your Champion or any of your drones (a drone fills an item slot). Drones fly: walls do not stop it. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Put a drone on an open tile within 2 of your Champion or any of your drones (a drone fills an item slot). Drones fly: walls do not stop it. Spoils: heal 1.",
         "pitch": 2,
         "pierce": true,
         "struggle_win": {
@@ -2722,7 +2722,7 @@
                 "amount": 3
             }
         ],
-        "text": "You have 3 more movement this turn, to spend on your Champion or your drones. Pitched into a Power Struggle you win: heal 1.",
+        "text": "You have 3 more movement this turn, to spend on your Champion or your drones. Spoils: heal 1.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
@@ -2783,7 +2783,7 @@
                 "type": "overgrow"
             }
         ],
-        "text": "Turn a plain tile you own within 2 into Forest. Forest costs 2 to enter: 1 for you, 3 for enemies on your ground. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Turn a plain tile you own within 2 into Forest. Forest costs 2 to enter: 1 for you, 3 for enemies on your ground. Spoils: heal 1.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
@@ -4351,7 +4351,7 @@
                 "amount": 3
             }
         ],
-        "text": "You have 3 more movement this turn. Pitched into a Power Struggle you win: heal 1.",
+        "text": "You have 3 more movement this turn. Spoils: heal 1.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
