@@ -48,11 +48,13 @@ final readonly class CardDefinition
         /** The card ignores walls: it can be aimed across them, and an area effect spreads through them. Mountains still block it. */
         public bool $pierce = false,
         /**
-         * Pitched into a Power Struggle bid that wins: what the winner gets for it (draw, gain_energy or heal).
+         * Spoils, pitched into a Power Struggle bid that wins, what the winner gets for it (draw, gain_energy or heal).
          *
          * @var ?array{type: string, amount: int}
          */
         public ?array $struggleWin = null,
+        /** Once the card has resolved, the player's turn is over: no more cards, no more walking. */
+        public bool $endsTurn = false,
     ) {}
 
     /** @param  array<string, mixed>  $d */
@@ -123,7 +125,7 @@ final readonly class CardDefinition
             }
         }
 
-        return new self($id, $d['name'] ?? $id, $type, $cost, $contest, $target, $effects, $d['text'] ?? '', $d['range'] ?? null, $d['subtype'] ?? null, $d['trigger'] ?? null, $d['answers'] ?? null, $struggle, $equipment, $pitch, (bool) ($d['unblockable'] ?? false), (bool) ($d['from_drone'] ?? false), (bool) ($d['drone_target'] ?? false), (bool) ($d['covert'] ?? false), (bool) ($d['pierce'] ?? false), self::clause($id, $d['struggle_win'] ?? null));
+        return new self($id, $d['name'] ?? $id, $type, $cost, $contest, $target, $effects, $d['text'] ?? '', $d['range'] ?? null, $d['subtype'] ?? null, $d['trigger'] ?? null, $d['answers'] ?? null, $struggle, $equipment, $pitch, (bool) ($d['unblockable'] ?? false), (bool) ($d['from_drone'] ?? false), (bool) ($d['drone_target'] ?? false), (bool) ($d['covert'] ?? false), (bool) ($d['pierce'] ?? false), self::clause($id, $d['struggle_win'] ?? null), (bool) ($d['ends_turn'] ?? false));
     }
 
     /** @return array<string, mixed> */
@@ -132,7 +134,7 @@ final readonly class CardDefinition
         return [
             'id' => $this->id, 'name' => $this->name, 'type' => $this->type->value, 'subtype' => $this->subtype,
             'cost' => $this->cost, 'contest' => $this->contest->value, 'target' => $this->target->value,
-            'range' => $this->range, 'text' => $this->text, 'trigger' => $this->trigger, 'answers' => $this->answers, 'struggle' => $this->struggle, 'equipment' => $this->equipment, 'pitch' => $this->pitch, 'unblockable' => $this->unblockable, 'from_drone' => $this->fromDrone, 'drone_target' => $this->droneTarget, 'covert' => $this->covert, 'pierce' => $this->pierce, 'struggle_win' => $this->struggleWin, 'effect_types' => array_column($this->effects, 'type'),
+            'range' => $this->range, 'text' => $this->text, 'trigger' => $this->trigger, 'answers' => $this->answers, 'struggle' => $this->struggle, 'equipment' => $this->equipment, 'pitch' => $this->pitch, 'unblockable' => $this->unblockable, 'from_drone' => $this->fromDrone, 'drone_target' => $this->droneTarget, 'covert' => $this->covert, 'pierce' => $this->pierce, 'struggle_win' => $this->struggleWin, 'ends_turn' => $this->endsTurn, 'effect_types' => array_column($this->effects, 'type'),
         ];
     }
 

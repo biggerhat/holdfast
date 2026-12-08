@@ -26,7 +26,7 @@ function rtable(array $hands, int $players = 2, bool $terrain = false): GameMatc
     foreach ($ids as $id) {
         $decks[$id] = Deck::fromDefinitions([...($hands[$id] ?? []), ...array_fill(0, 20, 'energy-strike')]);
     }
-    [$m] = GameMatch::start(RuleSet::default(['startingHand' => 0, 'terrain' => $terrain, 'lateSeatTiles' => 0, 'freeMovement' => false]), $ids, [], $decks, $registry, new Randomizer(new Mt19937(1)));
+    [$m] = GameMatch::start(RuleSet::default(['startingHand' => 0, 'terrain' => $terrain, 'lateSeatTiles' => 0, 'respawnNeedsTiles' => false]), $ids, [], $decks, $registry, new Randomizer(new Mt19937(1)));
     if ($terrain) {
         foreach ($m->board->grid->cells() as $h) {
             if ($h->distanceTo(new Hex(0, 0)) === 2 && min(abs($h->q), abs($h->r), abs($h->s())) === 1) {
@@ -49,7 +49,6 @@ function rtable(array $hands, int $players = 2, bool $terrain = false): GameMatc
         }
     }
     $m->gainEnergy(1, 10);
-    $m->endMovePhase(1);
 
     return $m;
 }

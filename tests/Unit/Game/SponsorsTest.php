@@ -24,7 +24,6 @@ function sponsorTable(array $hand = [], array $theirs = [], int $gap = 1): GameM
     $m->gainEnergy(2, 10);
     $m->players[1]->hex = new Hex(0, 0);
     $m->players[2]->hex = new Hex($gap, 0);
-    $m->endMovePhase(1);
 
     return $m;
 }
@@ -41,7 +40,6 @@ it('Helix equipment charges itself at the start of each of your turns', function
     $m->playCard(1, 1);
     expect($m->players[1]->equipment[0]['charge'])->toBe(0);
     $m->endTurn(1);
-    $m->endMovePhase(2);
     $m->endTurn(2);
     expect($m->players[1]->equipment[0]['charge'])->toBe(1);
 });
@@ -51,14 +49,13 @@ it('Growth Catalyst charges every piece of equipment, never past what it can use
     $m->playCard(1, 1);
     $m->playCard(1, 2);
     $m->playCard(1, 3);
-    expect($m->players[1]->equipment[0]['charge'])->toBe(2)->and($m->players[1]->equipment[1]['charge'])->toBe(2);
+    expect($m->players[1]->equipment[0]['charge'])->toBe(1)->and($m->players[1]->equipment[1]['charge'])->toBe(1);
 });
 
 it('Mining Rig pays Energy at the start of each turn', function () {
     $m = sponsorTable(['mining-rig']);
     $m->playCard(1, 1);
     $m->endTurn(1);
-    $m->endMovePhase(2);
     $m->endTurn(2);
     $before = $m->players[1]->energy;
     expect($m->players[1]->energy)->toBeGreaterThanOrEqual($before);   // arrived with the turn
@@ -71,12 +68,9 @@ it('Prospecting Claim pays 5 Energy on your turn after next', function () {
     $m->playCard(1, 1);
     expect($m->players[1]->deferred)->toBe([['turns' => 2, 'amount' => 5]]);
     $m->endTurn(1);
-    $m->endMovePhase(2);
     $m->endTurn(2);
     expect($m->players[1]->deferred)->toBe([['turns' => 1, 'amount' => 5]]);
-    $m->endMovePhase(1);
     $m->endTurn(1);
-    $m->endMovePhase(2);
     $m->players[1]->energy = 0;
     $m->endTurn(2);
     expect($m->players[1]->deferred)->toBe([])->and($m->players[1]->energy)->toBe(6);   // capped at 6: 3 a turn and the 4 invested
@@ -173,7 +167,6 @@ it('lets an item be cashed in only once a turn, so Energy cannot be looped throu
     $m->cashIn(1, $instance);
     expect(fn () => $m->cashIn(1, $instance))->toThrow(RuleViolation::class, 'already been cashed in');
     $m->endTurn(1);
-    $m->endMovePhase(2);
     $m->endTurn(2);
     expect($m->players[1]->equipment[0])->not->toHaveKey('cashed');   // a fresh turn
 });

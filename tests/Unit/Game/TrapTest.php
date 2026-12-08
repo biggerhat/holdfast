@@ -78,7 +78,6 @@ it('hurts an enemy that steps on a mine and lets them carry on', function () {
 it('never triggers on its own owner', function () {
     $m = trapTable();
     $m->playCard(1, 1, new CardTarget(hex: new Hex(0, 0)));
-    $m->phase = Phase::Move;
     $m->moved = 0;
     $events = $m->move(1, [new Hex(0, 0)]);
     expect(rtypes($events))->not->toContain('trap_triggered')->and($m->board->trapAt(new Hex(0, 0)))->not->toBeNull();
@@ -100,8 +99,7 @@ it('ends the turn of a Champion that a mine defeats, so it cannot play on withou
     $m->players[2]->health = 2;
     toPlayer2($m);
     $events = $m->move(2, [new Hex(2, 0)]);
-    expect(rtypes($events))->toContain('turn_ended')->and($m->activePlayerId())->toBe(1)
-        ->and(fn () => $m->endMovePhase(2))->toThrow(RuleViolation::class);
+    expect(rtypes($events))->toContain('turn_ended')->and($m->activePlayerId())->toBe(1);
 });
 
 it('does not give a trap away through failed moves or reachable hexes', function () {

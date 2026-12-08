@@ -15,7 +15,7 @@ function gravTable(array $hand = [], string $second = 'revenant'): GameMatch
 {
     $r = CardRegistry::default();
     $deck = fn (array $h) => Deck::fromDefinitions([...$h, ...array_fill(0, 20, 'plan-ahead')]);
-    [$m] = GameMatch::start(RuleSet::default(['startingHand' => 0, 'freeMovement' => false, 'terrain' => false]), [1, 2], [1 => $r->championStats('graviton'), 2 => $r->championStats($second)], [1 => $deck($hand), 2 => $deck([])], $r, new Randomizer(new Mt19937(1)));
+    [$m] = GameMatch::start(RuleSet::default(['startingHand' => 0, 'terrain' => false]), [1, 2], [1 => $r->championStats('graviton'), 2 => $r->championStats($second)], [1 => $deck($hand), 2 => $deck([])], $r, new Randomizer(new Mt19937(1)));
     foreach ([1, 2] as $id) {
         $d = $m->players[$id]->deck;
         $n = $id === 1 ? count($hand) : 0;
@@ -25,7 +25,6 @@ function gravTable(array $hand = [], string $second = 'revenant'): GameMatch
     $m->gainEnergy(1, 10);
     $m->players[1]->hex = new Hex(0, 0);
     $m->players[2]->hex = new Hex(3, 0);
-    $m->endMovePhase(1);
 
     return $m;
 }
@@ -81,6 +80,7 @@ it('sets off a trap the dragged Champion lands on, and a snare holds it there', 
 
 it('lets the caster move one more hex, once a turn, after pulling or pushing', function () {
     $m = gravTable();
+    $m->moved = $m->speedOf(1);   // the walking is all spent
     expect($m->remainingMovement(1))->toBe(0);
     $m->forceMove(1, 2, 'pull', 1);
     expect($m->remainingMovement(1))->toBe(1)->and($m->reachableHexes(1))->not->toBeEmpty();

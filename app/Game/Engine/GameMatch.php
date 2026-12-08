@@ -38,16 +38,13 @@ final class GameMatch
 
     public int $activeIndex = 0;
 
-    public Phase $phase = Phase::Move;
+    public Phase $phase = Phase::Play;
 
     /** Movement spent this turn, against the Champion's Speed. */
     public int $moved = 0;
 
     /** Extra movement granted by cards this turn, on top of Speed. */
     public int $bonusMovement = 0;
-
-    /** The active player put their move off until after their cards: they may walk once the Play phase is under way, one Speed shorter. */
-    public bool $lateMove = false;
 
     /** The active player's Gravity Well bonus has been used this turn. */
     public bool $gravityUsed = false;
@@ -160,7 +157,7 @@ final class GameMatch
             'board' => $this->board->toArray(),
             'players' => array_map(fn (PlayerState $p) => $p->toArray(), array_values($this->players)),
             'round' => $this->round, 'active' => $this->activeIndex, 'phase' => $this->phase->value,
-            'moved' => $this->moved, 'has_moved' => $this->hasMoved, 'turn' => $this->turn, 'bonus' => $this->bonusMovement, 'late_move' => $this->lateMove, 'gravity_used' => $this->gravityUsed, 'bonus_range' => $this->bonusRange, 'winner' => $this->winner,
+            'moved' => $this->moved, 'has_moved' => $this->hasMoved, 'turn' => $this->turn, 'bonus' => $this->bonusMovement, 'gravity_used' => $this->gravityUsed, 'bonus_range' => $this->bonusRange, 'winner' => $this->winner,
             'pending' => $this->pending,
         ];
     }
@@ -177,12 +174,11 @@ final class GameMatch
         $m = new self($rules, Board::fromArray(HexGrid::fromKeys(array_map('strval', array_keys($d['board']['owners']))), $d['board']), $players, $registry, $rng ?? new Randomizer);
         $m->round = $d['round'];
         $m->activeIndex = $d['active'];
-        $m->phase = Phase::from($d['phase']);
+        $m->phase = Phase::tryFrom($d['phase']) ?? Phase::Play;   // games saved with the old Move phase carry on in Play
         $m->moved = $d['moved'];
         $m->hasMoved = $d['has_moved'] ?? $d['moved'] > 0;
         $m->turn = $d['turn'] ?? ['cards' => 0, 'attacks' => 0];
         $m->bonusMovement = $d['bonus'];
-        $m->lateMove = $d['late_move'] ?? false;
         $m->gravityUsed = $d['gravity_used'] ?? false;
         $m->bonusRange = $d['bonus_range'] ?? 0;
         $m->winner = $d['winner'];
@@ -212,15 +208,9 @@ final class GameMatch
         return $this->winner !== null;
     }
 
-    /** Whether the Champion may walk during the Play phase: always with free movement, otherwise only after moving later or with card movement. */
-    public function movesInPlay(): bool
-    {
-        return $this->rules->freeMovement || $this->bonusMovement > 0 || $this->lateMove;
-    }
-
     public function remainingMovement(int $player): int
     {
-        return max(0, $this->speedOf($player) - ($this->lateMove && ! $this->rules->freeMovement ? $this->rules->lateMovePenalty : 0) + $this->bonusMovement - $this->moved);
+        return max(0, $this->speedOf($player) + $this->bonusMovement - $this->moved);
     }
 
     /**
@@ -231,8 +221,7 @@ final class GameMatch
     public function reachableHexes(int $player): array
     {
         $p = $this->players[$player];
-        $blocked = $this->isFinished() || $player !== $this->activePlayerId() || $p->hex === null || $p->skipMoveThisTurn || $this->phase === Phase::Respawn
-            || ($this->phase === Phase::Play && ! $this->movesInPlay());
+        $blocked = $this->isFinished() || $player !== $this->activePlayerId() || $p->hex === null || $p->skipMoveThisTurn || $this->phase === Phase::Respawn;
         if ($blocked || $this->remainingMovement($player) <= 0) {
             return [];
         }
@@ -356,8 +345,7 @@ final class GameMatch
     {
         $this->assertActive($player);
         $p = $this->players[$player];
-        // Movement belongs to the Move phase; in the Play phase only movement a card granted can be used.
-        if ($this->phase === Phase::Respawn || ($this->phase === Phase::Play && ! $this->movesInPlay())) {
+        if ($this->phase === Phase::Respawn) {
             throw new RuleViolation("You cannot do that during the {$this->phase->value} phase.");
         }
         if ($p->skipMoveThisTurn) {
@@ -423,33 +411,6 @@ final class GameMatch
         }
 
         return [new Event('champion_moved', ['player' => $player, 'from' => $from->key(), 'path' => array_map(fn (Hex $h) => $h->key(), $taken)]), ...$events];
-    }
-
-    /**
-     * Move after your cards instead: nothing is walked now, and once the Play phase is under way the Champion may move
-     * (one Speed shorter). Only if you have not moved yet this turn.
-     *
-     * @return list<Event>
-     */
-    public function moveLater(int $player): array
-    {
-        if ($this->rules->freeMovement) {
-            $this->assertActive($player);
-
-            return [];
-        }
-        $this->assertActive($player, Phase::Move);
-        $p = $this->players[$player];
-        if ($p->skipMoveThisTurn) {
-            throw new RuleViolation('Your Champion cannot move this turn.');
-        }
-        if ($this->moved > 0 || $this->hasMoved) {
-            throw new RuleViolation('You have already moved this turn.');
-        }
-        $this->lateMove = true;
-        $this->phase = Phase::Play;
-
-        return [new Event('phase_changed', ['phase' => Phase::Play->value, 'move_later' => true])];
     }
 
     /**
@@ -578,22 +539,6 @@ final class GameMatch
         return [new Event('champions_swapped', ['a' => $a, 'b' => $b, 'a_hex' => $x->hex->key(), 'b_hex' => $y->hex->key()])];
     }
 
-    /** Done moving: go on to playing cards. */
-    public function endMovePhase(int $player): array
-    {
-        if ($this->rules->freeMovement) {
-            $this->assertActive($player);
-
-            return [];   // there is no Move phase: Speed stays available all turn
-        }
-        $this->assertActive($player, Phase::Move);
-        $this->phase = Phase::Play;
-        // Unspent base Speed is gone; only movement from cards can be used from here.
-        $this->moved = max($this->moved, $this->speedOf($player));
-
-        return [new Event('phase_changed', ['phase' => Phase::Play->value])];
-    }
-
     /**
      * Place a defeated Champion on an owned, unoccupied tile at the start of its turn.
      * Coming back costs tiles, more each time: $lose names which of its other tiles it gives up (they go neutral).
@@ -627,9 +572,9 @@ final class GameMatch
             $events[] = new Event('tile_changed', ['hex' => $tile->key(), 'owner' => null]);
         }
         $p->hex = $hex;
-        $p->health = $this->rules->respawnHealth($p->stats->health);
+        $p->health = $this->rules->respawnHealth($p->stats->health, $p->deaths);
         $p->skipMoveThisTurn = $this->rules->respawnSkipsMove;
-        $this->phase = $p->skipMoveThisTurn || $this->rules->freeMovement ? Phase::Play : Phase::Move;
+        $this->phase = Phase::Play;
 
         return [
             ...$events,
@@ -708,6 +653,8 @@ final class GameMatch
         $outcome = (new DefeatResolver($this->rules))->resolve($this->board, $target, $fellOn, $source, $killerTakesTile);
         $p->hex = null;
         $p->deaths++;
+        $outOfLives = ($this->rules->maxDeaths > 0 && $p->deaths >= $this->rules->maxDeaths)
+            || ($this->rules->respawnNeedsTiles && $this->board->countOwnedBy($target) <= $p->deaths * $this->rules->tilesLostPerDeath);
         if ($this->hasPerk($target, 'afterimage')) {
             // the Revenant leaves a hidden mine where it fell
             $this->board->placeTrap($fellOn, $target, 'mine');
@@ -718,7 +665,7 @@ final class GameMatch
             'tile_owner' => $outcome->tileNowOwnedBy, 'killer_rewarded' => $outcome->killerRewarded,
         ]);
 
-        if ($outcome->eliminated) {
+        if ($outcome->eliminated || $outOfLives) {
             $p->eliminated = true;
             $events[] = new Event('player_eliminated', ['player' => $target]);
         }
@@ -810,6 +757,12 @@ final class GameMatch
         if ($instance === self::SIGNATURE_REACTION && $p->sigReactionUsed) {
             return 'Already used during this turn.';
         }
+        if ($instance === self::SIGNATURE_REACTION && $this->rules->signatureReactionCooldown < 0) {
+            return 'Signature Reactions are not in play.';
+        }
+        if ($instance === self::SIGNATURE_REACTION && $p->sigReactionRest > 0) {
+            return 'Still recovering.';
+        }
 
         return null;
     }
@@ -869,11 +822,11 @@ final class GameMatch
     /** Attack range now. $situational false leaves out bonuses that depend on what happened this turn (for display). */
     public function rangeOf(int $player, bool $situational = true): int
     {
-        $steady = $situational && $this->hasPerk($player, 'steady_aim') && $player === $this->activePlayerId() && ! $this->hasMoved && ! $this->lateMove ? 1 : 0; // putting the move off gives up the steady hands
+        $steady = $situational && $this->hasPerk($player, 'steady_aim') && $player === $this->activePlayerId() && ! $this->hasMoved ? 1 : 0; // putting the move off gives up the steady hands
 
         $extra = $player === $this->activePlayerId() ? $this->bonusRange : 0;
 
-        $siege = $situational && $this->hasPerk($player, 'siege') && $player === $this->activePlayerId() && ! $this->hasMoved && ! $this->lateMove ? 1 : 0;
+        $siege = $situational && $this->hasPerk($player, 'siege') && $player === $this->activePlayerId() && ! $this->hasMoved ? 1 : 0;
 
         return $this->players[$player]->stats->range + $this->passive($player, 'range') + $steady + $siege + $extra;
     }
@@ -1249,7 +1202,7 @@ final class GameMatch
         if ($damaged === []) {
             $this->resolving = $instance;
 
-            return [...$events, ...(new EffectResolver)->apply($this, $player, $card, $target)];
+            return $this->endsTurnAfter($card, $player, [...$events, ...(new EffectResolver)->apply($this, $player, $card, $target)]);
         }
 
         $responders = array_keys($damaged);
@@ -1539,6 +1492,7 @@ final class GameMatch
         $this->spendEnergy($player, $card->cost);
         if ($instance < 0) {
             $p->sigReactionUsed = true;
+            $p->sigReactionRest = max(0, $this->rules->signatureReactionCooldown) * count($this->order) + ($this->rules->signatureReactionCooldown > 0 ? 1 : 0);
         } else {
             $p->deck->discardFromHand($instance);
         }
@@ -1784,7 +1738,23 @@ final class GameMatch
 
         $this->resolving = $pending['instance'];
 
-        return (new EffectResolver)->apply($this, $pending['source'], $card, $target, $mods);
+        return $this->endsTurnAfter($card, $pending['source'], (new EffectResolver)->apply($this, $pending['source'], $card, $target, $mods));
+    }
+
+    /**
+     * A card that says it ends your turn does so once it has fully resolved (after any reaction or struggle), unless the turn is
+     * already over because something in it ended the match or knocked the player out.
+     *
+     * @param  list<Event>  $events
+     * @return list<Event>
+     */
+    private function endsTurnAfter(CardDefinition $card, int $player, array $events): array
+    {
+        if (! $card->endsTurn || $this->isFinished() || $this->pending !== null || $player !== $this->activePlayerId() || $this->phase === Phase::Respawn) {
+            return $events;
+        }
+
+        return [...$events, ...$this->finishTurn()];
     }
 
     /** @param  list<array<string, mixed>>  $effects */
@@ -2041,7 +2011,7 @@ final class GameMatch
     /** Time is up: most tiles, then most Health, then whoever played last. */
     private function leaderAtTheLimit(): int
     {
-        $alive = array_values(array_filter($this->order, fn (int $id) => ! $this->players[$id]->eliminated));
+        $alive = array_values(array_filter($this->order, fn (int $id) => ! $this->players[$id]->eliminated)) ?: $this->order;   // everyone fell: judge them all
         usort($alive, fn (int $a, int $b) => [$this->board->countOwnedBy($b), $this->players[$b]->health, array_search($b, $this->order, true)]
             <=> [$this->board->countOwnedBy($a), $this->players[$a]->health, array_search($a, $this->order, true)]);
 
@@ -2113,7 +2083,6 @@ final class GameMatch
         $this->moved = 0;
         $this->hasMoved = false;
         $this->bonusMovement = 0;
-        $this->lateMove = false;
         $this->gravityUsed = false;
         $this->bonusRange = 0;
         $p->skipMoveThisTurn = $p->rooted;   // rooted by a card on someone's turn: no walking this turn
@@ -2128,6 +2097,7 @@ final class GameMatch
         $p->sigActionUsed = false;
         foreach ($this->players as $other) {
             $other->sigReactionUsed = false;
+            $other->sigReactionRest = max(0, $other->sigReactionRest - 1);
             $other->pitchedOffTurn = 0; // a new turn: everyone gets their pitch for answering it back
             $other->silenced = false;   // a silence lasts for the turn it was cast in
         }
@@ -2184,7 +2154,7 @@ final class GameMatch
             }
             $this->phase = Phase::Respawn;
         } else {
-            $this->phase = $p->skipMoveThisTurn || $this->rules->freeMovement ? Phase::Play : Phase::Move;
+            $this->phase = Phase::Play;
         }
         $events[] = new Event('phase_changed', ['phase' => $this->phase->value]);
 

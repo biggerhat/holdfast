@@ -78,7 +78,7 @@ const chip = 'rounded-sm border px-3 py-1 text-sm uppercase tracking-wide';
 
             <div class="mt-4 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
                 <div v-for="c in shown" :key="c.id" class="flex flex-col gap-1" :data-card="c.id">
-                    <CardFace :card="c" class="flex-1" />
+                    <CardFace :card="c" />
                     <p class="px-1 text-[11px] text-slate-400">
                         <template v-if="owners[c.id]?.length">{{ owners[c.id].map((o) => o.name).join(', ') }}</template>
                         <template v-else>Not in any deck yet</template>

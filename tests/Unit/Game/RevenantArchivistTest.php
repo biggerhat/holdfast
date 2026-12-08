@@ -14,7 +14,7 @@ function ghostTable(array $hand = [], string $first = 'revenant', string $second
 {
     $r = CardRegistry::default();
     $deck = fn (array $h) => Deck::fromDefinitions([...$h, ...array_fill(0, 20, 'plan-ahead')]);
-    [$m] = GameMatch::start(RuleSet::default(['startingHand' => 0, 'terrain' => false]), [1, 2], [1 => $r->championStats($first), 2 => $r->championStats($second)], [1 => $deck($hand), 2 => $deck($theirs)], $r, new Randomizer(new Mt19937(1)));
+    [$m] = GameMatch::start(RuleSet::default(['startingHand' => 0, 'terrain' => false, 'respawnNeedsTiles' => false]), [1, 2], [1 => $r->championStats($first), 2 => $r->championStats($second)], [1 => $deck($hand), 2 => $deck($theirs)], $r, new Randomizer(new Mt19937(1)));
     foreach ([1 => $hand, 2 => $theirs] as $id => $h) {
         $d = $m->players[$id]->deck;
         $d->hand = $h ? range(1, count($h)) : [];
@@ -24,7 +24,6 @@ function ghostTable(array $hand = [], string $first = 'revenant', string $second
     $m->gainEnergy(2, 10);
     $m->players[1]->hex = new Hex(0, 0);
     $m->players[2]->hex = new Hex(1, 0);
-    $m->endMovePhase(1);
 
     return $m;
 }

@@ -21,22 +21,13 @@ export default async function ({ a, base, OUT }) {
     expect((await a.title()).startsWith('● Your move'), `the tab title says it is your move: ${await a.title()}`);
     ok('the tab title says it is your move');
 
-    // hover zoom shows the full card
     await a.waitForSelector('button[aria-keyshortcuts="1"]');
-    await a.mouse.move(100, 700);
-    await a.hover('button[aria-keyshortcuts="1"]', { force: true });
-    await a.waitForSelector('[data-testid="card-zoom"]');
-    ok('hovering a card shows it enlarged');
-    await a.mouse.move(5, 5);
 
     // keyboard: help, finish moving, select a card, cancel
     await a.keyboard.press('?');
     await a.waitForSelector('[aria-label="Keyboard shortcuts"]');
     await a.keyboard.press('Escape');
     expect((await a.locator('[aria-label="Keyboard shortcuts"]').count()) === 0, 'Escape closes the shortcut list');
-    await a.keyboard.press('d');
-    await a.waitForSelector('text=Play cards, then end your turn.');
-    ok('D finishes the Move phase');
     const key = await a.evaluate(() => [...document.querySelectorAll('section[aria-label="Your hand"] button[aria-keyshortcuts]')].find((b) => !b.disabled)?.getAttribute('aria-keyshortcuts'));
     expect(key, 'there is a playable card to select');
     await a.keyboard.press(key);

@@ -121,22 +121,7 @@ final class Bot
 
                 return true;
             }
-            if ($m->phase === Phase::Move) {
-                // already in weapon range of someone: shoot first and walk afterwards
-                if ($this->styleNow($m, $me) !== 'expand' && ! $m->hasMoved && $this->inRangeOfEnemy($m, $me)) {
-                    $this->rec($m->moveLater($me));
-
-                    return true;
-                }
-                $this->swarm($m, $me);
-                $this->advance($m, $me);
-                if ($m->activePlayerId() === $me && ! $m->isFinished()) {
-                    $this->rec($m->endMovePhase($me));
-                }
-
-                return true;
-            }
-            if ($m->rules->freeMovement && ! $m->hasMoved && ! $m->players[$me]->skipMoveThisTurn && ! ($this->styleNow($m, $me) !== 'expand' && $this->inRangeOfEnemy($m, $me))) {
+            if (! $m->hasMoved && ! $m->players[$me]->skipMoveThisTurn && ! ($this->styleNow($m, $me) !== 'expand' && $this->inRangeOfEnemy($m, $me))) {
                 // not yet in weapon range: walk up first, then play cards (and spend what is left afterwards)
                 $this->swarm($m, $me);
                 $this->advance($m, $me);
@@ -144,21 +129,23 @@ final class Bot
             $this->pitchToAfford($m, $me);
             $this->playCards($m, $me);
             $this->useEquipment($m, $me);
-            if (($m->lateMove || $m->bonusMovement > 0 || $m->rules->freeMovement) && $m->pending === null && ! $m->isFinished() && $m->activePlayerId() === $me) {
-                if (! ($m->rules->freeMovement && $this->kite($m, $me))) {
-                    $this->advance($m, $me);   // a late move, or the extra hexes a card gave
+            if ($m->pending === null && ! $m->isFinished() && $m->activePlayerId() === $me) {
+                if (! $this->kite($m, $me)) {
+                    $this->advance($m, $me);   // spend what is left of the walking
                 }
             }
             $this->stats['turns']++;
             $this->stats['pitches'] += $m->players[$me]->pitched;
             $this->stats['energy_left'] += $m->players[$me]->energy;
             $this->stats['hand_left'] += count($m->players[$me]->deck->hand);
-            if ($m->pending === null && ! $m->isFinished() && $m->activePlayerId() === $me) {
+            if ($m->pending === null && ! $m->isFinished() && $m->activePlayerId() === $me && $m->phase === Phase::Play) {   // a card may have ended the turn (and the next one is a respawn)
                 $this->rec($m->endTurn($me));
             }
 
             return true;
-        } catch (RuleViolation) {
+        } catch (RuleViolation $e) {
+            $this->lastViolation = $e->getMessage().(getenv('HOLDFAST_DEBUG_STUCK') ? ' @ '.implode(' < ', array_slice(array_map(fn ($t) => ($t['function'] ?? '').':'.($t['line'] ?? ''), $e->getTrace()), 0, 4)) : '');
+
             return false;
         }
     }
@@ -414,12 +401,30 @@ final class Bot
         return $best;
     }
 
+    /** Why the last turn could not be taken, for the simulator's stuck report. */
+    public ?string $lastViolation = null;
+
+    /** Set once the bot has nothing else to play this turn: cards that end the turn become playable. */
+    private bool $closing = false;
+
     private function playCards(GameMatch $m, int $me): void
     {
+        $this->closing = false;
         for ($i = 0; $i < 12 && $m->pending === null && ! $m->isFinished() && $m->activePlayerId() === $me; $i++) {
             $play = $this->bestPlay($m, $me);
             if ($play === null) {
-                return;
+                if ($this->closing) {
+                    $this->closing = false;
+
+                    return;
+                }
+                // nothing else worth playing: spend the walking, then a card that ends the turn goes last
+                $this->closing = true;
+                if (! $m->players[$me]->skipMoveThisTurn && ! $this->kite($m, $me)) {
+                    $this->advance($m, $me);
+                }
+
+                continue;
             }
             [$instance, $target, $id] = $play;
             try {
@@ -660,6 +665,9 @@ final class Bot
             }
             $id = $m->cardIdOf($me, $instance);
             $card = $m->registry->card($id);
+            if ($card->endsTurn && ! $this->closing) {
+                continue;   // a card that ends the turn is played last
+            }
             $takesGear = $m->hasEffect($card, 'destroy_equipment') || $m->hasEffect($card, 'steal_equipment');
             $targets = match (true) {
                 $o['players'] !== [] || ($o['drones'] ?? []) !== [] => [

@@ -44,10 +44,10 @@
         },
         {
             "id": "marksman",
-            "name": "Marksman",
-            "archetype": "Sharpshooter",
+            "name": "Bounty Hunter",
+            "archetype": "Tracker",
             "stats": {
-                "health": 11,
+                "health": 10,
                 "speed": 3,
                 "range": 2
             },
@@ -70,14 +70,14 @@
                     "perks": ["steady_aim"]
                 }
             },
-            "blurb": "Fragile but far-reaching. The Marksman wins by never being where the fight is.",
+            "blurb": "Fragile but far-reaching. The Bounty Hunter wins by never being where the fight is.",
             "tips": [
-                "Steady Aim gives +1 Range if you don't move, and Steady Hands adds +2: with both you can hit from 5 hexes away.",
-                "Pin Down roots a target: it can't close the gap next turn. Dead Eye can't be answered, so save it for the finishing blow.",
-                "Tripwire watches the lanes you can't cover: an enemy that steps on it stops moving for the turn.",
+                "Steady Aim gives +1 Range if you don't move, and Take Aim adds +2: with both you can hit from 5 hexes away.",
+                "Pin the Mark roots a target: it can't close the gap next turn. Dead or Alive can't be answered, so save it for the finishing blow.",
+                "Bear Trap watches the lanes you can't cover: an enemy that steps on it stops moving for the turn.",
                 "10 Health means a Power Struggle you lose can be the whole game: keep Energy back for Reactions."
             ],
-            "lore": "A survey sniper who spent a decade mapping hostile worlds from a kilometer away. The Marksman has never needed to see your face to know where you'll be standing. She just waits for you to settle.",
+            "lore": "A licensed tracker who spent a decade collecting on warrants across the frontier worlds, always from a kilometer out. The Bounty Hunter has never needed to see your face to know where you'll be standing. She just waits for you to settle, and then she collects.",
             "quote": "\"Take your time. I have all of it.\""
         },
         {
@@ -125,7 +125,7 @@
             "name": "Graviton",
             "archetype": "Controller",
             "stats": {
-                "health": 14,
+                "health": 13,
                 "speed": 3,
                 "range": 2
             },
@@ -165,7 +165,7 @@
             "name": "Revenant",
             "archetype": "Undying",
             "stats": {
-                "health": 9,
+                "health": 11,
                 "speed": 3,
                 "range": 1
             },
@@ -246,7 +246,7 @@
             "name": "Swarmkeeper",
             "archetype": "Swarm",
             "stats": {
-                "health": 10,
+                "health": 11,
                 "speed": 5,
                 "range": 1
             },

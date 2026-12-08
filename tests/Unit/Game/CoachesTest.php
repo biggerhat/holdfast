@@ -25,7 +25,6 @@ function coachTable(array $hand = [], array $theirs = [], int $gap = 2): GameMat
     $m->gainEnergy(2, 10);
     $m->players[1]->hex = new Hex(0, 0);
     $m->players[2]->hex = new Hex($gap, 0);
-    $m->endMovePhase(1);
 
     return $m;
 }
@@ -44,7 +43,6 @@ it('Cloak: enemies cannot target you from more than 1 hex away until your next t
     $m->playCard(1, 1);
     expect($m->players[1]->cloaked)->toBeTrue();
     $m->endTurn(1);
-    $m->endMovePhase(2);
     expect(fn () => $m->playCard(2, 1, new CardTarget(1)))->toThrow(RuleViolation::class, 'cloaked');
     $m->players[2]->hex = new Hex(1, 0);
     $m->playCard(2, 1, new CardTarget(1));   // next to it: allowed
@@ -131,7 +129,6 @@ it('a forecast pays out when it comes true, and only then', function () {
     $m->playCard(1, 1);
     expect($m->players[1]->forecast['kind'])->toBe('attack');
     $m->endTurn(1);
-    $m->endMovePhase(2);
     $before = count($m->players[1]->deck->hand);
     $m->playCard(2, 1, new CardTarget(1));
     coachSettle($m);
@@ -144,7 +141,6 @@ it('a forecast that misses pays nothing', function () {
     $m = coachTable(['forecast-strike'], [], 1);
     $m->playCard(1, 1);
     $m->endTurn(1);
-    $m->endMovePhase(2);
     $events = $m->endTurn(2);
     expect(collect($events)->firstWhere('type', 'forecast_resolved')->data['hit'])->toBeFalse();
 });
@@ -156,9 +152,8 @@ it('Forecast: Rush pays damage when the enemy moves 3 or more hexes', function (
     $hp = $m->players[1]->health;
     $m->move(2, [new Hex(2, 0), new Hex(1, 0), new Hex(1, 1)]);
     $theirs = $m->players[2]->health;
-    $m->endMovePhase(2);
     $m->endTurn(2);
-    expect($m->players[2]->health)->toBe($theirs - 2);
+    expect($m->players[2]->health)->toBe($theirs - 3);
 });
 
 it('Divination puts the top card of your draw pile on the bottom', function () {

@@ -31,9 +31,7 @@ function terrainDuel(array $hand1, Hex $one, Hex $two, bool $play = false): Game
     $m = rtable([1 => $hand1, 2 => []], terrain: true);
     $m->players[1]->hex = $one;
     $m->players[2]->hex = $two;
-    // rtable hands over after the Move phase; these tests want a fresh Move phase
     if (! $play) {
-        $m->phase = Phase::Move;
         $m->moved = 0;
     }
 

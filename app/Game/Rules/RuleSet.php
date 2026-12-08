@@ -36,6 +36,14 @@ final readonly class RuleSet
         public Defeat $defeat = Defeat::RespawnOrEliminate,
         /** On respawn a Champion returns with this fraction of max Health, rounded up. */
         public float $respawnHealthFraction = 0.5,
+        /** Each respawn after the first returns with this fraction of the last one's Health (1 = no decay). */
+        public float $respawnDecay = 1.0,
+        /** Signature Reaction: -1 = never available; 0 = once during every opponent turn; N = then rests for N further rounds after each use. */
+        public int $signatureReactionCooldown = 0,
+        /** A Champion that cannot pay the tiles a respawn costs (and keep one) is out for good. */
+        public bool $respawnNeedsTiles = true,
+        /** A Champion whose Nth fall this is stays down for good (0 = no limit). */
+        public int $maxDeaths = 0,
         /** A Champion that respawns cannot Move on the turn it returns. */
         public bool $respawnSkipsMove = true,
         /** Lay out terrain and objectives on the board. Off gives a flat, open map. */
@@ -53,9 +61,7 @@ final readonly class RuleSet
         /** How many pieces of equipment a Champion can have in play at once. */
         public int $equipmentSlots = 3,
         /** No Move phase: Speed is one pool a Champion spends whenever it likes during its turn, between cards. */
-        public bool $freeMovement = true,
         /** Speed a Champion loses on a turn it moves after its cards instead of before. */
-        public int $lateMovePenalty = 1,
         /** Damage a Champion takes when a push drives it into a wall, a mountain, or another Champion. */
         public int $collisionDamage = 3,
         /** The match ends after this many rounds: most tiles wins (then most Health). 0 means no limit. */
@@ -120,8 +126,8 @@ final readonly class RuleSet
         return (int) ceil($claimable * $this->victoryTerritoryPercent / 100);
     }
 
-    public function respawnHealth(int $maxHealth): int
+    public function respawnHealth(int $maxHealth, int $deaths = 1): int
     {
-        return max(1, (int) ceil($maxHealth * $this->respawnHealthFraction));
+        return max(1, (int) ceil($maxHealth * $this->respawnHealthFraction * ($this->respawnDecay ** max(0, $deaths - 1))));
     }
 }

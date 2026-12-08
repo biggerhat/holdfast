@@ -159,16 +159,14 @@ const detail = (o: ComponentSummary) =>
             <ul v-if="looked.tips?.length" class="list-disc space-y-1 pl-5 text-sm text-slate-300">
                 <li v-for="t in looked.tips" :key="t">{{ t }}</li>
             </ul>
-            <div v-if="looked.signature && (looked.signature.action || looked.signature.reaction)" class="grid max-w-md grid-cols-2 gap-3">
-                <CardFace
-                    v-for="id in [looked.signature.action, looked.signature.reaction].filter(Boolean) as string[]"
-                    :key="id"
-                    :card="preview.cards[id]"
-                />
+            <div v-if="looked.signature && (looked.signature.action || looked.signature.reaction)" class="flex flex-wrap gap-4">
+                <div v-for="id in [looked.signature.action, looked.signature.reaction].filter(Boolean) as string[]" :key="id" class="w-72 shrink-0">
+                    <CardFace :card="preview.cards[id]" />
+                </div>
             </div>
             <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-400">The 20-card deck</h3>
-            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                <CardFace v-for="c in deck" :key="c.id" :card="preview.cards[c.id]" :count="c.count" />
+            <div class="flex flex-wrap gap-4">
+                <div v-for="c in deck" :key="c.id" class="w-72 shrink-0"><CardFace :card="preview.cards[c.id]" :count="c.count" /></div>
             </div>
         </section>
     </div>

@@ -61,7 +61,7 @@
                 "to": "target"
             }
         ],
-        "text": "Deal 5 damage. Starts a Power Struggle.",
+        "text": "Deal 5 damage. Power Struggle.",
         "struggle": {
             "attacker_wins": [
                 {
@@ -91,7 +91,7 @@
                 "amount": 2
             }
         ],
-        "text": "Reduce the damage you would take from that card by 2. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Reduce the damage you would take from that card by 2. Spoils: Heal 1.",
         "trigger": "damaged",
         "pitch": 2,
         "struggle_win": {
@@ -112,7 +112,7 @@
                 "amount": 2
             }
         ],
-        "text": "Move up to 2 additional hexes this turn. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Move up to 2 additional hexes this turn. Spoils: Heal 1.",
         "subtype": "consumable",
         "pitch": 2,
         "struggle_win": {
@@ -133,7 +133,7 @@
                 "amount": 1
             }
         ],
-        "text": "Move 1 additional hex this turn. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Move 1 additional hex this turn. Spoils: Heal 1.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
@@ -168,7 +168,7 @@
                 "type": "retreat"
             }
         ],
-        "text": "Move to an adjacent empty hex. If you are then out of that card's range, it does nothing to you. Pitched into a Power Struggle you win: draw 1 card.",
+        "text": "Move to an adjacent empty hex. If you are then out of that card's range, it does nothing to you. Spoils: Draw 1 card.",
         "trigger": "damaged",
         "pitch": 2,
         "struggle_win": {
@@ -206,7 +206,7 @@
                 "amount": 1
             }
         ],
-        "text": "Draw 1 card. Pitched into a Power Struggle you win: draw 1 card.",
+        "text": "Draw 1 card. Spoils: Draw 1 card.",
         "subtype": "consumable",
         "pitch": 2,
         "struggle_win": {
@@ -228,7 +228,7 @@
                 "to": "target"
             }
         ],
-        "text": "Deal 4 damage from up to 3 hexes away. Starts a Power Struggle. Pierces walls.",
+        "text": "Deal 4 damage from up to 3 hexes away. Power Struggle. Pierces walls.",
         "range": 3,
         "struggle": {
             "attacker_wins": [
@@ -280,7 +280,7 @@
                 "amount": 3
             }
         ],
-        "text": "Reduce the damage you would take from that card by 3. Pitched into a Power Struggle you win: gain 1 Energy.",
+        "text": "Reduce the damage you would take from that card by 3. Spoils: Gain 1 Energy.",
         "trigger": "damaged",
         "pitch": 2,
         "struggle_win": {
@@ -323,7 +323,7 @@
                 "to": "self"
             }
         ],
-        "text": "Restore 3 Health. Pitched into a Power Struggle you win: gain 1 Energy.",
+        "text": "Restore 3 Health. Spoils: Gain 1 Energy.",
         "subtype": "consumable",
         "pitch": 2,
         "struggle_win": {
@@ -370,7 +370,7 @@
     },
     {
         "id": "aimed-shot",
-        "name": "Aimed Shot",
+        "name": "Warrant Shot",
         "type": "action",
         "cost": 2,
         "contest": "contestable",
@@ -402,7 +402,7 @@
     },
     {
         "id": "snap-shot",
-        "name": "Snap Shot",
+        "name": "Quick Draw",
         "type": "action",
         "cost": 1,
         "contest": "uncontested",
@@ -494,7 +494,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. +1 Speed. Charge it, then spend 3 charge to move 4 more.",
+        "text": "Equipment. +1 Speed. Discharge (3): Move 4 more.",
         "equipment": {
             "passive": [
                 {
@@ -522,7 +522,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. +1 Range. Spend 2 charge to draw 2 cards and discard the scope.",
+        "text": "Equipment. +1 Range. Discharge (2): Draw 2 cards, then discard.",
         "equipment": {
             "passive": [
                 {
@@ -551,7 +551,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Each hit you take does 1 less damage. Spend 4 charge to heal 5 and discard the plating.",
+        "text": "Equipment. Each hit you take does 1 less damage. Discharge (4): Heal 5, then discard.",
         "equipment": {
             "passive": [
                 {
@@ -581,7 +581,7 @@
         "cost": 1,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. You can hold 3 more Energy than usual. Spend 4 charge to gain 5 Energy.",
+        "text": "Equipment. You can hold 3 more Energy than usual. Discharge (4): Gain 5 Energy.",
         "equipment": {
             "passive": [
                 {
@@ -609,7 +609,7 @@
         "cost": 3,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Your maximum hand size is 1 higher. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Equipment. Your maximum hand size is 1 higher. Spoils: Heal 1.",
         "equipment": {
             "passive": [
                 {
@@ -680,7 +680,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Spend 3 charge to deal 3 damage to each adjacent enemy.",
+        "text": "Equipment. Discharge (3): Deal 3 damage to each adjacent enemy.",
         "equipment": {
             "passive": [],
             "cash_in": {
@@ -760,7 +760,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Your maximum hand size is 1 higher. Spend 3 charge, then discard it, to draw 3 cards.",
+        "text": "Equipment. Your maximum hand size is 1 higher. Discharge (3): Draw 3 cards, then discard.",
         "equipment": {
             "passive": [
                 {
@@ -1130,7 +1130,7 @@
                 "amount": 4
             }
         ],
-        "text": "Gain a ward of 4: it soaks up damage from cards until the start of your next turn. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Gain a ward of 4: it soaks up damage from cards until the start of your next turn. Spoils: Heal 1.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
@@ -1155,8 +1155,9 @@
                 "to": "self"
             }
         ],
-        "text": "Claim every tile around your Champion and restore 2 Health.",
-        "pitch": 1
+        "text": "Claim every tile around your Champion and restore 2 Health. Closer.",
+        "pitch": 1,
+        "ends_turn": true
     },
     {
         "id": "shield-bash",
@@ -1176,9 +1177,10 @@
                 "amount": 1
             }
         ],
-        "text": "Deal 2 damage to an adjacent enemy, then push it 1 hex away. If it hits something, it takes 3 more.",
+        "text": "Deal 2 damage to an adjacent enemy, then push it 1 hex away. If it hits something, it takes 3 more. Closer.",
         "pitch": 1,
-        "range": 1
+        "range": 1,
+        "ends_turn": true
     },
     {
         "id": "riposte",
@@ -1197,7 +1199,7 @@
                 "amount": 2
             }
         ],
-        "text": "Reduce the damage you would take by 1. If you are still hurt, the attacker takes 2 damage. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Reduce the damage you would take by 1. If you are still hurt, the attacker takes 2 damage. Spoils: Heal 1.",
         "pitch": 2,
         "trigger": "damaged",
         "struggle_win": {
@@ -1228,7 +1230,7 @@
     },
     {
         "id": "pin-down",
-        "name": "Pin Down",
+        "name": "Pin the Mark",
         "type": "action",
         "cost": 2,
         "contest": "uncontested",
@@ -1249,7 +1251,7 @@
     },
     {
         "id": "dead-eye",
-        "name": "Dead Eye",
+        "name": "Dead or Alive",
         "type": "action",
         "cost": 2,
         "contest": "uncontested",
@@ -1269,7 +1271,7 @@
     },
     {
         "id": "steady-hands",
-        "name": "Steady Hands",
+        "name": "Take Aim",
         "type": "action",
         "cost": 1,
         "contest": "uncontested",
@@ -1284,7 +1286,7 @@
                 "amount": 1
             }
         ],
-        "text": "You have +2 Range this turn. Draw a card. Pitched into a Power Struggle you win: heal 1.",
+        "text": "You have +2 Range this turn. Draw a card. Spoils: Heal 1.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
@@ -1303,7 +1305,7 @@
                 "type": "blink"
             }
         ],
-        "text": "Jump to an open hex within 2. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Jump to an open hex within 2. Spoils: Heal 1.",
         "pitch": 2,
         "range": 2,
         "struggle_win": {
@@ -1347,7 +1349,7 @@
                 "amount": 1
             }
         ],
-        "text": "Gain a ward of 1 and move 1 additional hex this turn. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Gain a ward of 1 and move 1 additional hex this turn. Spoils: Heal 1.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
@@ -1427,7 +1429,7 @@
                 "type": "blink"
             }
         ],
-        "text": "Fall toward an open hex within 4. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Fall toward an open hex within 4. Spoils: Heal 1.",
         "pitch": 2,
         "range": 4,
         "struggle_win": {
@@ -1448,7 +1450,7 @@
                 "amount": 3
             }
         ],
-        "text": "If that card hurts you, its owner takes 3 damage. Pitched into a Power Struggle you win: heal 1.",
+        "text": "If that card hurts you, its owner takes 3 damage. Spoils: Heal 1.",
         "pitch": 2,
         "trigger": "damaged",
         "struggle_win": {
@@ -1561,7 +1563,7 @@
                 "amount": 1
             }
         ],
-        "text": "Reduce the damage you would take by 1 and draw a card. Pitched into a Power Struggle you win: draw 1 card.",
+        "text": "Reduce the damage you would take by 1 and draw a card. Spoils: Draw 1 card.",
         "pitch": 2,
         "trigger": "damaged",
         "struggle_win": {
@@ -1571,7 +1573,7 @@
     },
     {
         "id": "tripwire",
-        "name": "Tripwire",
+        "name": "Bear Trap",
         "type": "item",
         "cost": 1,
         "contest": "uncontested",
@@ -1690,7 +1692,7 @@
                 }
             }
         ],
-        "text": "Draw 1 card for every 5 tiles you own (up to 3). Pitched into a Power Struggle you win: draw 1 card.",
+        "text": "Draw 1 card for every 5 tiles you own (up to 3). Spoils: Draw 1 card.",
         "pitch": 2,
         "struggle_win": {
             "type": "draw",
@@ -1717,7 +1719,7 @@
                 "amount": 1
             }
         ],
-        "text": "You cannot be pulled, pushed or swapped by that card, you take 1 less damage and draw a card. Pitched into a Power Struggle you win: draw 1 card.",
+        "text": "You cannot be pulled, pushed or swapped by that card, you take 1 less damage and draw a card. Spoils: Draw 1 card.",
         "pitch": 2,
         "trigger": "targeted",
         "struggle_win": {
@@ -1861,7 +1863,7 @@
                 "amount": 1
             }
         ],
-        "text": "Reduce the damage you would take by 2. If you are still hurt, the attacker takes 1 damage. Pitched into a Power Struggle you win: gain 1 Energy.",
+        "text": "Reduce the damage you would take by 2. If you are still hurt, the attacker takes 1 damage. Spoils: Gain 1 Energy.",
         "pitch": 2,
         "trigger": "damaged",
         "struggle_win": {
@@ -1992,8 +1994,9 @@
                 "amount": 2
             }
         ],
-        "text": "Restore 2 Health and gain a ward of 2.",
-        "pitch": 1
+        "text": "Restore 2 Health and gain a ward of 2. Closer.",
+        "pitch": 1,
+        "ends_turn": true
     },
     {
         "id": "prize-hunt",
@@ -2194,7 +2197,7 @@
                 "amount": 2
             }
         ],
-        "text": "If the attack hurts you, the attacker takes 2 damage. Pitched into a Power Struggle you win: heal 1.",
+        "text": "If the attack hurts you, the attacker takes 2 damage. Spoils: Heal 1.",
         "trigger": "damaged",
         "pitch": 2,
         "struggle_win": {
@@ -2279,7 +2282,7 @@
                 "amount": 1
             }
         ],
-        "text": "See an enemy's whole hand until your next turn, and draw a card. Pitched into a Power Struggle you win: heal 1.",
+        "text": "See an enemy's whole hand until your next turn, and draw a card. Spoils: Heal 1.",
         "pitch": 2,
         "range": 6,
         "struggle_win": {
@@ -2537,8 +2540,9 @@
                 "to": "adjacent_enemies"
             }
         ],
-        "text": "Deal 2 damage to each adjacent enemy.",
-        "pitch": 1
+        "text": "Deal 2 damage to each adjacent enemy. Closer.",
+        "pitch": 1,
+        "ends_turn": true
     },
     {
         "id": "take-back",
@@ -2553,8 +2557,9 @@
                 "around": "self"
             }
         ],
-        "text": "Every adjacent enemy-owned tile becomes yours.",
-        "pitch": 1
+        "text": "Every adjacent enemy-owned tile becomes yours. Closer.",
+        "pitch": 1,
+        "ends_turn": true
     },
     {
         "id": "launch-drone",
@@ -2570,7 +2575,7 @@
                 "type": "deploy_drone"
             }
         ],
-        "text": "Put a drone on an open tile within 2 of your Champion or any of your drones (a drone fills an item slot). Drones fly: walls do not stop it. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Put a drone on an open tile within 2 of your Champion or any of your drones (a drone fills an item slot). Drones fly: walls do not stop it. Spoils: Heal 1.",
         "pitch": 2,
         "pierce": true,
         "struggle_win": {
@@ -2717,7 +2722,7 @@
                 "amount": 3
             }
         ],
-        "text": "You have 3 more movement this turn, to spend on your Champion or your drones. Pitched into a Power Struggle you win: heal 1.",
+        "text": "You have 3 more movement this turn, to spend on your Champion or your drones. Spoils: Heal 1.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
@@ -2778,7 +2783,7 @@
                 "type": "overgrow"
             }
         ],
-        "text": "Turn a plain tile you own within 2 into Forest. Forest costs 2 to enter: 1 for you, 3 for enemies on your ground. Pitched into a Power Struggle you win: heal 1.",
+        "text": "Turn a plain tile you own within 2 into Forest. Forest costs 2 to enter: 1 for you, 3 for enemies on your ground. Spoils: Heal 1.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
@@ -3236,10 +3241,10 @@
                 "type": "forecast",
                 "kind": "quiet",
                 "draw": 1,
-                "heal": 2
+                "heal": 3
             }
         ],
-        "text": "Forecast: the next enemy turn includes no damaging card. If so, draw a card and restore 2 Health.",
+        "text": "Forecast: the next enemy turn includes no damaging card. If so, draw a card and restore 3 Health.",
         "pitch": 1
     },
     {
@@ -3254,10 +3259,10 @@
                 "type": "forecast",
                 "kind": "barrage",
                 "draw": 2,
-                "damage": 1
+                "damage": 2
             }
         ],
-        "text": "Forecast: the enemy plays 3 or more cards next turn. If so, draw 2 cards and deal them 1 damage.",
+        "text": "Forecast: the enemy plays 3 or more cards next turn. If so, draw 2 cards and deal them 2 damage.",
         "pitch": 1
     },
     {
@@ -3272,10 +3277,10 @@
                 "type": "forecast",
                 "kind": "rush",
                 "draw": 1,
-                "damage": 2
+                "damage": 3
             }
         ],
-        "text": "Forecast: the enemy moves 3 or more hexes next turn. If so, draw a card and deal them 2 damage.",
+        "text": "Forecast: the enemy moves 3 or more hexes next turn. If so, draw a card and deal them 3 damage.",
         "pitch": 1
     },
     {
@@ -3290,10 +3295,10 @@
                 "type": "forecast",
                 "kind": "approach",
                 "draw": 1,
-                "damage": 2
+                "damage": 3
             }
         ],
-        "text": "Forecast: the enemy ends its next turn within 2 hexes of you. If so, draw a card and deal them 2 damage.",
+        "text": "Forecast: the enemy ends its next turn within 2 hexes of you. If so, draw a card and deal them 3 damage.",
         "pitch": 1
     },
     {
@@ -3470,7 +3475,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Gains 1 charge at the start of each of your turns. Spend 3 charge to restore 4 Health and discard the graft.",
+        "text": "Equipment. +1 {charge} each turn. Discharge (3): Heal 4 Health, then discard.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -3496,7 +3501,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Each hit you take does 1 less damage. Gains 1 charge each turn. Spend 3 charge to gain a ward of 3.",
+        "text": "Equipment. Each hit you take does 1 less damage. +1 {charge} each turn. Discharge (3): Gain a ward of 3.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -3526,7 +3531,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Your maximum hand size is 1 higher. Gains 1 charge each turn. Spend 4 charge to gain 4 Energy and discard it.",
+        "text": "Equipment. Your maximum hand size is 1 higher. +1 {charge} each turn. Discharge (4): Gain 4 Energy, then discard.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -3556,13 +3561,13 @@
         "cost": 1,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Gains 1 charge each turn. Spend 2 charge to gain 2 Energy.",
+        "text": "Equipment. +1 {charge} each turn. Discharge (3): Gain 2 Energy.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
             "passive": [],
             "cash_in": {
-                "cost": 2,
+                "cost": 3,
                 "effects": [
                     {
                         "type": "gain_energy",
@@ -3581,12 +3586,12 @@
         "cost": 1,
         "contest": "uncontested",
         "target": "self",
-        "text": "Every piece of equipment you have in play gains 2 charge.",
+        "text": "Each equipment you have in play gains 1 {charge}.",
         "pitch": 1,
         "effects": [
             {
                 "type": "charge_all",
-                "amount": 2
+                "amount": 1
             }
         ]
     },
@@ -3682,7 +3687,7 @@
         "cost": 1,
         "contest": "uncontested",
         "target": "self",
-        "text": "Every piece of equipment you have in play gains 1 charge. Gain 1 Energy.",
+        "text": "Each equipment you have in play gains 1 {charge}. Gain 1 Energy.",
         "pitch": 1,
         "effects": [
             {
@@ -3990,7 +3995,7 @@
         "cost": 3,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Gains 1 charge each turn. Spend 4 charge to gain 8 Energy and discard it.",
+        "text": "Equipment. +1 {charge} each turn. Discharge (4): Gain 8 Energy, then discard.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -4015,7 +4020,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Each hit you take does 1 less damage. Gains 1 charge each turn. Spend 3 charge to deal 4 damage to each adjacent enemy and discard it.",
+        "text": "Equipment. Each hit you take does 1 less damage. +1 {charge} each turn. Discharge (3): Deal 4 damage to each adjacent enemy, then discard.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -4046,7 +4051,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Your maximum hand size is 1 higher. Spend 3 charge to gain 5 Energy and discard it.",
+        "text": "Equipment. Your maximum hand size is 1 higher. Discharge (3): Gain 5 Energy, then discard.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -4346,7 +4351,7 @@
                 "amount": 3
             }
         ],
-        "text": "You have 3 more movement this turn. Pitched into a Power Struggle you win: heal 1.",
+        "text": "You have 3 more movement this turn. Spoils: Heal 1.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",

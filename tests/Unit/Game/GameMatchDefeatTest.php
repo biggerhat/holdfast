@@ -8,7 +8,7 @@ use App\Game\Rules\RuleSet;
 
 function fight(array $rules = []): GameMatch
 {
-    [$m] = GameMatch::start(RuleSet::default(['terrain' => false, 'freeMovement' => false, 'lateSeatTiles' => 0, ...$rules]), [1, 2]);
+    [$m] = GameMatch::start(RuleSet::default(['terrain' => false, 'lateSeatTiles' => 0, 'respawnNeedsTiles' => false, ...$rules]), [1, 2]);
 
     return $m;
 }
@@ -44,9 +44,9 @@ it('makes the defeated player respawn first thing on their turn at half Health, 
     expect($m->players[2]->hex->key())->toBe('-2,0')
         ->and($m->players[2]->health)->toBe(7) // 14 / 2
         ->and($m->phase)->toBe(Phase::Play)
-        ->and(fn () => $m->move(2, [new Hex(-1, 0)]))->toThrow(RuleViolation::class, 'play phase');
+        ->and(fn () => $m->move(2, [new Hex(-1, 0)]))->toThrow(RuleViolation::class, 'cannot move this turn');
     $m->endTurn(2);
-    expect($m->phase)->toBe(Phase::Move); // back to normal next turn (player 1)
+    expect($m->phase)->toBe(Phase::Play); // back to normal next turn (player 1)
 });
 
 it('can let a Champion move on the turn it returns', function () {
@@ -55,7 +55,7 @@ it('can let a Champion move on the turn it returns', function () {
     $m->dealDamage(2, 99, source: 1);
     $m->endTurn(1);
     $m->respawn(2, new Hex(-2, 0));
-    expect($m->phase)->toBe(Phase::Move);
+    expect($m->phase)->toBe(Phase::Play);
 });
 
 it('does not let a Champion respawn onto an occupied tile', function () {
@@ -86,7 +86,7 @@ it('lets the killer take the tile', function () {
 });
 
 it('ends the turn of an active player who eliminates themselves', function () {
-    [$m] = GameMatch::start(RuleSet::default(['lateSeatTiles' => 0]), [1, 2, 3]);
+    [$m] = GameMatch::start(RuleSet::default(['lateSeatTiles' => 0, 'respawnNeedsTiles' => false]), [1, 2, 3]);
     $events = $m->dealDamage(1, 99); // environmental, on its only tile
     expect($m->players[1]->eliminated)->toBeTrue()
         ->and($m->activePlayerId())->toBe(2)
@@ -94,7 +94,7 @@ it('ends the turn of an active player who eliminates themselves', function () {
 });
 
 it('skips eliminated players in turn order', function () {
-    [$m] = GameMatch::start(RuleSet::default(['lateSeatTiles' => 0]), [1, 2, 3]);
+    [$m] = GameMatch::start(RuleSet::default(['lateSeatTiles' => 0, 'respawnNeedsTiles' => false]), [1, 2, 3]);
     $m->dealDamage(2, 99);
     $m->endTurn(1);
     expect($m->activePlayerId())->toBe(3);

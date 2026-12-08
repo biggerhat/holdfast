@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import SiteLinks from '@/components/SiteLinks.vue';
 import CardFace from '@/components/game/CardFace.vue';
 import CardFlash from '@/components/game/CardFlash.vue';
 import GameLog from '@/components/game/GameLog.vue';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import HandCard from '@/components/game/HandCard.vue';
 import HexBoard from '@/components/game/HexBoard.vue';
 import KeywordText from '@/components/game/KeywordText.vue';
@@ -12,7 +14,7 @@ import StrugglePanel from '@/components/game/StrugglePanel.vue';
 import { Button } from '@/components/ui/button';
 import { useTurnAlert } from '@/composables/useTurnAlert';
 import { areAdjacent, edgeKey } from '@/lib/hex';
-import { type GameView, type MatchState } from '@/types/game';
+import { type CardDef, type GameView, type MatchState } from '@/types/game';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
@@ -291,11 +293,7 @@ const hint = computed(() => {
             : needsNoTarget.value
               ? 'Press Play card.'
               : 'Pick a highlighted target on the board.';
-    if (phase.value === 'move' && m.value.turn.remaining_move === 0) return 'No movement left. Press Done moving to play cards.';
-    if (phase.value === 'move')
-        return path.value.length
-            ? `Moving ${path.value.length} of ${m.value.turn.remaining_move}. Confirm, or click the last hex to undo.`
-            : `Click adjacent hexes to plan a path (up to ${m.value.turn.remaining_move}), then confirm.`;
+    if (path.value.length) return `Moving ${path.value.length} of ${m.value.turn.remaining_move}. Confirm, or click the last hex to undo.`;
     if (m.value.turn.remaining_move > 0)
         // movement left in the Play phase: from a card ("then move") or from putting the move off
         return path.value.length
@@ -341,19 +339,18 @@ const lesson = computed<{ title: string; body: string } | null>(() => {
             ? ' The Overload is on: whoever holds the fewest tiles takes damage each turn, so keep expanding.'
             : '',
     ].join('');
-    if (phase.value === 'move')
-        return {
-            title: t.round <= 2 ? 'Claim ground' : 'Move',
-            body: `You win by owning ${t.tiles_to_win} tiles, and every tile you step on becomes yours. Click the lit hexes next to your Champion to plan a path, then confirm. Moving first claims ground; moving after your cards is possible but costs 1 Speed.${tail}`,
-        };
     return {
         title: 'Cards and Energy',
-        body: `Cards cost Energy (shown on the card). Short of Energy? Pitch a card once a turn to gain the number printed on it. Attacks need an enemy in range: select a card to see its targets lit up. When you are done, end your turn.${tail}`,
+        body: `Cards cost Energy (shown on the card). Short of Energy? Pitch a card once a turn to gain the number printed on it. Attacks need an enemy in range: select a card to see its targets lit up. Walk whenever you like by clicking the lit hexes beside your Champion; every tile you step on becomes yours. When you are done, end your turn.${tail}`,
     };
 });
 
 // the map key floats over the board; once someone closes it, it stays closed
-const keyOpen = ref(typeof localStorage === 'undefined' || localStorage.getItem('holdfast.key') !== 'closed');
+// the map key starts open on a big screen (until you close it), and closed on a phone, where it would cover the board
+const keyOpen = ref(
+    typeof localStorage === 'undefined' ||
+        (localStorage.getItem('holdfast.key') ?? (window.matchMedia('(min-width: 1024px)').matches ? 'open' : 'closed')) === 'open',
+);
 const toggleKey = () => {
     keyOpen.value = !keyOpen.value;
     localStorage.setItem('holdfast.key', keyOpen.value ? 'open' : 'closed');
@@ -455,8 +452,6 @@ function onKey(e: KeyboardEvent) {
         else if (needsNoTarget.value) playSelected();
     } else if ((k === 'Backspace' || k === 'u') && path.value.length) {
         path.value = path.value.slice(0, -1);
-    } else if (k === 'd' && canAct.value && phase.value === 'move') {
-        send({ type: 'end_move' });
     } else if (k === 'e' && canAct.value && phase.value !== 'respawn') {
         send({ type: 'end_turn' });
     } else if (k === 'p' && amResponder.value) {
@@ -467,12 +462,38 @@ onMounted(() => window.addEventListener('keydown', onKey));
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 
 const winner = computed(() => (props.game.winner_seat ? name(props.game.winner_seat) : null));
+
+// player panels: a quick-info row for everyone, rolled down on click (and open by itself when you must pick one of their items)
+const OPEN_KEY = 'holdfast.openSeats';
+const openSeats = ref<number[]>(
+    (() => {
+        try {
+            return JSON.parse((typeof localStorage !== 'undefined' && localStorage.getItem(OPEN_KEY)) || '[]');
+        } catch {
+            return [];
+        }
+    })(),
+);
+const isOpen = (seat: number) => openSeats.value.includes(seat) || canDestroy(seat);
+const toggleSeat = (seat: number) => {
+    openSeats.value = openSeats.value.includes(seat) ? openSeats.value.filter((x) => x !== seat) : [...openSeats.value, seat];
+    localStorage.setItem(OPEN_KEY, JSON.stringify(openSeats.value));
+};
+// the hand can be tucked away to give the board the whole screen (kept between visits)
+const handOpen = ref(typeof localStorage === 'undefined' || localStorage.getItem('holdfast.hand') !== 'hidden');
+const toggleHand = () => {
+    handOpen.value = !handOpen.value;
+    localStorage.setItem('holdfast.hand', handOpen.value ? 'shown' : 'hidden');
+};
+// the card that was just played, at full size on request
+const viewCard = ref<CardDef | null>(null);
 </script>
 
 <template>
     <div class="flex min-h-screen flex-col bg-slate-950 text-slate-100 lg:h-screen lg:overflow-hidden">
         <Head :title="pageTitle" />
         <header class="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-slate-800 px-4 py-2 text-sm">
+            <SiteLinks new-tab />
             <span class="font-semibold"
                 >Round {{ m.turn.round }}<span v-if="m.turn.round_limit" class="font-normal text-slate-400"> / {{ m.turn.round_limit }}</span></span
             >
@@ -539,8 +560,6 @@ const winner = computed(() => (props.game.winner_seat ? name(props.game.winner_s
                         <dd>Confirm the planned move, or play the selected card</dd>
                         <dt class="hud-num text-cyan-300">U / Backspace</dt>
                         <dd>Undo the last planned step</dd>
-                        <dt class="hud-num text-cyan-300">D</dt>
-                        <dd>Done moving</dd>
                         <dt class="hud-num text-cyan-300">E</dt>
                         <dd>End your turn</dd>
                         <dt class="hud-num text-cyan-300">P</dt>
@@ -554,6 +573,13 @@ const winner = computed(() => (props.game.winner_seat ? name(props.game.winner_s
             </div>
         </Teleport>
 
+        <Dialog :open="viewCard !== null" @update:open="(o: boolean) => !o && (viewCard = null)">
+            <DialogContent class="w-[26rem] max-w-[92vw] border-slate-700 bg-slate-950 p-6 pt-8 text-slate-100">
+                <DialogTitle class="sr-only">{{ viewCard?.name }}</DialogTitle>
+                <DialogDescription class="sr-only">Card details</DialogDescription>
+                <div v-if="viewCard"><CardFace :card="viewCard" /></div>
+            </DialogContent>
+        </Dialog>
         <div class="grid flex-1 gap-4 p-4 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <main class="flex min-w-0 flex-col gap-3 lg:min-h-0 lg:overflow-y-auto">
                 <div
@@ -605,86 +631,115 @@ const winner = computed(() => (props.game.winner_seat ? name(props.game.winner_s
                         @hex="onHex"
                         @champion="onChampion"
                     />
-                </div>
-
-                <StrugglePanel
-                    v-if="pending && inStruggle && pending.struggle"
-                    mode="bid"
-                    :card="m.cards[pending.card]"
-                    :attacker="pending.struggle.attacker"
-                    :defender="pending.struggle.defender"
-                    :struggle="pending.struggle"
-                    :you="you"
-                    :my-turn="myBidTurn"
-                    :my-energy="myPlayer?.energy ?? 0"
-                    :pitchable="pitchable"
-                    :cards-left="
-                        Math.max(
-                            0,
-                            (m.mine?.struggle_cards ?? 0) -
-                                (you === pending.struggle.attacker ? pending.struggle.attacker_cards : pending.struggle.defender_cards),
-                        )
-                    "
-                    :my-credit="you === pending.struggle.attacker ? pending.struggle.attacker_credit : pending.struggle.defender_credit"
-                    :names="seatNames"
-                    :busy="busy"
-                    :seconds-left="secondsLeft"
-                    @bid="placeBid"
-                    @concede="concede"
-                    @skip="skip"
-                />
-                <StrugglePanel
-                    v-else-if="pending && amResponder && pending.can_contest"
-                    mode="contest"
-                    :card="m.cards[pending.card]"
-                    :attacker="pending.source"
-                    :defender="pending.responder"
-                    :struggle="null"
-                    :you="you"
-                    :my-turn="true"
-                    :my-energy="myPlayer?.energy ?? 0"
-                    :pitchable="pitchable"
-                    :cards-left="m.mine?.struggle_cards ?? 0"
-                    :my-credit="0"
-                    :names="seatNames"
-                    :busy="busy"
-                    :seconds-left="secondsLeft"
-                    @contest="contest"
-                />
-                <div
-                    v-if="pending && !inStruggle"
-                    role="status"
-                    class="flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 text-sm"
-                    :class="amResponder ? 'border-amber-400 bg-amber-950/60 text-amber-100' : 'border-slate-700 bg-slate-900 text-slate-300'"
-                >
-                    <div v-if="m.cards[pending.card]" class="hidden w-36 shrink-0 sm:block" data-testid="pending-card">
-                        <CardFace :card="m.cards[pending.card]" as="div" />
-                    </div>
-                    <span>
-                        <strong>{{ name(pending.source) }}</strong> played <strong>{{ cardName(pending.card) }}</strong><template v-if="amResponder">
-                            and it affects you.</template
-                        ><template v-else>. Waiting for {{ name(pending.responder) }}.</template>
-                    </span>
-                    <span class="text-xs tabular-nums opacity-70">{{ secondsLeft }}s</span>
-                    <Button v-if="amResponder" size="sm" variant="secondary" :disabled="busy" @click="send({ type: 'pass_reaction' })">Pass</Button>
-                    <Button
-                        v-else-if="secondsLeft === 0"
-                        size="sm"
-                        variant="outline"
-                        class="border-slate-600 bg-transparent text-slate-100 hover:bg-slate-800 hover:text-white"
-                        :disabled="busy"
-                        @click="skip"
-                        >Skip</Button
+                    <div
+                        class="pointer-events-none absolute inset-x-2 bottom-2 z-20 flex flex-col gap-2 [&>*]:pointer-events-auto"
+                        data-testid="board-overlay"
                     >
-                </div>
+                        <StrugglePanel
+                            v-if="pending && inStruggle && pending.struggle"
+                            mode="bid"
+                            :card="m.cards[pending.card]"
+                            :attacker="pending.struggle.attacker"
+                            :defender="pending.struggle.defender"
+                            :struggle="pending.struggle"
+                            :you="you"
+                            :my-turn="myBidTurn"
+                            :my-energy="myPlayer?.energy ?? 0"
+                            :pitchable="pitchable"
+                            :cards-left="
+                                Math.max(
+                                    0,
+                                    (m.mine?.struggle_cards ?? 0) -
+                                        (you === pending.struggle.attacker ? pending.struggle.attacker_cards : pending.struggle.defender_cards),
+                                )
+                            "
+                            :my-credit="you === pending.struggle.attacker ? pending.struggle.attacker_credit : pending.struggle.defender_credit"
+                            :names="seatNames"
+                            :busy="busy"
+                            :seconds-left="secondsLeft"
+                            @bid="placeBid"
+                            @concede="concede"
+                            @skip="skip"
+                        />
+                        <StrugglePanel
+                            v-else-if="pending && amResponder && pending.can_contest"
+                            mode="contest"
+                            :card="m.cards[pending.card]"
+                            :attacker="pending.source"
+                            :defender="pending.responder"
+                            :struggle="null"
+                            :you="you"
+                            :my-turn="true"
+                            :my-energy="myPlayer?.energy ?? 0"
+                            :pitchable="pitchable"
+                            :cards-left="m.mine?.struggle_cards ?? 0"
+                            :my-credit="0"
+                            :names="seatNames"
+                            :busy="busy"
+                            :seconds-left="secondsLeft"
+                            @contest="contest"
+                        />
+                        <div
+                            v-if="pending && !inStruggle"
+                            role="status"
+                            class="flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 text-sm shadow-lg backdrop-blur"
+                            :class="
+                                amResponder ? 'border-amber-400 bg-amber-950/90 text-amber-100' : 'border-slate-700 bg-slate-900/95 text-slate-300'
+                            "
+                        >
+                            <button
+                                v-if="m.cards[pending.card]"
+                                type="button"
+                                class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-950/80 ring-1 ring-slate-500 hover:bg-slate-800"
+                                :aria-label="`View ${cardName(pending.card)} full size`"
+                                data-testid="pending-card"
+                                @click="viewCard = m.cards[pending.card]"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                </svg>
+                            </button>
+                            <span>
+                                <strong>{{ name(pending.source) }}</strong> played <strong>{{ cardName(pending.card) }}</strong><template
+                                    v-if="amResponder"
+                                >
+                                    and it affects you.</template
+                                ><template v-else>. Waiting for {{ name(pending.responder) }}.</template>
+                            </span>
+                            <span class="text-xs tabular-nums opacity-70">{{ secondsLeft }}s</span>
+                            <Button v-if="amResponder" size="sm" variant="secondary" :disabled="busy" @click="send({ type: 'pass_reaction' })"
+                                >Pass</Button
+                            >
+                            <Button
+                                v-else-if="secondsLeft === 0"
+                                size="sm"
+                                variant="outline"
+                                class="border-slate-600 bg-transparent text-slate-100 hover:bg-slate-800 hover:text-white"
+                                :disabled="busy"
+                                @click="skip"
+                                >Skip</Button
+                            >
+                        </div>
 
-                <div
-                    v-if="showRecap"
-                    class="flex items-start gap-3 rounded-md border border-sky-800 bg-sky-950/40 px-3 py-2 text-sm text-sky-100"
-                    data-testid="recap"
-                >
-                    <div class="flex-1"><span class="font-semibold">Since your last turn: </span>{{ recap.join(' ') }}</div>
-                    <button type="button" class="text-xs text-sky-300 hover:underline" @click="recapOpenFor = m.turn.round">Dismiss</button>
+                        <div
+                            v-if="showRecap"
+                            class="flex items-start gap-3 rounded-md border border-sky-800 bg-sky-950/40 px-3 py-2 text-sm text-sky-100"
+                            data-testid="recap"
+                        >
+                            <div class="flex-1"><span class="font-semibold">Since your last turn: </span>{{ recap.join(' ') }}</div>
+                            <button type="button" class="text-xs text-sky-300 hover:underline" @click="recapOpenFor = m.turn.round">Dismiss</button>
+                        </div>
+                    </div>
                 </div>
 
                 <p class="min-h-5 text-sm" :class="errors.action ? 'text-rose-400' : 'text-slate-400'">{{ errors.action ?? (droneHint || hint) }}</p>
@@ -715,7 +770,7 @@ const winner = computed(() => (props.game.winner_seat ? name(props.game.winner_s
                         >Return and give up {{ cost }} tile{{ cost > 1 ? 's' : '' }}</Button
                     >
                     <Button
-                        v-if="hasSwarm && (phase === 'move' || m.turn.remaining_move > 0) && !selectedCard"
+                        v-if="hasSwarm && m.turn.remaining_move > 0 && !selectedCard"
                         variant="outline"
                         class="border-slate-600 bg-transparent text-slate-100 hover:bg-slate-800 hover:text-white"
                         :disabled="busy"
@@ -749,23 +804,29 @@ const winner = computed(() => (props.game.winner_seat ? name(props.game.winner_s
                         @click="selected = null"
                         >Cancel</Button
                     >
-                    <Button v-if="phase === 'move'" variant="secondary" :disabled="busy" @click="send({ type: 'end_move' })">Done moving</Button>
                     <Button
-                        v-if="phase === 'move' && !path.length && m.mine && m.turn.remaining_move === myPlayer?.speed"
-                        variant="outline"
-                        class="border-slate-600 bg-transparent text-slate-100 hover:bg-slate-800 hover:text-white"
+                        v-if="phase !== 'respawn'"
+                        :variant="nudge || selectedCard || path.length ? 'secondary' : 'default'"
+                        class="ml-auto min-w-28 lg:ml-0"
                         :disabled="busy"
-                        title="Play your cards first, then walk (one Speed less). You give up Steady Aim this turn."
-                        @click="send({ type: 'move_later' })"
-                        >Move after my cards</Button
+                        @click="send({ type: 'end_turn' })"
+                        >End turn</Button
                     >
-                    <Button v-if="phase !== 'respawn'" variant="secondary" :disabled="busy" @click="send({ type: 'end_turn' })">End turn</Button>
                     <span v-if="nudge" class="text-xs text-amber-300" data-testid="nudge">{{ nudge }}</span>
                 </div>
 
                 <section v-if="m.mine" aria-label="Your hand">
-                    <div class="mb-1 flex items-center gap-4 text-sm text-slate-400">
+                    <div class="mb-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-400 [&>*]:whitespace-nowrap">
                         <span class="font-semibold uppercase tracking-wide">Your hand ({{ m.mine.hand.length }})</span>
+                        <button
+                            type="button"
+                            class="rounded-sm border border-slate-700 px-2 py-0.5 text-xs uppercase tracking-wide text-slate-300 hover:bg-slate-800"
+                            :aria-expanded="handOpen"
+                            data-testid="hand-toggle"
+                            @click="toggleHand"
+                        >
+                            {{ handOpen ? 'Hide' : 'Show' }}
+                        </button>
                         <span v-if="myPlayer">⚡ {{ myPlayer.energy }}/{{ m.turn.energy_cap }} Energy</span>
                         <span v-if="myPlayer"
                             >Draw {{ myPlayer.draw_count }} ·
@@ -792,7 +853,7 @@ const winner = computed(() => (props.game.winner_seat ? name(props.game.winner_s
                             m.cards[id]?.name ?? id
                         }}</span>
                     </p>
-                    <div class="flex gap-3 overflow-x-auto pb-3 pt-3">
+                    <div v-show="handOpen" class="flex snap-x gap-3 overflow-x-auto pb-3 pt-3">
                         <HandCard
                             v-for="(c, hi) in m.mine.hand"
                             :key="c.instance"
@@ -841,21 +902,37 @@ const winner = computed(() => (props.game.winner_seat ? name(props.game.winner_s
                         class="rounded-lg border bg-slate-900 p-3 text-sm"
                         :class="p.seat === m.turn.active ? 'border-sky-500' : 'border-slate-800'"
                     >
-                        <div class="flex items-center gap-2">
-                            <SeatMark :seat="p.seat" :size="16" />
-                            <span class="font-semibold">{{ name(p.seat) }}</span>
-                            <span v-if="p.seat === you" class="text-xs text-slate-400">(you)</span>
-                            <span v-if="p.eliminated" class="ml-auto rounded bg-rose-900 px-2 text-xs">out</span>
-                            <span v-else-if="p.defeated" class="ml-auto rounded bg-amber-900 px-2 text-xs">defeated</span>
-                        </div>
-                        <div class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-slate-300">
-                            <span>❤ {{ p.health }}/{{ p.max_health }}</span>
-                            <span>⚡ {{ p.energy }}/{{ p.energy_cap ?? m.turn.energy_cap }}</span>
-                            <span>▣ {{ p.tiles }}/{{ m.turn.tiles_to_win }} tiles</span>
-                            <span>🂠 {{ p.hand_count ?? '?' }}/{{ p.max_hand }} in hand</span>
-                            <span>Speed {{ p.speed }}</span>
-                            <span>Range {{ p.range }}</span>
-                        </div>
+                        <button
+                            type="button"
+                            class="flex w-full flex-col gap-1.5 text-left"
+                            :aria-expanded="isOpen(p.seat)"
+                            :data-testid="`player-toggle-${p.seat}`"
+                            @click="toggleSeat(p.seat)"
+                        >
+                            <span class="flex items-center gap-2">
+                                <SeatMark :seat="p.seat" :size="16" />
+                                <span class="font-semibold">{{ name(p.seat) }}</span>
+                                <span v-if="p.seat === you" class="text-xs text-slate-400">(you)</span>
+                                <span v-if="p.eliminated" class="rounded bg-rose-900 px-2 text-xs">out</span>
+                                <span v-else-if="p.defeated" class="rounded bg-amber-900 px-2 text-xs">defeated</span>
+                                <span class="ml-auto text-xs text-slate-400" aria-hidden="true">{{ isOpen(p.seat) ? '▾' : '▸' }}</span>
+                            </span>
+                            <span class="h-1.5 w-full overflow-hidden rounded-full bg-slate-800" aria-hidden="true">
+                                <span
+                                    class="block h-full bg-emerald-400"
+                                    :style="{ width: `${Math.max(0, Math.min(100, (p.health / p.max_health) * 100))}%` }"
+                                ></span>
+                            </span>
+                            <span class="flex flex-wrap gap-x-3 text-xs text-slate-300">
+                                <span>❤ {{ p.health }}/{{ p.max_health }}</span>
+                                <span :title="`${p.tiles} of ${m.turn.tiles_to_win} tiles needed to win`"
+                                    >▣ {{ Math.round((p.tiles / m.turn.tiles_to_win) * 100) }}%</span
+                                >
+                                <span>⚡ {{ p.energy }}</span>
+                                <span>🂠 {{ p.hand_count ?? '?' }}</span>
+                                <span v-if="p.equipment.length">⚙ {{ p.equipment.length }}</span>
+                            </span>
+                        </button>
                         <p
                             v-if="
                                 p.rooted ||
@@ -905,77 +982,92 @@ const winner = computed(() => (props.game.winner_seat ? name(props.game.winner_s
                                 >Forecast: {{ p.forecast }}</span
                             >
                         </p>
-                        <details v-if="p.signature.passive" class="mt-2 text-xs text-slate-300" data-testid="passive">
-                            <summary class="cursor-pointer select-none">
-                                <span class="font-semibold text-slate-100">{{ p.signature.passive.name }}.</span>
-                                <span class="text-cyan-300">details</span>
-                            </summary>
-                            <p class="mt-1 text-slate-300">{{ p.signature.passive.text }}</p>
-                        </details>
-                        <button
-                            v-if="p.seat !== you && p.discard.length"
-                            type="button"
-                            class="mt-2 text-xs text-slate-300 underline decoration-dotted hover:text-slate-100"
-                            @click="pile = { title: `${name(p.seat)}'s discard pile`, ids: p.discard }"
-                        >
-                            Their discard pile ({{ p.discard.length }})
-                        </button>
-                        <p v-if="p.drones?.length" class="mt-2 text-xs text-slate-300" data-testid="drone-slots">
-                            ◆ {{ p.drones.length }} drone{{ p.drones.length > 1 ? 's' : '' }} (each fills an item slot)
-                        </p>
-                        <ul v-if="p.equipment.length" class="mt-2 space-y-1" :aria-label="`${name(p.seat)} equipment`">
-                            <li
-                                v-for="item in p.equipment"
-                                :key="item.instance"
-                                data-testid="equipment"
-                                class="rounded border border-slate-700 bg-slate-800/60 p-2 text-xs"
-                                :class="canDestroy(p.seat) ? 'border-amber-500 ring-1 ring-amber-500' : ''"
+                        <div v-show="isOpen(p.seat)" data-testid="player-detail">
+                            <div class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-slate-300">
+                                <span>⚡ {{ p.energy }}/{{ p.energy_cap ?? m.turn.energy_cap }}</span>
+                                <span>▣ {{ p.tiles }}/{{ m.turn.tiles_to_win }} tiles</span>
+                                <span>🂠 {{ p.hand_count ?? '?' }}/{{ p.max_hand }} in hand</span>
+                                <span>Speed {{ p.speed }}</span>
+                                <span>Range {{ p.range }}</span>
+                            </div>
+                            <details v-if="p.signature.passive" class="mt-2 text-xs text-slate-300" data-testid="passive">
+                                <summary class="cursor-pointer select-none">
+                                    <span class="font-semibold text-slate-100">{{ p.signature.passive.name }}.</span>
+                                    <span class="text-cyan-300">details</span>
+                                </summary>
+                                <p class="mt-1 text-slate-300">{{ p.signature.passive.text }}</p>
+                            </details>
+                            <button
+                                v-if="p.seat !== you && p.discard.length"
+                                type="button"
+                                class="mt-2 text-xs text-slate-300 underline decoration-dotted hover:text-slate-100"
+                                @click="pile = { title: `${name(p.seat)}'s discard pile`, ids: p.discard }"
                             >
-                                <div class="flex items-center gap-2">
-                                    <span class="font-semibold text-slate-100">{{ m.cards[item.card].name }}</span>
-                                    <span v-if="m.cards[item.card].equipment?.cash_in" class="ml-auto text-amber-300" title="Charge">
-                                        ⚡ {{ item.charge
-                                        }}<template v-if="m.cards[item.card].equipment?.cash_in"
-                                            >/{{ m.cards[item.card].equipment?.cash_in?.cost }}</template
-                                        >
-                                    </span>
-                                </div>
-                                <p class="mt-1 text-slate-300"><KeywordText :text="m.cards[item.card].text" /></p>
-                                <div v-if="p.seat === you && canUseOwn && m.cards[item.card].equipment?.cash_in" class="mt-2 flex flex-wrap gap-1">
-                                    <Button
-                                        size="sm"
-                                        variant="secondary"
-                                        :disabled="busy || (myPlayer?.energy ?? 0) < 1"
-                                        @click="send({ type: 'charge', instance: item.instance, amount: 1 })"
-                                        >Charge +1</Button
-                                    >
-                                    <Button size="sm" :disabled="busy || !cashable(item)" @click="send({ type: 'cash_in', instance: item.instance })"
-                                        >Cash in</Button
-                                    >
-                                </div>
-                                <Button
-                                    v-if="canDestroy(p.seat)"
-                                    size="sm"
-                                    class="mt-2"
-                                    :disabled="busy"
-                                    @click="
-                                        send({
-                                            type: 'play_card',
-                                            instance: selectedCard!.instance,
-                                            target_player: p.seat,
-                                            target_item: item.instance,
-                                        })
-                                    "
-                                    >Destroy this</Button
+                                Their discard pile ({{ p.discard.length }})
+                            </button>
+                            <p v-if="p.drones?.length" class="mt-2 text-xs text-slate-300" data-testid="drone-slots">
+                                ◆ {{ p.drones.length }} drone{{ p.drones.length > 1 ? 's' : '' }} (each fills an item slot)
+                            </p>
+                            <ul v-if="p.equipment.length" class="mt-2 space-y-1" :aria-label="`${name(p.seat)} equipment`">
+                                <li
+                                    v-for="item in p.equipment"
+                                    :key="item.instance"
+                                    data-testid="equipment"
+                                    class="rounded border border-slate-700 bg-slate-800/60 p-2 text-xs"
+                                    :class="canDestroy(p.seat) ? 'border-amber-500 ring-1 ring-amber-500' : ''"
                                 >
-                            </li>
-                        </ul>
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-semibold text-slate-100">{{ m.cards[item.card].name }}</span>
+                                        <span v-if="m.cards[item.card].equipment?.cash_in" class="ml-auto text-amber-300" title="Charge">
+                                            ⚡ {{ item.charge
+                                            }}<template v-if="m.cards[item.card].equipment?.cash_in"
+                                                >/{{ m.cards[item.card].equipment?.cash_in?.cost }}</template
+                                            >
+                                        </span>
+                                    </div>
+                                    <p class="mt-1 text-slate-300"><KeywordText :text="m.cards[item.card].text" /></p>
+                                    <div
+                                        v-if="p.seat === you && canUseOwn && m.cards[item.card].equipment?.cash_in"
+                                        class="mt-2 flex flex-wrap gap-1"
+                                    >
+                                        <Button
+                                            size="sm"
+                                            variant="secondary"
+                                            :disabled="busy || (myPlayer?.energy ?? 0) < 1"
+                                            @click="send({ type: 'charge', instance: item.instance, amount: 1 })"
+                                            >Charge +1</Button
+                                        >
+                                        <Button
+                                            size="sm"
+                                            :disabled="busy || !cashable(item)"
+                                            @click="send({ type: 'cash_in', instance: item.instance })"
+                                            >Cash in</Button
+                                        >
+                                    </div>
+                                    <Button
+                                        v-if="canDestroy(p.seat)"
+                                        size="sm"
+                                        class="mt-2"
+                                        :disabled="busy"
+                                        @click="
+                                            send({
+                                                type: 'play_card',
+                                                instance: selectedCard!.instance,
+                                                target_player: p.seat,
+                                                target_item: item.instance,
+                                            })
+                                        "
+                                        >Destroy this</Button
+                                    >
+                                </li>
+                            </ul>
+                        </div>
                     </article>
                 </section>
 
-                <section class="min-h-0 flex-1 rounded-lg border border-slate-800 bg-slate-900 p-3">
+                <section class="flex min-h-[14rem] flex-1 flex-col rounded-lg border border-slate-800 bg-slate-900 p-3">
                     <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Log</h2>
-                    <div class="max-h-72 overflow-y-auto">
+                    <div class="min-h-0 flex-1 overflow-y-auto">
                         <GameLog :log="game.log ?? []" :seats="game.seats" :cards="m.cards" />
                         <Link v-if="you !== null" :href="route('games.log', game.uuid)" class="mt-2 block text-xs text-cyan-300 hover:underline"
                             >Full match log</Link

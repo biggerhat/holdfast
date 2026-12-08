@@ -33,6 +33,12 @@
 
 - Real art is optional and drop-in: `resources/art/...` by the naming rules in `docs/ART.md`, discovered by `resources/js/lib/art.ts` (`import.meta.glob`). `ChampionPortrait`, `CardArt` and `HexBoard` (tile, token and drone art) use it when present and draw the SVG otherwise. `npm run art` lists what exists.
 
+- Card pictures: each card has a game-icons.net icon (`resources/art/card-icons/<id>.svg`, credited on `/credits`); see `docs/ART.md`. Card faces (`CardFace.vue`) are always 5:7 and laid out in container units, so every card is the same size and style at any width.
+
+## Updates page
+
+- `/updates` lists player-facing changes from `resources/game/updates.json` (newest date first; each entry has `date`, `title`, `summary` and `items` of `{tag, text}`). Add an entry (or items to today's) with each PR that changes how the game plays or looks. Tags used: Rules, Cards, Champions, Balance, Screen, Art.
+
 ## Power Struggle pitching
 
 - A bid is paid from cards first, then Energy: each side may pitch up to `RuleSet::struggleCards` (2) cards into its bids (`GameMatch::bid/contest`, `pitchIntoBid`, `bidCeiling`); pitched cards are lost win or lose, and a player who cannot beat the standing bid even with their cards concedes automatically.
@@ -42,5 +48,12 @@
 
 ## Free movement
 
-- `RuleSet::freeMovement` (default true): no Move phase. A turn starts in Play and Speed is one pool spent any time, between cards (`GameMatch::movesInPlay`); `endMovePhase`/`moveLater` are no-ops and `lateMovePenalty` is unused. Set `freeMovement` false to get the old phases (tests that exercise phases pin it in `rtable` and a few others).
-- Measured with `holdfast:simulate --rules='{"freeMovement":true}'` (3000 mixed-map games): it made Rootwarden (forest discount splits well) the clear outlier, so Rootwarden Health is 9 and Marksman Health 11; Champion win rates now sit at 48-53%. Bots walk up before their cards, spend leftover movement after, and `Bot::kite` steps ranged Champions back out of reach when they are behind on Health (kiting while ahead cost the Marksman tempo).
+- There is no Move phase (the old one, and its `freeMovement` flag, `endMovePhase` and `moveLater`, are gone). A turn starts in Play and Speed is one pool spent any time, between cards. Phases are just `Respawn` and `Play`; saved games from the old phase load as Play.
+- Measured with `holdfast:simulate` (3000 mixed-map games): it made Rootwarden (forest discount splits well) the clear outlier, so Rootwarden Health is 9 and Bounty Hunter Health 11; Champion win rates now sit at 48-53%. Bots walk up before their cards, spend leftover movement after, and `Bot::kite` steps ranged Champions back out of reach when they are behind on Health (kiting while ahead cost the Bounty Hunter tempo).
+
+## Long games and respawning
+
+- `RuleSet::respawnNeedsTiles` (default true): a fallen Champion that cannot pay the respawn tile cost (`deaths * tilesLostPerDeath`) and keep one tile is out. Also available, off by default: `maxDeaths` (the Nth fall is final) and `respawnDecay` (each respawn returns with that fraction of the last one's Health).
+- `holdfast:simulate` now reports game length (median, p90, % past round 25) and falls per game. 3000 mixed-map games, seed 2000: baseline median 17 rounds, 27.5% run past round 25, 6.0 falls per game. `respawnNeedsTiles` alone: median 14, 12.8% past 25, 4.1 falls. With `tilesLostPerDeath` 2: median 12, 7.1%, 3.0 falls. `maxDeaths` 3/4/5: median 11/13/15, 7.5/9.3/12.3% past 25. `respawnDecay` 0.6: 10.3%. `overloadFromRound` 10: 22.0%. `respawnHealthFraction` 0.3: 17.7%. `tilesLostPerDeath` 2 alone: 25.8%. `roundLimit` 25 only moves the cap.
+- Card text uses two keywords, defined once in `resources/js/lib/glossary.ts` (underlined with a tooltip on cards and listed on the Rules page): **Spoils: Reward.** (capital after the colon) (the `struggle_win` clause, paid when the card is pitched into a winning bid) and **Closer.** (the `ends_turn` flag). Write the keyword, not the long sentence, in new cards.
+- Cards with `ends_turn` (Shockwave, Shield Bash, Garrison, Take Back, Private Physician) end the turn when they resolve; the bot walks first and plays them last.

@@ -28,7 +28,7 @@ class ReferenceController extends Controller
             'energyPerTurn' => $r->energyPerTurn, 'energyCap' => $r->energyCap, 'victoryPercent' => $r->victoryTerritoryPercent, 'roundLimit' => $r->roundLimit, 'overloadFrom' => $r->overloadFromRound,
             'respawnPercent' => (int) round($r->respawnHealthFraction * 100), 'reactorEnergy' => $r->reactorEnergy, 'wellEnergy' => $r->wellEnergy,
             'commsRadius' => $r->commsRadius, 'mineDamage' => $r->mineDamage, 'equipmentSlots' => $r->equipmentSlots,
-            'lateMovePenalty' => $r->lateMovePenalty, 'collisionDamage' => $r->collisionDamage, 'tilesLostPerDeath' => $r->tilesLostPerDeath,
+            'collisionDamage' => $r->collisionDamage, 'tilesLostPerDeath' => $r->tilesLostPerDeath,
             'boards' => collect($r->boardRadiusByPlayers)->map(fn (int $radius, int $players) => ['players' => $players, 'hexes' => 3 * $radius * ($radius + 1) + 1])->values(),
         ]]);
     }
@@ -60,6 +60,42 @@ class ReferenceController extends Controller
         }
 
         return Inertia::render('Cards', ['cards' => array_values($this->cardMap()), 'owners' => $owners]);
+    }
+
+    /** What changed lately, newest first (edit resources/game/updates.json). */
+    public function updates(): Response
+    {
+        $entries = json_decode((string) file_get_contents(resource_path('game/updates.json')), true);
+        usort($entries, fn ($a, $b) => strcmp($b['date'], $a['date']));
+
+        return Inertia::render('Updates', ['entries' => $entries]);
+    }
+
+    /** Who made the art and under what licence (the card icons from game-icons.net need a credit). */
+    public function credits(): Response
+    {
+        $data = json_decode((string) file_get_contents(resource_path('game/card_icon_credits.json')), true);
+        $cards = $this->cardMap();
+        $count = [];
+        foreach ($data['icons'] as $icon) {
+            $count[$icon['author']] = ($count[$icon['author']] ?? 0) + 1;
+        }
+
+        return Inertia::render('Credits', [
+            'source' => $data['source'],
+            'license' => $data['license'],
+            'authors' => array_map(fn ($a) => [...$a, 'icons' => $count[$a['id']] ?? 0], $data['authors']),
+            'cardCount' => count($cards),
+        ]);
+    }
+
+    /** One card on its own, at a fixed size, for the card image export. */
+    public function printCard(string $card): Response
+    {
+        $cards = $this->cardMap();
+        abort_unless(isset($cards[$card]), 404);
+
+        return Inertia::render('CardPrint', ['card' => $cards[$card]]);
     }
 
     /** @return array<string, array<string, mixed>> */

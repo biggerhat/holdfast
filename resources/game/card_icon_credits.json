@@ -1,0 +1,892 @@
+{
+    "source": "https://game-icons.net",
+    "license": "https://creativecommons.org/licenses/by/3.0/",
+    "authors": [
+        {
+            "id": "caro-asercion",
+            "name": "Caro Asercion",
+            "url": "https://game-icons.net",
+            "license": "CC BY 3.0"
+        },
+        {
+            "id": "cathelineau",
+            "name": "Cathelineau",
+            "url": "https://game-icons.net",
+            "license": "CC BY 3.0"
+        },
+        {
+            "id": "darkzaitzev",
+            "name": "DarkZaitzev",
+            "url": "http://darkzaitzev.deviantart.com",
+            "license": "CC BY 3.0"
+        },
+        {
+            "id": "delapouite",
+            "name": "Delapouite",
+            "url": "http://delapouite.com",
+            "license": "CC BY 3.0"
+        },
+        {
+            "id": "faithtoken",
+            "name": "Faithtoken",
+            "url": "http://fungustoken.deviantart.com",
+            "license": "CC BY 3.0"
+        },
+        {
+            "id": "lorc",
+            "name": "Lorc",
+            "url": "http://lorcblog.blogspot.com",
+            "license": "CC BY 3.0"
+        },
+        {
+            "id": "lord-berandas",
+            "name": "Lord Berandas",
+            "url": "http://berandas.deviantart.com",
+            "license": "CC BY 3.0"
+        },
+        {
+            "id": "lucasms",
+            "name": "Lucas",
+            "url": "https://game-icons.net",
+            "license": "CC BY 3.0"
+        },
+        {
+            "id": "priorblue",
+            "name": "PriorBlue",
+            "url": "https://game-icons.net",
+            "license": "CC BY 3.0"
+        },
+        {
+            "id": "sbed",
+            "name": "Sbed",
+            "url": "http://opengameart.org/content/95-game-icons",
+            "license": "CC BY 3.0"
+        },
+        {
+            "id": "skoll",
+            "name": "Skoll",
+            "url": "https://game-icons.net",
+            "license": "CC BY 3.0"
+        },
+        {
+            "id": "zeromancer",
+            "name": "Zeromancer",
+            "url": "https://game-icons.net",
+            "license": "CC0"
+        }
+    ],
+    "icons": {
+        "ablative-plating": {
+            "icon": "armor-upgrade",
+            "author": "delapouite"
+        },
+        "adaptive-response": {
+            "icon": "chameleon-glyph",
+            "author": "darkzaitzev"
+        },
+        "advance": {
+            "icon": "sprint",
+            "author": "lorc"
+        },
+        "afterburner": {
+            "icon": "rocket-flight",
+            "author": "lorc"
+        },
+        "aimed-shot": {
+            "icon": "crosshair",
+            "author": "delapouite"
+        },
+        "air-raid": {
+            "icon": "bomber",
+            "author": "lord-berandas"
+        },
+        "alien-reactor": {
+            "icon": "atom-core",
+            "author": "delapouite"
+        },
+        "ambush": {
+            "icon": "hooded-assassin",
+            "author": "darkzaitzev"
+        },
+        "anchor": {
+            "icon": "anchor",
+            "author": "lorc"
+        },
+        "arc-emitter": {
+            "icon": "lightning-arc",
+            "author": "lorc"
+        },
+        "arc-lash": {
+            "icon": "whip",
+            "author": "lorc"
+        },
+        "autograph": {
+            "icon": "quill-ink",
+            "author": "lorc"
+        },
+        "backstab": {
+            "icon": "stiletto",
+            "author": "lorc"
+        },
+        "barrel-roll": {
+            "icon": "barrel",
+            "author": "delapouite"
+        },
+        "battery-pack": {
+            "icon": "battery-100",
+            "author": "priorblue"
+        },
+        "battle-hymn": {
+            "icon": "musical-notes",
+            "author": "delapouite"
+        },
+        "blackout": {
+            "icon": "poison-cloud",
+            "author": "sbed"
+        },
+        "bodyguards": {
+            "icon": "bowman",
+            "author": "lorc"
+        },
+        "bounty": {
+            "icon": "target-poster",
+            "author": "delapouite"
+        },
+        "brace": {
+            "icon": "shield-reflect",
+            "author": "lorc"
+        },
+        "broadcast-drone": {
+            "icon": "robot-antennas",
+            "author": "delapouite"
+        },
+        "bulk-order": {
+            "icon": "cargo-crate",
+            "author": "delapouite"
+        },
+        "bulwark": {
+            "icon": "bubble-field",
+            "author": "lorc"
+        },
+        "burn-notice": {
+            "icon": "burning-book",
+            "author": "lorc"
+        },
+        "called-shot": {
+            "icon": "bullseye",
+            "author": "skoll"
+        },
+        "cellular-surge": {
+            "icon": "virus",
+            "author": "lorc"
+        },
+        "cheat-death": {
+            "icon": "death-skull",
+            "author": "sbed"
+        },
+        "claymore": {
+            "icon": "claymore-explosive",
+            "author": "delapouite"
+        },
+        "cleaner": {
+            "icon": "spray",
+            "author": "lorc"
+        },
+        "cloak": {
+            "icon": "cloak",
+            "author": "lucasms"
+        },
+        "cluster-bomb": {
+            "icon": "fire-bomb",
+            "author": "lorc"
+        },
+        "collections": {
+            "icon": "piggy-bank",
+            "author": "delapouite"
+        },
+        "combat-stim": {
+            "icon": "syringe",
+            "author": "lorc"
+        },
+        "command-post": {
+            "icon": "camping-tent",
+            "author": "delapouite"
+        },
+        "containment-field": {
+            "icon": "cage",
+            "author": "delapouite"
+        },
+        "contingency-plan": {
+            "icon": "notebook",
+            "author": "delapouite"
+        },
+        "coordinated-strike": {
+            "icon": "crossed-pistols",
+            "author": "lorc"
+        },
+        "corporate-lawyers": {
+            "icon": "gavel",
+            "author": "lorc"
+        },
+        "countermand": {
+            "icon": "hand-ok",
+            "author": "delapouite"
+        },
+        "counterweight": {
+            "icon": "weight",
+            "author": "delapouite"
+        },
+        "cover-story": {
+            "icon": "newspaper",
+            "author": "delapouite"
+        },
+        "crowd-favourite": {
+            "icon": "person",
+            "author": "delapouite"
+        },
+        "crushing-blow": {
+            "icon": "cannon",
+            "author": "lorc"
+        },
+        "cut-the-wires": {
+            "icon": "wire-coil",
+            "author": "delapouite"
+        },
+        "cut-them-off": {
+            "icon": "broken-heart",
+            "author": "lorc"
+        },
+        "cutthroat": {
+            "icon": "bloody-stash",
+            "author": "lorc"
+        },
+        "datapad": {
+            "icon": "tablet",
+            "author": "skoll"
+        },
+        "dead-eye": {
+            "icon": "eye-target",
+            "author": "delapouite"
+        },
+        "death-rattle": {
+            "icon": "rattlesnake",
+            "author": "delapouite"
+        },
+        "dermal-plating": {
+            "icon": "scales",
+            "author": "lorc"
+        },
+        "dispersal": {
+            "icon": "dust-cloud",
+            "author": "lorc"
+        },
+        "dive-bomb": {
+            "icon": "plane-wing",
+            "author": "delapouite"
+        },
+        "divination": {
+            "icon": "tarot-10-wheel-of-fortune",
+            "author": "caro-asercion"
+        },
+        "dramatic-comeback": {
+            "icon": "uprising",
+            "author": "delapouite"
+        },
+        "emergency-shield": {
+            "icon": "energy-shield",
+            "author": "lorc"
+        },
+        "energy-strike": {
+            "icon": "focused-lightning",
+            "author": "lorc"
+        },
+        "event-horizon": {
+            "icon": "black-hole-bolas",
+            "author": "lorc"
+        },
+        "excavation": {
+            "icon": "dig-dug",
+            "author": "lorc"
+        },
+        "exclusive-rights": {
+            "icon": "padlock",
+            "author": "lorc"
+        },
+        "fall-back": {
+            "icon": "back-forth",
+            "author": "lorc"
+        },
+        "feedback": {
+            "icon": "thorny-vine",
+            "author": "lorc"
+        },
+        "field-test": {
+            "icon": "test-tubes",
+            "author": "lorc"
+        },
+        "focus-fire": {
+            "icon": "target-arrows",
+            "author": "lorc"
+        },
+        "forced-march": {
+            "icon": "rocket-thruster",
+            "author": "delapouite"
+        },
+        "forecast-approach": {
+            "icon": "footsteps",
+            "author": "skoll"
+        },
+        "forecast-barrage": {
+            "icon": "missile-pod",
+            "author": "lorc"
+        },
+        "forecast-calm": {
+            "icon": "sun-radiations",
+            "author": "lorc"
+        },
+        "forecast-rush": {
+            "icon": "wind-slap",
+            "author": "lorc"
+        },
+        "forecast-strike": {
+            "icon": "crossed-swords",
+            "author": "lorc"
+        },
+        "foresight": {
+            "icon": "crystal-ball",
+            "author": "lorc"
+        },
+        "frag-grenade": {
+            "icon": "grenade",
+            "author": "lorc"
+        },
+        "futures-contract": {
+            "icon": "scroll-quill",
+            "author": "delapouite"
+        },
+        "garrison": {
+            "icon": "castle",
+            "author": "delapouite"
+        },
+        "gold-rush": {
+            "icon": "gold-stack",
+            "author": "delapouite"
+        },
+        "grand-finale": {
+            "icon": "firework-rocket",
+            "author": "lorc"
+        },
+        "grandstand": {
+            "icon": "podium",
+            "author": "delapouite"
+        },
+        "grave-mark": {
+            "icon": "tombstone",
+            "author": "lorc"
+        },
+        "gravity-assist": {
+            "icon": "fall-down",
+            "author": "sbed"
+        },
+        "gravity-crush": {
+            "icon": "crush",
+            "author": "sbed"
+        },
+        "ground-out": {
+            "icon": "tree-face",
+            "author": "cathelineau"
+        },
+        "ground-slam": {
+            "icon": "thor-fist",
+            "author": "lorc"
+        },
+        "growth-catalyst": {
+            "icon": "growth",
+            "author": "delapouite"
+        },
+        "grudge": {
+            "icon": "skull-crack",
+            "author": "lorc"
+        },
+        "haunt": {
+            "icon": "ghost",
+            "author": "lorc"
+        },
+        "heavy-armor": {
+            "icon": "armor-vest",
+            "author": "lorc"
+        },
+        "heckle": {
+            "icon": "thumb-down",
+            "author": "delapouite"
+        },
+        "hit-and-run": {
+            "icon": "running-ninja",
+            "author": "darkzaitzev"
+        },
+        "hit-contract": {
+            "icon": "wanted-reward",
+            "author": "delapouite"
+        },
+        "hive-mind": {
+            "icon": "brain",
+            "author": "lorc"
+        },
+        "hoard-tax": {
+            "icon": "pay-money",
+            "author": "delapouite"
+        },
+        "hold-fast": {
+            "icon": "cross-shield",
+            "author": "delapouite"
+        },
+        "hold-the-line": {
+            "icon": "barricade",
+            "author": "delapouite"
+        },
+        "interrupt": {
+            "icon": "stop-sign",
+            "author": "delapouite"
+        },
+        "jam-signals": {
+            "icon": "radio-tower",
+            "author": "delapouite"
+        },
+        "kamikaze": {
+            "icon": "human-cannonball",
+            "author": "delapouite"
+        },
+        "last-stand": {
+            "icon": "heart-battery",
+            "author": "delapouite"
+        },
+        "launch-drone": {
+            "icon": "delivery-drone",
+            "author": "delapouite"
+        },
+        "laundered-funds": {
+            "icon": "washing-machine",
+            "author": "delapouite"
+        },
+        "live-rail": {
+            "icon": "sprout",
+            "author": "lorc"
+        },
+        "lock-on": {
+            "icon": "target-laser",
+            "author": "sbed"
+        },
+        "main-event": {
+            "icon": "boxing-ring",
+            "author": "delapouite"
+        },
+        "mass-shift": {
+            "icon": "body-swapping",
+            "author": "lorc"
+        },
+        "mining-rig": {
+            "icon": "mine-wagon",
+            "author": "delapouite"
+        },
+        "modular-frame": {
+            "icon": "robot-leg",
+            "author": "delapouite"
+        },
+        "mole": {
+            "icon": "mole",
+            "author": "caro-asercion"
+        },
+        "muster": {
+            "icon": "flamethrower-soldier",
+            "author": "delapouite"
+        },
+        "neural-booster": {
+            "icon": "brainstorm",
+            "author": "lorc"
+        },
+        "non-compete": {
+            "icon": "cancel",
+            "author": "sbed"
+        },
+        "orbital-refinery": {
+            "icon": "nuclear-plant",
+            "author": "delapouite"
+        },
+        "orbital-strike": {
+            "icon": "ion-cannon-blast",
+            "author": "lorc"
+        },
+        "ore-silo": {
+            "icon": "round-silo",
+            "author": "delapouite"
+        },
+        "overclock": {
+            "icon": "speedometer",
+            "author": "delapouite"
+        },
+        "overgrowth": {
+            "icon": "forest",
+            "author": "delapouite"
+        },
+        "overload": {
+            "icon": "wood-beam",
+            "author": "delapouite"
+        },
+        "phase-out": {
+            "icon": "ghost-ally",
+            "author": "lorc"
+        },
+        "phase-shift": {
+            "icon": "portal",
+            "author": "lorc"
+        },
+        "pin-down": {
+            "icon": "wolf-trap",
+            "author": "lorc"
+        },
+        "plan-ahead": {
+            "icon": "card-draw",
+            "author": "faithtoken"
+        },
+        "precognition": {
+            "icon": "third-eye",
+            "author": "lorc"
+        },
+        "precursor-lens": {
+            "icon": "eyeball",
+            "author": "lorc"
+        },
+        "press-the-attack": {
+            "icon": "spiky-explosion",
+            "author": "lorc"
+        },
+        "private-physician": {
+            "icon": "medical-pack",
+            "author": "sbed"
+        },
+        "prize-hunt": {
+            "icon": "trophy",
+            "author": "lorc"
+        },
+        "probability-wave": {
+            "icon": "dice-fire",
+            "author": "delapouite"
+        },
+        "prospecting-claim": {
+            "icon": "gold-mine",
+            "author": "delapouite"
+        },
+        "public-challenge": {
+            "icon": "megaphone",
+            "author": "delapouite"
+        },
+        "quarterly-dividend": {
+            "icon": "receive-money",
+            "author": "delapouite"
+        },
+        "quiet-reload": {
+            "icon": "bullets",
+            "author": "lorc"
+        },
+        "radio-silence": {
+            "icon": "speaker-off",
+            "author": "delapouite"
+        },
+        "rally": {
+            "icon": "rally-the-troops",
+            "author": "lorc"
+        },
+        "ram": {
+            "icon": "charging-bull",
+            "author": "delapouite"
+        },
+        "rampart": {
+            "icon": "stone-wall",
+            "author": "delapouite"
+        },
+        "ratings-boost": {
+            "icon": "upgrade",
+            "author": "delapouite"
+        },
+        "ration-pack": {
+            "icon": "sandwich",
+            "author": "delapouite"
+        },
+        "reactive-armor": {
+            "icon": "spiked-armor",
+            "author": "lorc"
+        },
+        "recall": {
+            "icon": "return-arrow",
+            "author": "lorc"
+        },
+        "regen-graft": {
+            "icon": "heart-plus",
+            "author": "zeromancer"
+        },
+        "regroup": {
+            "icon": "recycle",
+            "author": "lorc"
+        },
+        "relic-cache": {
+            "icon": "treasure-map",
+            "author": "lorc"
+        },
+        "repossession": {
+            "icon": "robber-hand",
+            "author": "darkzaitzev"
+        },
+        "repulsor": {
+            "icon": "push",
+            "author": "delapouite"
+        },
+        "requisition": {
+            "icon": "coins",
+            "author": "delapouite"
+        },
+        "resonance-pulse": {
+            "icon": "sonic-boom",
+            "author": "lorc"
+        },
+        "restless-step": {
+            "icon": "footprint",
+            "author": "lorc"
+        },
+        "retool": {
+            "icon": "gears",
+            "author": "lorc"
+        },
+        "rewind": {
+            "icon": "backward-time",
+            "author": "delapouite"
+        },
+        "riposte": {
+            "icon": "sword-clash",
+            "author": "lorc"
+        },
+        "riptide": {
+            "icon": "waves",
+            "author": "lorc"
+        },
+        "sabotage": {
+            "icon": "spanner",
+            "author": "lorc"
+        },
+        "scorch": {
+            "icon": "burning-forest",
+            "author": "delapouite"
+        },
+        "scorched-wake": {
+            "icon": "fire-ring",
+            "author": "lorc"
+        },
+        "scout-the-pattern": {
+            "icon": "archive-research",
+            "author": "delapouite"
+        },
+        "scramble": {
+            "icon": "static",
+            "author": "lorc"
+        },
+        "second-wind": {
+            "icon": "lungs",
+            "author": "delapouite"
+        },
+        "seize-ground": {
+            "icon": "tower-flag",
+            "author": "delapouite"
+        },
+        "servo-boots": {
+            "icon": "boots",
+            "author": "lorc"
+        },
+        "shadow-strike": {
+            "icon": "ninja-star",
+            "author": "faithtoken"
+        },
+        "shadowstep": {
+            "icon": "shadow-follower",
+            "author": "lorc"
+        },
+        "shakedown": {
+            "icon": "robber",
+            "author": "delapouite"
+        },
+        "shield-bash": {
+            "icon": "shield-bash",
+            "author": "delapouite"
+        },
+        "shockwave": {
+            "icon": "sonic-shout",
+            "author": "lorc"
+        },
+        "singularity": {
+            "icon": "vortex",
+            "author": "lorc"
+        },
+        "singularity-seed": {
+            "icon": "seedling",
+            "author": "delapouite"
+        },
+        "situation-report": {
+            "icon": "magnifying-glass",
+            "author": "lorc"
+        },
+        "skim": {
+            "icon": "cut-diamond",
+            "author": "lorc"
+        },
+        "slip-the-noose": {
+            "icon": "tarot-12-the-hanged-man",
+            "author": "caro-asercion"
+        },
+        "smoke-screen": {
+            "icon": "smoke-bomb",
+            "author": "darkzaitzev"
+        },
+        "snap-shot": {
+            "icon": "revolver",
+            "author": "delapouite"
+        },
+        "snare": {
+            "icon": "rope-coil",
+            "author": "delapouite"
+        },
+        "splice": {
+            "icon": "dna1",
+            "author": "lorc"
+        },
+        "sprint": {
+            "icon": "run",
+            "author": "lorc"
+        },
+        "stand-orders": {
+            "icon": "public-speaker",
+            "author": "delapouite"
+        },
+        "standing-ovation": {
+            "icon": "thumb-up",
+            "author": "delapouite"
+        },
+        "stasis-shard": {
+            "icon": "crystal-shine",
+            "author": "lorc"
+        },
+        "static-burst": {
+            "icon": "electric",
+            "author": "sbed"
+        },
+        "static-mine": {
+            "icon": "land-mine",
+            "author": "lorc"
+        },
+        "static-veil": {
+            "icon": "theater-curtains",
+            "author": "delapouite"
+        },
+        "steady-hands": {
+            "icon": "hand",
+            "author": "lorc"
+        },
+        "stim-injector": {
+            "icon": "health-capsule",
+            "author": "delapouite"
+        },
+        "sting": {
+            "icon": "bee",
+            "author": "lorc"
+        },
+        "strafing-run": {
+            "icon": "jet-fighter",
+            "author": "delapouite"
+        },
+        "strip-mine": {
+            "icon": "mine-truck",
+            "author": "delapouite"
+        },
+        "studio-lights": {
+            "icon": "film-spool",
+            "author": "delapouite"
+        },
+        "substation": {
+            "icon": "flower-emblem",
+            "author": "delapouite"
+        },
+        "suppressing-fire": {
+            "icon": "machine-gun",
+            "author": "skoll"
+        },
+        "surge": {
+            "icon": "vines",
+            "author": "delapouite"
+        },
+        "symbiote": {
+            "icon": "tentacle-heart",
+            "author": "lorc"
+        },
+        "take-back": {
+            "icon": "conqueror",
+            "author": "delapouite"
+        },
+        "take-cover": {
+            "icon": "barrier",
+            "author": "delapouite"
+        },
+        "targeted-jamming": {
+            "icon": "radar-cross-section",
+            "author": "delapouite"
+        },
+        "targeting-scope": {
+            "icon": "arrow-scope",
+            "author": "lorc"
+        },
+        "tariff": {
+            "icon": "take-my-money",
+            "author": "delapouite"
+        },
+        "tractor-beam": {
+            "icon": "beam-satellite",
+            "author": "delapouite"
+        },
+        "tripwire": {
+            "icon": "mantrap",
+            "author": "lorc"
+        },
+        "unstable-core": {
+            "icon": "nuclear",
+            "author": "sbed"
+        },
+        "uplink": {
+            "icon": "satellite-communication",
+            "author": "delapouite"
+        },
+        "vanish": {
+            "icon": "invisible",
+            "author": "delapouite"
+        },
+        "veto": {
+            "icon": "hand-of-god",
+            "author": "delapouite"
+        },
+        "warp-jump": {
+            "icon": "teleport",
+            "author": "lorc"
+        },
+        "whisper-campaign": {
+            "icon": "conversation",
+            "author": "lorc"
+        },
+        "wing-clip": {
+            "icon": "wing-cloak",
+            "author": "lorc"
+        },
+        "wire-tap": {
+            "icon": "phone",
+            "author": "delapouite"
+        },
+        "wiretap": {
+            "icon": "old-microphone",
+            "author": "delapouite"
+        }
+    }
+}

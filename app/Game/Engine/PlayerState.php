@@ -38,6 +38,9 @@ final class PlayerState
 
     public bool $sigReactionUsed = false;
 
+    /** Turns still to pass before the signature Reaction is ready again (the cooldown rule). */
+    public int $sigReactionRest = 0;
+
     /** How many cards from the top of the draw pile this player is allowed to see (set by Foresight, used up as they are drawn). */
     public int $peek = 0;
 
@@ -115,7 +118,7 @@ final class PlayerState
             'stats' => $this->stats->toArray(),
             'start' => $this->startHex->key(),
             'energy' => $this->energy, 'health' => $this->health, 'hex' => $this->hex?->key(),
-            'eliminated' => $this->eliminated, 'skip_move' => $this->skipMoveThisTurn, 'turns_taken' => $this->turnsTaken, 'hand_size_bonus' => $this->handSizeBonus, 'deaths' => $this->deaths, 'pitched' => $this->pitched, 'pitched_off_turn' => $this->pitchedOffTurn, 'sig_action_used' => $this->sigActionUsed, 'sig_reaction_used' => $this->sigReactionUsed, 'peek' => $this->peek, 'silenced' => $this->silenced, 'deferred' => $this->deferred, 'bounty' => $this->bounty, 'cloaked' => $this->cloaked, 'veiled' => $this->veiled, 'renown' => $this->renown, 'hand_cut' => $this->handCut, 'forecast' => $this->forecast, 'dug_in' => $this->dugIn, 'drones' => $this->drones, 'spy' => $this->spy, 'bonus_pitch' => $this->bonusPitch, 'rooted' => $this->rooted, 'ward' => $this->ward, 'equipment' => $this->equipment,
+            'eliminated' => $this->eliminated, 'skip_move' => $this->skipMoveThisTurn, 'turns_taken' => $this->turnsTaken, 'hand_size_bonus' => $this->handSizeBonus, 'deaths' => $this->deaths, 'pitched' => $this->pitched, 'pitched_off_turn' => $this->pitchedOffTurn, 'sig_action_used' => $this->sigActionUsed, 'sig_reaction_used' => $this->sigReactionUsed, 'sig_reaction_rest' => $this->sigReactionRest, 'peek' => $this->peek, 'silenced' => $this->silenced, 'deferred' => $this->deferred, 'bounty' => $this->bounty, 'cloaked' => $this->cloaked, 'veiled' => $this->veiled, 'renown' => $this->renown, 'hand_cut' => $this->handCut, 'forecast' => $this->forecast, 'dug_in' => $this->dugIn, 'drones' => $this->drones, 'spy' => $this->spy, 'bonus_pitch' => $this->bonusPitch, 'rooted' => $this->rooted, 'ward' => $this->ward, 'equipment' => $this->equipment,
             'deck' => $this->deck->toArray(),
         ];
     }
@@ -150,6 +153,7 @@ final class PlayerState
         $p->pitchedOffTurn = $d['pitched_off_turn'] ?? 0;
         $p->sigActionUsed = $d['sig_action_used'] ?? false;
         $p->sigReactionUsed = $d['sig_reaction_used'] ?? false;
+        $p->sigReactionRest = $d['sig_reaction_rest'] ?? 0;
         $p->equipment = $d['equipment'] ?? [];
 
         return $p;

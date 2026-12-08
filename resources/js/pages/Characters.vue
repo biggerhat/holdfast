@@ -144,8 +144,10 @@ const bar = (n: number, max: number) => `${Math.min(100, (n / max) * 100)}%`;
                         <p class="text-sm text-slate-200">{{ p.signature.passive.text }}</p>
                     </div>
 
-                    <div v-if="p.signature && (p.signature.action || p.signature.reaction)" class="grid grid-cols-2 gap-3">
-                        <CardFace v-for="id in [p.signature.action, p.signature.reaction].filter(Boolean) as string[]" :key="id" :card="cards[id]" />
+                    <div v-if="p.signature && (p.signature.action || p.signature.reaction)" class="flex flex-wrap gap-4">
+                        <div v-for="id in [p.signature.action, p.signature.reaction].filter(Boolean) as string[]" :key="id" class="w-72 shrink-0">
+                            <CardFace :card="cards[id]" />
+                        </div>
                     </div>
 
                     <ul v-if="p.tips?.length" class="list-disc space-y-1 pl-5 text-sm text-slate-300">
@@ -172,8 +174,8 @@ const bar = (n: number, max: number) => `${Math.min(100, (n / max) * 100)}%`;
                         </button>
                     </div>
 
-                    <div v-if="open === p.id" class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-                        <CardFace v-for="c in deckOf(p)" :key="c.id" :card="cards[c.id]" :count="c.count" />
+                    <div v-if="open === p.id" class="flex flex-wrap gap-4">
+                        <div v-for="c in deckOf(p)" :key="c.id" class="w-72 shrink-0"><CardFace :card="cards[c.id]" :count="c.count" /></div>
                     </div>
                 </section>
             </div>

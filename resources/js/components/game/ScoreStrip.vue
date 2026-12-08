@@ -2,9 +2,37 @@
 import SeatMark from '@/components/game/SeatMark.vue';
 import StatIcon from '@/components/game/StatIcon.vue';
 import { seatColour, type MatchState, type SeatInfo } from '@/types/game';
+import { ref, watch } from 'vue';
 
 /** Everyone's Health, Energy, tiles and hand at a glance, always on screen (on a phone the player panels are far below the board). */
-defineProps<{ match: MatchState; seats: SeatInfo[]; you: number | null }>();
+const props = defineProps<{ match: MatchState; seats: SeatInfo[]; you: number | null }>();
+
+// a number floats up from a player's Health or Energy when it changes, so a hit or a heal is seen where it lands
+type Float = { id: number; seat: number; kind: 'health' | 'energy'; delta: number };
+const floats = ref<Float[]>([]);
+let next = 0;
+const last = new Map<string, number>();
+watch(
+    () => props.match.players.map((p) => [p.seat, p.health, p.energy] as const),
+    (rows) => {
+        for (const [seat, health, energy] of rows) {
+            for (const [kind, now] of [
+                ['health', health],
+                ['energy', energy],
+            ] as const) {
+                const key = `${seat}:${kind}`;
+                const before = last.get(key);
+                last.set(key, now);
+                if (before === undefined || before === now) continue;
+                const f = { id: next++, seat, kind, delta: now - before };
+                floats.value.push(f);
+                setTimeout(() => (floats.value = floats.value.filter((x) => x.id !== f.id)), 1400);
+            }
+        }
+    },
+    { immediate: true },
+);
+const floatsFor = (seat: number, kind: Float['kind']) => floats.value.filter((f) => f.seat === seat && f.kind === kind);
 const ratio = (n: number, max: number) => `${Math.max(0, Math.min(100, (n / Math.max(1, max)) * 100))}%`;
 const healthColour = (r: number) => (r > 0.5 ? '#4ade80' : r > 0.25 ? '#fbbf24' : '#fb7185');
 </script>
@@ -33,8 +61,28 @@ const healthColour = (r: number) => (r > 0.5 ? '#4ade80' : r > 0.25 ? '#fbbf24' 
                     />
                 </div>
                 <div class="mt-1 flex gap-3 text-xs text-slate-300">
-                    <span class="text-rose-300" title="Health"><StatIcon kind="heart" /> {{ p.health }}</span>
-                    <span class="text-amber-300" title="Energy"><StatIcon kind="bolt" /> {{ p.energy }}</span>
+                    <span class="relative text-rose-300" title="Health"
+                        ><StatIcon kind="heart" /> {{ p.health }}
+                        <span
+                            v-for="f in floatsFor(p.seat, 'health')"
+                            :key="f.id"
+                            class="float-up pointer-events-none absolute -top-1 left-4 text-sm font-bold"
+                            :class="f.delta < 0 ? 'text-rose-400' : 'text-emerald-300'"
+                            aria-hidden="true"
+                            >{{ f.delta > 0 ? '+' : '' }}{{ f.delta }}</span
+                        ></span
+                    >
+                    <span class="relative text-amber-300" title="Energy"
+                        ><StatIcon kind="bolt" /> {{ p.energy }}
+                        <span
+                            v-for="f in floatsFor(p.seat, 'energy')"
+                            :key="f.id"
+                            class="float-up pointer-events-none absolute -top-1 left-4 text-sm font-bold"
+                            :class="f.delta < 0 ? 'text-slate-300' : 'text-amber-300'"
+                            aria-hidden="true"
+                            >{{ f.delta > 0 ? '+' : '' }}{{ f.delta }}</span
+                        ></span
+                    >
                     <span class="text-cyan-300" :title="`Tiles: ${p.tiles} of ${match.turn.tiles_to_win} needed`"
                         ><StatIcon kind="tile" /> {{ p.tiles }}/{{ match.turn.tiles_to_win }}</span
                     >

@@ -22,7 +22,7 @@ it('builds a legal 60-card deck for every Champion with every Coach and Sponsor'
 it('gives each Champion the stats the design guide lists', function (string $id, int $health, int $speed, int $range) {
     $s = CardRegistry::default()->championStats($id);
     expect([$s->health, $s->speed, $s->range])->toBe([$health, $speed, $range]);
-})->with([['warden', 14, 2, 1], ['marksman', 11, 3, 2], ['shade', 10, 3, 1]]);
+})->with([['warden', 14, 2, 1], ['marksman', 10, 3, 2], ['shade', 10, 3, 1]]);
 
 it('starts a match where each seat plays its own Champion', function () {
     $r = CardRegistry::default();
@@ -31,7 +31,7 @@ it('starts a match where each seat plays its own Champion', function () {
         [1 => $r->buildDeck('marksman', 'saboteur', 'ironclad-industries'), 2 => $r->buildDeck('shade', 'commander', 'ironclad-industries')],
         $r, new Randomizer(new Mt19937(5)),
     );
-    expect($m->players[1]->health)->toBe(11)->and($m->players[2]->health)->toBe(10)
+    expect($m->players[1]->health)->toBe(10)->and($m->players[2]->health)->toBe(10)
         ->and($m->remainingMovement(1))->toBe(3)->and(count($m->players[2]->deck->hand))->toBe(5);
 });
 
