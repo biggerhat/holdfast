@@ -150,25 +150,18 @@ const terrain = [
                             </p>
                         </li>
                         <li class="rounded-sm border border-slate-800 bg-slate-900/60 p-4">
-                            <h3 class="font-bold text-slate-100"><span class="hud-num mr-2 text-cyan-300">2</span>Move</h3>
+                            <h3 class="font-bold text-slate-100"><span class="hud-num mr-2 text-cyan-300">2</span>Move and play</h3>
                             <p>
-                                Walk up to your Speed, one hex at a time. Forest costs 2, mountains block you. Every tile you enter is claimed. You
-                                can move in several steps, and stop whenever you like.
+                                Your Speed is a pool of movement you can spend whenever you like during your turn: walk, play a card, walk again.
+                                Forest costs 2 (1 for the Rootwarden), mountains block you, and every tile you enter is claimed.
                             </p>
                             <p class="mt-2">
-                                <strong>Moving later.</strong> Once a turn you may skip the Move phase and play cards first, then walk afterwards. The
-                                price is {{ rules.lateMovePenalty }} less Speed that turn.
-                            </p>
-                        </li>
-                        <li class="rounded-sm border border-slate-800 bg-slate-900/60 p-4">
-                            <h3 class="font-bold text-slate-100"><span class="hud-num mr-2 text-cyan-300">3</span>Play</h3>
-                            <p>
                                 Play Actions and Items by paying their Energy cost. There is no limit on how many, only on what you can afford.
                                 Opponents may answer with Reactions.
                             </p>
                         </li>
                         <li class="rounded-sm border border-slate-800 bg-slate-900/60 p-4">
-                            <h3 class="font-bold text-slate-100"><span class="hud-num mr-2 text-cyan-300">4</span>End</h3>
+                            <h3 class="font-bold text-slate-100"><span class="hud-num mr-2 text-cyan-300">3</span>End</h3>
                             <p>End your turn. Victory is checked, then the next player's turn begins.</p>
                         </li>
                     </ol>

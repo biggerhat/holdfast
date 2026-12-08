@@ -432,6 +432,11 @@ final class GameMatch
      */
     public function moveLater(int $player): array
     {
+        if ($this->rules->freeMovement) {
+            $this->assertActive($player);
+
+            return [];
+        }
         $this->assertActive($player, Phase::Move);
         $p = $this->players[$player];
         if ($p->skipMoveThisTurn) {
@@ -575,6 +580,11 @@ final class GameMatch
     /** Done moving: go on to playing cards. */
     public function endMovePhase(int $player): array
     {
+        if ($this->rules->freeMovement) {
+            $this->assertActive($player);
+
+            return [];   // there is no Move phase: Speed stays available all turn
+        }
         $this->assertActive($player, Phase::Move);
         $this->phase = Phase::Play;
         // Unspent base Speed is gone; only movement from cards can be used from here.

@@ -29,7 +29,6 @@ export default async function ({ a, base, OUT }) {
     expect(!(await text(a)).includes('Waiting for Bot'), 'it should be our move first');
 
     // finish our turn; the bot plays its whole turn at once and the move comes straight back
-    await a.click('button:has-text("Done moving")');
     await a.click('button:has-text("End turn")');
     // the bot may attack us on its way past: answer any window it opens until the move comes back
     for (let n = 0; n < 400 && !/Round 2/.test(await text(a)); n++) {

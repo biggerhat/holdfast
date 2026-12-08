@@ -11,7 +11,7 @@ use App\Game\Rules\RuleSet;
 
 function duel(array $rules = [], array $stats = []): GameMatch
 {
-    [$m] = GameMatch::start(RuleSet::default(['terrain' => false, ...$rules]), [1, 2], $stats);
+    [$m] = GameMatch::start(RuleSet::default(['terrain' => false, 'freeMovement' => false, ...$rules]), [1, 2], $stats);
 
     return $m;
 }
@@ -40,7 +40,7 @@ it('starts a duel on a 37-hex board at opposite corners with the start tiles cla
 });
 
 it('gives every supported player count distinct corners on the right board', function (int $n, int $size) {
-    [$m] = GameMatch::start(RuleSet::default(), range(1, $n));
+    [$m] = GameMatch::start(RuleSet::default(['freeMovement' => false]), range(1, $n));
     $starts = array_map(fn ($p) => $p->startHex->key(), $m->players);
     expect($m->board->grid->size())->toBe($size)->and(array_unique($starts))->toHaveCount($n);
 })->with([[2, 37], [3, 61], [4, 61], [5, 91], [6, 91]]);

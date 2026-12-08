@@ -53,7 +53,7 @@ final readonly class RuleSet
         /** How many pieces of equipment a Champion can have in play at once. */
         public int $equipmentSlots = 3,
         /** No Move phase: Speed is one pool a Champion spends whenever it likes during its turn, between cards. */
-        public bool $freeMovement = false,
+        public bool $freeMovement = true,
         /** Speed a Champion loses on a turn it moves after its cards instead of before. */
         public int $lateMovePenalty = 1,
         /** Damage a Champion takes when a push drives it into a wall, a mountain, or another Champion. */

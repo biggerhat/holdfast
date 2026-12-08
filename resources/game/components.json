@@ -47,7 +47,7 @@
             "name": "Marksman",
             "archetype": "Sharpshooter",
             "stats": {
-                "health": 10,
+                "health": 11,
                 "speed": 3,
                 "range": 2
             },
@@ -206,7 +206,7 @@
             "name": "Rootwarden",
             "archetype": "Roots",
             "stats": {
-                "health": 11,
+                "health": 9,
                 "speed": 3,
                 "range": 1
             },

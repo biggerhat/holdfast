@@ -8,7 +8,7 @@ use App\Game\Rules\RuleSet;
 
 function fight(array $rules = []): GameMatch
 {
-    [$m] = GameMatch::start(RuleSet::default(['terrain' => false, 'lateSeatTiles' => 0, ...$rules]), [1, 2]);
+    [$m] = GameMatch::start(RuleSet::default(['terrain' => false, 'freeMovement' => false, 'lateSeatTiles' => 0, ...$rules]), [1, 2]);
 
     return $m;
 }

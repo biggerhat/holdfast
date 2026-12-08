@@ -58,7 +58,7 @@ it('with free movement a Champion walks in pieces around its cards, spending one
 });
 
 it('without free movement the Play phase gives no walking', function () {
-    [$m] = GameMatch::start(RuleSet::default(), [1, 2]);
+    [$m] = GameMatch::start(RuleSet::default(['freeMovement' => false]), [1, 2]);
     $me = $m->activePlayerId();
     $m->endMovePhase($me);
     expect($m->reachableHexes($me))->toBe([]);
