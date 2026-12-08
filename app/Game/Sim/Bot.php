@@ -136,10 +136,15 @@ final class Bot
 
                 return true;
             }
+            if ($m->rules->freeMovement && ! $m->hasMoved && ! $m->players[$me]->skipMoveThisTurn && ! ($this->styleNow($m, $me) !== 'expand' && $this->inRangeOfEnemy($m, $me))) {
+                // not yet in weapon range: walk up first, then play cards (and spend what is left afterwards)
+                $this->swarm($m, $me);
+                $this->advance($m, $me);
+            }
             $this->pitchToAfford($m, $me);
             $this->playCards($m, $me);
             $this->useEquipment($m, $me);
-            if (($m->lateMove || $m->bonusMovement > 0) && $m->pending === null && ! $m->isFinished() && $m->activePlayerId() === $me) {
+            if (($m->lateMove || $m->bonusMovement > 0 || $m->rules->freeMovement) && $m->pending === null && ! $m->isFinished() && $m->activePlayerId() === $me) {
                 $this->advance($m, $me);   // a late move, or the extra hexes a card gave
             }
             $this->stats['turns']++;

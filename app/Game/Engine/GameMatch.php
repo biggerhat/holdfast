@@ -211,9 +211,15 @@ final class GameMatch
         return $this->winner !== null;
     }
 
+    /** Whether the Champion may walk during the Play phase: always with free movement, otherwise only after moving later or with card movement. */
+    public function movesInPlay(): bool
+    {
+        return $this->rules->freeMovement || $this->bonusMovement > 0 || $this->lateMove;
+    }
+
     public function remainingMovement(int $player): int
     {
-        return max(0, $this->speedOf($player) - ($this->lateMove ? $this->rules->lateMovePenalty : 0) + $this->bonusMovement - $this->moved);
+        return max(0, $this->speedOf($player) - ($this->lateMove && ! $this->rules->freeMovement ? $this->rules->lateMovePenalty : 0) + $this->bonusMovement - $this->moved);
     }
 
     /**
@@ -225,7 +231,7 @@ final class GameMatch
     {
         $p = $this->players[$player];
         $blocked = $this->isFinished() || $player !== $this->activePlayerId() || $p->hex === null || $p->skipMoveThisTurn || $this->phase === Phase::Respawn
-            || ($this->phase === Phase::Play && $this->bonusMovement <= 0 && ! $this->lateMove);
+            || ($this->phase === Phase::Play && ! $this->movesInPlay());
         if ($blocked || $this->remainingMovement($player) <= 0) {
             return [];
         }
@@ -350,7 +356,7 @@ final class GameMatch
         $this->assertActive($player);
         $p = $this->players[$player];
         // Movement belongs to the Move phase; in the Play phase only movement a card granted can be used.
-        if ($this->phase === Phase::Respawn || ($this->phase === Phase::Play && $this->bonusMovement <= 0 && ! $this->lateMove)) {
+        if ($this->phase === Phase::Respawn || ($this->phase === Phase::Play && ! $this->movesInPlay())) {
             throw new RuleViolation("You cannot do that during the {$this->phase->value} phase.");
         }
         if ($p->skipMoveThisTurn) {
@@ -612,7 +618,7 @@ final class GameMatch
         $p->hex = $hex;
         $p->health = $this->rules->respawnHealth($p->stats->health);
         $p->skipMoveThisTurn = $this->rules->respawnSkipsMove;
-        $this->phase = $p->skipMoveThisTurn ? Phase::Play : Phase::Move;
+        $this->phase = $p->skipMoveThisTurn || $this->rules->freeMovement ? Phase::Play : Phase::Move;
 
         return [
             ...$events,
@@ -2167,7 +2173,7 @@ final class GameMatch
             }
             $this->phase = Phase::Respawn;
         } else {
-            $this->phase = $p->skipMoveThisTurn ? Phase::Play : Phase::Move;
+            $this->phase = $p->skipMoveThisTurn || $this->rules->freeMovement ? Phase::Play : Phase::Move;
         }
         $events[] = new Event('phase_changed', ['phase' => $this->phase->value]);
 

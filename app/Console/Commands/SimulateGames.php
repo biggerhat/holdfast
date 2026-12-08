@@ -13,7 +13,7 @@ use Random\Randomizer;
 
 class SimulateGames extends Command
 {
-    protected $signature = 'holdfast:simulate {--games=1000 : Games to play} {--seed=1 : Starting seed} {--max-rounds=60 : Rounds before a game is called} {--cards : Also report per-card win rates} {--ratings= : Write the rating tables the draft bots use (win rates by matchup and pairing) to this JSON file} {--duel= : Two bot levels, e.g. normal,easy: they swap seats every game and the report shows the win rate of each level} {--map=classic : Board shape: classic, corridor, ring, ruins, fortress, random or mixed}';
+    protected $signature = 'holdfast:simulate {--games=1000 : Games to play} {--seed=1 : Starting seed} {--max-rounds=60 : Rounds before a game is called} {--cards : Also report per-card win rates} {--ratings= : Write the rating tables the draft bots use (win rates by matchup and pairing) to this JSON file} {--duel= : Two bot levels, e.g. normal,easy: they swap seats every game and the report shows the win rate of each level} {--rules= : JSON of rule overrides, e.g. {"freeMovement":true}} {--map=classic : Board shape: classic, corridor, ring, ruins, fortress, random or mixed}';
 
     protected $description = 'Play bot-vs-bot games with random Champion/Coach/Sponsor loadouts and report balance numbers';
 
@@ -45,7 +45,7 @@ class SimulateGames extends Command
                 $stats[$seat] = $registry->championStats($load[$seat][0]);
                 $decks[$seat] = $registry->buildDeck(...$load[$seat]);
             }
-            [$m] = GameMatch::start(RuleSet::default(['map' => $this->option('map') === 'mixed' ? array_keys(Maps::NAMES)[$g % count(Maps::NAMES)] : $this->option('map'), 'mapSeed' => $seed + $g]), [1, 2], $stats, $decks, $registry, new Randomizer(new Mt19937($seed + $g)));
+            [$m] = GameMatch::start(RuleSet::default([...(json_decode((string) ($this->option('rules') ?: '{}'), true) ?: []), 'map' => $this->option('map') === 'mixed' ? array_keys(Maps::NAMES)[$g % count(Maps::NAMES)] : $this->option('map'), 'mapSeed' => $seed + $g]), [1, 2], $stats, $decks, $registry, new Randomizer(new Mt19937($seed + $g)));
             $styles = [1 => Bot::STYLES[$rng->getInt(0, count(Bot::STYLES) - 1)], 2 => Bot::STYLES[$rng->getInt(0, count(Bot::STYLES) - 1)]];
             $levels = $g % 2 === 0 ? [1 => $duel[0], 2 => $duel[1]] : [1 => $duel[1], 2 => $duel[0]];
             $bots = [1 => new Bot($rng, $styles[1], $levels[1]), 2 => new Bot($rng, $styles[2], $levels[2])];

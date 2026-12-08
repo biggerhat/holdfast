@@ -43,3 +43,23 @@ it('gives every seat after the first extra starting tiles beside its start, near
     [$off] = GameMatch::start(RuleSet::default(['terrain' => false, 'lateSeatTiles' => 0]), [1, 2]);
     expect(count($off->board->ownedBy(2)))->toBe(1);
 });
+
+it('with free movement a Champion walks in pieces around its cards, spending one Speed pool', function () {
+    [$m] = GameMatch::start(RuleSet::default(['freeMovement' => true]), [1, 2]);
+    $me = $m->activePlayerId();
+    expect($m->phase->value)->toBe('play');
+    $speed = $m->remainingMovement($me);
+    $first = collect($m->reachableHexes($me))->first(fn ($h) => $h->distanceTo($m->players[$me]->hex) === 1);
+    $m->move($me, [$first]);
+    expect($m->remainingMovement($me))->toBeLessThan($speed)->and($m->phase->value)->toBe('play');
+    $next = collect($m->reachableHexes($me))->first(fn ($h) => $h->distanceTo($m->players[$me]->hex) === 1);
+    $m->move($me, [$next]);
+    expect($m->remainingMovement($me))->toBeLessThan($speed - 1 + 1);
+});
+
+it('without free movement the Play phase gives no walking', function () {
+    [$m] = GameMatch::start(RuleSet::default(), [1, 2]);
+    $me = $m->activePlayerId();
+    $m->endMovePhase($me);
+    expect($m->reachableHexes($me))->toBe([]);
+});
