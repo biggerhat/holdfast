@@ -109,12 +109,12 @@ it('a bounty pays whoever next damages the target, once', function () {
     $m = sponsorTable(['bounty', 'energy-strike', 'energy-strike']);
     $m->playCard(1, 1, new CardTarget(2));
     sponsorSettle($m);
-    expect($m->players[2]->bounty)->toBe(4);
+    expect($m->players[2]->bounty)->toBe(5);
     $m->players[1]->energy = 3;
     $before = $m->players[1]->energy;
     $m->playCard(1, 2, new CardTarget(2));
     sponsorSettle($m);
-    expect($m->players[2]->bounty)->toBe(0)->and($m->players[1]->energy)->toBe(min(6, $before - 1 + 4));
+    expect($m->players[2]->bounty)->toBe(0)->and($m->players[1]->energy)->toBe(min(6, $before - 1 + 5));
     $now = $m->players[1]->energy;
     $m->playCard(1, 3, new CardTarget(2));
     sponsorSettle($m);

@@ -103,6 +103,10 @@
             {
                 "tag": "Screen",
                 "text": "The Power Struggle panel is solid and can be hidden and reopened, and it folds away by itself when you pick a card so you can use the board."
+            },
+            {
+                "tag": "Balance",
+                "text": "Galaxy Entertainment is stronger (Crowd Favourite reduces 2, Dramatic Comeback costs 1, Bounty is 5 Energy, Studio Lights pays 3, Broadcast Drone triggers on hits of 2 or more). Heavy Armor now costs 5 and Shockwave costs 3."
             }
         ]
     }
