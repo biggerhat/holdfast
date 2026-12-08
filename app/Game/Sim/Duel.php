@@ -22,7 +22,7 @@ final class Duel
      * @param  array<string, float>  $b
      * @return array{a: int, b: int, draws: int, first_won: int, games: int}
      */
-    public static function run(array $a, array $b, int $pairs, int $seed, string $map = 'mixed', string $style = 'expand', ?string $styleB = null, string $levelA = 'normal', string $levelB = 'normal', int $cap = 60, bool $deploy = false): array
+    public static function run(array $a, array $b, int $pairs, int $seed, string $map = 'mixed', string $style = 'expand', ?string $styleB = null, string $levelA = 'normal', string $levelB = 'normal', int $cap = 60, bool $deploy = false, array $ruleOverrides = []): array
     {
         $registry = CardRegistry::default();
         $ids = array_map(fn ($k) => $registry->componentIds($k), ['champions', 'coaches', 'sponsors']);
@@ -42,7 +42,7 @@ final class Duel
                     $stats[$seat] = $registry->championStats($load[$seat][0]);
                     $decks[$seat] = $registry->buildDeck(...$load[$seat]);
                 }
-                $rules = RuleSet::default(['map' => $thisMap, 'mapSeed' => $seed + $g]);
+                $rules = RuleSet::default([...$ruleOverrides, 'map' => $thisMap, 'mapSeed' => $seed + $g]);
                 $order = [1, 2];
                 $deployed = null;
                 if ($deploy) {

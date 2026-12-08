@@ -15,6 +15,10 @@ final readonly class RuleSet
         /** At the start of their turn a player draws until they hold this many cards (cards and effects can adjust it per player). */
         public int $maxHandSize = 5,
         public int $startingEnergy = 3,
+        /** Every seat after the first in the turn order starts with this much more Energy, to make up for moving second. */
+        public int $lateSeatEnergy = 0,
+        /** Every seat after the first starts owning this many extra tiles next to its start, nearest the centre first. */
+        public int $lateSeatTiles = 2,
         public int $energyPerTurn = 3,
         /** Cards a player may pitch (discard for the Energy printed on them) each turn. */
         public int $pitchesPerTurn = 1,

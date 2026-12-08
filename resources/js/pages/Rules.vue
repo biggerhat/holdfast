@@ -9,6 +9,7 @@ defineProps<{
         startingHand: number;
         maxHandSize: number;
         startingEnergy: number;
+        lateSeatTiles: number;
         energyPerTurn: number;
         energyCap: number;
         victoryPercent: number;
@@ -179,6 +180,10 @@ const terrain = [
                         Energy pays for everything: cards, Reactions and Power Struggle bids. You start with {{ rules.startingEnergy }}, gain
                         {{ rules.energyPerTurn }} each turn, and can hold at most {{ rules.energyCap }}. Unspent Energy carries over, so saving up is
                         allowed, but anything above the cap is lost.
+                    </p>
+                    <p v-if="rules.lateSeatTiles > 0">
+                        <strong>Moving later.</strong> Whoever moves first has a small edge, so each seat after the first starts with
+                        {{ rules.lateSeatTiles }} extra tiles beside its start.
                     </p>
                     <p>
                         <strong>Pitching.</strong> Once on your turn you may discard a card from your hand for the Energy printed in its Pitch box.

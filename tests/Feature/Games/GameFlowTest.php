@@ -206,7 +206,7 @@ it('records the winner when the match ends', function () {
     $state = $game->state;
     // hand player 1 every neutral tile but one so ending the turn wins on territory
     foreach (array_keys($state['board']['owners']) as $i => $key) {
-        if ($state['board']['owners'][$key] === null && $i < 20) {
+        if ($state['board']['owners'][$key] === null && $i < 24) {
             $state['board']['owners'][$key] = 1;
         }
     }

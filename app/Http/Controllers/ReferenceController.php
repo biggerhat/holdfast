@@ -24,7 +24,7 @@ class ReferenceController extends Controller
         $r = RuleSet::default();
 
         return Inertia::render('Rules', ['rules' => [
-            'startingHand' => $r->startingHand, 'maxHandSize' => $r->maxHandSize, 'startingEnergy' => $r->startingEnergy,
+            'startingHand' => $r->startingHand, 'maxHandSize' => $r->maxHandSize, 'startingEnergy' => $r->startingEnergy, 'lateSeatTiles' => $r->lateSeatTiles,
             'energyPerTurn' => $r->energyPerTurn, 'energyCap' => $r->energyCap, 'victoryPercent' => $r->victoryTerritoryPercent, 'roundLimit' => $r->roundLimit, 'overloadFrom' => $r->overloadFromRound,
             'respawnPercent' => (int) round($r->respawnHealthFraction * 100), 'reactorEnergy' => $r->reactorEnergy, 'wellEnergy' => $r->wellEnergy,
             'commsRadius' => $r->commsRadius, 'mineDamage' => $r->mineDamage, 'equipmentSlots' => $r->equipmentSlots,
