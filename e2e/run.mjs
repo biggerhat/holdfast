@@ -69,8 +69,13 @@ fs.writeFileSync(childEnv.DB_DATABASE, '');
 process.env.DB_DATABASE = childEnv.DB_DATABASE; // seed.php runs with this too
 process.env.DB_CONNECTION = 'sqlite';
 
+// A running `npm run dev` leaves public/hot, which makes pages load assets (and the websocket settings) from the dev server: move it aside, the tests use the built assets.
+const hot = path.join(root, 'public', 'hot');
+const hotAside = hot + '.e2e';
+if (fs.existsSync(hot)) fs.renameSync(hot, hotAside);
 const children = [];
 const stop = () => {
+    if (fs.existsSync(hotAside)) fs.renameSync(hotAside, hot);
     children.forEach((c) => c.kill());
     fs.rmSync(tmp, { recursive: true, force: true });
 };

@@ -16,3 +16,9 @@ npm run e2e -- traps # only scenarios whose file name contains "traps"
 ## Adding a scenario
 
 Add `scenarios/<name>.mjs` exporting `default async ({ a, b, uuid, OUT }) => {}`, where `a` is Ada's page and `b` is Bo's. Use `seed(a, b, uuid, '<name>')` after adding a position to `seed.php`. Throw (or use `expect`) to fail; call `ok('...')` for each thing verified.
+
+## Running here (sandbox notes)
+
+- `npm run e2e` moves `public/hot` aside while it runs (a leftover one from `npm run dev` makes pages load the dev server's assets and websocket settings), and puts it back afterwards.
+- Chromium launches with the Local Network Access checks off: newer builds otherwise block a page on `localhost` from opening a websocket to another `localhost` port, so nothing live ever arrived.
+- When the default ports are taken, build for the ports you will test on, then run: `VITE_REVERB_HOST=127.0.0.1 VITE_REVERB_PORT=8412 npm run build` then `REVERB_HOST=127.0.0.1 E2E_PORT=8411 REVERB_PORT=8412 npm run e2e`.

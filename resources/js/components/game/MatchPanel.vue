@@ -662,7 +662,7 @@ const viewCard = ref<CardDef | null>(null);
                             @skip="skip"
                         />
                         <StrugglePanel
-                            v-else-if="pending && amResponder && pending.can_contest"
+                            v-else-if="pending && amResponder && pending.can_contest && !selectedCard"
                             mode="contest"
                             :card="m.cards[pending.card]"
                             :attacker="pending.source"
@@ -682,7 +682,7 @@ const viewCard = ref<CardDef | null>(null);
                         <div
                             v-if="pending && !inStruggle"
                             role="status"
-                            class="flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 text-sm shadow-lg backdrop-blur"
+                            class="!pointer-events-none flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 text-sm shadow-lg backdrop-blur [&_button]:!pointer-events-auto"
                             :class="
                                 amResponder ? 'border-amber-400 bg-amber-950/90 text-amber-100' : 'border-slate-700 bg-slate-900/95 text-slate-300'
                             "

@@ -83,6 +83,14 @@
             {
                 "tag": "Screen",
                 "text": "Small card text is a little larger and sturdier, with a minimum size on phones."
+            },
+            {
+                "tag": "Screen",
+                "text": "When you answer an attack, the Power Struggle panel steps aside while you pick a card or a hex, so it never covers the board you need to click."
+            },
+            {
+                "tag": "Screen",
+                "text": "New game and Join pages have the site menu."
             }
         ]
     }

@@ -28,7 +28,11 @@ export default async function ({ a, base, OUT }) {
     await a.waitForSelector('[aria-label="Keyboard shortcuts"]');
     await a.keyboard.press('Escape');
     expect((await a.locator('[aria-label="Keyboard shortcuts"]').count()) === 0, 'Escape closes the shortcut list');
-    const key = await a.evaluate(() => [...document.querySelectorAll('section[aria-label="Your hand"] button[aria-keyshortcuts]')].find((b) => !b.disabled)?.getAttribute('aria-keyshortcuts'));
+    const key = await a.evaluate(() =>
+        [...document.querySelectorAll('section[aria-label="Your hand"] button[aria-keyshortcuts]')]
+            .find((b) => !b.disabled)
+            ?.getAttribute('aria-keyshortcuts'),
+    );
     expect(key, 'there is a playable card to select');
     await a.keyboard.press(key);
     await a.waitForSelector('section[aria-label="Your hand"] button.ring-2');
