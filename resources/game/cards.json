@@ -61,7 +61,7 @@
                 "to": "target"
             }
         ],
-        "text": "Deal 5 damage. Starts a Power Struggle.",
+        "text": "Deal 5 damage. Power Struggle.",
         "struggle": {
             "attacker_wins": [
                 {
@@ -228,7 +228,7 @@
                 "to": "target"
             }
         ],
-        "text": "Deal 4 damage from up to 3 hexes away. Starts a Power Struggle. Pierces walls.",
+        "text": "Deal 4 damage from up to 3 hexes away. Power Struggle. Pierces walls.",
         "range": 3,
         "struggle": {
             "attacker_wins": [

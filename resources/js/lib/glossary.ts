@@ -16,6 +16,10 @@ export const GLOSSARY: [term: string, definition: string][] = [
     ['Ward', 'A shield that soaks up damage from cards until the start of your next turn.'],
     ['Renown', 'Builds up as the Celebrity General plays well, and is spent for damage or draws.'],
     ['Bounty', 'Energy placed on an enemy: whoever next damages it takes the Energy.'],
+    [
+        'Power Struggle',
+        'This card cannot be dodged: it starts a Power Struggle. Attacker and target take turns raising an Energy bid, and the higher bid wins.',
+    ],
     ['Struggle', 'A Power Struggle: attacker and target take turns raising an Energy bid, and the higher bid wins the prize.'],
     ['Spoils', 'Pitch this card into a Power Struggle bid and win, and you get this as well. The card is lost either way.'],
     ['Closer', 'Once this card has resolved, your turn is over: no more cards, no more walking.'],
@@ -27,6 +31,9 @@ export const GLOSSARY: [term: string, definition: string][] = [
     ['Trap', 'A hidden Snare or Static Mine. Triggers once on whoever steps there.'],
     ['Mine', 'A hidden trap that deals damage to the Champion that steps on it.'],
 ];
+
+/** Mechanic names that card text sets in bold. */
+const MECHANICS = new Set(['Power Struggle', 'Spoils', 'Closer']);
 
 const WORDS = GLOSSARY.filter(([term]) => !['Speed', 'Range', 'Claim', 'Flip', 'Neutralize'].includes(term));
 const FORMS: Record<string, string> = {
@@ -54,14 +61,14 @@ const lookup = (word: string): string | undefined => {
 };
 
 /** Split card text into plain pieces and glossary words (with their meaning). */
-export function annotate(text: string): { text: string; hint?: string }[] {
-    const out: { text: string; hint?: string }[] = [];
+export function annotate(text: string): { text: string; hint?: string; bold?: boolean }[] {
+    const out: { text: string; hint?: string; bold?: boolean }[] = [];
     let last = 0;
     for (const m of text.matchAll(PATTERN)) {
         const hint = lookup(m[0]);
         if (!hint) continue;
         if (m.index! > last) out.push({ text: text.slice(last, m.index) });
-        out.push({ text: m[0], hint });
+        out.push({ text: m[0], hint, bold: MECHANICS.has(WORDS.find(([t]) => t.toLowerCase() === m[0].toLowerCase())?.[0] ?? '') });
         last = m.index! + m[0].length;
     }
     if (last < text.length) out.push({ text: text.slice(last) });
