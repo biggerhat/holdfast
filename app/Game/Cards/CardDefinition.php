@@ -48,7 +48,7 @@ final readonly class CardDefinition
         /** The card ignores walls: it can be aimed across them, and an area effect spreads through them. Mountains still block it. */
         public bool $pierce = false,
         /**
-         * Spoils: pitched into a Power Struggle bid that wins, what the winner gets for it (draw, gain_energy or heal).
+         * Spoils, pitched into a Power Struggle bid that wins, what the winner gets for it (draw, gain_energy or heal).
          *
          * @var ?array{type: string, amount: int}
          */
