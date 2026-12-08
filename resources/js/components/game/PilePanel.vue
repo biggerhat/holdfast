@@ -43,8 +43,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
                     </button>
                 </div>
                 <p v-if="!grouped.length" class="text-sm text-slate-400">Nothing here yet.</p>
-                <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    <li v-for="g in grouped" :key="g.id"><CardFace :card="g.card" :count="g.count" as="div" /></li>
+                <ul class="flex flex-wrap gap-3">
+                    <li v-for="g in grouped" :key="g.id" class="w-56 shrink-0"><CardFace :card="g.card" :count="g.count" as="div" /></li>
                 </ul>
             </div>
         </div>

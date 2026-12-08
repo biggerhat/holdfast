@@ -659,7 +659,7 @@ const winner = computed(() => (props.game.winner_seat ? name(props.game.winner_s
                     class="flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 text-sm"
                     :class="amResponder ? 'border-amber-400 bg-amber-950/60 text-amber-100' : 'border-slate-700 bg-slate-900 text-slate-300'"
                 >
-                    <div v-if="m.cards[pending.card]" class="hidden w-44 shrink-0 sm:block" data-testid="pending-card">
+                    <div v-if="m.cards[pending.card]" class="hidden w-40 shrink-0 sm:block" data-testid="pending-card">
                         <CardFace :card="m.cards[pending.card]" as="div" />
                     </div>
                     <span>
