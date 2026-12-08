@@ -262,10 +262,10 @@ it('starts each seat as the Champion it picked', function () {
     asSeat($host)->post(route('games.start', $game))->assertSessionHasNoErrors();
 
     $players = $game->fresh()->state['players'];
-    expect([$players[0]['stats']['health'], $players[0]['stats']['speed'], $players[0]['stats']['range']])->toBe([11, 3, 2])
+    expect([$players[0]['stats']['health'], $players[0]['stats']['speed'], $players[0]['stats']['range']])->toBe([10, 3, 2])
         ->and([$players[1]['stats']['health'], $players[1]['stats']['speed'], $players[1]['stats']['range']])->toBe([10, 3, 1]);
     $page = asSeat($host)->get(route('games.show', $game))->viewData('page')['props']['game']['match']['players'];
-    expect($page[0]['max_health'])->toBe(11)->and($page[1]['max_health'])->toBe(10);
+    expect($page[0]['max_health'])->toBe(10)->and($page[1]['max_health'])->toBe(10);
 });
 
 it('accepts the signature slots (-1 and -2) as card instances, but nothing below them', function () {

@@ -47,7 +47,7 @@
             "name": "Bounty Hunter",
             "archetype": "Tracker",
             "stats": {
-                "health": 11,
+                "health": 10,
                 "speed": 3,
                 "range": 2
             },
@@ -125,7 +125,7 @@
             "name": "Graviton",
             "archetype": "Controller",
             "stats": {
-                "health": 14,
+                "health": 13,
                 "speed": 3,
                 "range": 2
             },
@@ -165,7 +165,7 @@
             "name": "Revenant",
             "archetype": "Undying",
             "stats": {
-                "health": 9,
+                "health": 11,
                 "speed": 3,
                 "range": 1
             },
@@ -246,7 +246,7 @@
             "name": "Swarmkeeper",
             "archetype": "Swarm",
             "stats": {
-                "health": 10,
+                "health": 11,
                 "speed": 5,
                 "range": 1
             },
