@@ -21,7 +21,6 @@ defineProps<{
         commsRadius: number;
         mineDamage: number;
         equipmentSlots: number;
-        lateMovePenalty: number;
         collisionDamage: number;
         tilesLostPerDeath: number;
         boards: { players: number; hexes: number }[];

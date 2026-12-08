@@ -17,7 +17,7 @@ class GameActionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type' => ['required', 'in:move,deploy_drone,move_drone,end_move,move_later,play_card,respawn,end_turn,charge,cash_in,pitch,react,pass_reaction,skip_response,contest,bid,concede'],
+            'type' => ['required', 'in:move,deploy_drone,move_drone,play_card,respawn,end_turn,charge,cash_in,pitch,react,pass_reaction,skip_response,contest,bid,concede'],
             'path' => ['required_if:type,move', 'array', 'min:1', 'max:12'],
             'path.*' => ['string', 'regex:'.self::HEX],
             // negative ids are the signature cards on the Champion sheet (-1 Action, -2 Reaction)

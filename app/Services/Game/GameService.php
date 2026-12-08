@@ -487,8 +487,6 @@ class GameService
             'move' => $match->move($player, array_map(Hex::fromKey(...), $a['path'])),
             'deploy_drone' => $match->deployDrone($player, Hex::fromKey($a['hex'])),
             'move_drone' => $match->moveDrone($player, Hex::fromKey($a['from']), Hex::fromKey($a['hex'])),
-            'end_move' => $match->endMovePhase($player),
-            'move_later' => $match->moveLater($player),
             'respawn' => $match->respawn($player, Hex::fromKey($a['hex']), array_map(Hex::fromKey(...), $a['lose'] ?? [])),
             'end_turn' => $match->endTurn($player),
             'charge' => $match->charge($player, (int) $a['instance'], (int) $a['amount']),

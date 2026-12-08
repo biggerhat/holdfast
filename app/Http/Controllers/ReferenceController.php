@@ -28,7 +28,7 @@ class ReferenceController extends Controller
             'energyPerTurn' => $r->energyPerTurn, 'energyCap' => $r->energyCap, 'victoryPercent' => $r->victoryTerritoryPercent, 'roundLimit' => $r->roundLimit, 'overloadFrom' => $r->overloadFromRound,
             'respawnPercent' => (int) round($r->respawnHealthFraction * 100), 'reactorEnergy' => $r->reactorEnergy, 'wellEnergy' => $r->wellEnergy,
             'commsRadius' => $r->commsRadius, 'mineDamage' => $r->mineDamage, 'equipmentSlots' => $r->equipmentSlots,
-            'lateMovePenalty' => $r->lateMovePenalty, 'collisionDamage' => $r->collisionDamage, 'tilesLostPerDeath' => $r->tilesLostPerDeath,
+            'collisionDamage' => $r->collisionDamage, 'tilesLostPerDeath' => $r->tilesLostPerDeath,
             'boards' => collect($r->boardRadiusByPlayers)->map(fn (int $radius, int $players) => ['players' => $players, 'hexes' => 3 * $radius * ($radius + 1) + 1])->values(),
         ]]);
     }

@@ -17,7 +17,6 @@ it('round-trips a match through JSON without losing anything', function () {
     $decks = [1 => $r->buildDeck('warden', 'commander', 'ironclad-industries'), 2 => $r->buildDeck('warden', 'commander', 'ironclad-industries')];
     [$m] = GameMatch::start(RuleSet::default(['defeat' => 'permanent', 'energyPerTurn' => 3]), [1, 2], [1 => $r->championStats('warden'), 2 => $r->championStats('warden')], $decks, $r, new Randomizer(new Mt19937(9)));
     $m->move(1, [new Hex(2, 0)]);
-    $m->endMovePhase(1);
     $m->dealDamage(2, 4, 1);
     $m->board->makeUnclaimable(new Hex(0, 0));
 

@@ -293,11 +293,7 @@ const hint = computed(() => {
             : needsNoTarget.value
               ? 'Press Play card.'
               : 'Pick a highlighted target on the board.';
-    if (phase.value === 'move' && m.value.turn.remaining_move === 0) return 'No movement left. Press Done moving to play cards.';
-    if (phase.value === 'move')
-        return path.value.length
-            ? `Moving ${path.value.length} of ${m.value.turn.remaining_move}. Confirm, or click the last hex to undo.`
-            : `Click adjacent hexes to plan a path (up to ${m.value.turn.remaining_move}), then confirm.`;
+    if (path.value.length) return `Moving ${path.value.length} of ${m.value.turn.remaining_move}. Confirm, or click the last hex to undo.`;
     if (m.value.turn.remaining_move > 0)
         // movement left in the Play phase: from a card ("then move") or from putting the move off
         return path.value.length
@@ -343,14 +339,9 @@ const lesson = computed<{ title: string; body: string } | null>(() => {
             ? ' The Overload is on: whoever holds the fewest tiles takes damage each turn, so keep expanding.'
             : '',
     ].join('');
-    if (phase.value === 'move')
-        return {
-            title: t.round <= 2 ? 'Claim ground' : 'Move',
-            body: `You win by owning ${t.tiles_to_win} tiles, and every tile you step on becomes yours. Click the lit hexes next to your Champion to plan a path, then confirm. Moving first claims ground; moving after your cards is possible but costs 1 Speed.${tail}`,
-        };
     return {
         title: 'Cards and Energy',
-        body: `Cards cost Energy (shown on the card). Short of Energy? Pitch a card once a turn to gain the number printed on it. Attacks need an enemy in range: select a card to see its targets lit up. When you are done, end your turn.${tail}`,
+        body: `Cards cost Energy (shown on the card). Short of Energy? Pitch a card once a turn to gain the number printed on it. Attacks need an enemy in range: select a card to see its targets lit up. Walk whenever you like by clicking the lit hexes beside your Champion; every tile you step on becomes yours. When you are done, end your turn.${tail}`,
     };
 });
 
@@ -457,8 +448,6 @@ function onKey(e: KeyboardEvent) {
         else if (needsNoTarget.value) playSelected();
     } else if ((k === 'Backspace' || k === 'u') && path.value.length) {
         path.value = path.value.slice(0, -1);
-    } else if (k === 'd' && canAct.value && phase.value === 'move') {
-        send({ type: 'end_move' });
     } else if (k === 'e' && canAct.value && phase.value !== 'respawn') {
         send({ type: 'end_turn' });
     } else if (k === 'p' && amResponder.value) {
@@ -551,8 +540,6 @@ const viewCard = ref<CardDef | null>(null);
                         <dd>Confirm the planned move, or play the selected card</dd>
                         <dt class="hud-num text-cyan-300">U / Backspace</dt>
                         <dd>Undo the last planned step</dd>
-                        <dt class="hud-num text-cyan-300">D</dt>
-                        <dd>Done moving</dd>
                         <dt class="hud-num text-cyan-300">E</dt>
                         <dd>End your turn</dd>
                         <dt class="hud-num text-cyan-300">P</dt>
@@ -763,7 +750,7 @@ const viewCard = ref<CardDef | null>(null);
                         >Return and give up {{ cost }} tile{{ cost > 1 ? 's' : '' }}</Button
                     >
                     <Button
-                        v-if="hasSwarm && (phase === 'move' || m.turn.remaining_move > 0) && !selectedCard"
+                        v-if="hasSwarm && m.turn.remaining_move > 0 && !selectedCard"
                         variant="outline"
                         class="border-slate-600 bg-transparent text-slate-100 hover:bg-slate-800 hover:text-white"
                         :disabled="busy"
@@ -796,16 +783,6 @@ const viewCard = ref<CardDef | null>(null);
                         class="border-slate-600 bg-transparent text-slate-100 hover:bg-slate-800 hover:text-white"
                         @click="selected = null"
                         >Cancel</Button
-                    >
-                    <Button v-if="phase === 'move'" variant="secondary" :disabled="busy" @click="send({ type: 'end_move' })">Done moving</Button>
-                    <Button
-                        v-if="phase === 'move' && !path.length && m.mine && m.turn.remaining_move === myPlayer?.speed"
-                        variant="outline"
-                        class="border-slate-600 bg-transparent text-slate-100 hover:bg-slate-800 hover:text-white"
-                        :disabled="busy"
-                        title="Play your cards first, then walk (one Speed less). You give up Steady Aim this turn."
-                        @click="send({ type: 'move_later' })"
-                        >Move after my cards</Button
                     >
                     <Button v-if="phase !== 'respawn'" variant="secondary" :disabled="busy" @click="send({ type: 'end_turn' })">End turn</Button>
                     <span v-if="nudge" class="text-xs text-amber-300" data-testid="nudge">{{ nudge }}</span>

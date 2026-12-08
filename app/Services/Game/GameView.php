@@ -144,7 +144,6 @@ class GameView
                 'round' => $m->round,
                 'phase' => $m->phase->value,
                 'remaining_move' => $m->remainingMovement($m->activePlayerId()),
-                'late_move' => $m->lateMove,
                 'tiles_to_win' => $m->rules->tilesToWin($m->board->claimableCount()),
                 'energy_cap' => $m->rules->energyCap,
                 'round_limit' => $m->rules->roundLimit,

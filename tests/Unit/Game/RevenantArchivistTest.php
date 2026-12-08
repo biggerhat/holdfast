@@ -24,7 +24,6 @@ function ghostTable(array $hand = [], string $first = 'revenant', string $second
     $m->gainEnergy(2, 10);
     $m->players[1]->hex = new Hex(0, 0);
     $m->players[2]->hex = new Hex(1, 0);
-    $m->endMovePhase(1);
 
     return $m;
 }

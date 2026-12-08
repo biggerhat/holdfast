@@ -117,7 +117,7 @@ export interface SignatureCard extends HandCard {
     used: boolean;
 }
 
-export type Phase = 'respawn' | 'move' | 'play';
+export type Phase = 'respawn' | 'play';
 
 export interface MatchState {
     cells: Cell[];
@@ -129,7 +129,6 @@ export interface MatchState {
         round: number;
         phase: Phase;
         remaining_move: number;
-        late_move: boolean;
         tiles_to_win: number;
         energy_cap: number;
         round_limit: number;

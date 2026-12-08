@@ -7,6 +7,5 @@ enum Phase: string
 {
     /** A defeated Champion must be placed before anything else. */
     case Respawn = 'respawn';
-    case Move = 'move';
     case Play = 'play';
 }

@@ -26,7 +26,6 @@ function swarmTable(array $hand = [], array $theirs = [], bool $play = true): Ga
     $m->players[1]->hex = new Hex(0, 0);
     $m->players[2]->hex = new Hex(3, 0);
     if ($play) {
-        $m->endMovePhase(1);
     }
 
     return $m;
@@ -57,7 +56,6 @@ it('a drone holds its tile: nobody walks onto it, and it does not claim ground',
     expect($m->board->ownerOf(new Hex(1, 0)))->toBeNull()
         ->and(fn () => $m->move(1, [new Hex(1, 0)]))->toThrow(RuleViolation::class, 'occupied')
         ->and(collect($m->reachableHexes(1))->map->key()->all())->not->toContain('1,0');
-    $m->endMovePhase(1);
     $m->endTurn(1);
     $m->players[2]->hex = new Hex(2, 0);
     expect(fn () => $m->move(2, [new Hex(1, 0)]))->toThrow(RuleViolation::class, 'occupied');
@@ -69,7 +67,6 @@ it('any damaging card shoots a drone down, with no answer and no struggle', func
     $m->players[2]->hex = new Hex(3, 0);
     $m->endTurn(1);
     $m->players[1]->hex = new Hex(0, 0);
-    $m->endMovePhase(2);
     $m->players[2]->hex = new Hex(1, 0);
     $events = $m->playCard(2, 1, new CardTarget(hex: new Hex(2, 0)));
     expect($m->pending)->toBeNull()->and($m->players[1]->drones)->toBe([])
@@ -81,7 +78,6 @@ it('a card with no damage cannot be aimed at a drone, nor your own, nor one out 
     $m = swarmTable([], ['heckle', 'energy-strike']);
     $m->players[1]->drones = ['1,0', '3,2'];
     $m->endTurn(1);
-    $m->endMovePhase(2);
     $m->players[2]->hex = new Hex(3, 0);
     $m->hasMoved = true;   // not dug in
     expect(fn () => $m->playCard(2, 1, new CardTarget(hex: new Hex(1, 0))))->toThrow(RuleViolation::class)
@@ -115,7 +111,6 @@ it('area damage reaches drones: a drone next to the attacker is destroyed by Sho
     $m = swarmTable([], ['shockwave']);
     $m->players[1]->drones = ['3,-1'];
     $m->endTurn(1);
-    $m->endMovePhase(2);
     $m->players[2]->hex = new Hex(3, 0);
     $m->playCard(2, 1);
     expect($m->players[1]->drones)->toBe([]);

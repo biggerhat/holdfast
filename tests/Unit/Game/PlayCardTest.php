@@ -33,7 +33,7 @@ function table(array $hand1 = [], array $hand2 = [], array $rules = [], ?Champio
     $registry = CardRegistry::default();
     $mk = fn (array $hand) => Deck::fromDefinitions([...$hand, ...array_fill(0, 20, 'energy-strike')]);
     [$m] = GameMatch::start(
-        RuleSet::default(['startingHand' => 0, 'freeMovement' => false, 'terrain' => false, ...$rules]),
+        RuleSet::default(['startingHand' => 0, 'terrain' => false, ...$rules]),
         [1, 2],
         [1 => $stats1 ?? ChampionStats::vanguard()],
         [1 => $mk($hand1), 2 => $mk($hand2)],
@@ -47,7 +47,6 @@ function table(array $hand1 = [], array $hand2 = [], array $rules = [], ?Champio
         $deck->hand = $hand === [] ? [] : range(1, count($hand));
     }
     $m->gainEnergy(1, 10);
-    $m->endMovePhase(1);
 
     return $m;
 }
@@ -126,8 +125,8 @@ it('rejects a card that is not in hand, the wrong phase, and another player', fu
     $m = table(['energy-strike'], ['energy-strike']);
     expect(fn () => $m->playCard(1, 99))->toThrow(RuleViolation::class, 'not in your hand')
         ->and(fn () => $m->playCard(2, 1, new CardTarget(player: 1)))->toThrow(RuleViolation::class, 'not your turn');
-    [$fresh] = GameMatch::start(RuleSet::default(['freeMovement' => false]), [1, 2], [], [], CardRegistry::default());
-    expect($fresh->phase)->toBe(Phase::Move)->and(fn () => $fresh->playCard(1, 1))->toThrow(RuleViolation::class, 'move phase');
+    [$fresh] = GameMatch::start(RuleSet::default([]), [1, 2], [], [], CardRegistry::default());
+    expect($fresh->phase)->toBe(Phase::Play)->and(fn () => $fresh->playCard(1, 1))->toThrow(RuleViolation::class);
 });
 
 it('claims, neutralises and flips tiles through cards', function () {
@@ -153,9 +152,10 @@ it('will not claim an unclaimable tile, and spends nothing trying', function () 
         ->and($m->players[1]->energy)->toBe($e)->and($m->players[1]->deck->hand)->toBe([1]);
 });
 
-it('lets extra movement from a card be used in the Play phase, but not unspent base Speed', function () {
-    $m = table(['forced-march']);          // table() has already ended the Move phase with Speed 2 unspent
-    expect(fn () => $m->move(1, [new Hex(2, 0)]))->toThrow(RuleViolation::class, 'play phase');
+it('lets extra movement from a card be used once the base Speed is spent', function () {
+    $m = table(['forced-march']);
+    $m->moved = $m->speedOf(1);            // the base Speed is all walked
+    expect(fn () => $m->move(1, [new Hex(2, 0)]))->toThrow(RuleViolation::class, 'further');
     $m->playCard(1, 1);                    // +2 movement
     expect($m->remainingMovement(1))->toBe(2);
     $m->move(1, [new Hex(2, 0), new Hex(1, 0)]);
@@ -188,7 +188,6 @@ it('hits every adjacent enemy with Shockwave and defeats through the normal rule
     [$m] = GameMatch::start(RuleSet::default(['startingHand' => 0]), [1, 2, 3], [], [1 => Deck::fromDefinitions(['shockwave'])], CardRegistry::default());
     $m->players[1]->deck->hand = [1];
     $m->players[1]->deck->draw = [];
-    $m->endMovePhase(1);
     $m->gainEnergy(1, 4);
     $m->players[2]->hex = $m->players[1]->hex->neighbor(3)->neighbor(3)->neighbor(3); // three hexes away: not adjacent
     $m->players[3]->hex = $m->players[1]->hex->neighbor(3);                          // adjacent
@@ -201,13 +200,11 @@ it('hits every adjacent enemy with Shockwave and defeats through the normal rule
 });
 
 it('reports reachable hexes without moving anyone', function () {
-    [$m] = GameMatch::start(RuleSet::default(['terrain' => false, 'freeMovement' => false]), [1, 2]);
+    [$m] = GameMatch::start(RuleSet::default(['terrain' => false]), [1, 2]);
     $reach = array_map(fn ($h) => $h->key(), $m->reachableHexes(1));
     expect($reach)->toContain('2,0')->not->toContain('3,0')->and(count($reach))->toBeGreaterThan(5)
         ->and($m->reachableHexes(2))->toBe([]) // not their turn
         ->and($m->players[1]->hex->key())->toBe('3,0');
-    $m->endMovePhase(1);
-    expect($m->reachableHexes(1))->toBe([]);
 });
 
 it('reports what each card can do right now', function () {
@@ -231,8 +228,7 @@ it('plays the Commander and Free Port cards', function () {
     expect($m->players[1]->energy)->toBe(min(6, $energy - 1 + 2));
     $m->endTurn(1);
     $m->endTurn(2);
-    $m->endMovePhase(1);
     $hand = count($m->players[1]->deck->hand);
     $events = $m->playCard(1, 1);
-    expect($m->remainingMovement(1))->toBe(1)->and(count($m->players[1]->deck->hand))->toBe($hand - 1 + 1);
+    expect($m->remainingMovement(1))->toBe($m->speedOf(1) + 1)->and(count($m->players[1]->deck->hand))->toBe($hand - 1 + 1);
 });

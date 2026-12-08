@@ -121,22 +121,7 @@ final class Bot
 
                 return true;
             }
-            if ($m->phase === Phase::Move) {
-                // already in weapon range of someone: shoot first and walk afterwards
-                if ($this->styleNow($m, $me) !== 'expand' && ! $m->hasMoved && $this->inRangeOfEnemy($m, $me)) {
-                    $this->rec($m->moveLater($me));
-
-                    return true;
-                }
-                $this->swarm($m, $me);
-                $this->advance($m, $me);
-                if ($m->activePlayerId() === $me && ! $m->isFinished()) {
-                    $this->rec($m->endMovePhase($me));
-                }
-
-                return true;
-            }
-            if ($m->rules->freeMovement && ! $m->hasMoved && ! $m->players[$me]->skipMoveThisTurn && ! ($this->styleNow($m, $me) !== 'expand' && $this->inRangeOfEnemy($m, $me))) {
+            if (! $m->hasMoved && ! $m->players[$me]->skipMoveThisTurn && ! ($this->styleNow($m, $me) !== 'expand' && $this->inRangeOfEnemy($m, $me))) {
                 // not yet in weapon range: walk up first, then play cards (and spend what is left afterwards)
                 $this->swarm($m, $me);
                 $this->advance($m, $me);
@@ -144,9 +129,9 @@ final class Bot
             $this->pitchToAfford($m, $me);
             $this->playCards($m, $me);
             $this->useEquipment($m, $me);
-            if (($m->lateMove || $m->bonusMovement > 0 || $m->rules->freeMovement) && $m->pending === null && ! $m->isFinished() && $m->activePlayerId() === $me) {
-                if (! ($m->rules->freeMovement && $this->kite($m, $me))) {
-                    $this->advance($m, $me);   // a late move, or the extra hexes a card gave
+            if ($m->pending === null && ! $m->isFinished() && $m->activePlayerId() === $me) {
+                if (! $this->kite($m, $me)) {
+                    $this->advance($m, $me);   // spend what is left of the walking
                 }
             }
             $this->stats['turns']++;
@@ -435,7 +420,7 @@ final class Bot
                 }
                 // nothing else worth playing: spend the walking, then a card that ends the turn goes last
                 $this->closing = true;
-                if ($m->rules->freeMovement && ! $m->players[$me]->skipMoveThisTurn && ! $this->kite($m, $me)) {
+                if (! $m->players[$me]->skipMoveThisTurn && ! $this->kite($m, $me)) {
                     $this->advance($m, $me);
                 }
 

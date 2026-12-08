@@ -75,7 +75,6 @@ it('gives the off-turn pitch back on every new turn', function () {
     $m->passReaction(2);
     $m->endTurn(1);
     $m->endTurn(2);
-    $m->endMovePhase(1);
     $m->playCard(1, 2, new CardTarget(player: 2));
     expect($m->pitchesLeft(2))->toBe(1);
 });

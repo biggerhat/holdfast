@@ -190,7 +190,6 @@ it('refuses actions before the game starts', function () {
 it('plays a card from the hand', function () {
     [$game, $host] = startedGame();
     $page = asSeat($host)->get(route('games.show', $game))->viewData('page')['props']['game']['match'];
-    asSeat($host)->post(route('games.actions', $game), ['type' => 'end_move'])->assertSessionHasNoErrors();
 
     $page = asSeat($host)->get(route('games.show', $game))->viewData('page')['props']['game']['match'];
     $playable = collect($page['mine']['hand'])->first(fn ($c) => $c['options']['playable'] && $page['cards'][$c['card']]['target'] === 'self');
@@ -221,7 +220,6 @@ it('does not fail an action just because realtime is down', function () {
     Event::fake([]); // let the real dispatch run
     config(['broadcasting.default' => 'reverb', 'broadcasting.connections.reverb.options.host' => '127.0.0.1', 'broadcasting.connections.reverb.options.port' => 1]);
     [$game, $host] = startedGame();
-    asSeat($host)->post(route('games.actions', $game), ['type' => 'end_move'])->assertSessionHasNoErrors();
     expect($game->fresh()->state['phase'])->toBe('play');
 });
 
@@ -330,7 +328,6 @@ describe('bots', function () {
         expect($game->status)->toBe('active')->and($game->state['active'] ?? $game->state['active_index'] ?? 0)->not->toBeNull();
 
         $before = $game->version;
-        asSeat($host)->post(route('games.actions', $game), ['type' => 'end_move'])->assertSessionHasNoErrors();
         asSeat($host)->post(route('games.actions', $game), ['type' => 'end_turn'])->assertSessionHasNoErrors();
         $game->refresh();
 
@@ -342,7 +339,7 @@ describe('bots', function () {
             $match = app(GameService::class)->match($game);
         }
         $before = $game->version - ($game->version - $before);
-        expect($match->activePlayerId())->toBe(1)->and($match->round)->toBe(2)->and($game->version)->toBeGreaterThanOrEqual($before + 2)
+        expect($match->activePlayerId())->toBe(1)->and($match->round)->toBe(2)->and($game->version)->toBeGreaterThanOrEqual($before + 1)
             ->and($game->events()->where('type', 'turn_started')->count())->toBeGreaterThanOrEqual(3);
     });
 
@@ -361,9 +358,6 @@ describe('bots', function () {
                 $lose = array_map(fn ($h) => $h->key(), array_slice(array_values(array_filter($match->board->ownedBy(1), fn ($h) => ! $h->equals($to))), 0, $match->respawnTileCost(1)));
                 asSeat($host)->post(route('games.actions', $game), ['type' => 'respawn', 'hex' => $to->key(), 'lose' => $lose])->assertSessionHasNoErrors();
             } else {
-                if ($match->phase === Phase::Move) {
-                    asSeat($host)->post(route('games.actions', $game), ['type' => 'end_move'])->assertSessionHasNoErrors();
-                }
                 asSeat($host)->post(route('games.actions', $game), ['type' => 'end_turn'])->assertSessionHasNoErrors();
             }
             // whatever happened, the match is waiting on the host or over, never on the bot
@@ -393,7 +387,6 @@ it('has every bot on a big table leave its start tile and grab ground, however f
     $service = app(GameService::class);
     $starts = array_map(fn ($p) => $p->startHex->key(), $service->match($game->fresh())->players);
 
-    asSeat($host)->post(route('games.actions', $game), ['type' => 'end_move']);
     asSeat($host)->post(route('games.actions', $game), ['type' => 'end_turn']);
     $match = $service->match($game->fresh());
     for ($i = 0; $i < 20 && $match->pending !== null && $match->reactionResponder() === 1; $i++) {   // a bot may have attacked us on its way past
@@ -415,7 +408,6 @@ describe('paced bots', function () {
         [$game, $host] = newGame();
         asSeat($host)->post(route('games.bots.store', $game));
         asSeat($host)->post(route('games.start', $game));
-        asSeat($host)->post(route('games.actions', $game), ['type' => 'end_move']);
         asSeat($host)->post(route('games.actions', $game), ['type' => 'end_turn']);
         $service = app(GameService::class);
         $game->refresh();

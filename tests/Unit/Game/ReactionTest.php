@@ -28,7 +28,6 @@ it('freezes everything else while a window is open', function () {
         fn () => $m->playCard(1, 2),
         fn () => $m->endTurn(1),
         fn () => $m->move(1, [new Hex(2, 0)]),
-        fn () => $m->endMovePhase(1),
     ] as $try) {
         expect($try)->toThrow(RuleViolation::class, 'Waiting for a response');
     }

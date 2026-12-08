@@ -26,7 +26,6 @@ function fxTable(array $hand = [], string $first = 'warden', string $second = 'w
     $m->gainEnergy(2, 10);
     $m->players[1]->hex = new Hex(0, 0);
     $m->players[2]->hex = new Hex(2, 0);
-    $m->endMovePhase(1);
 
     return $m;
 }
@@ -49,7 +48,6 @@ it('Bulwark wards the next damage, and the ward wears off at the start of your n
     expect($m->players[1]->ward)->toBe(4);
     $hp = $m->players[1]->health;
     $m->endTurn(1);
-    $m->endMovePhase(2);
     $m->playCard(2, 1, new CardTarget(1));
     $m->passReaction(1);
     expect($m->players[1]->health)->toBe($hp)->and($m->players[1]->ward)->toBe(2);   // 3 damage less 1 (dug in), all soaked
@@ -76,7 +74,6 @@ it('roots an enemy: next turn it cannot move and starts in the Play phase', func
     expect($m->activePlayerId())->toBe(2)->and($m->players[2]->skipMoveThisTurn)->toBeTrue()->and($m->phase->value)->toBe('play')
         ->and(fn () => $m->move(2, [new Hex(1, 0)]))->toThrow(RuleViolation::class);
     $m->endTurn(2);
-    $m->endMovePhase(1);
     $m->endTurn(1);
     expect($m->players[2]->skipMoveThisTurn)->toBeFalse();   // only the one turn
 });

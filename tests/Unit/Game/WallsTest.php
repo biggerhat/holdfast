@@ -30,7 +30,6 @@ function wallTable(array $hand = [], string $first = 'marksman', string $second 
     $m->players[2]->hex = new Hex(2, 0);
     $m->hasMoved = true;
     if ($play) {
-        $m->endMovePhase(1);
     }
 
     return $m;
@@ -171,7 +170,6 @@ it('ends the match after the round limit, with the most tiles winning', function
     [$m] = GameMatch::start(RuleSet::default(['roundLimit' => 3, 'overloadFromRound' => 0, 'terrain' => false, 'startingHand' => 0]), [1, 2], [1 => $r->championStats('shade'), 2 => $r->championStats('revenant')], [1 => $deck(), 2 => $deck()], $r, new Randomizer(new Mt19937(1)));
     for ($i = 0; $i < 20 && ! $m->isFinished(); $i++) {
         $p = $m->activePlayerId();
-        $m->phase === Phase::Move ? $m->endMovePhase($p) : null;
         $m->endTurn($p);
     }
     expect($m->isFinished())->toBeTrue()->and($m->round)->toBe(4);
@@ -200,7 +198,6 @@ it('lets a player the Overload defeats come back at the start of their own turn'
     $m->board->claim(new Hex(3, 0), 1);
     $m->board->claim(new Hex(-1, 0), 2);
     $m->players[2]->health = 1;
-    $m->endMovePhase(1);
     $m->endTurn(1);
     expect($m->activePlayerId())->toBe(2)->and($m->phase)->toBe(Phase::Respawn)->and($m->players[2]->isDefeated())->toBeTrue();
 });

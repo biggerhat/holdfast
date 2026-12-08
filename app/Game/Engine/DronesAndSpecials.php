@@ -171,7 +171,7 @@ trait DronesAndSpecials
         if (! $this->hasPerk($player, 'swarm')) {
             throw new RuleViolation('You have no drones.');
         }
-        if ($this->phase === Phase::Respawn || ($this->phase === Phase::Play && ! $this->movesInPlay())) {
+        if ($this->phase === Phase::Respawn) {
             throw new RuleViolation("You cannot do that during the {$this->phase->value} phase.");
         }
         if ($p->skipMoveThisTurn) {

@@ -24,7 +24,6 @@ function sigTable(string $one, string $two, bool $terrain = false): GameMatch
     $m->gainEnergy(2, 10);
     $m->players[1]->hex = new Hex(1, 0);
     $m->players[2]->hex = new Hex(2, 0);
-    $m->endMovePhase(1);
 
     return $m;
 }
@@ -61,7 +60,6 @@ it('plays the signature Action from the sheet, once a turn, without touching the
         ->and(fn () => $m->playCard(1, GameMatch::SIGNATURE_ACTION))->toThrow(RuleViolation::class, 'Already used');
     $m->endTurn(1);
     $m->endTurn(2);
-    $m->endMovePhase(1);
     expect($m->cardOptions(1, GameMatch::SIGNATURE_ACTION)['playable'])->toBeTrue();   // back next turn
 });
 
@@ -99,7 +97,6 @@ describe('passives', function () {
         $m = sigTable('marksman', 'shade');
         expect($m->rangeOf(1))->toBe(3);
         $m = sigTable('marksman', 'shade');
-        $m->phase = Phase::Move;
         $m->hasMoved = false;
         $m->moved = 0;
         $m->move(1, [new Hex(0, 0)]);
