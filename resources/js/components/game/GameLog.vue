@@ -261,7 +261,7 @@ const lines = computed<Line[]>(() =>
         <li v-if="!lines.length" class="text-slate-400">Nothing yet.</li>
     </ol>
     <Dialog :open="viewed !== null" @update:open="(o: boolean) => !o && (viewing = null)">
-        <DialogContent class="w-72 border-slate-700 bg-slate-950 p-6 pt-8 text-slate-100">
+        <DialogContent class="w-[26rem] max-w-[92vw] border-slate-700 bg-slate-950 p-6 pt-8 text-slate-100">
             <DialogTitle class="sr-only">{{ viewed?.name }}</DialogTitle>
             <DialogDescription class="sr-only">Card details</DialogDescription>
             <div v-if="viewed" data-testid="card-dialog"><CardFace :card="viewed" /></div>

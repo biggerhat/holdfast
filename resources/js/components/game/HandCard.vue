@@ -62,7 +62,7 @@ const viewing = ref(false);
             </svg>
         </button>
         <Dialog v-model:open="viewing">
-            <DialogContent class="w-72 border-slate-700 bg-slate-950 p-6 pt-8 text-slate-100">
+            <DialogContent class="w-[26rem] max-w-[92vw] border-slate-700 bg-slate-950 p-6 pt-8 text-slate-100">
                 <DialogTitle class="sr-only">{{ card.name }}</DialogTitle>
                 <DialogDescription class="sr-only">Card details</DialogDescription>
                 <div data-testid="card-dialog"><CardFace :card="card" /></div>
