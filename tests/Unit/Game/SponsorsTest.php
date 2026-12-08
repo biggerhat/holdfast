@@ -51,7 +51,7 @@ it('Growth Catalyst charges every piece of equipment, never past what it can use
     $m->playCard(1, 1);
     $m->playCard(1, 2);
     $m->playCard(1, 3);
-    expect($m->players[1]->equipment[0]['charge'])->toBe(2)->and($m->players[1]->equipment[1]['charge'])->toBe(2);
+    expect($m->players[1]->equipment[0]['charge'])->toBe(1)->and($m->players[1]->equipment[1]['charge'])->toBe(1);
 });
 
 it('Mining Rig pays Energy at the start of each turn', function () {

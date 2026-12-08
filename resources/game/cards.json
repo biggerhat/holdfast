@@ -3241,10 +3241,10 @@
                 "type": "forecast",
                 "kind": "quiet",
                 "draw": 1,
-                "heal": 2
+                "heal": 3
             }
         ],
-        "text": "Forecast: the next enemy turn includes no damaging card. If so, draw a card and restore 2 Health.",
+        "text": "Forecast: the next enemy turn includes no damaging card. If so, draw a card and restore 3 Health.",
         "pitch": 1
     },
     {
@@ -3259,10 +3259,10 @@
                 "type": "forecast",
                 "kind": "barrage",
                 "draw": 2,
-                "damage": 1
+                "damage": 2
             }
         ],
-        "text": "Forecast: the enemy plays 3 or more cards next turn. If so, draw 2 cards and deal them 1 damage.",
+        "text": "Forecast: the enemy plays 3 or more cards next turn. If so, draw 2 cards and deal them 2 damage.",
         "pitch": 1
     },
     {
@@ -3277,10 +3277,10 @@
                 "type": "forecast",
                 "kind": "rush",
                 "draw": 1,
-                "damage": 2
+                "damage": 3
             }
         ],
-        "text": "Forecast: the enemy moves 3 or more hexes next turn. If so, draw a card and deal them 2 damage.",
+        "text": "Forecast: the enemy moves 3 or more hexes next turn. If so, draw a card and deal them 3 damage.",
         "pitch": 1
     },
     {
@@ -3295,10 +3295,10 @@
                 "type": "forecast",
                 "kind": "approach",
                 "draw": 1,
-                "damage": 2
+                "damage": 3
             }
         ],
-        "text": "Forecast: the enemy ends its next turn within 2 hexes of you. If so, draw a card and deal them 2 damage.",
+        "text": "Forecast: the enemy ends its next turn within 2 hexes of you. If so, draw a card and deal them 3 damage.",
         "pitch": 1
     },
     {
@@ -3561,13 +3561,13 @@
         "cost": 1,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Gains 1 charge each turn. Spend 2 charge to gain 2 Energy.",
+        "text": "Equipment. Gains 1 charge each turn. Spend 3 charge to gain 2 Energy.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
             "passive": [],
             "cash_in": {
-                "cost": 2,
+                "cost": 3,
                 "effects": [
                     {
                         "type": "gain_energy",
@@ -3586,12 +3586,12 @@
         "cost": 1,
         "contest": "uncontested",
         "target": "self",
-        "text": "Every piece of equipment you have in play gains 2 charge.",
+        "text": "Every piece of equipment you have in play gains 1 charge.",
         "pitch": 1,
         "effects": [
             {
                 "type": "charge_all",
-                "amount": 2
+                "amount": 1
             }
         ]
     },

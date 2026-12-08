@@ -158,7 +158,7 @@ it('Forecast: Rush pays damage when the enemy moves 3 or more hexes', function (
     $theirs = $m->players[2]->health;
     $m->endMovePhase(2);
     $m->endTurn(2);
-    expect($m->players[2]->health)->toBe($theirs - 2);
+    expect($m->players[2]->health)->toBe($theirs - 3);
 });
 
 it('Divination puts the top card of your draw pile on the bottom', function () {
