@@ -36,3 +36,7 @@ Before commissioning or generating many pieces, fix these so everything matches:
 ## Placeholders
 
 `resources/art-templates/` holds a placeholder for every slot, generated from the drawn art (`npm run art:templates` rebuilds it). `npm run art:placeholders` copies them into `resources/art/` where nothing exists yet, and never overwrites real art. Terrain, drone and champion portraits are installed now. Tokens and coach/sponsor emblems stay in the templates folder only: the drawn token takes each player's colour, and a fixed picture cannot, so install one (copy `token.svg` into `resources/art/champions/<id>/`) only when it is real art with its own look. To go back to the drawn look for a slot, delete its file from `resources/art/`.
+
+## Finished card images
+
+`npm run cards:images` photographs every card (frame, cost, art, text, pitch) as a 750 x 1050 PNG, for print-and-play, sharing or a tabletop mock-up. It needs a running copy of the app with built assets (`npm run build`, then `php artisan serve`) and writes to `storage/app/card-images/`. Use `--only=shockwave,garrison` for a few cards and `--base=` / `--out=` to change where it reads and writes. Each card is also viewable at `/cards/<card id>/print`.

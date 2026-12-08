@@ -62,6 +62,15 @@ class ReferenceController extends Controller
         return Inertia::render('Cards', ['cards' => array_values($this->cardMap()), 'owners' => $owners]);
     }
 
+    /** One card on its own, at a fixed size, for the card image export. */
+    public function printCard(string $card): Response
+    {
+        $cards = $this->cardMap();
+        abort_unless(isset($cards[$card]), 404);
+
+        return Inertia::render('CardPrint', ['card' => $cards[$card]]);
+    }
+
     /** @return array<string, array<string, mixed>> */
     private function cardMap(): array
     {

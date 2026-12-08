@@ -15,6 +15,7 @@ Route::get('/', [ReferenceController::class, 'home'])->name('home');
 Route::get('/rules', [ReferenceController::class, 'rules'])->name('rules');
 Route::get('/characters', [ReferenceController::class, 'characters'])->name('characters');
 Route::get('/cards', [ReferenceController::class, 'cards'])->name('cards');
+Route::get('/cards/{card}/print', [ReferenceController::class, 'printCard'])->name('cards.print');
 
 // Each throttle has its own bucket name: unnamed throttles share one counter per client across every route that uses them.
 // Games are playable by guests: a seat is held by a secret in a cookie (or the rejoin link), an account is optional.
