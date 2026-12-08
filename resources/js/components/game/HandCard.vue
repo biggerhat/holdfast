@@ -35,7 +35,7 @@ const viewing = ref(false);
             >
             <CardFace :card="card" as="div" />
             <span
-                v-if="!options.playable && options.reason"
+                v-if="!options.playable && !soft && options.reason"
                 class="absolute inset-x-1 bottom-8 rounded-sm bg-slate-950/90 px-1 py-0.5 text-[10px] italic leading-tight text-rose-300"
                 >{{ options.reason }}</span
             >
