@@ -62,6 +62,7 @@ const childEnv = {
     PHP_CLI_SERVER_WORKERS: '4',
     REVERB_PORT: String(reverbPort),
     REVERB_SERVER_PORT: String(reverbPort),
+    HOLDFAST_SHUFFLE_TURN_ORDER: 'false',
     HOLDFAST_BOT_DELAY_MS: process.env.HOLDFAST_BOT_DELAY_MS ?? '250',
 };
 fs.writeFileSync(childEnv.DB_DATABASE, '');

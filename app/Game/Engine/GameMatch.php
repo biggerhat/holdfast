@@ -98,9 +98,10 @@ final class GameMatch
      * @param  array<int, ChampionStats>  $stats  by player id; missing players get a Vanguard
      * @param  array<int, Deck>  $decks  by player id, unshuffled; players without one have no cards
      * @param  array<int, Hex>|null  $deployed  where each player chose to start (by player id); $playerIds is then the turn order
+     * @param  bool  $orderDrawn  $playerIds is a drawn turn order: say so in the log
      * @return array{0: self, 1: list<Event>}
      */
-    public static function start(RuleSet $rules, array $playerIds, array $stats = [], array $decks = [], ?CardRegistry $registry = null, ?Randomizer $rng = null, ?array $deployed = null): array
+    public static function start(RuleSet $rules, array $playerIds, array $stats = [], array $decks = [], ?CardRegistry $registry = null, ?Randomizer $rng = null, ?array $deployed = null, bool $orderDrawn = false): array
     {
         $count = count($playerIds);
         $radius = $rules->boardRadiusFor($count);
@@ -109,7 +110,7 @@ final class GameMatch
         $players = [];
         foreach ($playerIds as $i => $id) {
             $at = $deployed !== null ? $deployed[$id] : $starts[$i];
-            $players[$id] = new PlayerState($id, $stats[$id] ?? ChampionStats::vanguard(), $at, max(0, $rules->startingEnergy + ($i > 0 ? $rules->lateSeatEnergy : -$rules->firstSeatEnergyPenalty)), $decks[$id] ?? new Deck);
+            $players[$id] = new PlayerState($id, $stats[$id] ?? ChampionStats::vanguard(), $at, $rules->startingEnergy + ($i > 0 ? $rules->lateSeatEnergy : 0), $decks[$id] ?? new Deck);
             $board->claim($at, $id);
             if ($i > 0 && $rules->lateSeatTiles > 0) {
                 $near = array_values(array_filter($at->neighbors(), fn (Hex $n) => $board->grid->contains($n) && $board->isPassable($n) && $board->ownerOf($n) === null && ! in_array($n->key(), array_map(fn ($x) => $x instanceof Hex ? $x->key() : '', $deployed ?? $starts), true)));
@@ -122,7 +123,7 @@ final class GameMatch
 
         $match = new self($rules, $board, $players, $registry, $rng ?? new Randomizer);
         $events = [new Event('match_started', ['players' => $playerIds, 'radius' => $radius])];
-        if ($deployed !== null) {
+        if ($deployed !== null || $orderDrawn) {
             $events[] = new Event('turn_order', ['players' => $playerIds]);
         }
         foreach ($playerIds as $id) {

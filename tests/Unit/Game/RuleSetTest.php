@@ -63,8 +63,3 @@ it('without free movement the Play phase gives no walking', function () {
     $m->endMovePhase($me);
     expect($m->reachableHexes($me))->toBe([]);
 });
-
-it('can take Energy off the first seat only', function () {
-    [$m] = GameMatch::start(RuleSet::default(['firstSeatEnergyPenalty' => 2]), [1, 2]);
-    expect($m->players[$m->activePlayerId()]->energy)->toBe(RuleSet::default()->startingEnergy - 2);
-});
