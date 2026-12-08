@@ -31,6 +31,8 @@ final readonly class RuleSet
         public bool $firstTurnGainsEnergy = false,
         /** If false, a player's first turn does not draw (they already hold their starting hand). */
         public bool $firstTurnDraws = false,
+        /** Starting Energy the first seat gives up, to offset moving first. */
+        public int $firstSeatEnergyPenalty = 0,
         /** Share of the board's claimable tiles needed to win, as a whole percent. */
         public int $victoryTerritoryPercent = 51,
         public Defeat $defeat = Defeat::RespawnOrEliminate,
