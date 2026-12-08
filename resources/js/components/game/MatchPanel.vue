@@ -479,6 +479,12 @@ const toggleSeat = (seat: number) => {
     openSeats.value = openSeats.value.includes(seat) ? openSeats.value.filter((x) => x !== seat) : [...openSeats.value, seat];
     localStorage.setItem(OPEN_KEY, JSON.stringify(openSeats.value));
 };
+// the hand can be tucked away to give the board the whole screen (kept between visits)
+const handOpen = ref(typeof localStorage === 'undefined' || localStorage.getItem('holdfast.hand') !== 'hidden');
+const toggleHand = () => {
+    handOpen.value = !handOpen.value;
+    localStorage.setItem('holdfast.hand', handOpen.value ? 'shown' : 'hidden');
+};
 // the card that was just played, at full size on request
 const viewCard = ref<CardDef | null>(null);
 </script>
@@ -798,13 +804,29 @@ const viewCard = ref<CardDef | null>(null);
                         @click="selected = null"
                         >Cancel</Button
                     >
-                    <Button v-if="phase !== 'respawn'" variant="secondary" :disabled="busy" @click="send({ type: 'end_turn' })">End turn</Button>
+                    <Button
+                        v-if="phase !== 'respawn'"
+                        :variant="nudge || selectedCard || path.length ? 'secondary' : 'default'"
+                        class="ml-auto min-w-28 lg:ml-0"
+                        :disabled="busy"
+                        @click="send({ type: 'end_turn' })"
+                        >End turn</Button
+                    >
                     <span v-if="nudge" class="text-xs text-amber-300" data-testid="nudge">{{ nudge }}</span>
                 </div>
 
                 <section v-if="m.mine" aria-label="Your hand">
-                    <div class="mb-1 flex items-center gap-4 text-sm text-slate-400">
+                    <div class="mb-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-400 [&>*]:whitespace-nowrap">
                         <span class="font-semibold uppercase tracking-wide">Your hand ({{ m.mine.hand.length }})</span>
+                        <button
+                            type="button"
+                            class="rounded-sm border border-slate-700 px-2 py-0.5 text-xs uppercase tracking-wide text-slate-300 hover:bg-slate-800"
+                            :aria-expanded="handOpen"
+                            data-testid="hand-toggle"
+                            @click="toggleHand"
+                        >
+                            {{ handOpen ? 'Hide' : 'Show' }}
+                        </button>
                         <span v-if="myPlayer">⚡ {{ myPlayer.energy }}/{{ m.turn.energy_cap }} Energy</span>
                         <span v-if="myPlayer"
                             >Draw {{ myPlayer.draw_count }} ·
@@ -831,7 +853,7 @@ const viewCard = ref<CardDef | null>(null);
                             m.cards[id]?.name ?? id
                         }}</span>
                     </p>
-                    <div class="flex gap-3 overflow-x-auto pb-3 pt-3">
+                    <div v-show="handOpen" class="flex snap-x gap-3 overflow-x-auto pb-3 pt-3">
                         <HandCard
                             v-for="(c, hi) in m.mine.hand"
                             :key="c.instance"

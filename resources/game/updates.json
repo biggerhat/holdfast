@@ -71,6 +71,18 @@
             {
                 "tag": "Screen",
                 "text": "On a phone the map key starts closed so it no longer covers the board, and Updates is in the match menu."
+            },
+            {
+                "tag": "Screen",
+                "text": "Health and Energy changes float up from the scoreboard (-3 on a hit, +2 on a heal), so you see what happened to whom."
+            },
+            {
+                "tag": "Screen",
+                "text": "Your hand can be hidden to give the board the whole screen, and End turn stands out once you have nothing left to do."
+            },
+            {
+                "tag": "Screen",
+                "text": "Small card text is a little larger and sturdier, with a minimum size on phones."
             }
         ]
     }

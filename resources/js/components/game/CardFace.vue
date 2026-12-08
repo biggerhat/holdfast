@@ -40,7 +40,7 @@ const line = computed(() =>
 // Signature cards say so in the footer, where the pitch value goes, not in their rules text.
 const signature = computed(() => props.card.text.startsWith('Signature.'));
 const body = computed(() => props.card.text.replace(/^Signature\.\s*/, ''));
-const textSize = computed(() => (body.value.length > 150 ? 'text-[4.5cqw]' : 'text-[5.3cqw]'));
+const textSize = computed(() => (body.value.length > 150 ? 'text-[max(9px,4.5cqw)]' : 'text-[max(9px,5.3cqw)]'));
 </script>
 
 <template>
@@ -59,7 +59,7 @@ const textSize = computed(() => (body.value.length > 150 ? 'text-[4.5cqw]' : 'te
                         :title="`Costs ${card.cost} Energy`"
                         >{{ card.cost }}</span
                     >
-                    <h3 class="min-w-0 flex-1 truncate text-[6.2cqw] font-bold leading-tight tracking-tight">{{ card.name }}</h3>
+                    <h3 class="min-w-0 flex-1 truncate text-[max(10px,6.2cqw)] font-bold leading-tight tracking-tight">{{ card.name }}</h3>
                 </div>
                 <div
                     class="aspect-[8/5] w-full shrink-0 overflow-hidden rounded-[2cqw] bg-slate-950/70 ring-1 ring-slate-600/70 [&>img]:h-full [&>svg]:h-full"
@@ -67,7 +67,7 @@ const textSize = computed(() => (body.value.length > 150 ? 'text-[4.5cqw]' : 'te
                     <CardArt :card="card" />
                 </div>
                 <p
-                    class="shrink-0 truncate rounded-sm px-[2cqw] py-[0.8cqw] text-center text-[3.8cqw] font-semibold uppercase tracking-[0.08em]"
+                    class="shrink-0 truncate rounded-sm px-[2cqw] py-[0.8cqw] text-center text-[max(8px,3.8cqw)] font-semibold uppercase tracking-[0.08em]"
                     :class="theme.ribbon"
                 >
                     {{ line }}
@@ -78,7 +78,7 @@ const textSize = computed(() => (body.value.length > 150 ? 'text-[4.5cqw]' : 'te
                 >
                     <KeywordText :text="body" />
                 </p>
-                <p class="flex h-[6.5cqw] shrink-0 items-center justify-between gap-[2cqw] text-[4.2cqw]">
+                <p class="flex h-[6.5cqw] shrink-0 items-center justify-between gap-[2cqw] text-[max(8px,4.2cqw)]">
                     <span
                         v-if="signature"
                         class="rounded-full bg-amber-950/70 px-[2.6cqw] py-[0.4cqw] font-semibold text-amber-300 ring-1 ring-amber-400/50"

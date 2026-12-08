@@ -15,7 +15,7 @@ const viewing = ref(false);
 </script>
 
 <template>
-    <div class="relative flex w-40 shrink-0 flex-col gap-1" :title="options.playable ? undefined : (options.reason ?? '')">
+    <div class="relative flex w-40 shrink-0 snap-start flex-col gap-1" :title="options.playable ? undefined : (options.reason ?? '')">
         <button
             type="button"
             :disabled="!options.playable"
@@ -76,7 +76,7 @@ const viewing = ref(false);
             :title="
                 canPitch ? `Discard this card to gain ${card.pitch} Energy` : 'Pitch one card on your turn, and one more when asked to answer a card'
             "
-            class="rounded border border-fuchsia-400/60 bg-fuchsia-950 px-2 py-0.5 text-[11px] font-semibold text-fuchsia-100 enabled:hover:bg-fuchsia-900 disabled:opacity-40"
+            class="rounded border border-fuchsia-400/60 bg-fuchsia-950 px-2 py-1 text-xs font-semibold text-fuchsia-50 enabled:hover:bg-fuchsia-900 disabled:opacity-40"
             @click="$emit('pitch')"
         >
             Pitch +{{ card.pitch }}⚡
