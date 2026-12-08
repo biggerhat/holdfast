@@ -31,6 +31,8 @@ const props = defineProps<{
     spotted?: Record<string, string>;
     /** which Champion each seat plays (seat => id), for the token's emblem */
     emblems?: Record<number, string>;
+    /** every move each seat has made, newest last: a Champion that walked several tiles is shown crossing them one at a time */
+    moves?: Record<number, { id: number; path: string[] }[]>;
 }>();
 
 const drones = computed(() =>
@@ -78,11 +80,39 @@ const champions = computed(() =>
     props.players
         .filter((p) => p.hex !== null)
         .map((p) => {
-            const { q, r } = parseKey(p.hex as string);
+            const { q, r } = parseKey((shown[p.seat] ?? p.hex) as string);
             const c = hexCenter(q, r, SIZE);
             return { ...p, x: c.x, y: c.y };
         }),
 );
+
+// A walk is replayed one tile at a time (a step per STEP_MS) so every move can be followed, yours and the bots'.
+const STEP_MS = 340;
+const shown = reactive<Record<number, string>>({});
+const lastMove: Record<number, number> = {};
+for (const [seat, list] of Object.entries(props.moves ?? {})) lastMove[Number(seat)] = Math.max(0, ...list.map((m) => m.id));
+const walkers: Record<number, ReturnType<typeof setTimeout>[]> = {};
+function walk(seat: number, from: string | null, to: string | null) {
+    const fresh = (props.moves?.[seat] ?? []).filter((m) => m.id > (lastMove[seat] ?? 0));
+    if (fresh.length) lastMove[seat] = Math.max(...fresh.map((m) => m.id));
+    const steps = fresh.flatMap((m) => m.path);
+    walkers[seat]?.forEach(clearTimeout);
+    if (!from || !to || steps.length < 2 || steps[steps.length - 1] !== to) {
+        delete shown[seat];
+        return;
+    }
+    glideMs[seat] = Math.round(STEP_MS * 0.85);
+    shown[seat] = from; // start where the walk began, then take each step in turn
+    walkers[seat] = steps.map((key, i) =>
+        setTimeout(
+            () => {
+                if (i === steps.length - 1) delete shown[seat];
+                else shown[seat] = key;
+            },
+            STEP_MS * (i + 1),
+        ),
+    );
+}
 
 // --- motion -------------------------------------------------------------------------------------
 // Champions glide to their new hex (longer trips take a little longer); damage and healing float up off
@@ -109,7 +139,10 @@ watch(
         // compared against the last positions/health we drew, kept below
         for (const p of props.players) {
             const last = seen[p.seat];
-            if (last && p.hex && last.hex && p.hex !== last.hex) glideMs[p.seat] = Math.min(160 + 130 * distance(last.hex, p.hex), 800);
+            if (last && p.hex && last.hex && p.hex !== last.hex) {
+                glideMs[p.seat] = Math.min(160 + 130 * distance(last.hex, p.hex), 800);
+                walk(p.seat, last.hex, p.hex);
+            }
             if (last && p.health !== last.health && p.hex) {
                 const c = parseKey(p.hex);
                 const at = hexCenter(c.q, c.r, SIZE);

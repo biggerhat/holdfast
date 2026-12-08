@@ -31,6 +31,14 @@ const you = computed(() => props.game.you);
 const myPlayer = computed(() => m.value.players.find((p) => p.seat === you.value));
 const isMyTurn = computed(() => you.value !== null && m.value.turn.active === you.value && props.game.status === 'active');
 const pending = computed(() => m.value.pending);
+/** every walk each seat has made, so the board can replay it tile by tile */
+const moves = computed(() => {
+    const out: Record<number, { id: number; path: string[] }[]> = {};
+    for (const e of props.game.log ?? []) {
+        if (e.type === 'champion_moved' && e.id !== undefined) (out[e.data.player] ??= []).push({ id: e.id, path: e.data.path });
+    }
+    return out;
+});
 /** I am the one being asked to answer a card (not to bid in a struggle) */
 const amResponder = computed(() => pending.value?.stage === 'respond' && pending.value.responder === you.value && props.game.status === 'active');
 const inStruggle = computed(() => pending.value?.stage === 'struggle');
@@ -580,6 +588,7 @@ const winner = computed(() => (props.game.winner_seat ? name(props.game.winner_s
                     <HexBoard
                         :cells="m.cells"
                         :walls="m.walls"
+                        :moves="moves"
                         :players="m.players"
                         :active-seat="m.turn.active"
                         :reachable="reachable"

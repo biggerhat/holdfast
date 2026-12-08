@@ -109,8 +109,15 @@ final class GameMatch
         $players = [];
         foreach ($playerIds as $i => $id) {
             $at = $deployed !== null ? $deployed[$id] : $starts[$i];
-            $players[$id] = new PlayerState($id, $stats[$id] ?? ChampionStats::vanguard(), $at, $rules->startingEnergy, $decks[$id] ?? new Deck);
+            $players[$id] = new PlayerState($id, $stats[$id] ?? ChampionStats::vanguard(), $at, $rules->startingEnergy + ($i > 0 ? $rules->lateSeatEnergy : 0), $decks[$id] ?? new Deck);
             $board->claim($at, $id);
+            if ($i > 0 && $rules->lateSeatTiles > 0) {
+                $near = array_values(array_filter($at->neighbors(), fn (Hex $n) => $board->grid->contains($n) && $board->isPassable($n) && $board->ownerOf($n) === null && ! in_array($n->key(), array_map(fn ($x) => $x instanceof Hex ? $x->key() : '', $deployed ?? $starts), true)));
+                usort($near, fn (Hex $x, Hex $y) => $x->distanceTo(new Hex(0, 0)) <=> $y->distanceTo(new Hex(0, 0)));
+                foreach (array_slice($near, 0, $rules->lateSeatTiles) as $n) {
+                    $board->claim($n, $id);
+                }
+            }
         }
 
         $match = new self($rules, $board, $players, $registry, $rng ?? new Randomizer);

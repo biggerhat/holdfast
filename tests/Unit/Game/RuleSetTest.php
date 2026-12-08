@@ -1,5 +1,6 @@
 <?php
 
+use App\Game\Engine\GameMatch;
 use App\Game\Rules\Defeat;
 use App\Game\Rules\RuleSet;
 
@@ -29,4 +30,16 @@ it('accepts overrides, including the defeat mode by name', function () {
 it('rounds respawn health up', function () {
     $r = RuleSet::default();
     expect($r->respawnHealth(14))->toBe(7)->and($r->respawnHealth(9))->toBe(5)->and($r->respawnHealth(11))->toBe(6);
+});
+
+it('gives every seat after the first extra starting tiles beside its start, nearest the centre', function () {
+    [$m] = GameMatch::start(RuleSet::default(['terrain' => false]), [1, 2]);
+    $first = count($m->board->ownedBy(1));
+    $second = count($m->board->ownedBy(2));
+    expect($first)->toBe(1)->and($second)->toBe(3);
+    foreach ($m->board->ownedBy(2) as $h) {
+        expect($h->distanceTo($m->players[2]->hex))->toBeLessThanOrEqual(1);
+    }
+    [$off] = GameMatch::start(RuleSet::default(['terrain' => false, 'lateSeatTiles' => 0]), [1, 2]);
+    expect(count($off->board->ownedBy(2)))->toBe(1);
 });
