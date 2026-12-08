@@ -60,8 +60,6 @@ final readonly class RuleSet
         public int $tilesLostPerDeath = 1,
         /** How many pieces of equipment a Champion can have in play at once. */
         public int $equipmentSlots = 3,
-        /** No Move phase: Speed is one pool a Champion spends whenever it likes during its turn, between cards. */
-        /** Speed a Champion loses on a turn it moves after its cards instead of before. */
         /** Damage a Champion takes when a push drives it into a wall, a mountain, or another Champion. */
         public int $collisionDamage = 3,
         /** The match ends after this many rounds: most tiles wins (then most Health). 0 means no limit. */

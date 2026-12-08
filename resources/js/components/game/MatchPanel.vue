@@ -295,10 +295,8 @@ const hint = computed(() => {
               : 'Pick a highlighted target on the board.';
     if (path.value.length) return `Moving ${path.value.length} of ${m.value.turn.remaining_move}. Confirm, or click the last hex to undo.`;
     if (m.value.turn.remaining_move > 0)
-        // movement left in the Play phase: from a card ("then move") or from putting the move off
-        return path.value.length
-            ? `Moving ${path.value.length} of ${m.value.turn.remaining_move}. Confirm, or click the last hex to undo.`
-            : `You can move up to ${m.value.turn.remaining_move} hex${m.value.turn.remaining_move > 1 ? 'es' : ''}: click the highlighted hexes beside your Champion, then confirm. Or play another card, or end your turn.`;
+        // walking left to spend, between cards or after them
+        return `You can move up to ${m.value.turn.remaining_move} hex${m.value.turn.remaining_move > 1 ? 'es' : ''}: click the highlighted hexes beside your Champion, then confirm. Or play a card, or end your turn.`;
     return 'Play cards, then end your turn.';
 });
 
@@ -521,7 +519,9 @@ const viewCard = ref<CardDef | null>(null);
             <span class="flex items-center gap-2">
                 <SeatMark :seat="m.turn.active" :size="16" />
                 {{ isMyTurn ? 'Your turn' : `${name(m.turn.active)}'s turn` }}
-                <span class="rounded bg-slate-800 px-2 py-0.5 text-xs uppercase tracking-wide text-slate-300">{{ phase }}</span>
+                <span v-if="phase === 'respawn'" class="rounded bg-amber-900 px-2 py-0.5 text-xs uppercase tracking-wide text-amber-100"
+                    >Respawn</span
+                >
             </span>
             <span class="text-slate-400">First to {{ m.turn.tiles_to_win }} tiles wins</span>
             <span v-if="winner" class="ml-auto rounded bg-amber-500 px-3 py-1 font-bold text-slate-950">{{ winner }} wins!</span>

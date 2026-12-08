@@ -86,7 +86,7 @@ final class Bot
     private bool $single = false;
 
     /**
-     * Make exactly one move (one step, one card, ending the move phase or the turn...) and stop, so a server can
+     * Make exactly one move (one step, one card, ending the turn...) and stop, so a server can
      * pace a bot and let people watch it. Safe to call again and again: each call works out what is next.
      * Returns false when there was nothing it could do.
      */
