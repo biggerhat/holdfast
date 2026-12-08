@@ -485,6 +485,21 @@ const toggleHand = () => {
     handOpen.value = !handOpen.value;
     localStorage.setItem('holdfast.hand', handOpen.value ? 'shown' : 'hidden');
 };
+// the bar above the board is amber when something is waiting on me, calm when I am just watching
+const needsAction = computed(() => {
+    if (props.game.status === 'finished') return false;
+    if (pending.value) return amResponder.value || myBidTurn.value;
+    return isMyTurn.value;
+});
+// the Power Struggle panel can be folded away to use the board (a Reaction may need a hex); it opens again for each new decision
+const struggleHidden = ref(false);
+watch(
+    () => `${pending.value?.source}:${pending.value?.card}:${inStruggle.value}:${myBidTurn.value}`,
+    () => (struggleHidden.value = false),
+);
+watch(selectedCard, (c) => {
+    if (c && pending.value) struggleHidden.value = true;
+});
 // the card that was just played, at full size on request
 const viewCard = ref<CardDef | null>(null);
 </script>
@@ -583,6 +598,30 @@ const viewCard = ref<CardDef | null>(null);
         <div class="grid flex-1 gap-4 p-4 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <main class="flex min-w-0 flex-col gap-3 lg:min-h-0 lg:overflow-y-auto">
                 <div
+                    v-if="errors.action || droneHint || hint"
+                    class="sticky top-0 z-30 flex min-h-[3rem] items-center gap-3 rounded-lg border px-3 py-2 text-base font-medium shadow-lg"
+                    :class="
+                        errors.action
+                            ? 'border-rose-400 bg-rose-950 text-rose-100'
+                            : needsAction
+                              ? 'border-amber-400 bg-amber-950 text-amber-50'
+                              : 'border-slate-700 bg-slate-900 text-slate-300'
+                    "
+                    role="status"
+                    data-testid="task-bar"
+                >
+                    <span class="shrink-0 text-lg" aria-hidden="true">{{ errors.action ? '⚠' : needsAction ? '➤' : '…' }}</span>
+                    <span class="min-w-0 flex-1">{{ errors.action ?? (droneHint || hint) }}</span>
+                    <Button
+                        v-if="selectedCard && !errors.action"
+                        size="sm"
+                        variant="outline"
+                        class="shrink-0 border-amber-300/60 bg-transparent text-amber-50 hover:bg-amber-900 hover:text-white"
+                        @click="selected = null"
+                        >Cancel</Button
+                    >
+                </div>
+                <div
                     class="relative h-[70vw] max-h-[34rem] min-h-[20rem] flex-1 rounded-lg border border-slate-800 bg-slate-900/60 p-2 lg:h-auto lg:max-h-none lg:min-h-[20rem]"
                 >
                     <div class="absolute left-2 top-2 z-10 max-w-[15rem] text-xs">
@@ -657,12 +696,14 @@ const viewCard = ref<CardDef | null>(null);
                             :names="seatNames"
                             :busy="busy"
                             :seconds-left="secondsLeft"
+                            :collapsed="struggleHidden"
+                            @toggle="struggleHidden = !struggleHidden"
                             @bid="placeBid"
                             @concede="concede"
                             @skip="skip"
                         />
                         <StrugglePanel
-                            v-else-if="pending && amResponder && pending.can_contest && !selectedCard"
+                            v-else-if="pending && amResponder && pending.can_contest"
                             mode="contest"
                             :card="m.cards[pending.card]"
                             :attacker="pending.source"
@@ -677,15 +718,15 @@ const viewCard = ref<CardDef | null>(null);
                             :names="seatNames"
                             :busy="busy"
                             :seconds-left="secondsLeft"
+                            :collapsed="struggleHidden"
+                            @toggle="struggleHidden = !struggleHidden"
                             @contest="contest"
                         />
                         <div
                             v-if="pending && !inStruggle"
                             role="status"
                             class="!pointer-events-none flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 text-sm shadow-lg backdrop-blur [&_button]:!pointer-events-auto"
-                            :class="
-                                amResponder ? 'border-amber-400 bg-amber-950/90 text-amber-100' : 'border-slate-700 bg-slate-900/95 text-slate-300'
-                            "
+                            :class="amResponder ? 'border-amber-400 bg-amber-950 text-amber-100' : 'border-slate-700 bg-slate-900 text-slate-300'"
                         >
                             <button
                                 v-if="m.cards[pending.card]"
@@ -741,8 +782,6 @@ const viewCard = ref<CardDef | null>(null);
                         </div>
                     </div>
                 </div>
-
-                <p class="min-h-5 text-sm" :class="errors.action ? 'text-rose-400' : 'text-slate-400'">{{ errors.action ?? (droneHint || hint) }}</p>
 
                 <div
                     v-if="amResponder && selectedCard"

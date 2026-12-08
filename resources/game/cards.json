@@ -3475,17 +3475,17 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. +1 {charge} each turn. Discharge (3): Heal 4 Health, then discard.",
+        "text": "Equipment. +1 {charge} each turn. Discharge (4): Heal 3 Health, then discard.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
             "passive": [],
             "cash_in": {
-                "cost": 3,
+                "cost": 4,
                 "effects": [
                     {
                         "type": "heal",
-                        "amount": 4,
+                        "amount": 3,
                         "to": "self"
                     }
                 ],
@@ -3501,7 +3501,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Each hit you take does 1 less damage. +1 {charge} each turn. Discharge (3): Gain a ward of 3.",
+        "text": "Equipment. Each hit you take does 1 less damage. +1 {charge} each turn. Discharge (4): Gain a ward of 3.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -3512,7 +3512,7 @@
                 }
             ],
             "cash_in": {
-                "cost": 3,
+                "cost": 4,
                 "effects": [
                     {
                         "type": "ward",
@@ -3531,7 +3531,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Your maximum hand size is 1 higher. +1 {charge} each turn. Discharge (4): Gain 4 Energy, then discard.",
+        "text": "Equipment. Your maximum hand size is 1 higher. +1 {charge} each turn. Discharge (5): Gain 4 Energy, then discard.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -3542,7 +3542,7 @@
                 }
             ],
             "cash_in": {
-                "cost": 4,
+                "cost": 5,
                 "effects": [
                     {
                         "type": "gain_energy",
@@ -3561,13 +3561,13 @@
         "cost": 1,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. +1 {charge} each turn. Discharge (3): Gain 2 Energy.",
+        "text": "Equipment. +1 {charge} each turn. Discharge (4): Gain 2 Energy.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
             "passive": [],
             "cash_in": {
-                "cost": 3,
+                "cost": 4,
                 "effects": [
                     {
                         "type": "gain_energy",

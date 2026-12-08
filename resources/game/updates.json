@@ -91,6 +91,18 @@
             {
                 "tag": "Screen",
                 "text": "New game and Join pages have the site menu."
+            },
+            {
+                "tag": "Balance",
+                "text": "Helix Dynamics equipment takes longer to cash in (Regen Graft 4 charge and heals 3, Dermal Plating 4, Neural Booster 5, Symbiote 4), bringing its win rate in line with the other Sponsors."
+            },
+            {
+                "tag": "Screen",
+                "text": "A bar above the board says exactly what to do next (pick a tile, choose a Reaction, give up tiles to respawn) and turns amber when it is waiting on you."
+            },
+            {
+                "tag": "Screen",
+                "text": "The Power Struggle panel is solid and can be hidden and reopened, and it folds away by itself when you pick a card so you can use the board."
             }
         ]
     }
