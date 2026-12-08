@@ -10,7 +10,6 @@ export default async function ({ a, b, OUT }) {
     await b.waitForSelector('text=Ada moved 2 hexes', { timeout: 6000 });
     ok("Bo saw Ada's move live over Reverb");
 
-    await a.click('text=Done moving');
     await a.click('text=End turn');
     await b.waitForSelector('text=Your turn', { timeout: 6000 });
     ok('Bo got the turn live');

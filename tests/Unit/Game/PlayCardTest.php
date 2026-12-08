@@ -33,7 +33,7 @@ function table(array $hand1 = [], array $hand2 = [], array $rules = [], ?Champio
     $registry = CardRegistry::default();
     $mk = fn (array $hand) => Deck::fromDefinitions([...$hand, ...array_fill(0, 20, 'energy-strike')]);
     [$m] = GameMatch::start(
-        RuleSet::default(['startingHand' => 0, 'terrain' => false, ...$rules]),
+        RuleSet::default(['startingHand' => 0, 'freeMovement' => false, 'terrain' => false, ...$rules]),
         [1, 2],
         [1 => $stats1 ?? ChampionStats::vanguard()],
         [1 => $mk($hand1), 2 => $mk($hand2)],
@@ -126,7 +126,7 @@ it('rejects a card that is not in hand, the wrong phase, and another player', fu
     $m = table(['energy-strike'], ['energy-strike']);
     expect(fn () => $m->playCard(1, 99))->toThrow(RuleViolation::class, 'not in your hand')
         ->and(fn () => $m->playCard(2, 1, new CardTarget(player: 1)))->toThrow(RuleViolation::class, 'not your turn');
-    [$fresh] = GameMatch::start(RuleSet::default(), [1, 2], [], [], CardRegistry::default());
+    [$fresh] = GameMatch::start(RuleSet::default(['freeMovement' => false]), [1, 2], [], [], CardRegistry::default());
     expect($fresh->phase)->toBe(Phase::Move)->and(fn () => $fresh->playCard(1, 1))->toThrow(RuleViolation::class, 'move phase');
 });
 
@@ -201,7 +201,7 @@ it('hits every adjacent enemy with Shockwave and defeats through the normal rule
 });
 
 it('reports reachable hexes without moving anyone', function () {
-    [$m] = GameMatch::start(RuleSet::default(['terrain' => false]), [1, 2]);
+    [$m] = GameMatch::start(RuleSet::default(['terrain' => false, 'freeMovement' => false]), [1, 2]);
     $reach = array_map(fn ($h) => $h->key(), $m->reachableHexes(1));
     expect($reach)->toContain('2,0')->not->toContain('3,0')->and(count($reach))->toBeGreaterThan(5)
         ->and($m->reachableHexes(2))->toBe([]) // not their turn

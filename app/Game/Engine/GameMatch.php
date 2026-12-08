@@ -98,9 +98,10 @@ final class GameMatch
      * @param  array<int, ChampionStats>  $stats  by player id; missing players get a Vanguard
      * @param  array<int, Deck>  $decks  by player id, unshuffled; players without one have no cards
      * @param  array<int, Hex>|null  $deployed  where each player chose to start (by player id); $playerIds is then the turn order
+     * @param  bool  $orderDrawn  $playerIds is a drawn turn order: say so in the log
      * @return array{0: self, 1: list<Event>}
      */
-    public static function start(RuleSet $rules, array $playerIds, array $stats = [], array $decks = [], ?CardRegistry $registry = null, ?Randomizer $rng = null, ?array $deployed = null): array
+    public static function start(RuleSet $rules, array $playerIds, array $stats = [], array $decks = [], ?CardRegistry $registry = null, ?Randomizer $rng = null, ?array $deployed = null, bool $orderDrawn = false): array
     {
         $count = count($playerIds);
         $radius = $rules->boardRadiusFor($count);
@@ -122,7 +123,7 @@ final class GameMatch
 
         $match = new self($rules, $board, $players, $registry, $rng ?? new Randomizer);
         $events = [new Event('match_started', ['players' => $playerIds, 'radius' => $radius])];
-        if ($deployed !== null) {
+        if ($deployed !== null || $orderDrawn) {
             $events[] = new Event('turn_order', ['players' => $playerIds]);
         }
         foreach ($playerIds as $id) {
@@ -211,9 +212,15 @@ final class GameMatch
         return $this->winner !== null;
     }
 
+    /** Whether the Champion may walk during the Play phase: always with free movement, otherwise only after moving later or with card movement. */
+    public function movesInPlay(): bool
+    {
+        return $this->rules->freeMovement || $this->bonusMovement > 0 || $this->lateMove;
+    }
+
     public function remainingMovement(int $player): int
     {
-        return max(0, $this->speedOf($player) - ($this->lateMove ? $this->rules->lateMovePenalty : 0) + $this->bonusMovement - $this->moved);
+        return max(0, $this->speedOf($player) - ($this->lateMove && ! $this->rules->freeMovement ? $this->rules->lateMovePenalty : 0) + $this->bonusMovement - $this->moved);
     }
 
     /**
@@ -225,7 +232,7 @@ final class GameMatch
     {
         $p = $this->players[$player];
         $blocked = $this->isFinished() || $player !== $this->activePlayerId() || $p->hex === null || $p->skipMoveThisTurn || $this->phase === Phase::Respawn
-            || ($this->phase === Phase::Play && $this->bonusMovement <= 0 && ! $this->lateMove);
+            || ($this->phase === Phase::Play && ! $this->movesInPlay());
         if ($blocked || $this->remainingMovement($player) <= 0) {
             return [];
         }
@@ -350,7 +357,7 @@ final class GameMatch
         $this->assertActive($player);
         $p = $this->players[$player];
         // Movement belongs to the Move phase; in the Play phase only movement a card granted can be used.
-        if ($this->phase === Phase::Respawn || ($this->phase === Phase::Play && $this->bonusMovement <= 0 && ! $this->lateMove)) {
+        if ($this->phase === Phase::Respawn || ($this->phase === Phase::Play && ! $this->movesInPlay())) {
             throw new RuleViolation("You cannot do that during the {$this->phase->value} phase.");
         }
         if ($p->skipMoveThisTurn) {
@@ -426,6 +433,11 @@ final class GameMatch
      */
     public function moveLater(int $player): array
     {
+        if ($this->rules->freeMovement) {
+            $this->assertActive($player);
+
+            return [];
+        }
         $this->assertActive($player, Phase::Move);
         $p = $this->players[$player];
         if ($p->skipMoveThisTurn) {
@@ -569,6 +581,11 @@ final class GameMatch
     /** Done moving: go on to playing cards. */
     public function endMovePhase(int $player): array
     {
+        if ($this->rules->freeMovement) {
+            $this->assertActive($player);
+
+            return [];   // there is no Move phase: Speed stays available all turn
+        }
         $this->assertActive($player, Phase::Move);
         $this->phase = Phase::Play;
         // Unspent base Speed is gone; only movement from cards can be used from here.
@@ -612,7 +629,7 @@ final class GameMatch
         $p->hex = $hex;
         $p->health = $this->rules->respawnHealth($p->stats->health);
         $p->skipMoveThisTurn = $this->rules->respawnSkipsMove;
-        $this->phase = $p->skipMoveThisTurn ? Phase::Play : Phase::Move;
+        $this->phase = $p->skipMoveThisTurn || $this->rules->freeMovement ? Phase::Play : Phase::Move;
 
         return [
             ...$events,
@@ -2167,7 +2184,7 @@ final class GameMatch
             }
             $this->phase = Phase::Respawn;
         } else {
-            $this->phase = $p->skipMoveThisTurn ? Phase::Play : Phase::Move;
+            $this->phase = $p->skipMoveThisTurn || $this->rules->freeMovement ? Phase::Play : Phase::Move;
         }
         $events[] = new Event('phase_changed', ['phase' => $this->phase->value]);
 

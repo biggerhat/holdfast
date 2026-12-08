@@ -23,7 +23,8 @@
 
 - `games.deploy_choice` (set at creation) adds a `deploying` status between the lobby/draft and the match: the board is laid out from a fixed seed (`GameMatch::layoutBoard`), seats choose start tiles one at a time in a random order (public picks, `Engine\Deployment::legal`: edge tiles only, standable, at least 3 tiles from every other pick), bots choose with `Deployment::botChoice`, and when the last pick is in the **turn order is shuffled** (`GameMatch::start(..., $deployed)` then logs `turn_order`).
 - Bot duels measure it: `holdfast:duel --deploy` also reports `first_won / games` (first mover wins about 53–58% either way, so the shuffle makes that edge a coin flip rather than removing it).
-- Moving second is compensated: `RuleSet::lateSeatTiles` (2) gives every seat after the first extra starting tiles beside its start. Measured with `holdfast:duel --rules='{"lateSeatTiles":N}'` over 1000 games: 0 → 53.5% first-mover wins, 1 → 51.8%, 2 → 49.9%. Extra starting Energy (`lateSeatEnergy`, default 0) barely moves it (even +5 gives 51.7%), because the edge is board tempo, not Energy.
+- Moving second is compensated: `RuleSet::lateSeatTiles` (2) gives every seat after the first extra starting tiles beside its start. Measured with `holdfast:duel --rules='{"lateSeatTiles":N}'` over 1000 games: 0 → 53.5% first-mover wins, 1 → 51.8%, 2 → 49.9%. Taking Energy from the first seat instead (tried as `firstSeatEnergyPenalty`, since removed) also did nothing measurable: with the tile bonus 0/1/2 gives 50.4/49.8/50.0% first-seat wins, without it 52.7/54.2/54.8% (noise is about ±1.6). Extra starting Energy (`lateSeatEnergy`, default 0) barely moves it (even +5 gives 51.7%), because the edge is board tempo, not Energy.
+- Every game draws its turn order before turn 1 (`GameService::launch`, logged as `turn_order`), so the creator and join order give nothing. `HOLDFAST_SHUFFLE_TURN_ORDER=false` turns it off; phpunit and e2e do, because they assume seat 1 goes first.
 - Walks are replayed one tile at a time on the board (`HexBoard` `moves` prop, `STEP_MS`), for every player.
 - Spectators: `games.watch` shows a started match with no seat (no hands, no controls).
 - Hosting notes: `docs/DEPLOY-FORGE.md`.
@@ -38,3 +39,8 @@
 - Cards with `struggle_win` in `cards.json` (all pitch-2 cards: draw / gain_energy / heal 1, by pack kind) pay the winner when pitched into the winning bid.
 - Bots pitch in `Bot::struggleMove`, weighing the struggle's swing against the cost of the cards (easy bots never pitch).
 - Log card names are clickable (`GameLog.vue` opens the card in a dialog); only cards named in that entry's data are linked.
+
+## Free movement
+
+- `RuleSet::freeMovement` (default true): no Move phase. A turn starts in Play and Speed is one pool spent any time, between cards (`GameMatch::movesInPlay`); `endMovePhase`/`moveLater` are no-ops and `lateMovePenalty` is unused. Set `freeMovement` false to get the old phases (tests that exercise phases pin it in `rtable` and a few others).
+- Measured with `holdfast:simulate --rules='{"freeMovement":true}'` (3000 mixed-map games): it made Rootwarden (forest discount splits well) the clear outlier, so Rootwarden Health is 9 and Marksman Health 11; Champion win rates now sit at 48-53%. Bots walk up before their cards, spend leftover movement after, and `Bot::kite` steps ranged Champions back out of reach when they are behind on Health (kiting while ahead cost the Marksman tempo).

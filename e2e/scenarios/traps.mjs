@@ -28,7 +28,7 @@ export default async function ({ a, b, uuid, OUT }) {
     await a.click('text=End turn');
 
     // Bo walks into it
-    await b.waitForSelector('text=Done moving', { timeout: 8000 });
+    await b.waitForSelector('text=Your turn', { timeout: 8000 });
     await b.click('[data-hex="3,-1"]');
     await b.click('[data-hex="3,-2"]');
     await b.click('text=Confirm move');

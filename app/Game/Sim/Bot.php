@@ -136,11 +136,18 @@ final class Bot
 
                 return true;
             }
+            if ($m->rules->freeMovement && ! $m->hasMoved && ! $m->players[$me]->skipMoveThisTurn && ! ($this->styleNow($m, $me) !== 'expand' && $this->inRangeOfEnemy($m, $me))) {
+                // not yet in weapon range: walk up first, then play cards (and spend what is left afterwards)
+                $this->swarm($m, $me);
+                $this->advance($m, $me);
+            }
             $this->pitchToAfford($m, $me);
             $this->playCards($m, $me);
             $this->useEquipment($m, $me);
-            if (($m->lateMove || $m->bonusMovement > 0) && $m->pending === null && ! $m->isFinished() && $m->activePlayerId() === $me) {
-                $this->advance($m, $me);   // a late move, or the extra hexes a card gave
+            if (($m->lateMove || $m->bonusMovement > 0 || $m->rules->freeMovement) && $m->pending === null && ! $m->isFinished() && $m->activePlayerId() === $me) {
+                if (! ($m->rules->freeMovement && $this->kite($m, $me))) {
+                    $this->advance($m, $me);   // a late move, or the extra hexes a card gave
+                }
             }
             $this->stats['turns']++;
             $this->stats['pitches'] += $m->players[$me]->pitched;
@@ -251,6 +258,63 @@ final class Bot
                 return;
             }
         }
+    }
+
+    /**
+     * Free movement, ranged Champions: after shooting, step back out of the enemy's reach (its range plus its Speed)
+     * while staying as close to the edge of my own range as possible. Returns whether it walked.
+     */
+    private function kite(GameMatch $m, int $me): bool
+    {
+        $p = $m->players[$me];
+        if ($p->hex === null || $p->stats->range < 2 || $m->remainingMovement($me) <= 0) {
+            return false;
+        }
+        $foe = null;
+        foreach ($m->players as $id => $o) {
+            if ($id !== $me && $o->hex !== null && $o->isAlive() && ($foe === null || $o->hex->distanceTo($p->hex) < $foe->hex->distanceTo($p->hex))) {
+                $foe = $o;
+            }
+        }
+        if ($foe === null) {
+            return false;
+        }
+        if ($p->health > $foe->health) {
+            return false;   // ahead on Health: keep up the pressure and the tiles
+        }
+        $threat = $foe->stats->range + $foe->stats->speed;
+        $walked = false;
+        for ($i = 0; $i < 6 && $p->hex !== null && $m->remainingMovement($me) > 0; $i++) {
+            $here = $this->walkDistance($m, $p->hex, $foe->hex);
+            if ($here > $threat) {
+                break;
+            }
+            $best = null;
+            $bestD = $here;
+            foreach ($m->reachableHexes($me) as $h) {
+                if ($h->distanceTo($p->hex) !== 1) {
+                    continue;
+                }
+                $d = $this->walkDistance($m, $h, $foe->hex);
+                if ($d > $bestD) {
+                    [$best, $bestD] = [$h, $d];
+                }
+            }
+            if ($best === null) {
+                break;
+            }
+            try {
+                $this->rec($m->move($me, [$best]));
+            } catch (RuleViolation) {
+                break;
+            }
+            $walked = true;
+            if ($m->isFinished() || $p->hex === null || $foe->hex === null) {
+                break;
+            }
+        }
+
+        return $walked;
     }
 
     /** Steps to walk from one hex to another, going round walls and rock. Plain hex distance when the board has no walls. */

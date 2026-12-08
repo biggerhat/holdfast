@@ -15,7 +15,7 @@ function lateTable(): GameMatch
 {
     $r = CardRegistry::default();
     $deck = fn () => Deck::fromDefinitions(array_fill(0, 20, 'plan-ahead'));
-    [$m] = GameMatch::start(RuleSet::default(['startingHand' => 0, 'terrain' => false]), [1, 2], [1 => $r->championStats('marksman'), 2 => $r->championStats('warden')], [1 => $deck(), 2 => $deck()], $r, new Randomizer(new Mt19937(1)));
+    [$m] = GameMatch::start(RuleSet::default(['startingHand' => 0, 'freeMovement' => false, 'terrain' => false]), [1, 2], [1 => $r->championStats('marksman'), 2 => $r->championStats('warden')], [1 => $deck(), 2 => $deck()], $r, new Randomizer(new Mt19937(1)));
     $m->players[1]->hex = new Hex(0, 0);
     $m->players[2]->hex = new Hex(3, 0);
 

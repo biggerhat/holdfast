@@ -290,9 +290,11 @@ class GameService
         $rules ??= $locked->deploy !== null ? RuleSet::fromArray($locked->rules) : RuleSet::default(['map' => $locked->map ?? 'classic', 'mapSeed' => random_int(1, 2147483000)]);
         $ids = $seats->pluck('number')->all();
         $deployed = null;
-        if ($locked->deploy !== null) {
-            // everyone has chosen: draw the turn order now, so the order of choosing gives nothing
+        // the turn order is drawn before turn 1, so the creator and the order of joining give nothing
+        if (config('holdfast.shuffle_turn_order') || $locked->deploy !== null) {
             shuffle($ids);
+        }
+        if ($locked->deploy !== null) {
             $deployed = array_map(Hex::fromKey(...), array_map('strval', $locked->deploy['picks']));
         }
         $stats = [];
@@ -301,7 +303,7 @@ class GameService
             $stats[$seat->number] = $this->registry->championStats($seat->champion);
             $decks[$seat->number] = $this->registry->buildDeck($seat->champion, $seat->coach, $seat->sponsor);
         }
-        [$match, $events] = GameMatch::start($rules, $ids, $stats, $decks, $this->registry, null, $deployed);
+        [$match, $events] = GameMatch::start($rules, $ids, $stats, $decks, $this->registry, null, $deployed, true);
         $this->runBots($locked, $match, $events);
 
         $locked->status = Game::ACTIVE;

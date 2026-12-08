@@ -15,7 +15,7 @@ function gravTable(array $hand = [], string $second = 'revenant'): GameMatch
 {
     $r = CardRegistry::default();
     $deck = fn (array $h) => Deck::fromDefinitions([...$h, ...array_fill(0, 20, 'plan-ahead')]);
-    [$m] = GameMatch::start(RuleSet::default(['startingHand' => 0, 'terrain' => false]), [1, 2], [1 => $r->championStats('graviton'), 2 => $r->championStats($second)], [1 => $deck($hand), 2 => $deck([])], $r, new Randomizer(new Mt19937(1)));
+    [$m] = GameMatch::start(RuleSet::default(['startingHand' => 0, 'freeMovement' => false, 'terrain' => false]), [1, 2], [1 => $r->championStats('graviton'), 2 => $r->championStats($second)], [1 => $deck($hand), 2 => $deck([])], $r, new Randomizer(new Mt19937(1)));
     foreach ([1, 2] as $id) {
         $d = $m->players[$id]->deck;
         $n = $id === 1 ? count($hand) : 0;

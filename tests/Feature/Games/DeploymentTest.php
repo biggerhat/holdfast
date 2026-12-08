@@ -97,3 +97,18 @@ it('is off unless the host asks for it', function () {
     $service->start($game->fresh());
     expect($game->fresh()->status)->toBe(Game::ACTIVE);
 });
+
+it('draws the turn order before turn 1, so the creator does not always go first', function () {
+    config(['holdfast.shuffle_turn_order' => true]);
+    $service = app(GameService::class);
+    $firsts = [];
+    for ($i = 0; $i < 24; $i++) {
+        [$game] = $service->create('Ada', 2, null, 'classic', 'standard', false);
+        $service->join($game, 'Bo');
+        $service->start($game->fresh());
+        $match = $service->match($game->fresh());
+        $firsts[] = $match->activePlayerId();
+        expect($match->order)->toHaveCount(2);
+    }
+    expect(array_unique($firsts))->toHaveCount(2);
+});
