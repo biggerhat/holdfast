@@ -6,7 +6,7 @@ export const lobby = true;
 export default async function ({ a, b, OUT }) {
     await a.click('[data-testid="pick-champion-marksman"]');
     await a.waitForSelector('text=Sharpshooter · 10 HP · Speed 3 · Range 2');
-    ok('Ada sees the Marksman stats when she picks it');
+    ok('Ada sees the Bounty Hunter stats when she picks it');
     await b.click('[data-testid="pick-champion-shade"]');
     await b.waitForSelector('text=Infiltrator · 10 HP · Speed 3 · Range 1');
     // the visible line, not the hidden "Shade" option in the dropdown
@@ -25,9 +25,9 @@ export default async function ({ a, b, OUT }) {
     const cards = await a.locator('article').allInnerTexts();
     expect(
         /10\/10/.test(cards[0]) && /Speed 3/.test(cards[0]) && /Range 2/.test(cards[0]),
-        `Ada should be a 10 HP, Speed 3, Range 2 Marksman: ${cards[0]}`,
+        `Ada should be a 10 HP, Speed 3, Range 2 Bounty Hunter: ${cards[0]}`,
     );
     expect(/10\/10/.test(cards[1]) && /Speed 3/.test(cards[1]), `Bo should be a 10 HP, Speed 3 Shade: ${cards[1]}`);
-    ok('the match starts with Marksman 10 HP / Speed 3 and Shade 10 HP / Speed 3');
+    ok('the match starts with Bounty Hunter 10 HP / Speed 3 and Shade 10 HP / Speed 3');
     await a.screenshot({ path: `${OUT}/loadouts-start.png` });
 }

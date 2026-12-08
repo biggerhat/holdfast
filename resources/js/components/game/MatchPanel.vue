@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SiteLinks from '@/components/SiteLinks.vue';
 import CardFace from '@/components/game/CardFace.vue';
 import CardFlash from '@/components/game/CardFlash.vue';
 import GameLog from '@/components/game/GameLog.vue';
@@ -473,6 +474,7 @@ const winner = computed(() => (props.game.winner_seat ? name(props.game.winner_s
     <div class="flex min-h-screen flex-col bg-slate-950 text-slate-100 lg:h-screen lg:overflow-hidden">
         <Head :title="pageTitle" />
         <header class="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-slate-800 px-4 py-2 text-sm">
+            <SiteLinks new-tab />
             <span class="font-semibold"
                 >Round {{ m.turn.round }}<span v-if="m.turn.round_limit" class="font-normal text-slate-400"> / {{ m.turn.round_limit }}</span></span
             >

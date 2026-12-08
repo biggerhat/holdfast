@@ -43,7 +43,7 @@
 ## Free movement
 
 - `RuleSet::freeMovement` (default true): no Move phase. A turn starts in Play and Speed is one pool spent any time, between cards (`GameMatch::movesInPlay`); `endMovePhase`/`moveLater` are no-ops and `lateMovePenalty` is unused. Set `freeMovement` false to get the old phases (tests that exercise phases pin it in `rtable` and a few others).
-- Measured with `holdfast:simulate --rules='{"freeMovement":true}'` (3000 mixed-map games): it made Rootwarden (forest discount splits well) the clear outlier, so Rootwarden Health is 9 and Marksman Health 11; Champion win rates now sit at 48-53%. Bots walk up before their cards, spend leftover movement after, and `Bot::kite` steps ranged Champions back out of reach when they are behind on Health (kiting while ahead cost the Marksman tempo).
+- Measured with `holdfast:simulate --rules='{"freeMovement":true}'` (3000 mixed-map games): it made Rootwarden (forest discount splits well) the clear outlier, so Rootwarden Health is 9 and Bounty Hunter Health 11; Champion win rates now sit at 48-53%. Bots walk up before their cards, spend leftover movement after, and `Bot::kite` steps ranged Champions back out of reach when they are behind on Health (kiting while ahead cost the Bounty Hunter tempo).
 
 ## Long games and respawning
 

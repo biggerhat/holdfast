@@ -812,6 +812,12 @@ final class GameMatch
         if ($instance === self::SIGNATURE_REACTION && $p->sigReactionUsed) {
             return 'Already used during this turn.';
         }
+        if ($instance === self::SIGNATURE_REACTION && $this->rules->signatureReactionCooldown < 0) {
+            return 'Signature Reactions are not in play.';
+        }
+        if ($instance === self::SIGNATURE_REACTION && $p->sigReactionRest > 0) {
+            return 'Still recovering.';
+        }
 
         return null;
     }
@@ -1541,6 +1547,7 @@ final class GameMatch
         $this->spendEnergy($player, $card->cost);
         if ($instance < 0) {
             $p->sigReactionUsed = true;
+            $p->sigReactionRest = max(0, $this->rules->signatureReactionCooldown) * count($this->order) + ($this->rules->signatureReactionCooldown > 0 ? 1 : 0);
         } else {
             $p->deck->discardFromHand($instance);
         }
@@ -2146,6 +2153,7 @@ final class GameMatch
         $p->sigActionUsed = false;
         foreach ($this->players as $other) {
             $other->sigReactionUsed = false;
+            $other->sigReactionRest = max(0, $other->sigReactionRest - 1);
             $other->pitchedOffTurn = 0; // a new turn: everyone gets their pitch for answering it back
             $other->silenced = false;   // a silence lasts for the turn it was cast in
         }

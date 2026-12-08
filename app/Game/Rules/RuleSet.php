@@ -38,6 +38,8 @@ final readonly class RuleSet
         public float $respawnHealthFraction = 0.5,
         /** Each respawn after the first returns with this fraction of the last one's Health (1 = no decay). */
         public float $respawnDecay = 1.0,
+        /** Signature Reaction: -1 = never available; 0 = once during every opponent turn; N = then rests for N further rounds after each use. */
+        public int $signatureReactionCooldown = 0,
         /** A Champion that cannot pay the tiles a respawn costs (and keep one) is out for good. */
         public bool $respawnNeedsTiles = true,
         /** A Champion whose Nth fall this is stays down for good (0 = no limit). */
