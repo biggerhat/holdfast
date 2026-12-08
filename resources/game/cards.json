@@ -190,10 +190,7 @@
         ],
         "text": "Cancel that card's effects against you. Cannot answer a High Stakes card.",
         "trigger": "targeted",
-        "answers": [
-            "uncontested",
-            "contestable"
-        ],
+        "answers": ["uncontested", "contestable"],
         "pitch": 1
     },
     {
@@ -309,10 +306,7 @@
         ],
         "text": "Cancel that card's effects against you and draw a card. Cannot answer a High Stakes card.",
         "trigger": "targeted",
-        "answers": [
-            "uncontested",
-            "contestable"
-        ],
+        "answers": ["uncontested", "contestable"],
         "pitch": 1
     },
     {
@@ -2399,10 +2393,7 @@
         "text": "Cancel that card's effects against you and draw a card. Cannot answer a High Stakes card.",
         "pitch": 1,
         "trigger": "targeted",
-        "answers": [
-            "uncontested",
-            "contestable"
-        ]
+        "answers": ["uncontested", "contestable"]
     },
     {
         "id": "lock-on",
