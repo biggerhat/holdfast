@@ -494,7 +494,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. +1 Speed. Charge it, then spend 3 charge to move 4 more.",
+        "text": "Equipment. +1 Speed. Discharge (3): Move 4 more.",
         "equipment": {
             "passive": [
                 {
@@ -522,7 +522,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. +1 Range. Spend 2 charge to draw 2 cards and discard the scope.",
+        "text": "Equipment. +1 Range. Discharge (2): Draw 2 cards, then discard.",
         "equipment": {
             "passive": [
                 {
@@ -551,7 +551,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Each hit you take does 1 less damage. Spend 4 charge to heal 5 and discard the plating.",
+        "text": "Equipment. Each hit you take does 1 less damage. Discharge (4): Heal 5, then discard.",
         "equipment": {
             "passive": [
                 {
@@ -581,7 +581,7 @@
         "cost": 1,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. You can hold 3 more Energy than usual. Spend 4 charge to gain 5 Energy.",
+        "text": "Equipment. You can hold 3 more Energy than usual. Discharge (4): Gain 5 Energy.",
         "equipment": {
             "passive": [
                 {
@@ -680,7 +680,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Spend 3 charge to deal 3 damage to each adjacent enemy.",
+        "text": "Equipment. Discharge (3): Deal 3 damage to each adjacent enemy.",
         "equipment": {
             "passive": [],
             "cash_in": {
@@ -760,7 +760,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Your maximum hand size is 1 higher. Spend 3 charge, then discard it, to draw 3 cards.",
+        "text": "Equipment. Your maximum hand size is 1 higher. Discharge (3): Draw 3 cards, then discard.",
         "equipment": {
             "passive": [
                 {
@@ -3475,7 +3475,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Gains 1 charge at the start of each of your turns. Spend 3 charge to restore 4 Health and discard the graft.",
+        "text": "Equipment. +1 {charge} each turn. Discharge (3): Heal 4 Health, then discard.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -3501,7 +3501,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Each hit you take does 1 less damage. Gains 1 charge each turn. Spend 3 charge to gain a ward of 3.",
+        "text": "Equipment. Each hit you take does 1 less damage. +1 {charge} each turn. Discharge (3): Gain a ward of 3.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -3531,7 +3531,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Your maximum hand size is 1 higher. Gains 1 charge each turn. Spend 4 charge to gain 4 Energy and discard it.",
+        "text": "Equipment. Your maximum hand size is 1 higher. +1 {charge} each turn. Discharge (4): Gain 4 Energy, then discard.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -3561,7 +3561,7 @@
         "cost": 1,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Gains 1 charge each turn. Spend 3 charge to gain 2 Energy.",
+        "text": "Equipment. +1 {charge} each turn. Discharge (3): Gain 2 Energy.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -3586,7 +3586,7 @@
         "cost": 1,
         "contest": "uncontested",
         "target": "self",
-        "text": "Every piece of equipment you have in play gains 1 charge.",
+        "text": "Each equipment you have in play gains 1 {charge}.",
         "pitch": 1,
         "effects": [
             {
@@ -3687,7 +3687,7 @@
         "cost": 1,
         "contest": "uncontested",
         "target": "self",
-        "text": "Every piece of equipment you have in play gains 1 charge. Gain 1 Energy.",
+        "text": "Each equipment you have in play gains 1 {charge}. Gain 1 Energy.",
         "pitch": 1,
         "effects": [
             {
@@ -3995,7 +3995,7 @@
         "cost": 3,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Gains 1 charge each turn. Spend 4 charge to gain 8 Energy and discard it.",
+        "text": "Equipment. +1 {charge} each turn. Discharge (4): Gain 8 Energy, then discard.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -4020,7 +4020,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Each hit you take does 1 less damage. Gains 1 charge each turn. Spend 3 charge to deal 4 damage to each adjacent enemy and discard it.",
+        "text": "Equipment. Each hit you take does 1 less damage. +1 {charge} each turn. Discharge (3): Deal 4 damage to each adjacent enemy, then discard.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -4051,7 +4051,7 @@
         "cost": 2,
         "contest": "uncontested",
         "target": "none",
-        "text": "Equipment. Your maximum hand size is 1 higher. Spend 3 charge to gain 5 Energy and discard it.",
+        "text": "Equipment. Your maximum hand size is 1 higher. Discharge (3): Gain 5 Energy, then discard.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {

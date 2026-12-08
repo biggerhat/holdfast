@@ -10,7 +10,8 @@ export const GLOSSARY: [term: string, definition: string][] = [
     ['Wall', 'A barrier on the edge between two tiles. Blocks walking, forced movement and aimed cards unless a card pierces walls.'],
     ['Pierces walls', 'This card can be aimed across walls. Mountains still block sight.'],
     ['Item slot', 'Room for equipment or a drone. Everyone has a few.'],
-    ['Charge', 'Stored on equipment (by paying Energy, or by itself) and spent to cash it in.'],
+    ['Charge', 'Stored on equipment (by paying Energy, or by itself) and spent to cash it in. Shown as the battery icon.'],
+    ['Discharge', 'Spend that much charge on the equipment to get the effect. "Then discard" means the equipment is used up.'],
     ['Covert', 'Played face down: everyone sees a card was played, not which.'],
     ['Forecast', 'A public prediction about the next enemy turn. If it comes true, you are paid.'],
     ['Ward', 'A shield that soaks up damage from cards until the start of your next turn.'],
@@ -33,7 +34,7 @@ export const GLOSSARY: [term: string, definition: string][] = [
 ];
 
 /** Mechanic names that card text sets in bold. */
-const MECHANICS = new Set(['Power Struggle', 'Spoils', 'Closer']);
+const MECHANICS = new Set(['Power Struggle', 'Spoils', 'Closer', 'Discharge']);
 
 const WORDS = GLOSSARY.filter(([term]) => !['Speed', 'Range', 'Claim', 'Flip', 'Neutralize'].includes(term));
 const FORMS: Record<string, string> = {
