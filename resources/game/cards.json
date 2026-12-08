@@ -370,7 +370,7 @@
     },
     {
         "id": "aimed-shot",
-        "name": "Aimed Shot",
+        "name": "Warrant Shot",
         "type": "action",
         "cost": 2,
         "contest": "contestable",
@@ -402,7 +402,7 @@
     },
     {
         "id": "snap-shot",
-        "name": "Snap Shot",
+        "name": "Quick Draw",
         "type": "action",
         "cost": 1,
         "contest": "uncontested",
@@ -1230,7 +1230,7 @@
     },
     {
         "id": "pin-down",
-        "name": "Pin Down",
+        "name": "Pin the Mark",
         "type": "action",
         "cost": 2,
         "contest": "uncontested",
@@ -1251,7 +1251,7 @@
     },
     {
         "id": "dead-eye",
-        "name": "Dead Eye",
+        "name": "Dead or Alive",
         "type": "action",
         "cost": 2,
         "contest": "uncontested",
@@ -1271,7 +1271,7 @@
     },
     {
         "id": "steady-hands",
-        "name": "Steady Hands",
+        "name": "Take Aim",
         "type": "action",
         "cost": 1,
         "contest": "uncontested",
@@ -1573,7 +1573,7 @@
     },
     {
         "id": "tripwire",
-        "name": "Tripwire",
+        "name": "Bear Trap",
         "type": "item",
         "cost": 1,
         "contest": "uncontested",
