@@ -328,9 +328,9 @@ const terrain = [
                 <section id="defeat" class="space-y-3">
                     <h2 class="text-2xl font-bold text-cyan-300">Being defeated</h2>
                     <p>
-                        At 0 Health your Champion falls. If you still own any tiles, you return at an owned tile with {{ rules.respawnPercent }}%
-                        Health. You skip movement that turn and give up {{ rules.tilesLostPerDeath }} tile the first time, and one more for each
-                        further fall. If you own none, you are out of the match.
+                        At 0 Health your Champion falls. If you can pay the tiles it costs and still keep one, you return at an owned tile with
+                        {{ rules.respawnPercent }}% Health. You skip movement that turn and give up {{ rules.tilesLostPerDeath }} tile the first time,
+                        and one more for each further fall. If you cannot pay that and keep a tile, you are out of the match.
                     </p>
                 </section>
 

@@ -36,6 +36,12 @@ final readonly class RuleSet
         public Defeat $defeat = Defeat::RespawnOrEliminate,
         /** On respawn a Champion returns with this fraction of max Health, rounded up. */
         public float $respawnHealthFraction = 0.5,
+        /** Each respawn after the first returns with this fraction of the last one's Health (1 = no decay). */
+        public float $respawnDecay = 1.0,
+        /** A Champion that cannot pay the tiles a respawn costs (and keep one) is out for good. */
+        public bool $respawnNeedsTiles = true,
+        /** A Champion whose Nth fall this is stays down for good (0 = no limit). */
+        public int $maxDeaths = 0,
         /** A Champion that respawns cannot Move on the turn it returns. */
         public bool $respawnSkipsMove = true,
         /** Lay out terrain and objectives on the board. Off gives a flat, open map. */
@@ -120,8 +126,8 @@ final readonly class RuleSet
         return (int) ceil($claimable * $this->victoryTerritoryPercent / 100);
     }
 
-    public function respawnHealth(int $maxHealth): int
+    public function respawnHealth(int $maxHealth, int $deaths = 1): int
     {
-        return max(1, (int) ceil($maxHealth * $this->respawnHealthFraction));
+        return max(1, (int) ceil($maxHealth * $this->respawnHealthFraction * ($this->respawnDecay ** max(0, $deaths - 1))));
     }
 }

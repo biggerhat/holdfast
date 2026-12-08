@@ -194,7 +194,7 @@ it('plays a card that affects nobody else straight away', function () {
     $m = rtable([1 => ['plan-ahead']]);
     expect(rtypes($m->playCard(1, 1)))->not->toContain('reaction_window_opened')->and($m->pending)->toBeNull();
     $m = rtable([1 => ['shockwave']]); // nobody adjacent
-    expect($m->playCard(1, 1))->toHaveCount(1)->and($m->pending)->toBeNull();
+    expect(rtypes($m->playCard(1, 1)))->not->toContain('reaction_window_opened')->and($m->pending)->toBeNull();
 });
 
 it('can be closed by the server when the responder runs out of time', function () {

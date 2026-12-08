@@ -33,6 +33,7 @@ class SimulateGames extends Command
         $seatWins = [1 => 0, 2 => 0];
         $ends = ['territory' => 0, 'elimination' => 0, 'called' => 0, 'stuck' => 0];
         $rounds = 0;
+        $lengths = []; // [rounds, falls] per game
         $econ = ['turns' => 0, 'pitches' => 0, 'energy_left' => 0, 'hand_left' => 0];
 
         for ($g = 0; $g < $games; $g++) {
@@ -60,6 +61,7 @@ class SimulateGames extends Command
                 }
             }
             $rounds += $m->round;
+            $lengths[] = [$m->round, array_sum(array_map(fn ($p) => $p->deaths, $m->players))];
             foreach ($bots as $b) {
                 foreach ($b->stats as $k => $v) {
                     $econ[$k] += $v;
@@ -67,7 +69,12 @@ class SimulateGames extends Command
             }
             if ($stuck) {
                 $ends['stuck']++;
-                $this->warn(sprintf('Stuck: seed %d, round %d, active %d, phase %s, pending %s, loadout %s', $seed + $g, $m->round, $m->activePlayerId(), $m->phase->value, $m->pending ? $m->pending['card'].'/'.$m->stage() : 'none', json_encode($load)));
+                if (getenv('HOLDFAST_DEBUG_STUCK')) {
+                    foreach (array_slice($bots[$actor]->events, -12) as $e) {
+                        $this->line($e->type.' '.json_encode($e->data));
+                    }
+                }
+                $this->warn(sprintf('Stuck (%s): seed %d, round %d, active %d, phase %s, pending %s, loadout %s', $bots[$actor]->lastViolation ?? '?', $seed + $g, $m->round, $m->activePlayerId(), $m->phase->value, $m->pending ? $m->pending['card'].'/'.$m->stage() : 'none', json_encode($load)));
 
                 continue;
             }
@@ -126,6 +133,10 @@ class SimulateGames extends Command
 
         $decided = array_sum($seatWins);
         $this->info(sprintf('%d games, avg %.1f rounds. Ended by: territory %d, elimination %d, called at round %d (judged on tiles): %d, stuck: %d', $games, $rounds / max(1, $games), $ends['territory'], $ends['elimination'], $cap, $ends['called'], $ends['stuck']));
+        usort($lengths, fn ($a, $b) => $a[0] <=> $b[0]);
+        $n = max(1, count($lengths));
+        $tail = array_slice($lengths, (int) floor($n * 0.9));
+        $this->line(sprintf('Length: median %d rounds, p90 %d, p99 %d, longest %d; %.1f%% run past round 25. Falls per game %.1f (longest tenth: %.1f).', $lengths[(int) floor($n * 0.5)][0] ?? 0, $lengths[(int) floor($n * 0.9)][0] ?? 0, $lengths[(int) floor($n * 0.99)][0] ?? 0, end($lengths)[0] ?? 0, 100 * count(array_filter($lengths, fn ($l) => $l[0] > 25)) / $n, array_sum(array_column($lengths, 1)) / $n, $tail === [] ? 0 : array_sum(array_column($tail, 1)) / count($tail)));
         $this->line(sprintf('First seat won %.1f%% of %d decided games.', 100 * $seatWins[1] / max(1, $decided), $decided));
         $t = max(1, $econ['turns']);
         $this->line(sprintf('Per turn: %.2f pitches, %.1f Energy unspent, %.1f cards left in hand (%d turns).', $econ['pitches'] / $t, $econ['energy_left'] / $t, $econ['hand_left'] / $t, $econ['turns']));

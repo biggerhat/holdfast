@@ -60,6 +60,7 @@ export interface EquipmentItem {
 export interface CardDef {
     /** ignores walls when aimed */
     pierce?: boolean;
+    ends_turn?: boolean;
     id: string;
     name: string;
     type: 'action' | 'reaction' | 'item';

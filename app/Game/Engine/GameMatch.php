@@ -627,7 +627,7 @@ final class GameMatch
             $events[] = new Event('tile_changed', ['hex' => $tile->key(), 'owner' => null]);
         }
         $p->hex = $hex;
-        $p->health = $this->rules->respawnHealth($p->stats->health);
+        $p->health = $this->rules->respawnHealth($p->stats->health, $p->deaths);
         $p->skipMoveThisTurn = $this->rules->respawnSkipsMove;
         $this->phase = $p->skipMoveThisTurn || $this->rules->freeMovement ? Phase::Play : Phase::Move;
 
@@ -708,6 +708,8 @@ final class GameMatch
         $outcome = (new DefeatResolver($this->rules))->resolve($this->board, $target, $fellOn, $source, $killerTakesTile);
         $p->hex = null;
         $p->deaths++;
+        $outOfLives = ($this->rules->maxDeaths > 0 && $p->deaths >= $this->rules->maxDeaths)
+            || ($this->rules->respawnNeedsTiles && $this->board->countOwnedBy($target) <= $p->deaths * $this->rules->tilesLostPerDeath);
         if ($this->hasPerk($target, 'afterimage')) {
             // the Revenant leaves a hidden mine where it fell
             $this->board->placeTrap($fellOn, $target, 'mine');
@@ -718,7 +720,7 @@ final class GameMatch
             'tile_owner' => $outcome->tileNowOwnedBy, 'killer_rewarded' => $outcome->killerRewarded,
         ]);
 
-        if ($outcome->eliminated) {
+        if ($outcome->eliminated || $outOfLives) {
             $p->eliminated = true;
             $events[] = new Event('player_eliminated', ['player' => $target]);
         }
@@ -1249,7 +1251,7 @@ final class GameMatch
         if ($damaged === []) {
             $this->resolving = $instance;
 
-            return [...$events, ...(new EffectResolver)->apply($this, $player, $card, $target)];
+            return $this->endsTurnAfter($card, $player, [...$events, ...(new EffectResolver)->apply($this, $player, $card, $target)]);
         }
 
         $responders = array_keys($damaged);
@@ -1784,7 +1786,23 @@ final class GameMatch
 
         $this->resolving = $pending['instance'];
 
-        return (new EffectResolver)->apply($this, $pending['source'], $card, $target, $mods);
+        return $this->endsTurnAfter($card, $pending['source'], (new EffectResolver)->apply($this, $pending['source'], $card, $target, $mods));
+    }
+
+    /**
+     * A card that says it ends your turn does so once it has fully resolved (after any reaction or struggle), unless the turn is
+     * already over because something in it ended the match or knocked the player out.
+     *
+     * @param  list<Event>  $events
+     * @return list<Event>
+     */
+    private function endsTurnAfter(CardDefinition $card, int $player, array $events): array
+    {
+        if (! $card->endsTurn || $this->isFinished() || $this->pending !== null || $player !== $this->activePlayerId() || $this->phase === Phase::Respawn) {
+            return $events;
+        }
+
+        return [...$events, ...$this->finishTurn()];
     }
 
     /** @param  list<array<string, mixed>>  $effects */
@@ -2041,7 +2059,7 @@ final class GameMatch
     /** Time is up: most tiles, then most Health, then whoever played last. */
     private function leaderAtTheLimit(): int
     {
-        $alive = array_values(array_filter($this->order, fn (int $id) => ! $this->players[$id]->eliminated));
+        $alive = array_values(array_filter($this->order, fn (int $id) => ! $this->players[$id]->eliminated)) ?: $this->order;   // everyone fell: judge them all
         usort($alive, fn (int $a, int $b) => [$this->board->countOwnedBy($b), $this->players[$b]->health, array_search($b, $this->order, true)]
             <=> [$this->board->countOwnedBy($a), $this->players[$a]->health, array_search($a, $this->order, true)]);
 

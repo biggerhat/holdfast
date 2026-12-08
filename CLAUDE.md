@@ -44,3 +44,9 @@
 
 - `RuleSet::freeMovement` (default true): no Move phase. A turn starts in Play and Speed is one pool spent any time, between cards (`GameMatch::movesInPlay`); `endMovePhase`/`moveLater` are no-ops and `lateMovePenalty` is unused. Set `freeMovement` false to get the old phases (tests that exercise phases pin it in `rtable` and a few others).
 - Measured with `holdfast:simulate --rules='{"freeMovement":true}'` (3000 mixed-map games): it made Rootwarden (forest discount splits well) the clear outlier, so Rootwarden Health is 9 and Marksman Health 11; Champion win rates now sit at 48-53%. Bots walk up before their cards, spend leftover movement after, and `Bot::kite` steps ranged Champions back out of reach when they are behind on Health (kiting while ahead cost the Marksman tempo).
+
+## Long games and respawning
+
+- `RuleSet::respawnNeedsTiles` (default true): a fallen Champion that cannot pay the respawn tile cost (`deaths * tilesLostPerDeath`) and keep one tile is out. Also available, off by default: `maxDeaths` (the Nth fall is final) and `respawnDecay` (each respawn returns with that fraction of the last one's Health).
+- `holdfast:simulate` now reports game length (median, p90, % past round 25) and falls per game. 3000 mixed-map games, seed 2000: baseline median 17 rounds, 27.5% run past round 25, 6.0 falls per game. `respawnNeedsTiles` alone: median 14, 12.8% past 25, 4.1 falls. With `tilesLostPerDeath` 2: median 12, 7.1%, 3.0 falls. `maxDeaths` 3/4/5: median 11/13/15, 7.5/9.3/12.3% past 25. `respawnDecay` 0.6: 10.3%. `overloadFromRound` 10: 22.0%. `respawnHealthFraction` 0.3: 17.7%. `tilesLostPerDeath` 2 alone: 25.8%. `roundLimit` 25 only moves the cap.
+- Cards with `ends_turn` (Shockwave, Shield Bash, Garrison, Take Back, Private Physician) end the turn when they resolve; the bot walks first and plays them last.

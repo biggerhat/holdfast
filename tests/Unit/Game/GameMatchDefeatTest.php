@@ -8,7 +8,7 @@ use App\Game\Rules\RuleSet;
 
 function fight(array $rules = []): GameMatch
 {
-    [$m] = GameMatch::start(RuleSet::default(['terrain' => false, 'freeMovement' => false, 'lateSeatTiles' => 0, ...$rules]), [1, 2]);
+    [$m] = GameMatch::start(RuleSet::default(['terrain' => false, 'freeMovement' => false, 'lateSeatTiles' => 0, 'respawnNeedsTiles' => false, ...$rules]), [1, 2]);
 
     return $m;
 }
@@ -86,7 +86,7 @@ it('lets the killer take the tile', function () {
 });
 
 it('ends the turn of an active player who eliminates themselves', function () {
-    [$m] = GameMatch::start(RuleSet::default(['lateSeatTiles' => 0]), [1, 2, 3]);
+    [$m] = GameMatch::start(RuleSet::default(['lateSeatTiles' => 0, 'respawnNeedsTiles' => false]), [1, 2, 3]);
     $events = $m->dealDamage(1, 99); // environmental, on its only tile
     expect($m->players[1]->eliminated)->toBeTrue()
         ->and($m->activePlayerId())->toBe(2)
@@ -94,7 +94,7 @@ it('ends the turn of an active player who eliminates themselves', function () {
 });
 
 it('skips eliminated players in turn order', function () {
-    [$m] = GameMatch::start(RuleSet::default(['lateSeatTiles' => 0]), [1, 2, 3]);
+    [$m] = GameMatch::start(RuleSet::default(['lateSeatTiles' => 0, 'respawnNeedsTiles' => false]), [1, 2, 3]);
     $m->dealDamage(2, 99);
     $m->endTurn(1);
     expect($m->activePlayerId())->toBe(3);

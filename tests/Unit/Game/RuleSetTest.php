@@ -40,7 +40,7 @@ it('gives every seat after the first extra starting tiles beside its start, near
     foreach ($m->board->ownedBy(2) as $h) {
         expect($h->distanceTo($m->players[2]->hex))->toBeLessThanOrEqual(1);
     }
-    [$off] = GameMatch::start(RuleSet::default(['terrain' => false, 'lateSeatTiles' => 0]), [1, 2]);
+    [$off] = GameMatch::start(RuleSet::default(['terrain' => false, 'lateSeatTiles' => 0, 'respawnNeedsTiles' => false]), [1, 2]);
     expect(count($off->board->ownedBy(2)))->toBe(1);
 });
 
