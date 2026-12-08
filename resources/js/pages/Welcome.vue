@@ -47,7 +47,7 @@ const steps = [
         title: 'Build',
         text: 'Pick a Champion (the board), a Coach (decisions) and a Sponsor (resources), or draft them against your friends. Each brings 20 cards to your deck.',
     },
-    { n: '2', title: 'Move & claim', text: 'Walk the hex board. Every tile you step on becomes yours.' },
+    { n: '2', title: 'Move & claim', text: 'Walk the hex board whenever you like, even between cards. Every tile you step on becomes yours.' },
     {
         n: '3',
         title: 'Play cards',

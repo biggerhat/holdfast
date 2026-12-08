@@ -67,6 +67,10 @@
             {
                 "tag": "Art",
                 "text": "Every card has its own icon from game-icons.net, tinted to the card's colour. Finished 750x1050 card images can be exported."
+            },
+            {
+                "tag": "Screen",
+                "text": "On a phone the map key starts closed so it no longer covers the board, and Updates is in the match menu."
             }
         ]
     }

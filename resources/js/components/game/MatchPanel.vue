@@ -346,7 +346,11 @@ const lesson = computed<{ title: string; body: string } | null>(() => {
 });
 
 // the map key floats over the board; once someone closes it, it stays closed
-const keyOpen = ref(typeof localStorage === 'undefined' || localStorage.getItem('holdfast.key') !== 'closed');
+// the map key starts open on a big screen (until you close it), and closed on a phone, where it would cover the board
+const keyOpen = ref(
+    typeof localStorage === 'undefined' ||
+        (localStorage.getItem('holdfast.key') ?? (window.matchMedia('(min-width: 1024px)').matches ? 'open' : 'closed')) === 'open',
+);
 const toggleKey = () => {
     keyOpen.value = !keyOpen.value;
     localStorage.setItem('holdfast.key', keyOpen.value ? 'open' : 'closed');
