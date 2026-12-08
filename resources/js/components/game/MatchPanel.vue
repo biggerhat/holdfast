@@ -460,10 +460,20 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 const winner = computed(() => (props.game.winner_seat ? name(props.game.winner_seat) : null));
 
 // player panels: a quick-info row for everyone, rolled down on click (and open by itself when you must pick one of their items)
-const openSeats = ref<number[]>([]);
+const OPEN_KEY = 'holdfast.openSeats';
+const openSeats = ref<number[]>(
+    (() => {
+        try {
+            return JSON.parse((typeof localStorage !== 'undefined' && localStorage.getItem(OPEN_KEY)) || '[]');
+        } catch {
+            return [];
+        }
+    })(),
+);
 const isOpen = (seat: number) => openSeats.value.includes(seat) || canDestroy(seat);
 const toggleSeat = (seat: number) => {
     openSeats.value = openSeats.value.includes(seat) ? openSeats.value.filter((x) => x !== seat) : [...openSeats.value, seat];
+    localStorage.setItem(OPEN_KEY, JSON.stringify(openSeats.value));
 };
 // the card that was just played, at full size on request
 const viewCard = ref<CardDef | null>(null);

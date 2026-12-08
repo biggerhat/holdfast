@@ -11,6 +11,7 @@ export async function launch() {
 export async function twoPlayers(browser, base) {
     const open = async () => {
         const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+        await context.addInitScript(() => localStorage.setItem('holdfast.openSeats', '[1,2,3]'));   // player panels open, so tests can read them
         const page = await context.newPage();
         page.on('pageerror', (e) => console.log('    PAGEERROR', e.message));
         page.on('response', (r) => {
