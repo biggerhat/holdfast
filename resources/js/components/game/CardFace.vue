@@ -4,10 +4,9 @@ import { computed } from 'vue';
 import CardArt from './CardArt.vue';
 import KeywordText from './KeywordText.vue';
 
-const props = withDefaults(defineProps<{ card: CardDef; count?: number; as?: string; size?: 'normal' | 'print' }>(), {
-    as: 'article',
-    size: 'normal',
-});
+// Every card is the same 5:7 shape and looks the same at any width: the whole face is laid out in container units
+// (1cqw = 1% of the card's width), so it scales like a printed card instead of growing with its text.
+const props = withDefaults(defineProps<{ card: CardDef; count?: number; as?: string }>(), { as: 'article' });
 
 // One colour family per kind of card: the frame, the cost gem and the type ribbon all share it.
 const theme = computed(
@@ -37,45 +36,51 @@ const line = computed(() =>
         .filter(Boolean)
         .join(' · '),
 );
+// Long rules text steps down one size so it never spills out of its box.
+const textSize = computed(() => (props.card.text.length > 150 ? 'text-[4.5cqw]' : 'text-[5.3cqw]'));
 </script>
 
 <template>
-    <component
-        :is="as"
-        class="relative rounded-lg bg-gradient-to-b p-[3px] text-slate-100 shadow-md"
-        :class="[theme.frame, size === 'print' && 'h-full']"
-    >
+    <component :is="as" class="relative block aspect-[5/7] w-full text-slate-100" style="container-type: inline-size">
         <span
             v-if="count && count > 1"
-            class="hud-num absolute -left-2 -top-2 z-10 rounded-sm bg-slate-700 px-1.5 text-xs text-slate-100 ring-1 ring-slate-500"
+            class="hud-num absolute -left-[2cqw] -top-[2cqw] z-10 rounded-sm bg-slate-700 px-[1.8cqw] text-[4.5cqw] text-slate-100 ring-1 ring-slate-500"
             >×{{ count }}</span
         >
-        <div class="flex h-full flex-col gap-1.5 rounded-[7px] bg-gradient-to-b from-slate-800 to-slate-950 p-2">
-            <div class="flex items-center gap-2">
-                <span
-                    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base font-bold shadow ring-2"
-                    :class="theme.gem"
-                    :title="`Costs ${card.cost} Energy`"
-                    >{{ card.cost }}</span
+        <div class="absolute inset-0 rounded-[3.4cqw] bg-gradient-to-b p-[0.9cqw] shadow-md" :class="theme.frame">
+            <div class="flex h-full flex-col gap-[2cqw] overflow-hidden rounded-[2.6cqw] bg-gradient-to-b from-slate-800 to-slate-950 p-[3cqw]">
+                <div class="flex shrink-0 items-center gap-[2.5cqw]">
+                    <span
+                        class="flex h-[11cqw] w-[11cqw] shrink-0 items-center justify-center rounded-full text-[6.2cqw] font-bold shadow ring-2"
+                        :class="theme.gem"
+                        :title="`Costs ${card.cost} Energy`"
+                        >{{ card.cost }}</span
+                    >
+                    <h3 class="min-w-0 flex-1 truncate text-[6.2cqw] font-bold leading-tight tracking-tight">{{ card.name }}</h3>
+                </div>
+                <div
+                    class="aspect-[8/5] w-full shrink-0 overflow-hidden rounded-[2cqw] bg-slate-950/70 ring-1 ring-slate-600/70 [&>img]:h-full [&>svg]:h-full"
                 >
-                <h3 class="min-w-0 flex-1 text-[15px] font-bold leading-tight tracking-tight">{{ card.name }}</h3>
+                    <CardArt :card="card" />
+                </div>
+                <p
+                    class="shrink-0 truncate rounded-sm px-[2cqw] py-[0.8cqw] text-center text-[3.8cqw] font-semibold uppercase tracking-[0.08em]"
+                    :class="theme.ribbon"
+                >
+                    {{ line }}
+                </p>
+                <p
+                    class="min-h-0 flex-1 overflow-hidden rounded-[2cqw] border border-slate-700/70 bg-slate-950/50 px-[2.5cqw] py-[2cqw] leading-snug text-slate-200"
+                    :class="textSize"
+                >
+                    <KeywordText :text="card.text" />
+                </p>
+                <p class="flex h-[6.5cqw] shrink-0 items-center justify-end text-[4.2cqw] text-fuchsia-300">
+                    <span v-if="card.pitch > 0" class="rounded-full bg-fuchsia-950/70 px-[2.6cqw] py-[0.4cqw] ring-1 ring-fuchsia-500/40"
+                        >Pitch for {{ card.pitch }}⚡</span
+                    >
+                </p>
             </div>
-            <div
-                class="overflow-hidden rounded-md bg-slate-950/70 ring-1 ring-slate-600/70"
-                :class="size === 'print' ? '[&>img]:h-52 [&>svg]:h-52' : '[&>img]:h-24 [&>svg]:h-24'"
-            >
-                <CardArt :card="card" />
-            </div>
-            <p class="rounded-sm px-2 py-0.5 text-center text-[10px] font-semibold uppercase tracking-[0.14em]" :class="theme.ribbon">{{ line }}</p>
-            <p
-                class="flex-1 rounded-md border border-slate-700/70 bg-slate-950/50 px-2 py-1.5 leading-snug text-slate-200"
-                :class="size === 'print' ? 'text-base' : 'text-xs'"
-            >
-                <KeywordText :text="card.text" />
-            </p>
-            <p v-if="card.pitch > 0" class="flex items-center justify-end gap-1 text-[11px] text-fuchsia-300">
-                <span class="rounded-full bg-fuchsia-950/70 px-2 py-0.5 ring-1 ring-fuchsia-500/40">Pitch for {{ card.pitch }}⚡</span>
-            </p>
         </div>
     </component>
 </template>

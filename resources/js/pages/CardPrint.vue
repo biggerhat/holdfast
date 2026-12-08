@@ -11,7 +11,7 @@ defineProps<{ card: CardDef }>();
     <Head :title="card.name" />
     <div class="flex min-h-screen items-center justify-center bg-slate-950 p-6">
         <div class="h-[420px] w-[300px]" data-card-print>
-            <CardFace :card="card" as="div" size="print" />
+            <CardFace :card="card" as="div" />
         </div>
     </div>
 </template>

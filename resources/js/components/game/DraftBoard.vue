@@ -167,7 +167,7 @@ const detail = (o: ComponentSummary) =>
                 />
             </div>
             <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-400">The 20-card deck</h3>
-            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 <CardFace v-for="c in deck" :key="c.id" :card="preview.cards[c.id]" :count="c.count" />
             </div>
         </section>

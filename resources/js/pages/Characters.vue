@@ -172,7 +172,7 @@ const bar = (n: number, max: number) => `${Math.min(100, (n / max) * 100)}%`;
                         </button>
                     </div>
 
-                    <div v-if="open === p.id" class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+                    <div v-if="open === p.id" class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
                         <CardFace v-for="c in deckOf(p)" :key="c.id" :card="cards[c.id]" :count="c.count" />
                     </div>
                 </section>
