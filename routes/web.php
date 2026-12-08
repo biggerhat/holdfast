@@ -15,6 +15,7 @@ Route::get('/', [ReferenceController::class, 'home'])->name('home');
 Route::get('/rules', [ReferenceController::class, 'rules'])->name('rules');
 Route::get('/characters', [ReferenceController::class, 'characters'])->name('characters');
 Route::get('/cards', [ReferenceController::class, 'cards'])->name('cards');
+Route::get('/credits', [ReferenceController::class, 'credits'])->name('credits');
 Route::get('/cards/{card}/print', [ReferenceController::class, 'printCard'])->name('cards.print');
 
 // Each throttle has its own bucket name: unnamed throttles share one counter per client across every route that uses them.

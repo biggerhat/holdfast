@@ -62,6 +62,24 @@ class ReferenceController extends Controller
         return Inertia::render('Cards', ['cards' => array_values($this->cardMap()), 'owners' => $owners]);
     }
 
+    /** Who made the art and under what licence (the card icons from game-icons.net need a credit). */
+    public function credits(): Response
+    {
+        $data = json_decode((string) file_get_contents(resource_path('game/card_icon_credits.json')), true);
+        $cards = $this->cardMap();
+        $count = [];
+        foreach ($data['icons'] as $icon) {
+            $count[$icon['author']] = ($count[$icon['author']] ?? 0) + 1;
+        }
+
+        return Inertia::render('Credits', [
+            'source' => $data['source'],
+            'license' => $data['license'],
+            'authors' => array_map(fn ($a) => [...$a, 'icons' => $count[$a['id']] ?? 0], $data['authors']),
+            'cardCount' => count($cards),
+        ]);
+    }
+
     /** One card on its own, at a fixed size, for the card image export. */
     public function printCard(string $card): Response
     {

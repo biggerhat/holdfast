@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { cardIllustration } from '@/lib/art';
+import { cardIcon, cardIllustration } from '@/lib/art';
 import type { CardDef } from '@/types/game';
 import { computed } from 'vue';
 
@@ -65,6 +65,7 @@ const GLYPHS: [string, string][] = [
 const ITEM = 'M12,14 H52 V30 H12 Z M22,14 V8 H42 V14 M12,22 H52';
 
 const illustration = computed(() => cardIllustration(props.card.id));
+const icon = computed(() => cardIcon(props.card.id));
 const glyph = computed(() => {
     for (const [type, d] of GLYPHS) if (props.card.effect_types.includes(type)) return d;
     return props.card.type === 'item' ? ITEM : 'M32,6 L56,34 H8 Z';
@@ -130,6 +131,9 @@ const tint = computed(() => ({ action: '#22d3ee', reaction: '#e879f9', item: '#3
             <pattern :id="`g-${card.id}`" width="8" height="8" patternUnits="userSpaceOnUse">
                 <path d="M8,0 H0 V8" fill="none" :stroke="tint" stroke-opacity="0.12" stroke-width="0.5" />
             </pattern>
+            <mask v-if="icon" :id="`m-${card.id}`" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="40">
+                <image :href="icon" x="14" y="2" width="36" height="36" />
+            </mask>
         </defs>
         <rect width="64" height="40" :fill="`url(#g-${card.id})`" />
         <g :stroke="tint" stroke-opacity="0.2" stroke-width="0.7" fill="none" data-testid="card-texture" :data-texture="texture">
@@ -145,7 +149,17 @@ const tint = computed(() => ({ action: '#22d3ee', reaction: '#e879f9', item: '#3
             </template>
             <template v-else><path d="M0,40 L14,0 M10,40 L24,0 M54,40 L68,0 M44,40 L58,0" /></template>
         </g>
+        <rect
+            v-if="icon"
+            width="64"
+            height="40"
+            :fill="tint"
+            :mask="`url(#m-${card.id})`"
+            data-testid="card-icon"
+            :style="{ filter: `drop-shadow(0 0 1.5px ${tint})` }"
+        />
         <path
+            v-else
             :d="glyph"
             fill="none"
             :stroke="tint"

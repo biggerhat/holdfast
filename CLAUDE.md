@@ -33,6 +33,8 @@
 
 - Real art is optional and drop-in: `resources/art/...` by the naming rules in `docs/ART.md`, discovered by `resources/js/lib/art.ts` (`import.meta.glob`). `ChampionPortrait`, `CardArt` and `HexBoard` (tile, token and drone art) use it when present and draw the SVG otherwise. `npm run art` lists what exists.
 
+- Card pictures: each card has a game-icons.net icon (`resources/art/card-icons/<id>.svg`, credited on `/credits`); see `docs/ART.md`. Card faces (`CardFace.vue`) are always 5:7 and laid out in container units, so every card is the same size and style at any width.
+
 ## Power Struggle pitching
 
 - A bid is paid from cards first, then Energy: each side may pitch up to `RuleSet::struggleCards` (2) cards into its bids (`GameMatch::bid/contest`, `pitchIntoBid`, `bidCeiling`); pitched cards are lost win or lose, and a player who cannot beat the standing bid even with their cards concedes automatically.

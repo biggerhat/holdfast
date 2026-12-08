@@ -144,7 +144,10 @@ const bar = (n: number, max: number) => `${Math.min(100, (n / max) * 100)}%`;
                         <p class="text-sm text-slate-200">{{ p.signature.passive.text }}</p>
                     </div>
 
-                    <div v-if="p.signature && (p.signature.action || p.signature.reaction)" class="grid grid-cols-2 gap-3">
+                    <div
+                        v-if="p.signature && (p.signature.action || p.signature.reaction)"
+                        class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+                    >
                         <CardFace v-for="id in [p.signature.action, p.signature.reaction].filter(Boolean) as string[]" :key="id" :card="cards[id]" />
                     </div>
 

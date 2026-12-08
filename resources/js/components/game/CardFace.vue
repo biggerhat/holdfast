@@ -37,7 +37,10 @@ const line = computed(() =>
         .join(' · '),
 );
 // Long rules text steps down one size so it never spills out of its box.
-const textSize = computed(() => (props.card.text.length > 150 ? 'text-[4.5cqw]' : 'text-[5.3cqw]'));
+// Signature cards say so in the footer, where the pitch value goes, not in their rules text.
+const signature = computed(() => props.card.text.startsWith('Signature.'));
+const body = computed(() => props.card.text.replace(/^Signature\.\s*/, ''));
+const textSize = computed(() => (body.value.length > 150 ? 'text-[4.5cqw]' : 'text-[5.3cqw]'));
 </script>
 
 <template>
@@ -73,10 +76,17 @@ const textSize = computed(() => (props.card.text.length > 150 ? 'text-[4.5cqw]' 
                     class="min-h-0 flex-1 overflow-hidden rounded-[2cqw] border border-slate-700/70 bg-slate-950/50 px-[2.5cqw] py-[2cqw] leading-snug text-slate-200"
                     :class="textSize"
                 >
-                    <KeywordText :text="card.text" />
+                    <KeywordText :text="body" />
                 </p>
-                <p class="flex h-[6.5cqw] shrink-0 items-center justify-end text-[4.2cqw] text-fuchsia-300">
-                    <span v-if="card.pitch > 0" class="rounded-full bg-fuchsia-950/70 px-[2.6cqw] py-[0.4cqw] ring-1 ring-fuchsia-500/40"
+                <p class="flex h-[6.5cqw] shrink-0 items-center justify-between gap-[2cqw] text-[4.2cqw]">
+                    <span
+                        v-if="signature"
+                        class="rounded-full bg-amber-950/70 px-[2.6cqw] py-[0.4cqw] font-semibold text-amber-300 ring-1 ring-amber-400/50"
+                        >★ Signature</span
+                    >
+                    <span
+                        v-if="card.pitch > 0"
+                        class="ml-auto rounded-full bg-fuchsia-950/70 px-[2.6cqw] py-[0.4cqw] text-fuchsia-300 ring-1 ring-fuchsia-500/40"
                         >Pitch for {{ card.pitch }}⚡</span
                     >
                 </p>

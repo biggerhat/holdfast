@@ -38,6 +38,7 @@ const here = (name: string) => route().current(name);
         <main class="flex-1"><slot /></main>
         <footer class="border-t border-slate-800 py-6 text-center text-xs text-slate-400">
             Holdfast: a hex-territory card game. Rules are a working draft and change as we playtest.
+            <Link :href="route('credits')" class="ml-2 underline hover:text-slate-200">Credits</Link>
         </footer>
     </div>
 </template>

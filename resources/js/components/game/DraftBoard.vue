@@ -159,7 +159,10 @@ const detail = (o: ComponentSummary) =>
             <ul v-if="looked.tips?.length" class="list-disc space-y-1 pl-5 text-sm text-slate-300">
                 <li v-for="t in looked.tips" :key="t">{{ t }}</li>
             </ul>
-            <div v-if="looked.signature && (looked.signature.action || looked.signature.reaction)" class="grid max-w-md grid-cols-2 gap-3">
+            <div
+                v-if="looked.signature && (looked.signature.action || looked.signature.reaction)"
+                class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+            >
                 <CardFace
                     v-for="id in [looked.signature.action, looked.signature.reaction].filter(Boolean) as string[]"
                     :key="id"
