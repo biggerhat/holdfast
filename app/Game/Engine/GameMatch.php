@@ -14,6 +14,7 @@ use App\Game\Cards\ContestClass;
 use App\Game\Cards\Deck;
 use App\Game\Cards\EffectResolver;
 use App\Game\Cards\TargetKind;
+use App\Game\Contracts\GameEngine;
 use App\Game\Hex\Hex;
 use App\Game\Hex\HexGrid;
 use App\Game\Rules\DefeatResolver;
@@ -25,7 +26,7 @@ use Random\Randomizer;
  * Every public command validates, mutates and returns the Events it caused;
  * a rejected command throws RuleViolation and changes nothing.
  */
-final class GameMatch
+final class GameMatch implements GameEngine
 {
     use CoachStatuses;
     use DronesAndSpecials;
@@ -211,6 +212,56 @@ final class GameMatch
     public function isFinished(): bool
     {
         return $this->winner !== null;
+    }
+
+    public function winnerSeat(): ?int
+    {
+        return $this->winner;
+    }
+
+    /** The open window's responder if there is one, otherwise whoever's turn it is. */
+    public function awaitedSeat(): int
+    {
+        return $this->pending !== null ? $this->reactionResponder() : $this->activePlayerId();
+    }
+
+    public function forceAdvance(): array
+    {
+        return $this->pending !== null ? $this->forcePass() : $this->endTurn($this->activePlayerId());
+    }
+
+    /**
+     * Apply one action as sent by the client (or a bot): the single door into the rules for the server.
+     *
+     * @param  array<string, mixed>  $a
+     * @return list<Event>
+     */
+    public function act(int $player, array $a): array
+    {
+        return match ($a['type']) {
+            'react' => $this->react($player, (int) $a['instance'], isset($a['target_hex']) ? Hex::fromKey($a['target_hex']) : null),
+            'pass_reaction' => $this->passReaction($player),
+            'contest' => $this->contest($player, (int) $a['bid'], (array) ($a['pitch'] ?? [])),
+            'bid' => $this->bid($player, (int) $a['bid'], (array) ($a['pitch'] ?? [])),
+            'concede' => $this->concede($player),
+            'skip_response' => $this->forcePass(),
+            'move' => $this->move($player, array_map(Hex::fromKey(...), $a['path'])),
+            'deploy_drone' => $this->deployDrone($player, Hex::fromKey($a['hex'])),
+            'move_drone' => $this->moveDrone($player, Hex::fromKey($a['from']), Hex::fromKey($a['hex'])),
+            'respawn' => $this->respawn($player, Hex::fromKey($a['hex']), array_map(Hex::fromKey(...), $a['lose'] ?? [])),
+            'build' => $this->buildStructure($player, (string) $a['kind'], Hex::fromKey($a['hex']), isset($a['toward']) ? Hex::fromKey($a['toward']) : null),
+            'take_structure' => $this->takeStructure($player, Hex::fromKey($a['hex']), (string) $a['mode']),
+            'end_turn' => $this->endTurn($player),
+            'charge' => $this->charge($player, (int) $a['instance'], (int) $a['amount']),
+            'pitch' => $this->pitch($player, (int) $a['instance']),
+            'cash_in' => $this->cashIn($player, (int) $a['instance']),
+            'play_card' => $this->playCard($player, (int) $a['instance'], new CardTarget(
+                isset($a['target_player']) ? (int) $a['target_player'] : null,
+                isset($a['target_hex']) ? Hex::fromKey($a['target_hex']) : null,
+                isset($a['target_item']) ? (int) $a['target_item'] : null,
+            )),
+            default => throw new RuleViolation('Unknown action.'),
+        };
     }
 
     public function remainingMovement(int $player): int
