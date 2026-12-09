@@ -4,6 +4,9 @@ export interface SeatInfo {
     champion: string;
     coach: string;
     sponsor: string;
+    champion_name?: string;
+    coach_name?: string;
+    sponsor_name?: string;
     is_host: boolean;
     /** In a team game: 1 is Team A, 0 is Team B. */
     team?: number | null;

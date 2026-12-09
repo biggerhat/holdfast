@@ -506,6 +506,7 @@ function onKey(e: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', onKey));
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 
+const seatOf = (seat: number) => props.game.seats.find((s) => s.number === seat);
 const teamOf = (seat: number) => props.game.seats.find((s) => s.number === seat)?.team ?? null;
 const winner = computed(() => {
     if (!props.game.winner_seat) return null;
@@ -1037,6 +1038,9 @@ const viewCard = ref<CardDef | null>(null);
                                 <span v-else-if="p.defeated" class="rounded bg-amber-900 px-2 text-xs">defeated</span>
                                 <span class="ml-auto text-xs text-slate-400" aria-hidden="true">{{ isOpen(p.seat) ? '▾' : '▸' }}</span>
                             </span>
+                            <span class="text-xs text-slate-400" data-testid="loadout-line"
+                                >{{ seatOf(p.seat)?.champion_name }} · {{ seatOf(p.seat)?.coach_name }} · {{ seatOf(p.seat)?.sponsor_name }}</span
+                            >
                             <span class="h-1.5 w-full overflow-hidden rounded-full bg-slate-800" aria-hidden="true">
                                 <span
                                     class="block h-full bg-emerald-400"
