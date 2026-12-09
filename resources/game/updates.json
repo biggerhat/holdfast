@@ -1,5 +1,28 @@
 [
     {
+        "date": "2026-12-12",
+        "title": "Ratings, stats and slow-paced games",
+        "summary": "Keep a rating, see how every part of the game does, and play over days instead of minutes.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "New Pace setting when you create a game: Live, Daily (24 hours per decision) or Relaxed (3 days). Signed-in players get an email when it is their move, and a bot plays on for anyone who runs out of time."
+            },
+            {
+                "tag": "Screen",
+                "text": "The dashboard marks games waiting on you, and slow games show a clock beside the round."
+            },
+            {
+                "tag": "Screen",
+                "text": "New Stats page: win rates for every Champion, Coach and Sponsor from real matches, a leaderboard, and your own record."
+            },
+            {
+                "tag": "Rules",
+                "text": "Signed-in players have a rating that moves when you beat or lose to another signed-in player. Practice matches, bots and guests never change it."
+            }
+        ]
+    },
+    {
         "date": "2026-12-08",
         "title": "Free movement, shorter games and finished cards",
         "summary": "Turns flow more naturally, games stop dragging on, and every card now has its own picture.",

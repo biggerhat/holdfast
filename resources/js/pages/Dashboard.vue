@@ -7,7 +7,17 @@ import { Head, Link, router } from '@inertiajs/vue3';
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }];
 
 defineProps<{
-    matches: { uuid: string; status: string; practice: boolean; result: 'won' | 'lost' | null; champion: string; map: string; when: string | null }[];
+    matches: {
+        uuid: string;
+        your_move: boolean;
+        slow: boolean;
+        status: string;
+        practice: boolean;
+        result: 'won' | 'lost' | null;
+        champion: string;
+        map: string;
+        when: string | null;
+    }[];
 }>();
 
 const practice = () => router.post(route('games.practice'));
@@ -32,6 +42,9 @@ const label = (s: string) =>
                 </p>
                 <ul class="divide-y rounded-lg border">
                     <li v-for="g in matches" :key="g.uuid" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
+                        <span v-if="g.your_move" class="rounded bg-amber-500 px-2 py-0.5 text-xs font-bold text-slate-950" data-testid="your-move"
+                            >Your move</span
+                        >
                         <span class="font-medium capitalize">{{ g.champion }}</span>
                         <span class="text-muted-foreground">{{ g.practice ? 'Practice' : g.map }}</span>
                         <span

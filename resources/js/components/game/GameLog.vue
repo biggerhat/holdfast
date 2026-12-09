@@ -164,6 +164,8 @@ function describe(e: LogEntry): string | null {
             return `${name(d.player)} is out of the match.`;
         case 'match_won':
             return d.limit ? `Time is up: ${name(d.player)} wins on tiles.` : `${name(d.player)} wins!`;
+        case 'turn_timeout':
+            return `${name(d.player)} ran out of time: the game played on for them.`;
         case 'overload':
             return `Overload: ${name(d.player)} is behind on tiles and takes ${d.amount} damage.`;
         default:

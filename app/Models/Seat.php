@@ -33,6 +33,12 @@ class Seat extends Model
         return $this->belongsTo(Game::class);
     }
 
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
     public function isHost(): bool
     {
         return $this->number === 1;

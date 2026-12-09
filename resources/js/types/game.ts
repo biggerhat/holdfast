@@ -183,6 +183,10 @@ export interface GameView {
     mode: 'standard' | 'draft';
     practice?: boolean;
     deploy_choice?: boolean;
+    /** Slow-paced game: hours per decision (0 = live), seconds left on the clock, and the seat it is waiting on. */
+    turn_hours?: number;
+    turn_seconds_left?: number | null;
+    waiting_on?: number | null;
     /** Choosing starting tiles: the picks are public and made one at a time; `legal` is filled only for the seat whose turn it is. */
     deploy: {
         order: number[];

@@ -22,6 +22,9 @@ use Illuminate\Support\Carbon;
  * @property ?int $winner_seat
  * @property ?Carbon $pending_until
  * @property ?Carbon $bot_ready_at
+ * @property int $turn_hours
+ * @property ?Carbon $turn_deadline
+ * @property ?int $deadline_actor
  */
 class Game extends Model
 {
@@ -41,7 +44,7 @@ class Game extends Model
 
     protected function casts(): array
     {
-        return ['practice' => 'boolean', 'deploy_choice' => 'boolean', 'deploy' => 'array', 'rules' => 'array', 'state' => 'array', 'draft' => 'array', 'pending_until' => 'datetime', 'bot_ready_at' => 'datetime'];
+        return ['practice' => 'boolean', 'deploy_choice' => 'boolean', 'deploy' => 'array', 'rules' => 'array', 'state' => 'array', 'draft' => 'array', 'pending_until' => 'datetime', 'bot_ready_at' => 'datetime', 'turn_hours' => 'integer', 'turn_deadline' => 'datetime', 'deadline_actor' => 'integer'];
     }
 
     public function getRouteKeyName(): string

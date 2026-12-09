@@ -13,6 +13,7 @@ import SeatMark from '@/components/game/SeatMark.vue';
 import StrugglePanel from '@/components/game/StrugglePanel.vue';
 import { Button } from '@/components/ui/button';
 import { useTurnAlert } from '@/composables/useTurnAlert';
+import { clock } from '@/lib/clock';
 import { areAdjacent, edgeKey } from '@/lib/hex';
 import { type CardDef, type GameView, type MatchState } from '@/types/game';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
@@ -109,6 +110,11 @@ watch(
 );
 
 /** Seconds the player being waited on has left, counted down locally from what the server last said. */
+const turnLeft = computed(() =>
+    props.game.turn_hours && props.game.turn_seconds_left != null
+        ? Math.max(0, props.game.turn_seconds_left - Math.floor((tick.value - receivedAt.value) / 1000))
+        : null,
+);
 const secondsLeft = computed(() =>
     pending.value ? Math.max(0, pending.value.seconds_left - Math.floor((tick.value - receivedAt.value) / 1000)) : 0,
 );
@@ -524,6 +530,9 @@ const viewCard = ref<CardDef | null>(null);
                 >
             </span>
             <span class="text-slate-400">First to {{ m.turn.tiles_to_win }} tiles wins</span>
+            <span v-if="turnLeft !== null" class="rounded bg-slate-800 px-2 py-0.5 text-xs text-amber-200" data-testid="turn-clock"
+                >{{ name(game.waiting_on ?? m.turn.active) }}: {{ clock(turnLeft) }} left</span
+            >
             <span v-if="winner" class="ml-auto rounded bg-amber-500 px-3 py-1 font-bold text-slate-950">{{ winner }} wins!</span>
             <span v-if="you === null" class="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300" data-testid="spectating">Watching</span>
             <span class="ml-auto flex items-center gap-3 text-xs text-slate-400">
@@ -757,7 +766,7 @@ const viewCard = ref<CardDef | null>(null);
                                     and it affects you.</template
                                 ><template v-else>. Waiting for {{ name(pending.responder) }}.</template>
                             </span>
-                            <span class="text-xs tabular-nums opacity-70">{{ secondsLeft }}s</span>
+                            <span class="text-xs tabular-nums opacity-70">{{ clock(secondsLeft) }}</span>
                             <Button v-if="amResponder" size="sm" variant="secondary" :disabled="busy" @click="send({ type: 'pass_reaction' })"
                                 >Pass</Button
                             >

@@ -98,3 +98,10 @@ $FORGE_PHP artisan reverb:restart
 - `throttle` limits are per IP (create 20/min, actions 240/min, bot step 900/min). Behind Forge's Nginx the client IP is correct as long as `TrustProxies` is not widened; check `bootstrap/app.php` if a load balancer is added later.
 - Rejoin links are passwords for a seat. They are only shown to their owner.
 - Regenerate `resources/game/draft_ratings.json` after changing cards or bots (`php artisan holdfast:simulate --games=13000 --map=mixed --ratings=resources/game/draft_ratings.json`); it is just a data file, no migration.
+
+## Slow-paced (asynchronous) games
+
+Games created with a Daily or Relaxed pace give each decision 24 or 72 hours. Two things need to be running on the server:
+
+- **The scheduler**: add the Forge scheduler (or a cron entry `* * * * * cd /path/to/site && php artisan schedule:run`). It runs `holdfast:async-tick` every five minutes, which plays on for anyone whose clock has run out (an easy bot takes the rest of that turn, or the answer).
+- **Mail**: signed-in players get an email when it is their move (`App\Notifications\YourTurn`). Set `MAIL_MAILER` and the `MAIL_*` settings; with the default `log` mailer the emails only appear in the log.

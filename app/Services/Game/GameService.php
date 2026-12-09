@@ -19,6 +19,7 @@ use App\Models\Game;
 use App\Models\GameEvent;
 use App\Models\Seat;
 use App\Models\User;
+use App\Notifications\YourTurn;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -37,10 +38,10 @@ class GameService
     public function __construct(private readonly CardRegistry $registry) {}
 
     /** @return array{0: Game, 1: Seat} */
-    public function create(string $hostName, int $maxPlayers, ?User $user = null, string $map = 'classic', string $mode = 'standard', bool $deployChoice = false): array
+    public function create(string $hostName, int $maxPlayers, ?User $user = null, string $map = 'classic', string $mode = 'standard', bool $deployChoice = false, int $turnHours = 0): array
     {
-        return DB::transaction(function () use ($hostName, $maxPlayers, $user, $map, $mode, $deployChoice) {
-            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::LOBBY, 'max_players' => $maxPlayers, 'map' => $map, 'mode' => $mode, 'deploy_choice' => $deployChoice]);
+        return DB::transaction(function () use ($hostName, $maxPlayers, $user, $map, $mode, $deployChoice, $turnHours) {
+            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::LOBBY, 'max_players' => $maxPlayers, 'map' => $map, 'mode' => $mode, 'deploy_choice' => $deployChoice, 'turn_hours' => $turnHours]);
 
             return [$game, $this->addSeat($game, 1, $hostName, $user)];
         });
@@ -167,7 +168,7 @@ class GameService
      */
     private function runBots(Game $game, GameMatch $match, array &$events): void
     {
-        if ($this->botDelayMs() > 0) {
+        if ($this->botDelayMs() > 0 && $game->turn_hours === 0) {
             return; // bots are paced instead: see stepBot()
         }
         $bots = $game->seats()->where('is_bot', true)->get()->keyBy('number');
@@ -509,12 +510,16 @@ class GameService
         // every step of a window gets a fresh clock; none when nothing is waiting
         $game->pending_until = $match->pending === null ? null : now()->addSeconds(self::RESPONSE_SECONDS);
         // when a bot is up, it may move again after its pause; nobody is paced otherwise
-        $game->bot_ready_at = $this->botDelayMs() > 0 && $this->waitingOnBot($game, $match) ? now()->addMilliseconds($this->botDelayMs()) : null;
+        $game->bot_ready_at = $game->turn_hours === 0 && $this->botDelayMs() > 0 && $this->waitingOnBot($game, $match) ? now()->addMilliseconds($this->botDelayMs()) : null;
         if ($match->isFinished()) {
             $game->status = Game::FINISHED;
             $game->winner_seat = $match->winner;
         }
+        $notify = $this->setDeadline($game, $match);
         $game->save();
+        if ($notify !== null) {
+            $this->tell($game, $notify[0], $notify[1]);
+        }
         if ($match->isFinished()) {
             app(RatingService::class)->record($game);
         }
@@ -525,6 +530,88 @@ class GameService
                 GameEvent::create(['game_id' => $game->id, 'version' => $game->version, 'type' => $event->type, 'data' => $event->data]);
             }
         }
+    }
+
+    /**
+     * Slow-paced games: a new clock whenever the match starts waiting on someone else (or on an answer).
+     *
+     * @return ?array{0: int, 1: bool} the seat to tell, and whether it is an answer rather than a turn, when that changed
+     */
+    private function setDeadline(Game $game, GameMatch $match): ?array
+    {
+        if ($game->turn_hours === 0) {
+            return null;
+        }
+        if ($match->isFinished()) {
+            $game->turn_deadline = null;
+            $game->deadline_actor = null;
+
+            return null;
+        }
+        $answering = $match->pending !== null;
+        $actor = $answering ? $match->reactionResponder() : $match->activePlayerId();
+        $key = $actor * 2 + ($answering ? 1 : 0);
+        if ($game->deadline_actor === $key) {
+            return null;
+        }
+        $game->deadline_actor = $key;
+        $game->turn_deadline = now()->addHours($game->turn_hours);
+        if ($answering) {
+            $game->pending_until = $game->turn_deadline;
+        }
+
+        return [$actor, $answering];
+    }
+
+    private function tell(Game $game, int $seatNumber, bool $answering): void
+    {
+        $user = $game->seats()->where('number', $seatNumber)->where('is_bot', false)->first()?->user;
+        if ($user !== null) {
+            $user->notify(new YourTurn($game, $answering));
+        }
+    }
+
+    /**
+     * Slow-paced games whose clock has run out: a bot of easy level takes the rest of the turn (or the answer) for the
+     * absent player. Run from the scheduler.
+     */
+    public function autopilot(Game $game): bool
+    {
+        $done = DB::transaction(function () use ($game) {
+            $locked = Game::query()->lockForUpdate()->find($game->id);
+            if (! $locked || $locked->status !== Game::ACTIVE || $locked->turn_hours === 0 || $locked->turn_deadline === null || $locked->turn_deadline->isFuture()) {
+                return false;
+            }
+            $match = $this->match($locked);
+            $actor = $match->pending !== null ? $match->reactionResponder() : $match->activePlayerId();
+            $events = [new Event('turn_timeout', ['player' => $actor])];
+            $bot = new Bot(new Randomizer, 'adaptive', 'easy');
+            for ($i = 0; $i < 600 && ! $match->isFinished(); $i++) {
+                $now = $match->pending !== null ? $match->reactionResponder() : $match->activePlayerId();
+                if ($now !== $actor || ($match->pending === null && $match->activePlayerId() !== $actor)) {
+                    break;
+                }
+                $ok = $bot->act($match);
+                array_push($events, ...$bot->events);
+                $bot->events = [];
+                if (! $ok) {
+                    try {
+                        array_push($events, ...($match->pending !== null ? $match->forcePass() : $match->endTurn($actor)));
+                    } catch (RuleViolation) {
+                        break;
+                    }
+                }
+            }
+            $this->runBots($locked, $match, $events);
+            $this->save($locked, $match, $events);
+
+            return true;
+        });
+        if ($done) {
+            $this->announce($game->fresh());
+        }
+
+        return $done;
     }
 
     private function bump(Game $game): void
