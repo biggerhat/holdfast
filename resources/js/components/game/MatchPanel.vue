@@ -103,8 +103,14 @@ const buildTargets = computed(() =>
         ? new Set(seized.value)
         : building.value && !buildTile.value
           ? new Set(m.value.mine?.owned ?? [])
-          : new Set<string>(),
+          : building.value === 'barricade' && buildTile.value
+            ? wallFaces(buildTile.value)
+            : new Set<string>(),
 );
+// the neighbours of a tile that a barricade can still face (on the board, no wall there already)
+function wallFaces(from: string): Set<string> {
+    return new Set(m.value.cells.map((c) => c.key).filter((k) => areAdjacent(from, k) && !m.value.walls.includes(edgeKey(from, k))));
+}
 const myDrones = computed(() => m.value.players.find((p) => p.seat === you.value)?.drones ?? []);
 const hasSwarm = computed(() => !!myPlayer.value?.signature.passive?.text.includes('drones'));
 const droneHint = computed(() =>
@@ -126,7 +132,11 @@ const targets = computed(() => {
     if (returnTo.value === null) return respawn.value;
     return new Set((m.value.mine?.owned ?? []).filter((k) => k !== returnTo.value));
 });
-const marked = computed(() => new Set(phase.value === 'respawn' ? [...giveUp.value, ...(returnTo.value ? [returnTo.value] : [])] : []));
+const marked = computed(() =>
+    building.value && buildTile.value
+        ? new Set([buildTile.value])
+        : new Set(phase.value === 'respawn' ? [...giveUp.value, ...(returnTo.value ? [returnTo.value] : [])] : []),
+);
 
 // anything the server changed under us (a new turn, someone else's action) invalidates a half-made plan
 const receivedAt = ref(Date.now());
@@ -243,6 +253,10 @@ function onHex(key: string) {
             building.value = null;
             send({ type: 'build', kind, hex: key });
         } else if (!buildTile.value) {
+            if ((m.value.mine?.owned ?? []).includes(key)) buildTile.value = key;
+        } else if (key === buildTile.value) {
+            buildTile.value = null;
+        } else if (!buildTargets.value.has(key)) {
             if ((m.value.mine?.owned ?? []).includes(key)) buildTile.value = key;
         } else {
             const hex = buildTile.value;
