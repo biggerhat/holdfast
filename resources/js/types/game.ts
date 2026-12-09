@@ -193,6 +193,8 @@ export interface GameView {
     mode: 'standard' | 'draft';
     practice?: boolean;
     deploy_choice?: boolean;
+    /** A guest's finished game: it can be added to a signed-in player's history. */
+    claimable?: boolean;
     /** Slow-paced game: hours per decision (0 = live), seconds left on the clock, and the seat it is waiting on. */
     turn_hours?: number;
     turn_seconds_left?: number | null;

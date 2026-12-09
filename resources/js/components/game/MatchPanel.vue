@@ -28,6 +28,7 @@ async function copyWatch() {
     setTimeout(() => (copied.value = false), 1800);
 }
 const m = computed(() => props.game.match as MatchState);
+const signedIn = computed(() => !!(usePage().props.auth as { user?: unknown } | undefined)?.user);
 const errors = computed(() => usePage().props.errors as Record<string, string>);
 
 const you = computed(() => props.game.you);
@@ -296,6 +297,12 @@ const cashable = (item: { card: string; charge: number; cashed?: boolean }) => {
 };
 
 function onChampion(seat: number) {
+    // building on the tile you stand on: the token is in the way of the click, so it counts as clicking the tile
+    const standing = m.value.players.find((p) => p.seat === seat)?.hex;
+    if (building.value && standing) {
+        onHex(standing);
+        return;
+    }
     if (!pending.value && selectedCard.value && cardSeats.value.has(seat) && !destroying.value)
         send({ type: 'play_card', instance: selectedCard.value.instance, target_player: seat });
 }
@@ -421,6 +428,28 @@ const toggleKey = () => {
 const needsMe = computed(
     () => props.game.status === 'active' && ((isMyTurn.value && pending.value === null) || amResponder.value || myBidTurn.value),
 );
+// Optional desktop/phone notification when the game needs you and this tab is in the background
+const canNotify = typeof Notification !== 'undefined';
+const notifyOn = ref(canNotify && Notification.permission === 'granted' && localStorage.getItem('hf_notify') === '1');
+async function toggleNotify() {
+    if (!canNotify) return;
+    if (notifyOn.value) {
+        notifyOn.value = false;
+        localStorage.setItem('hf_notify', '0');
+        return;
+    }
+    if (Notification.permission !== 'granted') await Notification.requestPermission();
+    notifyOn.value = Notification.permission === 'granted';
+    localStorage.setItem('hf_notify', notifyOn.value ? '1' : '0');
+}
+watch(needsMe, (now, before) => {
+    if (now && !before && notifyOn.value && document.hidden) {
+        new Notification('Holdfast: your move', {
+            body: props.game.practice ? 'Your practice match is waiting.' : 'Your match is waiting for you.',
+            tag: props.game.uuid,
+        });
+    }
+});
 const pageTitle = computed(() => `${needsMe.value ? '● Your move · ' : ''}${props.game.practice ? 'Practice' : 'Match'}`);
 const { sound, toggleSound } = useTurnAlert(needsMe);
 
@@ -599,6 +628,24 @@ const viewCard = ref<CardDef | null>(null);
                 >{{ name(game.waiting_on ?? m.turn.active) }}: {{ clock(turnLeft) }} left</span
             >
             <span v-if="winner" class="ml-auto rounded bg-amber-500 px-3 py-1 font-bold text-slate-950">{{ winner }} wins!</span>
+            <button
+                v-if="canNotify && game.status === 'active' && you !== null"
+                type="button"
+                class="rounded border border-slate-700 px-2 py-0.5 text-xs text-slate-300 hover:bg-slate-800"
+                data-testid="notify-toggle"
+                :aria-pressed="notifyOn"
+                @click="toggleNotify"
+            >
+                {{ notifyOn ? '🔔 Notifications on' : '🔕 Notify me' }}
+            </button>
+            <template v-if="game.claimable">
+                <Button v-if="signedIn" size="sm" variant="secondary" data-testid="claim" @click="router.post(route('games.claim', game.uuid))"
+                    >Add to my history</Button
+                >
+                <Link v-else :href="route('register')" class="text-xs text-cyan-300 underline" data-testid="claim-signin"
+                    >Sign up to keep this match in your history</Link
+                >
+            </template>
             <span v-if="you === null" class="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300" data-testid="spectating">Watching</span>
             <span class="ml-auto flex items-center gap-3 text-xs text-slate-400">
                 <button

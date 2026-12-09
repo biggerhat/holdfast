@@ -1,5 +1,28 @@
 [
     {
+        "date": "2026-12-10",
+        "title": "Your record, notifications and a build fix",
+        "summary": "A profile section, a way to keep guest matches, and an optional alert when it is your move.",
+        "items": [
+            {
+                "tag": "Screen",
+                "text": "The dashboard now shows your rating and your record with each Champion."
+            },
+            {
+                "tag": "Screen",
+                "text": "Played a match as a guest? After it ends, sign in and choose Add to my history to keep it."
+            },
+            {
+                "tag": "Screen",
+                "text": "New Notify me button in a match: your browser can alert you when it is your move and the tab is in the background."
+            },
+            {
+                "tag": "Screen",
+                "text": "Fixed: you could not build on the tile your Champion was standing on, because the Champion took the click. The site menu also wraps on narrow phones now."
+            }
+        ]
+    },
+    {
         "date": "2026-12-09",
         "title": "Team games, structures, ratings and slow-paced games",
         "summary": "Play 2 against 2, build on your tiles, keep a rating, and play over days.",
