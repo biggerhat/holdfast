@@ -75,3 +75,14 @@ it('starts a team game with interleaved turns and shares the win', function () {
     $game->winner_seat = 1;
     expect($game->seatWon(3))->toBeTrue()->and($game->seatWon(2))->toBeFalse();
 });
+
+it('reports health, failing only when slow games are overdue and the scheduler is silent', function () {
+    $this->getJson('/health')->assertOk()->assertJson(['ok' => true, 'slow_games' => 0]);
+    Notification::fake();
+    [$game] = slowGame();
+    $this->getJson('/health')->assertStatus(503); // a slow game exists and the scheduler has never run
+    $this->artisan('holdfast:async-tick')->assertSuccessful();
+    $this->getJson('/health')->assertOk();
+    $game->update(['turn_deadline' => now()->subHour()]);
+    $this->getJson('/health')->assertStatus(503)->assertJson(['overdue' => 1]);
+});

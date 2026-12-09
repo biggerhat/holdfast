@@ -7,6 +7,9 @@ import { Head, Link, router } from '@inertiajs/vue3';
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }];
 
 defineProps<{
+    names: Record<string, string>;
+    record: { champion: string; games: number; wins: number }[];
+    rating: { value: number; games: number; wins: number };
     matches: {
         uuid: string;
         your_move: boolean;
@@ -35,6 +38,22 @@ const label = (s: string) =>
                 <Button variant="secondary" @click="practice">Practice against a bot</Button>
                 <Link :href="route('rules')" class="text-sm underline">How to play</Link>
             </div>
+            <section class="space-y-2" data-testid="my-record">
+                <h2 class="text-lg font-semibold">Your record</h2>
+                <p class="text-sm text-muted-foreground">
+                    Rating <strong class="text-foreground">{{ rating.value }}</strong> ({{ rating.wins }} won of {{ rating.games }} rated).
+                    <Link :href="route('stats')" class="underline">Leaderboard and win rates</Link>
+                </p>
+                <p v-if="!record.length" class="text-sm text-muted-foreground">
+                    Finish a match against people and your record by Champion shows here.
+                </p>
+                <ul v-else class="flex flex-wrap gap-2">
+                    <li v-for="r in record" :key="r.champion" class="rounded border px-3 py-1 text-sm">
+                        <span class="font-medium">{{ names[r.champion] ?? r.champion }}</span>
+                        {{ r.wins }}/{{ r.games }}
+                    </li>
+                </ul>
+            </section>
             <section class="space-y-2">
                 <h2 class="text-lg font-semibold">Your matches</h2>
                 <p v-if="!matches.length" class="text-sm text-muted-foreground">

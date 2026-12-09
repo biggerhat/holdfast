@@ -1,5 +1,6 @@
 <?php
 
+use App\Game\Cards\CardRegistry;
 use App\Http\Controllers\Games\GameActionController;
 use App\Http\Controllers\Games\GameController;
 use App\Http\Controllers\ReferenceController;
@@ -7,6 +8,7 @@ use App\Http\Controllers\StatsController;
 use App\Models\Game;
 use App\Models\Seat;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -16,6 +18,16 @@ Route::get('/', [ReferenceController::class, 'home'])->name('home');
 Route::get('/rules', [ReferenceController::class, 'rules'])->name('rules');
 Route::get('/characters', [ReferenceController::class, 'characters'])->name('characters');
 Route::get('/cards', [ReferenceController::class, 'cards'])->name('cards');
+Route::get('/health', function () {
+    $tick = Cache::get('holdfast.async_tick_at');
+    $slow = Game::query()->where('status', Game::ACTIVE)->where('turn_hours', '>', 0)->count();
+    $overdue = Game::query()->where('status', Game::ACTIVE)->where('turn_hours', '>', 0)->where('turn_deadline', '<', now()->subMinutes(15))->count();
+    $age = $tick === null ? null : now()->timestamp - $tick;
+    // the scheduler matters only while slow games exist: it is what plays on for anyone who ran out of time
+    $ok = $slow === 0 || ($age !== null && $age < 900 && $overdue === 0);
+
+    return response()->json(['ok' => $ok, 'slow_games' => $slow, 'overdue' => $overdue, 'scheduler_seconds_ago' => $age], $ok ? 200 : 503);
+})->name('health');
 Route::get('/stats', StatsController::class)->name('stats');
 Route::get('/updates', [ReferenceController::class, 'updates'])->name('updates');
 Route::get('/credits', [ReferenceController::class, 'credits'])->name('credits');
@@ -33,6 +45,7 @@ Route::prefix('/games/{game:uuid}')->name('games.')->group(function () {
     Route::get('/watch', [GameController::class, 'watch'])->name('watch');
     Route::post('/join', [GameController::class, 'join'])->name('join.store')->middleware('throttle:30,1,games-join');
     Route::get('/seats/{token}', [GameController::class, 'rejoin'])->name('rejoin')->middleware('throttle:30,1,games-rejoin');
+    Route::post('/claim', [GameController::class, 'claim'])->name('claim')->middleware(['auth', 'throttle:30,1,games-claim']);
     Route::put('/loadout', [GameController::class, 'loadout'])->name('loadout')->middleware('throttle:60,1,games-loadout');
     Route::post('/bots', [GameController::class, 'addBot'])->name('bots.store')->middleware('throttle:30,1,games-bots');
     Route::delete('/bots/{number}', [GameController::class, 'removeBot'])->whereNumber('number')->name('bots.destroy')->middleware('throttle:30,1,games-bots');
@@ -57,7 +70,19 @@ Route::get('dashboard', function (Request $request) {
             'when' => $s->game->updated_at?->diffForHumans(),
         ])->all();
 
-    return Inertia::render('Dashboard', ['matches' => $matches]);
+    // how this player has done with each Champion, from finished matches against people
+    $record = [];
+    Seat::query()->where('user_id', $request->user()->id)->with('game')->get()
+        ->filter(fn (Seat $s) => $s->game->status === Game::FINISHED && ! $s->game->practice)
+        ->each(function (Seat $s) use (&$record) {
+            $record[$s->champion] ??= ['champion' => $s->champion, 'games' => 0, 'wins' => 0];
+            $record[$s->champion]['games']++;
+            $record[$s->champion]['wins'] += $s->game->seatWon($s->number) ? 1 : 0;
+        });
+    usort($record, fn ($a, $b) => $b['games'] <=> $a['games']);
+    $u = $request->user();
+
+    return Inertia::render('Dashboard', ['matches' => $matches, 'record' => array_values($record), 'names' => collect(CardRegistry::default()->componentSummaries('champions'))->pluck('name', 'id'), 'rating' => ['value' => $u->rating, 'games' => $u->rated_games, 'wins' => $u->rated_wins]]);
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 require __DIR__.'/settings.php';

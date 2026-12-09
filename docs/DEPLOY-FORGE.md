@@ -105,3 +105,7 @@ Games created with a Daily or Relaxed pace give each decision 24 or 72 hours. Tw
 
 - **The scheduler**: add the Forge scheduler (or a cron entry `* * * * * cd /path/to/site && php artisan schedule:run`). It runs `holdfast:async-tick` every five minutes, which plays on for anyone whose clock has run out (an easy bot takes the rest of that turn, or the answer).
 - **Mail**: signed-in players get an email when it is their move (`App\Notifications\YourTurn`). Set `MAIL_MAILER` and the `MAIL_*` settings; with the default `log` mailer the emails only appear in the log.
+
+### Monitoring
+
+`GET /health` returns JSON and a 503 when it matters: while slow games exist, it fails if the scheduler has not run `holdfast:async-tick` in 15 minutes or a game is more than 15 minutes past its deadline. Point an uptime monitor (Forge's, or any free one) at it alongside Laravel's own `/up`. Set `LOG_CHANNEL` and a mail address for errors, or add an error tracker such as Sentry, so a failure in the autopilot is not silent.

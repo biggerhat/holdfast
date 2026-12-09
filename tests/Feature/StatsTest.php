@@ -42,3 +42,14 @@ it('shows the stats page to anyone', function () {
     $this->get(route('stats'))->assertOk()->assertInertia(fn ($p) => $p->component('Stats')->where('matches', 1)->has('champions', 1));
     $this->actingAs($a)->get(route('stats'))->assertInertia(fn ($p) => $p->where('mine.games', 1)->where('mine.wins', 0));
 });
+
+it('lets a signed-in player add a finished guest match to their history, once', function () {
+    $a = User::factory()->create();
+    $game = ratedGame($a, User::factory()->create(), 1);
+    $game->seats()->where('number', 1)->update(['user_id' => null]);
+    $seat = $game->seats()->where('number', 1)->first();
+    $me = User::factory()->create();
+    $this->actingAs($me)->withCookie('hf_seat_'.$game->uuid, $seat->token)->post(route('games.claim', $game))->assertRedirect();
+    expect($seat->fresh()->user_id)->toBe($me->id);
+    $this->actingAs($me)->withCookie('hf_seat_'.$game->uuid, $seat->token)->post(route('games.claim', $game))->assertSessionHasErrors('action');
+});

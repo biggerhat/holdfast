@@ -13,7 +13,7 @@ const links = [
 </script>
 
 <template>
-    <nav class="flex items-center gap-1" aria-label="Site">
+    <nav class="flex flex-wrap items-center gap-1" aria-label="Site">
         <a v-if="newTab" :href="route('home')" target="_blank" rel="noopener" class="mr-2 text-sm font-bold uppercase tracking-[0.2em] text-cyan-300"
             >Holdfast</a
         >
