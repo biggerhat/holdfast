@@ -23,6 +23,7 @@ use App\Models\GameEvent;
 use App\Models\Seat;
 use App\Models\User;
 use App\Notifications\YourTurn;
+use App\Services\Gauntlet\GhostBook;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -59,7 +60,7 @@ class GameService
     public function startRun(string $name, ?User $user = null, ?int $seed = null, ?array $picks = null): array
     {
         return DB::transaction(function () use ($name, $user, $seed, $picks) {
-            $run = RunEngine::start($seed ?? random_int(1, PHP_INT_MAX >> 16), app(UnitRegistry::class), $picks);
+            $run = RunEngine::start($seed ?? random_int(1, PHP_INT_MAX >> 16), app(UnitRegistry::class), $picks, app(GhostBook::class));
             $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => 1, 'game_type' => Game::TYPE_GAUNTLET, 'state' => $run->toArray(), 'version' => 1]);
 
             return [$game, $this->addSeat($game, 1, $name, $user)];
@@ -523,6 +524,8 @@ class GameService
         if ($match->isFinished()) {
             app(RatingService::class)->record($game);
         }
+
+        app(GhostBook::class)->observe($game, $events);
 
         // only public events are logged: a private one (a hand) must never be readable by the others
         foreach ($events as $event) {

@@ -62,6 +62,11 @@ final class RunEngine implements GameEngine
 
     private static ?Picks $catalogue = null;
 
+    /** Events for the site's own records (a snapshot for the ghosts): sent to no player and kept out of the log. */
+    public const SERVICE = 0;
+
+    private ?OpponentSource $source = null;
+
     /** @var list<array{round: int, winner: string, damage: int, hp: int, opponent: string, units: list<string>}> */
     public array $history = [];
 
@@ -71,10 +76,11 @@ final class RunEngine implements GameEngine
     }
 
     /** @param  ?array{commander: string, coach: string, sponsor: string}  $picks */
-    public static function start(int $seed, ?UnitRegistry $registry = null, ?array $picks = null): self
+    public static function start(int $seed, ?UnitRegistry $registry = null, ?array $picks = null, ?OpponentSource $source = null): self
     {
         $registry ??= UnitRegistry::default();
         $run = new self($seed, Pool::full($registry), $registry);
+        $run->source = $source;
         if ($picks !== null) {
             $run->choose($picks);
         }
@@ -137,6 +143,12 @@ final class RunEngine implements GameEngine
         }
 
         return $bonus;
+    }
+
+    /** How strong the board is now, as ghosts are matched on it. */
+    public function power(): int
+    {
+        return Rules::power($this->board, fn (string $unit) => $this->registry->unit($unit)['tier']);
     }
 
     public function rerollCost(): int
@@ -569,6 +581,10 @@ final class RunEngine implements GameEngine
     private function ready(): array
     {
         $opponent = $this->opponent ?? throw new RuleViolation('No opponent is waiting.');
+        $snapshot = new Event('snapshot', [
+            'round' => $this->round, 'power' => $this->power(), 'seed' => $this->seed, 'picks' => $this->picks, 'walls' => $this->walls,
+            'units' => array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'hex' => $hex, 'star' => $u['star']], array_keys($this->board), array_values($this->board)),
+        ], only: self::SERVICE);
         $map = Arena::standard();
         foreach ([...$this->walls, ...$opponent['walls']] as $edge) {
             [$a, $b] = $this->hexes($edge);
@@ -589,7 +605,7 @@ final class RunEngine implements GameEngine
             default => $this->streak,
         };
         $this->history[] = ['round' => $this->round, 'winner' => $result->winner, 'damage' => $damage, 'hp' => $this->hp, 'opponent' => $opponent['label'], 'units' => array_values(array_unique(array_column($this->board, 'unit')))];
-        $events = [new Event('fight', [
+        $events = [$snapshot, new Event('fight', [
             'round' => $this->round, 'opponent' => $opponent['label'], 'winner' => $result->winner, 'damage' => $damage, 'hp' => $this->hp,
             'walls' => array_values(array_unique([...$this->walls, ...$opponent['walls']])), 'setup' => $result->setup, 'events' => $result->events,
         ])];
@@ -598,12 +614,12 @@ final class RunEngine implements GameEngine
         if ($this->hp <= 0) {
             $this->status = 'lost';
 
-            return [...$events, new Event('run_end', ['status' => 'lost', 'round' => $this->round])];
+            return [...$events, new Event('run_end', ['status' => 'lost', 'round' => $this->round, 'hp' => $this->hp])];
         }
         if ($this->round >= Rules::MAX_ROUNDS) {
             $this->status = 'won';
 
-            return [...$events, new Event('run_end', ['status' => 'won', 'round' => $this->round])];
+            return [...$events, new Event('run_end', ['status' => 'won', 'round' => $this->round, 'hp' => $this->hp])];
         }
 
         $streak = Rules::streakBonus($this->streak) + (abs($this->streak) >= 2 ? $this->effect('streak_bonus') : 0);
@@ -622,7 +638,7 @@ final class RunEngine implements GameEngine
     {
         $this->freeRerolls = $this->effect('free_reroll');
         $this->refreshShop();
-        $opponent = BotBoard::build($this->seed, $this->round, $this->registry);
+        $opponent = $this->source?->ghost($this->round, $this->power(), $this->seed) ?? BotBoard::build($this->seed, $this->round, $this->registry);
         $taken = [];
         foreach ($opponent['units'] as $u) {
             $taken[$u['unit']] = ($taken[$u['unit']] ?? 0) + $this->pool->take($u['unit'], Rules::copies($u['star']));
@@ -678,10 +694,11 @@ final class RunEngine implements GameEngine
     }
 
     /** @param  array<string, mixed>  $d */
-    public static function fromArray(array $d, ?UnitRegistry $registry = null): self
+    public static function fromArray(array $d, ?UnitRegistry $registry = null, ?OpponentSource $source = null): self
     {
         $registry ??= UnitRegistry::default();
         $run = new self($d['seed'], Pool::fromArray($d['pool'], $registry), $registry);
+        $run->source = $source;
         foreach (['draws', 'round', 'hp', 'gold', 'level', 'xp', 'streak', 'shop', 'bench', 'board', 'walls', 'opponent', 'status', 'history'] as $field) {
             $run->{$field} = $d[$field];
         }

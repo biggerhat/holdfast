@@ -86,6 +86,22 @@ final class Rules
         return min(3, intdiv(abs($streak), 2));
     }
 
+    /**
+     * How strong a board is, for matching ghosts: the tier of every copy it is made of.
+     *
+     * @param  iterable<array{unit: string, star?: int}>  $units
+     * @param  callable(string): int  $tierOf
+     */
+    public static function power(iterable $units, callable $tierOf): int
+    {
+        $power = 0;
+        foreach ($units as $u) {
+            $power += $tierOf($u['unit']) * self::copies($u['star'] ?? 1);
+        }
+
+        return $power;
+    }
+
     /** Health lost to a won fight: a little more every few rounds, plus the tier of every unit the winner still has. */
     public static function fightDamage(int $round, int $survivorTiers): int
     {

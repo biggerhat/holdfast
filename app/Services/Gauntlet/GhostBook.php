@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Services\Gauntlet;
+
+use App\Game\Board\HexMap;
+use App\Game\Gauntlet\Run\OpponentSource;
+use App\Game\Gauntlet\Run\Picks;
+use App\Game\Gauntlet\Run\Rand;
+use App\Game\Gauntlet\UnitRegistry;
+use App\Game\Hex\Hex;
+use App\Models\Game;
+use App\Models\GauntletGhost;
+use App\Models\GauntletResult;
+use InvalidArgumentException;
+
+/**
+ * The saved boards of other runs, and how a run ends up fighting one. A board is saved as it was when its round was
+ * fought; a run in the same round then meets one of the three closest in power that came from a different run.
+ */
+final class GhostBook implements OpponentSource
+{
+    /** Boards kept for each round; the oldest go first. */
+    public const KEEP_PER_ROUND = 60;
+
+    /** How many of the closest boards a run may be given, one of them by the seed. */
+    public const CANDIDATES = 3;
+
+    public function __construct(private readonly UnitRegistry $registry, private readonly Picks $picks) {}
+
+    public function ghost(int $round, int $power, int $seed): ?array
+    {
+        $rows = GauntletGhost::query()
+            ->where('round', $round)
+            ->where('seed', '!=', $seed)
+            ->orderByRaw('abs(power - ?)', [$power])
+            ->orderBy('id')
+            ->limit(self::CANDIDATES * 3)
+            ->get()
+            ->filter(fn (GauntletGhost $g) => $this->playable($g))
+            ->values()
+            ->take(self::CANDIDATES);
+        if ($rows->isEmpty()) {
+            return null;
+        }
+        $pick = $rows[Rand::draw($seed, $round * 100 + 7, $rows->count())];
+
+        return [
+            'label' => $this->label($pick),
+            'units' => array_map(fn (array $u) => ['unit' => $u['unit'], 'hex' => self::mirror($u['hex']), 'star' => $u['star']], $pick->units),
+            'walls' => array_map(self::mirrorEdge(...), $pick->walls),
+            'ghost' => $pick->id,
+        ];
+    }
+
+    /** React to what a run just did: keep the board it fought with, and the result when it ended. @param  list<\App\Game\Engine\Event>  $events */
+    public function observe(Game $game, array $events): void
+    {
+        if ($game->game_type !== Game::TYPE_GAUNTLET) {
+            return;
+        }
+        $seat = $game->seats()->first();
+        $name = $seat?->user_id ? (string) $seat->name : 'A guest';
+        foreach ($events as $event) {
+            if ($event->type === 'snapshot' && $event->data['units'] !== []) {
+                $this->keep($game, $name, $seat?->user_id, $event->data);
+            } elseif ($event->type === 'run_end') {
+                GauntletResult::query()->updateOrCreate(['game_id' => $game->id], [
+                    'user_id' => $seat?->user_id, 'name' => $name, 'rounds' => $event->data['round'], 'won' => $event->data['status'] === 'won',
+                    'hp' => $event->data['hp'], 'picks' => $game->state['picks'] ?? null,
+                ]);
+            }
+        }
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function keep(Game $game, string $name, ?int $userId, array $data): void
+    {
+        GauntletGhost::query()->updateOrCreate(['game_id' => $game->id, 'round' => $data['round']], [
+            'seed' => $data['seed'], 'user_id' => $userId, 'name' => $name, 'power' => $data['power'],
+            'units' => $data['units'], 'walls' => $data['walls'], 'picks' => $data['picks'],
+        ]);
+        $excess = GauntletGhost::query()->where('round', $data['round'])->orderByDesc('id')->skip(self::KEEP_PER_ROUND)->take(PHP_INT_MAX)->pluck('id');
+        if ($excess->isNotEmpty()) {
+            GauntletGhost::query()->whereIn('id', $excess)->delete();
+        }
+    }
+
+    /** A board whose units the game still knows (the unit list may have changed since it was saved). */
+    private function playable(GauntletGhost $ghost): bool
+    {
+        try {
+            foreach ($ghost->units as $u) {
+                $this->registry->unit($u['unit']);
+            }
+        } catch (InvalidArgumentException) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private function label(GauntletGhost $ghost): string
+    {
+        $commander = $ghost->picks ? ($this->picks->find('commanders', $ghost->picks['commander'])['name'] ?? null) : null;
+
+        return $ghost->name.($commander ? " ({$commander})" : '');
+    }
+
+    /** A tile as the other side sees it: the arena is point-symmetric about its centre. */
+    public static function mirror(string $key): string
+    {
+        $h = Hex::fromKey($key);
+
+        return (new Hex(-$h->q, -$h->r))->key();
+    }
+
+    public static function mirrorEdge(string $edge): string
+    {
+        [$a, $b] = array_map(Hex::fromKey(...), explode('|', $edge));
+
+        return HexMap::edgeKey(new Hex(-$a->q, -$a->r), new Hex(-$b->q, -$b->r));
+    }
+}

@@ -88,7 +88,7 @@ A pure function of the two boards and the map: **no randomness**, so the same in
 | 2 | **Replay UI**: watch a recorded fight on `HexCanvas` with speed and scrub (`/gauntlet`) | done |
 | 3 | **Run engine**: shop, pool, economy, merging, bot boards, `GameType`, `gauntlet:simulate` | done |
 | 4 | **Run UI**: shop, bench, board, wall placement, Commander/Coach/Sponsor picker | done |
-| 5 | **Ghosts**: snapshots, matching by round and rating, leaderboard, watch your ghost's fights | |
+| 5 | **Ghosts**: snapshots, matching by round and rating, leaderboard, watch your ghost's fights | done |
 | 6 | **Content and balance**: about 32 units (4 per Commander), balance with the simulator, tune Commanders | |
 
 ## Risks
@@ -131,3 +131,12 @@ A pure function of the two boards and the map: **no randomness**, so the same in
 - `gauntlet:simulate --picks` cycles every pick through the runs and reports an average round and win rate for each.
 
 First numbers (240 runs, seed 500): with picks the bot won 75% of runs (41% without), so the picks together are strong or the opponents too weak. By Commander the win rate ran from 37% (Graviton) to 97% (Warden) and by Coach from 63% (Saboteur) to 90% (Celebrity General). The sponsor cycle in the simulator is uneven (26 to 54 runs each), so those figures are rougher. All of it goes to phase 6.
+
+## Ghosts and the leaderboard (phase 5)
+
+- **Saving:** when a player says ready, the engine emits a `snapshot` event (round, power, units, walls, picks, seed). It is addressed to `RunEngine::SERVICE` (seat 0), so it reaches no player and stays out of the game log. `GameService::save` hands every event to `GhostBook::observe`, which keeps the board in `gauntlet_ghosts` (one row per game and round, an empty board is not kept, the newest 60 per round are). It also writes the result of a finished run to `gauntlet_results`.
+- **Meeting one:** a run asks its `OpponentSource` (the `GhostBook`) when a round begins. It takes the saved boards of that round from other runs (never its own seed), the three closest in power to the board the player holds then (power = the tier of every copy), and one of them by the seed, so a run that is saved and loaded gets the same opponent. A ghost holding a unit that no longer exists is skipped. With nothing saved it falls back to `BotBoard`, so a new install, and tests, work with no history. Ghost boards are saved from side A and point-mirrored (`GhostBook::mirror`) to fight as side B.
+- **Scope:** every player's boards are in one pool of ghosts, signed in or not, which is fine for personal use. A ghost is named by the player (a guest is "A guest") and the Commander.
+- **Leaderboard:** `/gauntlet/leaderboard`, the top 25 finished runs: a won run first, then rounds, then health left.
+- **Not done:** ghosts are not matched on a rating (power only), there is no pruning of old games, and a ghost's upgrades do not follow later changes to the rules (an old board of units still in the game is used as saved).
+- **Migration:** `2026_12_13_000001_create_gauntlet_ghosts_and_results` (run `php artisan migrate`).

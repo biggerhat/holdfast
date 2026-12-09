@@ -34,6 +34,7 @@ Route::get('/health', function () {
 })->name('health');
 Route::get('/stats', StatsController::class)->name('stats');
 Route::get('/gauntlet', [GauntletController::class, 'index'])->name('gauntlet.index');
+Route::get('/gauntlet/leaderboard', [GauntletController::class, 'leaderboard'])->name('gauntlet.leaderboard');
 Route::get('/gauntlet/replay', [GauntletController::class, 'replay'])->name('gauntlet.replay');
 Route::post('/gauntlet/runs', [GauntletRunController::class, 'start'])->name('gauntlet.runs.start')->middleware('throttle:20,1,gauntlet-start');
 Route::prefix('/gauntlet/runs/{game:uuid}')->name('gauntlet.runs.')->group(function () {

@@ -86,6 +86,12 @@ const start = () => router.post(route('gauntlet.runs.start'), { ...chosen });
                 >
                     Continue your last run
                 </Link>
+                <Link
+                    :href="route('gauntlet.leaderboard')"
+                    class="text-sm text-slate-400 underline hover:text-cyan-300"
+                    data-testid="leaderboard-link"
+                    >Best runs</Link
+                >
                 <Link :href="route('gauntlet.replay')" class="text-sm text-slate-400 underline hover:text-cyan-300">Fight test bench</Link>
             </div>
         </div>
