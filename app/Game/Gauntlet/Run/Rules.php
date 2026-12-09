@@ -102,7 +102,7 @@ final class Rules
         return $power;
     }
 
-    /** Health lost to a won fight: a little more every few rounds, plus the tier of every unit the winner still has. */
+    /** Health lost to a won fight: a little more every few rounds, plus the tier of every unit the winner still has (a starred unit counts once). */
     public static function fightDamage(int $round, int $survivorTiers): int
     {
         return 2 + intdiv($round, 3) + $survivorTiers;

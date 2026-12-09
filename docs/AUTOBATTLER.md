@@ -89,7 +89,7 @@ A pure function of the two boards and the map: **no randomness**, so the same in
 | 3 | **Run engine**: shop, pool, economy, merging, bot boards, `GameType`, `gauntlet:simulate` | done |
 | 4 | **Run UI**: shop, bench, board, wall placement, Commander/Coach/Sponsor picker | done |
 | 5 | **Ghosts**: snapshots, matching by round and rating, leaderboard, watch your ghost's fights | snapshots, matching by power and the leaderboard done; rating matching and watching a ghost's fights are not |
-| 6 | **Content and balance**: about 32 units (4 per Commander), balance with the simulator, tune Commanders | |
+| 6 | **Content and balance**: about 32 units (4 per Commander), balance with the simulator, tune Commanders | 32 units and a first balance pass done; Commander upgrades, per-unit tuning against better players are not |
 
 ## Risks
 
@@ -111,7 +111,7 @@ A pure function of the two boards and the map: **no randomness**, so the same in
 ### Known gaps
 
 - **Slow-paced (Daily/Relaxed) runs do not work yet.** The clock and the stand-in bot decide a "turn" by whose move it is, and in a solo run that never changes. The contract needs a turn counter before runs can be paced. Runs started in phase 4 will be unpaced.
-- **Balance cliff at round 15.** First simulation (100 runs, seed 1): 41 runs lasted all 30 rounds, the median ended in round 17, and 10% were out by round 15. Round 15 is where opponents first get a three-star unit. The curve wants smoothing before content grows (phase 6).
+- **Balance cliff at round 15 (fixed in phase 6, see below).** First simulation (100 runs, seed 1): 41 runs lasted all 30 rounds, the median ended in round 17, and 10% were out by round 15. Round 15 is where opponents first get a three-star unit. The curve wants smoothing before content grows (phase 6).
 - Opponents are made-up boards only; ghosts of real runs are phase 5.
 
 ## The run screen (phase 4, first part)
@@ -140,3 +140,15 @@ First numbers (240 runs, seed 500): with picks the bot won 75% of runs (41% with
 - **Leaderboard:** `/gauntlet/leaderboard`, the top 25 finished runs: a won run first, then rounds, then health left.
 - **Not done:** ghosts are not matched on a rating (power only), there is no pruning of old games, and a ghost's upgrades do not follow later changes to the rules (an old board of units still in the game is used as saved).
 - **Migration:** `2026_12_13_000001_create_gauntlet_ghosts_and_results` (run `php artisan migrate`).
+
+## Content and balance (phase 6)
+
+- **Roster:** 32 units, four for every Commander (tiers 1-5: 8, 8, 8, 6 and 2 of them). Each theme trait now has a 4-unit tier (a real reason to field a whole theme), and so do Skirmisher and Support. `UnitRegistryTest` pins the shape: four per Commander, the tier counts, and one theme trait per unit of a theme.
+- **What the first simulation found** (150 plain bot runs, seed 1000): with 32 units the old curve ended the median run in round 7 and no run won. The bot cannot pair up copies as easily with more units, and the made-up opponents were far ahead of it. Changes, each measured with `gauntlet:simulate`:
+  - Opponents only field a tier a shop shows at least 15% of the time (a 2% tier-4 chance was giving them a two-star tier-4 unit by round 5): median 7 → 8.
+  - Opponent two-star units start in round 7 and then come one for every 8 rounds (was one per 5 from round 5), a three-star one at round 24 (was 15): median 8 → 10.
+  - An opponent gains a level every 3 rounds (was 2) and stops at level 8: median 10 → 16.
+  - A lost fight costs the tier of each surviving unit once (a three-star unit counted three times over, so one loss at round 15 cost 41 health): median 16 → 17.
+  - The bot now builds around a theme (its Commander, or the theme it holds most of), buys a new single unit only if it has a place or beats the weakest on the board, and so on: 17 → 18, p90 24, with one run in 150 winning.
+- **With picks** (480 runs, seed 2000): the bot's median is round 24 and 20% of runs win (`--picks` cycles every pick). By Coach, Celebrity General (an extra board slot, 32% won) and Gravimetrist (36%) are well ahead of Commander (10%), Ghost Operator (8%, scouting is no use to a bot) and Saboteur (11%). The Commanders run from 8% (Graviton) to 35% (Aeronaut), but at 60 runs each anything under about 10 points is noise. The bot is a weak player, so all these figures say "what helps a player who never makes a two-star", not "what is balanced".
+- **Left for later:** per-unit tuning (a unit's win rate in these runs mostly shows how early it is bought, not how strong it is); Commander upgrades partway through a run; and any balance check against a player who aims for two- and three-star units, which needs a better bot.

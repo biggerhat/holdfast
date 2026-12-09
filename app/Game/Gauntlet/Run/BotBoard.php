@@ -16,14 +16,32 @@ use App\Game\Hex\Hex;
  */
 final class BotBoard
 {
+    /** The share of a shop slot, in percent, a tier needs before opponents use it. */
+    private const REAL_CHANCE = 15;
+
+    /** An opponent is a level higher (a unit more, a better shop) every this many rounds. */
+    private const LEVEL_EVERY = 3;
+
+    /** The top level an opponent reaches: the last level of the shop is for players. */
+    private const MAX_LEVEL = 8;
+
+    /** The first round with a two-star unit, and then one more that often. */
+    private const TWO_STAR_FROM = 7;
+
+    private const TWO_STAR_EVERY = 8;
+
+    /** One three-star unit for every this many rounds. */
+    private const THREE_STAR_EVERY = 24;
+
     /** @return array{label: string, units: list<array{unit: string, hex: string, star: int}>, walls: list<string>} */
     public static function build(int $seed, int $round, UnitRegistry $registry): array
     {
         $key = $round * 100;
-        $level = min(Rules::MAX_LEVEL, Rules::START_LEVEL + intdiv($round, 2));
+        $level = min(self::MAX_LEVEL, Rules::START_LEVEL + intdiv($round, self::LEVEL_EVERY));
         $topTier = 1;
         foreach (Rules::SHOP_ODDS[$level] as $i => $chance) {
-            if ($chance > 0) {
+            // a tier a player could only just reach (a trickle of the shop) is not one an opponent fields yet
+            if ($chance >= self::REAL_CHANCE) {
                 $topTier = $i + 1;
             }
         }
@@ -33,7 +51,7 @@ final class BotBoard
         $theme = $themes[Rand::draw($seed, $key, count($themes))];
         $own = array_values(array_filter($all, fn (array $u) => $u['theme'] === $theme));
         // fewer, stronger units carry a starred unit: each star-up is worth the slots it replaces
-        $stars = array_merge(array_fill(0, intdiv($round, 15), 3), array_fill(0, intdiv($round, 5), 2));
+        $stars = array_merge(array_fill(0, intdiv($round, self::THREE_STAR_EVERY), 3), array_fill(0, max(0, intdiv($round - self::TWO_STAR_FROM + self::TWO_STAR_EVERY, self::TWO_STAR_EVERY)), 2));
         $slots = max(1, $level - count($stars));
 
         $picks = [];

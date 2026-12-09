@@ -595,7 +595,7 @@ final class RunEngine implements GameEngine
 
         $damage = 0;
         if ($result->winner === 'b') {
-            $tiers = array_sum(array_map(fn (array $s) => $this->registry->unit($s['unit'])['tier'] * Rules::copies($s['star']), $result->survivors));
+            $tiers = array_sum(array_map(fn (array $s) => $this->registry->unit($s['unit'])['tier'], $result->survivors));
             $damage = Rules::fightDamage($this->round, $tiers);
             $this->hp = max(0, $this->hp - $damage);
         }

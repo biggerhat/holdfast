@@ -41,3 +41,20 @@ it('refuses bad data', function (array $units, array $traits = []) {
     'trait tiers that do not rise' => [[], [['id' => 't', 'kind' => 'role', 'tiers' => [['count' => 4, 'buffs' => []], ['count' => 2, 'buffs' => []]]]]],
     'unknown buff' => [[], [['id' => 't', 'kind' => 'role', 'tiers' => [['count' => 2, 'buffs' => ['luck' => 5]]]]]],
 ]);
+
+it('has a full roster: four units for each Commander, spread over the tiers', function () {
+    $units = array_values(UnitRegistry::default()->units());
+
+    expect($units)->toHaveCount(32);
+    foreach (array_count_values(array_column($units, 'theme')) as $theme => $count) {
+        expect($count)->toBe(4, $theme);
+    }
+    $tiers = array_count_values(array_column($units, 'tier'));
+    ksort($tiers);
+    expect($tiers)->toBe([1 => 8, 2 => 8, 3 => 8, 4 => 6, 5 => 2]);
+    // a theme's own trait reaches its second tier only with four of its units
+    foreach (['siege', 'hunter', 'shade', 'control', 'roots', 'swarm', 'undying', 'flight'] as $trait) {
+        expect(UnitRegistry::default()->trait($trait)['tiers'])->toHaveCount(2);
+        expect(count(array_filter($units, fn ($u) => in_array($trait, $u['traits'], true))))->toBe(4, $trait);
+    }
+});

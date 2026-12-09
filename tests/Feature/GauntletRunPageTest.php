@@ -43,7 +43,7 @@ it('shows the player their own run', function () {
         ->where('uuid', $game->uuid)
         ->where('run.round', 1)->where('run.hp', 40)->where('run.gold', 5)->where('run.level', 2)->where('run.boardSize', 2)
         ->has('run.shop', 5)->has('run.bench', 9)->where('run.board', [])->where('run.wallsAllowed', 0)
-        ->has('units', 10)->has('traitInfo')->has('cells', 37)
+        ->has('units', 32)->has('traitInfo')->has('cells', 37)
         // the fight is large and comes only when asked for
         ->missing('lastFight'));
 });

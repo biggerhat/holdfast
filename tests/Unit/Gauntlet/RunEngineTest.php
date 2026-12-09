@@ -289,7 +289,7 @@ it('gives the Commander\'s cheapest unit to begin with, taken from the pool', fu
     $run = picked('marksman');
 
     expect($run->bench[0])->toBe(['unit' => 'scout-rifle', 'star' => 1]);
-    expect(picked('aeronaut')->bench[0]['unit'])->toBe('skiff-pilot');
+    expect(picked('aeronaut')->bench[0]['unit'])->toBe('glider');
     // the copy came out of the pool, so the whole run still adds up
     expect(copiesAccountedFor($run))->toBe(allCopies());
 });
@@ -409,4 +409,39 @@ it('loads a run saved before picks existed', function () {
     $run = RunEngine::fromArray($state);
 
     expect($run->picks)->toBeNull()->and($run->effect('income'))->toBe(0)->and($run->freeRerolls)->toBe(0);
+});
+
+// --- the opponent curve ----------------------------------------------------------------------------------------------
+
+it('grows the made-up opponent slowly: no stars before round 7, a level every three rounds, never past level 8', function () {
+    $registry = UnitRegistry::default();
+    $stars = fn (int $round) => array_count_values(array_column(BotBoard::build(5, $round, $registry)['units'], 'star'));
+
+    expect($stars(6))->toBe([1 => count(BotBoard::build(5, 6, $registry)['units'])]);
+    expect($stars(7)[2])->toBe(1)->and($stars(15)[2] ?? 0)->toBe(2)->and($stars(23)[2] ?? 0)->toBe(3)->and($stars(24)[3] ?? 0)->toBe(1);
+    expect(count(BotBoard::build(5, 1, $registry)['units']))->toBe(Rules::START_LEVEL)
+        ->and(count(BotBoard::build(5, 9, $registry)['units']))->toBe(Rules::START_LEVEL + 3)
+        ->and(count(BotBoard::build(5, 30, $registry)['units']))->toBe(8);
+});
+
+it('does not field a tier the shop only trickles out', function () {
+    $registry = UnitRegistry::default();
+    foreach (range(1, 12) as $round) {
+        $top = max(array_map(fn ($u) => $registry->unit($u['unit'])['tier'], BotBoard::build(9, $round, $registry)['units']));
+        // level 5 (round 9) shows tier 4 only 2% of the time, so opponents stop at tier 3 until level 7 (round 15)
+        expect($top)->toBeLessThanOrEqual($round >= 15 ? 4 : 3);
+    }
+});
+
+it('counts each surviving unit once by its tier, however many stars it has', function () {
+    $run = RunEngine::start(5);
+    $state = $run->toArray();
+    $state['opponent']['units'] = [['unit' => 'ram-frame', 'hex' => '0,-1', 'star' => 3]];
+    $state['round'] = 4;
+    $run = RunEngine::fromArray($state);
+
+    $fight = collect($run->act(1, ['type' => 'ready']))->firstWhere('type', 'fight')->data;
+
+    // a tier-1 unit survived, three stars or not: 2 + round 4 / 3 + 1
+    expect($fight['winner'])->toBe('b')->and($fight['damage'])->toBe(Rules::fightDamage(4, 1));
 });
