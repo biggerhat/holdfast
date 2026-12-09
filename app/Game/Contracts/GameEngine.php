@@ -18,6 +18,9 @@ interface GameEngine
     /** The seat whose input the game is waiting on right now (the active player, or whoever must answer an open window). */
     public function awaitedSeat(): int;
 
+    /** Whether the game is waiting on an answer to something already played (a response window), rather than on a turn. */
+    public function isAnswering(): bool;
+
     public function isFinished(): bool;
 
     /** The winning seat once the match is finished (null while it is not, or for a draw). */

@@ -214,6 +214,11 @@ final class GameMatch implements GameEngine
         return $this->winner !== null;
     }
 
+    public function isAnswering(): bool
+    {
+        return $this->pending !== null;
+    }
+
     public function winnerSeat(): ?int
     {
         return $this->winner;

@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property string $uuid
  * @property string $status
+ * @property string $game_type
  * @property int $max_players
  * @property string $mode
  * @property ?array<string, mixed> $draft
@@ -30,6 +31,8 @@ use Illuminate\Support\Carbon;
 class Game extends Model
 {
     use HasFactory;
+
+    public const TYPE_HOLDFAST = 'holdfast';
 
     public const LOBBY = 'lobby';
 
