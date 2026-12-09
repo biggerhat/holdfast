@@ -274,7 +274,7 @@ final class GameMatch
             return $none('Not your turn.');
         }
         if ($this->phase !== Phase::Play) {
-            return $none($this->phase === Phase::Respawn ? 'Place your Champion first.' : 'End your Move phase first.');
+            return $none($this->phase === Phase::Respawn ? 'Place your Champion first.' : 'You cannot do that right now.');
         }
         if ($card->type === CardType::Reaction) {
             return $none('A Reaction is played in answer to another player\'s card.');

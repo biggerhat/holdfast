@@ -210,7 +210,8 @@ const terrain = [
                     <h2 class="text-2xl font-bold text-cyan-300">Reactions &amp; Power Struggles</h2>
                     <p>
                         When a card targets you, play pauses and you get a chance to answer. You can play a Reaction that matches (for example, one
-                        that reduces damage), or pass. Nobody can answer an answer: reaction chains do not nest.
+                        that reduces damage), or pass. Nobody can answer an answer: reaction chains do not nest. You get one answer per card: a
+                        Reaction, or a Power Struggle, not both.
                     </p>
                     <p>
                         <strong>Contestable</strong> cards also let the target start a <strong>Power Struggle</strong>. You and the attacker take

@@ -17,7 +17,6 @@ export default async function ({ a, b, base, OUT }) {
     await a.getByText('Bo', { exact: true }).waitFor();
     ok('both see the draft lobby, with no loadout pickers');
 
-
     await a.click('text=Start draft');
     await a.waitForSelector('[data-testid="draft"]');
     await b.waitForSelector('[data-testid="draft"]');
@@ -34,7 +33,10 @@ export default async function ({ a, b, base, OUT }) {
     const pages = { a, b };
     const pickedChampions = [];
     for (let step = 0; step < 6; step++) {
-        const mine = await Promise.race([a.waitForSelector('text=Your pick', { timeout: 8000 }).then(() => 'a'), b.waitForSelector('text=Your pick', { timeout: 8000 }).then(() => 'b')]);
+        const mine = await Promise.race([
+            a.waitForSelector('text=Your pick', { timeout: 8000 }).then(() => 'a'),
+            b.waitForSelector('text=Your pick', { timeout: 8000 }).then(() => 'b'),
+        ]);
         const page = pages[mine];
         const first = page.locator('[data-testid^="option-"]:not([disabled])').first();
         const id = (await first.getAttribute('data-testid')).replace('option-', '');
