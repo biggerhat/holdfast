@@ -40,6 +40,8 @@ final readonly class RuleSet
         public float $respawnDecay = 1.0,
         /** Signature Reaction: -1 = never available; 0 = once during every opponent turn; N = then rests for N further rounds after each use. */
         public int $signatureReactionCooldown = 0,
+        /** From this round on, each Champion becomes a Veteran at the start of its next turn and gains its veteran perk. 0 is never. */
+        public int $veteranFromRound = 8,
         /** A Champion that cannot pay the tiles a respawn costs (and keep one) is out for good. */
         public bool $respawnNeedsTiles = true,
         /** A Champion whose Nth fall this is stays down for good (0 = no limit). */

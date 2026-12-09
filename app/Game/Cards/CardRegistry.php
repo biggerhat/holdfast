@@ -95,6 +95,7 @@ final class CardRegistry
             $s['health'], $s['speed'], $s['range'],
             $sig['action'] ?? null, $sig['reaction'] ?? null,
             $sig['passive']['stats'] ?? [], $sig['passive']['perks'] ?? [], $sig['passive']['name'] ?? null, $sig['passive']['text'] ?? null,
+            $c['veteran'] ?? null,
         );
     }
 

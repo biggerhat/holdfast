@@ -805,6 +805,11 @@ final class GameMatch
         foreach ($this->players[$player]->stats->passives as $p) {
             $total += $p['stat'] === $stat ? $p['amount'] : 0;
         }
+        if ($this->players[$player]->veteran) {
+            foreach ($this->players[$player]->stats->veteran['stats'] ?? [] as $p) {
+                $total += $p['stat'] === $stat ? $p['amount'] : 0;
+            }
+        }
         foreach ($this->players[$player]->equipment as $item) {
             foreach ($this->registry?->card($item['card'])->equipment['passive'] ?? [] as $p) {
                 $total += $p['stat'] === $stat ? $p['amount'] : 0;
@@ -2135,6 +2140,12 @@ final class GameMatch
         }
 
         $events = [new Event('turn_started', ['player' => $id, 'round' => $this->round, 'energy' => $p->energy, 'energy_gained' => $gained])];
+        if ($this->rules->veteranFromRound > 0 && $this->round >= $this->rules->veteranFromRound && ! $p->veteran && $p->stats->veteran !== null) {
+            $p->veteran = true;
+            $healed = min($p->stats->veteran['heal'] ?? 0, max(0, $p->stats->health - $p->health));
+            $p->health += $p->isAlive() ? $healed : 0;
+            $events[] = new Event('veteran', ['player' => $id, 'name' => $p->stats->veteran['name'], 'text' => $p->stats->veteran['text'], 'healed' => $healed]);
+        }
         if (! $firstTurn || $this->rules->firstTurnDraws) {
             array_push($events, ...$this->drawCards($id, max(0, $this->maxHandSize($id) - count($p->deck->hand))));
         }

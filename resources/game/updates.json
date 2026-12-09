@@ -5,6 +5,10 @@
         "summary": "Keep a rating, see how every part of the game does, and play over days instead of minutes.",
         "items": [
             {
+                "tag": "Champions",
+                "text": "Veterans: from round 8, every Champion earns a perk at the start of its next turn (extra Speed, armor, hand size or a heal). It rewards surviving into a long game."
+            },
+            {
                 "tag": "Rules",
                 "text": "New Pace setting when you create a game: Live, Daily (24 hours per decision) or Relaxed (3 days). Signed-in players get an email when it is their move, and a bot plays on for anyone who runs out of time."
             },

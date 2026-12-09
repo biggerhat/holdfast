@@ -40,7 +40,18 @@
                 "Hull Plating and Field Repair turn a turn of standing still into territory and Health."
             ],
             "lore": "The frame is older than the colony that built it. Its pilot, last of a line of marshals, bolted herself into it the day the convoys stopped coming, and has not climbed out since. The servos still hum when the gate is under threat.",
-            "quote": "\"You can have the ground when the frame stops moving.\""
+            "quote": "\"You can have the ground when the frame stops moving.\"",
+            "veteran": {
+                "name": "Forced March",
+                "text": "+1 Speed.",
+                "stats": [
+                    {
+                        "stat": "speed",
+                        "amount": 1
+                    }
+                ],
+                "heal": 0
+            }
         },
         {
             "id": "marksman",
@@ -78,7 +89,18 @@
                 "10 Health means a Power Struggle you lose can be the whole game: keep Energy back for Reactions."
             ],
             "lore": "A licensed tracker who spent a decade collecting on warrants across the frontier worlds, always from a kilometer out. The Bounty Hunter has never needed to see your face to know where you'll be standing. She just waits for you to settle, and then she collects.",
-            "quote": "\"Take your time. I have all of it.\""
+            "quote": "\"Take your time. I have all of it.\"",
+            "veteran": {
+                "name": "Dead Calm",
+                "text": "+1 Speed.",
+                "stats": [
+                    {
+                        "stat": "speed",
+                        "amount": 1
+                    }
+                ],
+                "heal": 0
+            }
         },
         {
             "id": "shade",
@@ -118,7 +140,18 @@
                 "Low Range 1 means you must get close, so choose your targets."
             ],
             "lore": "Nobody knows the Shade's real name, which is the point. Licensed couriers lose cargo in the dark between claim stakes, and the Shade is usually the one who found the gap first.",
-            "quote": "\"Blink, and I was never here.\""
+            "quote": "\"Blink, and I was never here.\"",
+            "veteran": {
+                "name": "Fleet of Foot",
+                "text": "+1 Speed.",
+                "stats": [
+                    {
+                        "stat": "speed",
+                        "amount": 1
+                    }
+                ],
+                "heal": 0
+            }
         },
         {
             "id": "graviton",
@@ -158,7 +191,18 @@
                 "Anchor and Phase Shift stop you being moved: the same tricks work on you."
             ],
             "lore": "A deep-field engineer whose drive core cracked and never healed. The accident left gravity bending around him, like a weight he can lift but not put down. He treats the whole board as one slope, and everyone on it as something that can roll.",
-            "quote": "\"Everything falls toward something. I choose what.\""
+            "quote": "\"Everything falls toward something. I choose what.\"",
+            "veteran": {
+                "name": "Heavy Hand",
+                "text": "+1 Speed.",
+                "stats": [
+                    {
+                        "stat": "speed",
+                        "amount": 1
+                    }
+                ],
+                "heal": 0
+            }
         },
         {
             "id": "revenant",
@@ -199,7 +243,13 @@
                 "Last Stand costs 3 Energy, so keep some in the bank on the opponent's turn when you are low on Health."
             ],
             "lore": "She was on the first claim party to die, and the first to come back. The Holdfast keeps no record of how many times it has happened since. She does not talk about the pattern, only about the debts.",
-            "quote": "\"I've already died for this ground. Try again.\""
+            "quote": "\"I've already died for this ground. Try again.\"",
+            "veteran": {
+                "name": "Back From Worse",
+                "text": "Heals 3.",
+                "stats": [],
+                "heal": 3
+            }
         },
         {
             "id": "rootwarden",
@@ -239,7 +289,18 @@
                 "Enemies that flip or neutralise a tile in the middle of your chain cut off everything beyond it: Graviton's Undertow is your nemesis."
             ],
             "lore": "A grafter who seeded a dying colony with something that learned faster than she did. Now the roots run under every tile she holds, and they answer to her. She no longer needs to stand near what she touches.",
-            "quote": "\"Everything I've rooted is already in reach.\""
+            "quote": "\"Everything I've rooted is already in reach.\"",
+            "veteran": {
+                "name": "Deep Roots",
+                "text": "+1 Speed.",
+                "stats": [
+                    {
+                        "stat": "speed",
+                        "amount": 1
+                    }
+                ],
+                "heal": 0
+            }
         },
         {
             "id": "swarmkeeper",
@@ -280,7 +341,18 @@
                 "Warp Jump, Kamikaze and Scorched Wake spend a drone for a bigger effect: drones are ammunition as much as units."
             ],
             "lore": "She wasn't the first to talk to the colony, but she was the first it answered. Now a hundred small minds share a single will, and the board is her body.",
-            "quote": "\"Where I stand is a matter of opinion.\""
+            "quote": "\"Where I stand is a matter of opinion.\"",
+            "veteran": {
+                "name": "Hive Memory",
+                "text": "Holds 1 more card.",
+                "stats": [
+                    {
+                        "stat": "hand_size",
+                        "amount": 1
+                    }
+                ],
+                "heal": 0
+            }
         },
         {
             "id": "aeronaut",
@@ -318,7 +390,18 @@
                 "You are fragile, with 9 Health. Fall Back and Barrel Roll are how you stay alive."
             ],
             "lore": "She bought a surplus jetpack for the scrap value and found the fuel was still good. Now the colony's walls are only suggestions, and the colony's guards are learning to look up.",
-            "quote": "\"Walls are for people who stay on the ground.\""
+            "quote": "\"Walls are for people who stay on the ground.\"",
+            "veteran": {
+                "name": "Ace",
+                "text": "Takes 1 less damage from every hit.",
+                "stats": [
+                    {
+                        "stat": "armor",
+                        "amount": 1
+                    }
+                ],
+                "heal": 0
+            }
         }
     ],
     "coaches": [

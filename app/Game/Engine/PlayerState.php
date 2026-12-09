@@ -21,6 +21,9 @@ final class PlayerState
 
     public int $turnsTaken = 0;
 
+    /** Has earned the Champion's veteran perk (see RuleSet::veteranFromRound). */
+    public bool $veteran = false;
+
     /** Added to the RuleSet's max hand size; the hook for cards, items and Champions that change it. */
     public int $handSizeBonus = 0;
 
@@ -118,7 +121,7 @@ final class PlayerState
             'stats' => $this->stats->toArray(),
             'start' => $this->startHex->key(),
             'energy' => $this->energy, 'health' => $this->health, 'hex' => $this->hex?->key(),
-            'eliminated' => $this->eliminated, 'skip_move' => $this->skipMoveThisTurn, 'turns_taken' => $this->turnsTaken, 'hand_size_bonus' => $this->handSizeBonus, 'deaths' => $this->deaths, 'pitched' => $this->pitched, 'pitched_off_turn' => $this->pitchedOffTurn, 'sig_action_used' => $this->sigActionUsed, 'sig_reaction_used' => $this->sigReactionUsed, 'sig_reaction_rest' => $this->sigReactionRest, 'peek' => $this->peek, 'silenced' => $this->silenced, 'deferred' => $this->deferred, 'bounty' => $this->bounty, 'cloaked' => $this->cloaked, 'veiled' => $this->veiled, 'renown' => $this->renown, 'hand_cut' => $this->handCut, 'forecast' => $this->forecast, 'dug_in' => $this->dugIn, 'drones' => $this->drones, 'spy' => $this->spy, 'bonus_pitch' => $this->bonusPitch, 'rooted' => $this->rooted, 'ward' => $this->ward, 'equipment' => $this->equipment,
+            'eliminated' => $this->eliminated, 'skip_move' => $this->skipMoveThisTurn, 'turns_taken' => $this->turnsTaken, 'veteran' => $this->veteran, 'hand_size_bonus' => $this->handSizeBonus, 'deaths' => $this->deaths, 'pitched' => $this->pitched, 'pitched_off_turn' => $this->pitchedOffTurn, 'sig_action_used' => $this->sigActionUsed, 'sig_reaction_used' => $this->sigReactionUsed, 'sig_reaction_rest' => $this->sigReactionRest, 'peek' => $this->peek, 'silenced' => $this->silenced, 'deferred' => $this->deferred, 'bounty' => $this->bounty, 'cloaked' => $this->cloaked, 'veiled' => $this->veiled, 'renown' => $this->renown, 'hand_cut' => $this->handCut, 'forecast' => $this->forecast, 'dug_in' => $this->dugIn, 'drones' => $this->drones, 'spy' => $this->spy, 'bonus_pitch' => $this->bonusPitch, 'rooted' => $this->rooted, 'ward' => $this->ward, 'equipment' => $this->equipment,
             'deck' => $this->deck->toArray(),
         ];
     }
@@ -147,6 +150,7 @@ final class PlayerState
         $p->ward = $d['ward'] ?? 0;
         $p->skipMoveThisTurn = $d['skip_move'];
         $p->turnsTaken = $d['turns_taken'];
+        $p->veteran = $d['veteran'] ?? false;
         $p->handSizeBonus = $d['hand_size_bonus'] ?? 0;
         $p->deaths = $d['deaths'] ?? 0;
         $p->pitched = $d['pitched'] ?? 0;
