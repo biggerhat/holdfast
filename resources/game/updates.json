@@ -1,8 +1,8 @@
 [
     {
-        "date": "2026-12-12",
-        "title": "Ratings, stats and slow-paced games",
-        "summary": "Keep a rating, see how every part of the game does, and play over days instead of minutes.",
+        "date": "2026-12-09",
+        "title": "Team games, structures, ratings and slow-paced games",
+        "summary": "Play 2 against 2, build on your tiles, keep a rating, and play over days.",
         "items": [
             {
                 "tag": "Rules",
@@ -31,6 +31,10 @@
             {
                 "tag": "Rules",
                 "text": "Signed-in players have a rating that moves when you beat or lose to another signed-in player. Practice matches, bots and guests never change it."
+            },
+            {
+                "tag": "Screen",
+                "text": "Every player row in a match now shows that player's Champion, Coach and Sponsor."
             }
         ]
     },
