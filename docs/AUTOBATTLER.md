@@ -73,7 +73,7 @@ A pure function of the two boards and the map: **no randomness**, so the same in
 - Mana: +`per_attack` on each attack; at full mana the unit casts instead of attacking.
 - Damage is applied at once but deaths are processed at the end of the tick, so two units that kill each other in the same tick both land their hit.
 - Sudden death from tick 300; hard stop at tick 600 (winner by remaining health, else a draw).
-- Output: an **event log** (`move`, `attack`, `cast`, `damage`, `heal`, `ward`, `death`, `end`) that the client replays; the server never animates.
+- Output: the starting units plus an **event log** (`move`, `attack`, `cast`, `damage`, `heal`, `ward`, `displace`, `mana`, `death`, `end`) that the client replays; the server never animates. `resources/js/lib/replay.ts` rebuilds the state at any tick from them, which is what makes scrubbing cheap.
 
 ## Architecture
 
@@ -85,7 +85,7 @@ A pure function of the two boards and the map: **no randomness**, so the same in
 | # | Phase | Status |
 |---|---|---|
 | 1 | **Battle core**: schema, deterministic sim, CLI (`gauntlet:battle`), 10 units, tests | done |
-| 2 | **Replay UI**: watch a recorded fight on `HexCanvas` with speed and scrub | |
+| 2 | **Replay UI**: watch a recorded fight on `HexCanvas` with speed and scrub (`/gauntlet`) | done |
 | 3 | **Run engine**: shop, pool, economy, merging, bot boards, `GameType`, `gauntlet:simulate` | |
 | 4 | **Run UI**: shop, bench, board, wall placement, Commander/Coach/Sponsor picker | |
 | 5 | **Ghosts**: snapshots, matching by round and rating, leaderboard, watch your ghost's fights | |

@@ -4,8 +4,8 @@ namespace App\Console\Commands;
 
 use App\Game\Gauntlet\Battle\Arena;
 use App\Game\Gauntlet\Battle\Battle;
+use App\Game\Gauntlet\Battle\BoardSpec;
 use App\Game\Gauntlet\UnitRegistry;
-use App\Game\Hex\Hex;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
 
@@ -32,13 +32,10 @@ class GauntletBattle extends Command
         }
         $map = Arena::standard();
         try {
-            foreach (array_filter(explode(' ', (string) $this->option('walls'))) as $edge) {
-                [$x, $y] = array_map(Hex::fromKey(...), explode('|', $edge));
-                $map->addWall($x, $y);
-            }
+            BoardSpec::addWalls($map, (string) $this->option('walls'));
             $ids = array_keys($registry->units());
-            $a = $this->board('a', $this->option('a') ?: implode(',', array_slice($ids, 0, 4)), $registry);
-            $b = $this->board('b', $this->option('b') ?: implode(',', array_slice($ids, 4, 4)), $registry);
+            $a = BoardSpec::board('a', $this->option('a') ?: implode(',', array_slice($ids, 0, 4)), $registry);
+            $b = BoardSpec::board('b', $this->option('b') ?: implode(',', array_slice($ids, 4, 4)), $registry);
         } catch (InvalidArgumentException $e) {
             $this->error($e->getMessage());
 
@@ -52,22 +49,5 @@ class GauntletBattle extends Command
         $this->line(json_encode($out));
 
         return self::SUCCESS;
-    }
-
-    /** @return list<array{unit: string, hex: string, star: int}> */
-    private function board(string $side, string $spec, UnitRegistry $registry): array
-    {
-        $zone = Arena::zone($side);
-        $board = [];
-        foreach (array_filter(explode(',', $spec)) as $i => $part) {
-            [$unit, $star] = array_pad(explode('*', trim($part)), 2, '1');
-            $registry->unit($unit);
-            if (! isset($zone[$i])) {
-                throw new InvalidArgumentException("Side {$side} has no room for {$part}.");
-            }
-            $board[] = ['unit' => $unit, 'hex' => $zone[$i]->key(), 'star' => (int) $star];
-        }
-
-        return $board;
     }
 }

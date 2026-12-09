@@ -36,6 +36,9 @@ final class Battle
     /** @var list<array<string, mixed>> */
     private array $events = [];
 
+    /** @var list<array<string, mixed>> every unit as the fight began */
+    private array $initial = [];
+
     private function __construct(private readonly HexMap $map, private readonly UnitRegistry $registry) {}
 
     /**
@@ -88,6 +91,8 @@ final class Battle
                 $def['mana']['start'] ?? 0,
             );
             $this->occupied[$hex->key()] = $id;
+            $unit = $this->units[$id];
+            $this->initial[] = ['id' => $id, 'side' => $side, 'unit' => $unit->unit, 'star' => $star, 'hex' => $hex->key(), 'max_hp' => $unit->maxHp, 'max_mana' => $unit->maxMana, 'mana' => $unit->mana];
         }
     }
 
@@ -128,7 +133,7 @@ final class Battle
             $ticks = $t;
             $this->tick($t);
             if ($t % 10 === 0) {
-                $this->coreMana();
+                $this->coreMana($t);
                 if ($t >= self::SUDDEN_DEATH_FROM) {
                     $this->suddenDeath($t);
                 }
@@ -155,7 +160,7 @@ final class Battle
             }
         }
 
-        return new BattleResult($winner, $ticks, $survivors, $this->events);
+        return new BattleResult($winner, $ticks, $survivors, $this->events, $this->initial);
     }
 
     private function sideAlive(string $side): int
@@ -233,8 +238,10 @@ final class Battle
             $this->cast($c, $target, $t);
         } else {
             $this->events[] = ['t' => $t, 'type' => 'attack', 'id' => $c->id, 'target' => $target->id];
+            $attackAt = array_key_last($this->events);
             $this->hit($c, $target, $c->attack, $t);
             $c->mana = min($c->maxMana, $c->mana + $c->manaPerAttack);
+            $this->events[$attackAt]['mana'] = $c->mana;
         }
         $c->nextAct = $t + $c->attackInterval;
     }
@@ -379,7 +386,7 @@ final class Battle
     {
         $c->mana = 0;
         $ability = $c->ability;
-        $this->events[] = ['t' => $t, 'type' => 'cast', 'id' => $c->id, 'ability' => $ability['name'], 'target' => $target->id];
+        $this->events[] = ['t' => $t, 'type' => 'cast', 'id' => $c->id, 'ability' => $ability['name'], 'target' => $target->id, 'mana' => 0];
         foreach ($ability['effects'] as $effect) {
             $amount = intdiv($effect['amount'] * ($effect['type'] === 'push' || $effect['type'] === 'pull' ? 100 : $c->starPct), 100);
             foreach ($this->effectTargets($c, $target, $effect) as $victim) {
@@ -436,7 +443,7 @@ final class Battle
         $victim->ward -= $absorbed;
         $dealt = min($victim->hp, $amount - $absorbed);
         $victim->hp -= $dealt;
-        $this->events[] = ['t' => $t, 'type' => 'damage', 'from' => $source?->id, 'id' => $victim->id, 'amount' => $dealt, 'absorbed' => $absorbed, 'hp' => $victim->hp];
+        $this->events[] = ['t' => $t, 'type' => 'damage', 'from' => $source?->id, 'id' => $victim->id, 'amount' => $dealt, 'absorbed' => $absorbed, 'hp' => $victim->hp, 'ward' => $victim->ward];
     }
 
     private function heal(Combatant $victim, int $amount, int $t): void
@@ -486,11 +493,12 @@ final class Battle
     }
 
     /** Every unit standing on the Reactor Core charges a little. */
-    private function coreMana(): void
+    private function coreMana(int $t): void
     {
         foreach ($this->units as $c) {
-            if ($c->alive() && $c->maxMana > 0 && $this->map->terrainAt($c->hex) === Terrain::ReactorCore) {
+            if ($c->alive() && $c->maxMana > 0 && $this->map->terrainAt($c->hex) === Terrain::ReactorCore && $c->mana < $c->maxMana) {
                 $c->mana = min($c->maxMana, $c->mana + self::CORE_MANA);
+                $this->events[] = ['t' => $t, 'type' => 'mana', 'id' => $c->id, 'mana' => $c->mana];
             }
         }
     }

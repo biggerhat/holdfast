@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Game\Board\HexMap;
+use App\Game\Gauntlet\Battle\Arena;
+use App\Game\Gauntlet\Battle\Battle;
+use App\Game\Gauntlet\Battle\BoardSpec;
+use App\Game\Gauntlet\UnitRegistry;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+use InvalidArgumentException;
+
+class GauntletController extends Controller
+{
+    /** Watch one fight between two boards written as text (see BoardSpec). Nothing is stored. */
+    public function replay(Request $request): Response
+    {
+        $registry = UnitRegistry::default();
+        $ids = array_keys($registry->units());
+        $request->validate(['a' => 'nullable|string|max:300', 'b' => 'nullable|string|max:300', 'walls' => 'nullable|string|max:300']);
+        $a = trim((string) $request->query('a', implode(',', array_slice($ids, 0, 4))));
+        $b = trim((string) $request->query('b', implode(',', array_slice($ids, 4, 4))));
+        $walls = trim((string) $request->query('walls', ''));
+
+        $map = Arena::standard();
+        $error = null;
+        $result = null;
+        try {
+            BoardSpec::addWalls($map, $walls);
+            $result = Battle::run($map, BoardSpec::board('a', $a, $registry), BoardSpec::board('b', $b, $registry), $registry);
+        } catch (InvalidArgumentException $e) {
+            $error = $e->getMessage();
+            $map = Arena::standard();
+        }
+
+        return Inertia::render('Gauntlet/Replay', [
+            'units' => array_values(array_map(fn (array $u) => ['id' => $u['id'], 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits']], $registry->units())),
+            'a' => $a,
+            'b' => $b,
+            'wallSpec' => $walls,
+            'cells' => $this->cells($map),
+            'walls' => $map->walls(),
+            'setup' => $result?->setup ?? [],
+            'events' => $result?->events ?? [],
+            'summary' => $result?->summary(),
+            'error' => $error,
+        ]);
+    }
+
+    /** @return list<array{key: string, q: int, r: int, terrain: string}> */
+    private function cells(HexMap $map): array
+    {
+        return array_map(fn ($hex) => ['key' => $hex->key(), 'q' => $hex->q, 'r' => $hex->r, 'terrain' => $map->terrainAt($hex)->value], $map->grid->cells());
+    }
+}

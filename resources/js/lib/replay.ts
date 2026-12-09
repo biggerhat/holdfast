@@ -1,0 +1,154 @@
+/**
+ * Replaying an auto-battler fight from its event log. A fight is the starting units plus a list of events, each stamped
+ * with the tick it happened on (a tick is a tenth of a second). The state at any tick is rebuilt from the start, so
+ * scrubbing backwards and forwards is the same cheap call.
+ */
+export interface SetupUnit {
+    id: number;
+    side: 'a' | 'b';
+    unit: string;
+    star: number;
+    hex: string;
+    max_hp: number;
+    max_mana: number;
+    mana: number;
+}
+
+export interface BattleEvent {
+    t: number;
+    type: 'move' | 'attack' | 'cast' | 'damage' | 'heal' | 'ward' | 'displace' | 'mana' | 'death' | 'end';
+    id?: number;
+    from?: number | string | null;
+    to?: string;
+    target?: number;
+    amount?: number;
+    absorbed?: number;
+    hp?: number;
+    ward?: number;
+    mana?: number;
+    ability?: string;
+    winner?: string;
+}
+
+export interface UnitState {
+    id: number;
+    side: 'a' | 'b';
+    unit: string;
+    star: number;
+    hex: string;
+    hp: number;
+    maxHp: number;
+    ward: number;
+    mana: number;
+    maxMana: number;
+    alive: boolean;
+}
+
+/** Ticks per second at 1x speed. */
+export const TICKS_PER_SECOND = 10;
+
+export function lastTick(events: BattleEvent[]): number {
+    return events.length ? events[events.length - 1].t : 0;
+}
+
+/** Every unit as it stands once all the events up to and including `tick` have happened. */
+export function stateAt(setup: SetupUnit[], events: BattleEvent[], tick: number): Record<number, UnitState> {
+    const units: Record<number, UnitState> = {};
+    for (const u of setup) {
+        units[u.id] = {
+            id: u.id,
+            side: u.side,
+            unit: u.unit,
+            star: u.star,
+            hex: u.hex,
+            hp: u.max_hp,
+            maxHp: u.max_hp,
+            ward: 0,
+            mana: u.mana,
+            maxMana: u.max_mana,
+            alive: true,
+        };
+    }
+    for (const e of events) {
+        if (e.t > tick) break;
+        const u = e.id === undefined ? undefined : units[e.id];
+        if (!u) continue;
+        switch (e.type) {
+            case 'move':
+            case 'displace':
+                u.hex = e.to as string;
+                break;
+            case 'damage':
+                u.hp = e.hp as number;
+                u.ward = e.ward ?? u.ward;
+                break;
+            case 'heal':
+                u.hp = e.hp as number;
+                break;
+            case 'ward':
+                u.ward = e.ward as number;
+                break;
+            case 'mana':
+                u.mana = e.mana as number;
+                break;
+            case 'attack':
+            case 'cast':
+                u.mana = e.mana ?? u.mana;
+                break;
+            case 'death':
+                u.alive = false;
+                break;
+        }
+    }
+    return units;
+}
+
+export interface Floater {
+    key: string;
+    id: number;
+    text: string;
+    kind: 'hurt' | 'heal' | 'ward';
+    /** 0 when it appears, 1 when it is gone */
+    age: number;
+}
+
+export interface Strike {
+    key: string;
+    from: number;
+    to: number;
+    kind: 'attack' | 'cast';
+    age: number;
+}
+
+const FLOATER_TICKS = 12;
+const STRIKE_TICKS = 4;
+
+/** What is flashing on screen at `tick`: recent hits and heals, attack lines and casts. `tick` may be fractional. */
+export function effectsAt(events: BattleEvent[], tick: number): { floaters: Floater[]; strikes: Strike[] } {
+    const floaters: Floater[] = [];
+    const strikes: Strike[] = [];
+    for (let i = 0; i < events.length; i++) {
+        const e = events[i];
+        if (e.t > tick) break;
+        const age = tick - e.t;
+        if (e.id === undefined) continue;
+        if (age <= FLOATER_TICKS) {
+            if (e.type === 'damage' && ((e.amount ?? 0) > 0 || (e.absorbed ?? 0) > 0)) {
+                const hurt = (e.amount ?? 0) > 0;
+                floaters.push({
+                    key: `f${i}`,
+                    id: e.id,
+                    text: hurt ? `-${e.amount}` : `${e.absorbed}`,
+                    kind: hurt ? 'hurt' : 'ward',
+                    age: age / FLOATER_TICKS,
+                });
+            } else if (e.type === 'heal' && (e.amount ?? 0) > 0) {
+                floaters.push({ key: `f${i}`, id: e.id, text: `+${e.amount}`, kind: 'heal', age: age / FLOATER_TICKS });
+            }
+        }
+        if (age <= STRIKE_TICKS && (e.type === 'attack' || e.type === 'cast') && e.target !== undefined) {
+            strikes.push({ key: `s${i}`, from: e.id, to: e.target, kind: e.type, age: age / STRIKE_TICKS });
+        }
+    }
+    return { floaters, strikes };
+}
