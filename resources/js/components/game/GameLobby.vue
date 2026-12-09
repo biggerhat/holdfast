@@ -109,7 +109,12 @@ const start = () => router.post(route('games.start', { game: props.game.uuid }))
             <ul class="space-y-3">
                 <li v-for="s in game.seats" :key="s.number" class="flex flex-wrap items-center gap-3">
                     <span class="h-3 w-3 rounded-full" :style="{ background: seatColour(s.number) }" />
-                    <span class="w-32 font-medium">{{ s.name }}<span v-if="s.number === game.you" class="text-slate-400"> (you)</span></span>
+                    <span class="w-32 font-medium"
+                        >{{ s.name }}<span v-if="s.number === game.you" class="text-slate-400"> (you)</span
+                        ><span v-if="s.team != null" class="ml-2 rounded bg-slate-800 px-1.5 text-xs text-cyan-200"
+                            >Team {{ s.team === 1 ? 'A' : 'B' }}</span
+                        ></span
+                    >
                     <span
                         v-if="s.is_bot"
                         class="rounded bg-slate-700 px-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-200"

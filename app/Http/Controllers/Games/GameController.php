@@ -33,7 +33,7 @@ class GameController extends Controller
 
     public function store(StoreGameRequest $request): RedirectResponse
     {
-        [$game, $seat] = $this->games->create($request->validated('name'), (int) $request->validated('max_players'), $request->user(), $request->validated('map') ?? 'classic', $request->validated('mode') ?? 'standard', (bool) $request->validated('deploy_choice'), (int) ($request->validated('turn_hours') ?? 0));
+        [$game, $seat] = $this->games->create($request->validated('name'), (int) $request->validated('max_players'), $request->user(), $request->validated('map') ?? 'classic', $request->validated('mode') ?? 'standard', (bool) $request->validated('deploy_choice'), (int) ($request->validated('turn_hours') ?? 0), (bool) $request->validated('team_mode'));
         $this->seats->remember($game, $seat);
 
         return redirect()->route('games.show', $game);

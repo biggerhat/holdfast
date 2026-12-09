@@ -121,6 +121,15 @@ const terrain = [
                 <section id="modes" class="space-y-3">
                     <h2 class="text-2xl font-bold text-cyan-300">Game modes &amp; boards</h2>
                     <p>
+                        <strong>Teams</strong>: with four players you can play 2 against 2 (seats 1 and 3 against 2 and 4). Teammates add their tiles
+                        together towards the win, take turns in turn with the other team, and cannot target, hurt or trigger each other's traps. The
+                        match ends when a team reaches the tile goal or the other team is out. Team games are not rated.
+                    </p>
+                    <p>
+                        <strong>Pace</strong>: a game can be Live, Daily (24 hours a decision) or Relaxed (3 days). Signed-in players are emailed when
+                        it is their move, and a bot plays on for anyone who runs out of time.
+                    </p>
+                    <p>
                         <strong>Standard</strong>: everyone picks any Champion, Coach and Sponsor they like, and duplicates are allowed.
                         <strong>Draft</strong>: players take turns in a random order choosing a Champion. The last to pick a Champion picks a Coach
                         first, going back through the order, and the last Coach picker chooses a Sponsor first. Nothing can be picked twice, and every

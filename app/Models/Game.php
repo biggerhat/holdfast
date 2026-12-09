@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $pending_until
  * @property ?Carbon $bot_ready_at
  * @property int $turn_hours
+ * @property bool $team_mode
  * @property ?Carbon $turn_deadline
  * @property ?int $deadline_actor
  */
@@ -44,7 +45,23 @@ class Game extends Model
 
     protected function casts(): array
     {
-        return ['practice' => 'boolean', 'deploy_choice' => 'boolean', 'deploy' => 'array', 'rules' => 'array', 'state' => 'array', 'draft' => 'array', 'pending_until' => 'datetime', 'bot_ready_at' => 'datetime', 'turn_hours' => 'integer', 'turn_deadline' => 'datetime', 'deadline_actor' => 'integer'];
+        return ['practice' => 'boolean', 'deploy_choice' => 'boolean', 'deploy' => 'array', 'rules' => 'array', 'state' => 'array', 'draft' => 'array', 'pending_until' => 'datetime', 'bot_ready_at' => 'datetime', 'team_mode' => 'boolean', 'turn_hours' => 'integer', 'turn_deadline' => 'datetime', 'deadline_actor' => 'integer'];
+    }
+
+    /** The team a seat plays for in a team game: odd seats against even seats. */
+    public static function teamOf(int $seat): int
+    {
+        return $seat % 2;
+    }
+
+    /** Whether this seat won, counting the whole winning team in a team game. */
+    public function seatWon(int $seat): bool
+    {
+        if ($this->winner_seat === null) {
+            return false;
+        }
+
+        return $this->team_mode ? self::teamOf($seat) === self::teamOf($this->winner_seat) : $seat === $this->winner_seat;
     }
 
     public function getRouteKeyName(): string

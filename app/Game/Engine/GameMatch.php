@@ -305,7 +305,7 @@ final class GameMatch
             }
             $drones = [];
             foreach ($this->players as $id => $other) {
-                foreach ($id === $player ? [] : $other->drones as $key) {
+                foreach ($id === $player || $this->areAllies($player, $id) ? [] : $other->drones as $key) {
                     if ($this->targetIsLegal($player, $card, new CardTarget(hex: Hex::fromKey($key)))) {
                         $drones[] = $key;
                     }
@@ -428,7 +428,7 @@ final class GameMatch
     {
         $p = $this->players[$player];
         $trap = $this->board->trapAt($step);
-        if ($trap === null || $trap['owner'] === $player) {
+        if ($trap === null || $trap['owner'] === $player || $this->areAllies($trap['owner'], $player)) {
             return [[], false];
         }
         $this->board->removeTrap($step);
@@ -1071,7 +1071,7 @@ final class GameMatch
         $me = $this->players[$source]->hex;
         $events = [];
         foreach ($this->players as $id => $other) {
-            if ($id !== $source && $other->hex !== null && $other->isAlive() && $other->hex->distanceTo($me) <= $radius && $this->canSee($me, $other->hex)) {
+            if ($id !== $source && ! $this->areAllies($source, $id) && $other->hex !== null && $other->isAlive() && $other->hex->distanceTo($me) <= $radius && $this->canSee($me, $other->hex)) {
                 array_push($events, ...$this->forceMove($source, $id, 'pull', $amount));
             }
         }
@@ -1643,12 +1643,31 @@ final class GameMatch
      * @return array<int, bool>
      */
     /** The enemies standing next to $source with no wall between them. @return list<int> */
+    /** Teammates (never yourself): they cannot be targeted, hurt or pulled by your cards. */
+    public function areAllies(int $a, int $b): bool
+    {
+        $t = $this->rules->teams;
+
+        return $a !== $b && isset($t[$a], $t[$b]) && $t[$a] === $t[$b];
+    }
+
+    /** Tiles held by a player's whole team (just their own when playing alone). */
+    public function teamTiles(int $id): int
+    {
+        $sum = $this->board->countOwnedBy($id);
+        foreach ($this->players as $other => $_) {
+            $sum += $this->areAllies($id, $other) ? $this->board->countOwnedBy($other) : 0;
+        }
+
+        return $sum;
+    }
+
     public function adjacentFoes(int $source): array
     {
         $me = $this->players[$source]->hex;
         $found = [];
         foreach ($this->players as $id => $other) {
-            if ($id !== $source && $other->hex !== null && $me !== null && $other->hex->distanceTo($me) === 1 && ! $this->board->hasWall($me, $other->hex)) {
+            if ($id !== $source && ! $this->areAllies($source, $id) && $other->hex !== null && $me !== null && $other->hex->distanceTo($me) === 1 && ! $this->board->hasWall($me, $other->hex)) {
                 $found[] = $id;
             }
         }
@@ -1784,7 +1803,7 @@ final class GameMatch
                     // shooting a drone: any card that deals damage to its target will do, and nothing can answer it
                     $owner = $this->droneAt($target->hex);
                     $hits = array_filter($effects, fn ($e) => ($e['type'] ?? '') === 'damage' && ($e['to'] ?? 'target') === 'target') !== [];
-                    if ($owner === null || $owner === $player || ! $hits) {
+                    if ($owner === null || $owner === $player || $this->areAllies($owner, $player) || ! $hits) {
                         throw new RuleViolation('Choose an enemy Champion, or an enemy drone to shoot down.');
                     }
                     $why = $this->reachKind($player, $target->hex, $range, false, $fromDrones, $card?->pierce ?? false);
@@ -1795,7 +1814,7 @@ final class GameMatch
                     return;
                 }
                 $victim = $this->players[$target->player ?? -1] ?? null;
-                if ($victim === null || $target->player === $player || ! $victim->isAlive()) {
+                if ($victim === null || $target->player === $player || $this->areAllies($player, $target->player) || ! $victim->isAlive()) {
                     throw new RuleViolation('Choose an enemy Champion.');
                 }
                 if ($victim->cloaked && $victim->hex !== null && $me->hex !== null && $victim->hex->distanceTo($me->hex) > 1) {
@@ -2004,7 +2023,7 @@ final class GameMatch
         if ($winner = $this->checkVictory()) {
             $this->winner = $winner;
 
-            return [...$events, new Event('match_won', ['player' => $winner, 'tiles' => $this->board->countOwnedBy($winner)])];
+            return [...$events, new Event('match_won', ['player' => $winner, 'tiles' => $this->teamTiles($winner), 'team' => $this->rules->teams !== []])];
         }
 
         $this->players[$this->activePlayerId()]->dugIn = ! $this->hasMoved;
@@ -2012,7 +2031,7 @@ final class GameMatch
         if ($this->rules->roundLimit > 0 && $this->round > $this->rules->roundLimit) {
             $this->winner = $this->leaderAtTheLimit();
 
-            return [...$events, new Event('match_won', ['player' => $this->winner, 'tiles' => $this->board->countOwnedBy($this->winner), 'limit' => true])];
+            return [...$events, new Event('match_won', ['player' => $this->winner, 'tiles' => $this->teamTiles($this->winner), 'limit' => true, 'team' => $this->rules->teams !== []])];
         }
 
         return [...$events, ...$this->beginTurn()];
@@ -2022,8 +2041,8 @@ final class GameMatch
     private function leaderAtTheLimit(): int
     {
         $alive = array_values(array_filter($this->order, fn (int $id) => ! $this->players[$id]->eliminated)) ?: $this->order;   // everyone fell: judge them all
-        usort($alive, fn (int $a, int $b) => [$this->board->countOwnedBy($b), $this->players[$b]->health, array_search($b, $this->order, true)]
-            <=> [$this->board->countOwnedBy($a), $this->players[$a]->health, array_search($a, $this->order, true)]);
+        usort($alive, fn (int $a, int $b) => [$this->teamTiles($b), $this->players[$b]->health, array_search($b, $this->order, true)]
+            <=> [$this->teamTiles($a), $this->players[$a]->health, array_search($a, $this->order, true)]);
 
         return $alive[0];
     }
@@ -2036,9 +2055,9 @@ final class GameMatch
         if ($from <= 0 || $this->round < $from || ! $p->isAlive()) {
             return [];
         }
-        $mine = $this->board->countOwnedBy($id);
+        $mine = $this->teamTiles($id);
         foreach ($this->players as $oid => $o) {
-            if ($oid !== $id && ! $o->eliminated && $this->board->countOwnedBy($oid) <= $mine) {
+            if ($oid !== $id && ! $this->areAllies($id, $oid) && ! $o->eliminated && $this->teamTiles($oid) <= $mine) {
                 return [];   // only a player strictly behind everyone is hit
             }
         }
@@ -2053,6 +2072,9 @@ final class GameMatch
         if (count($alive) === 1) {
             return $alive[0];
         }
+        if ($this->rules->teams !== [] && count(array_unique(array_map(fn (int $id) => $this->rules->teams[$id] ?? -$id, $alive))) === 1) {
+            return $alive[0];   // only one team is left standing
+        }
 
         $needed = $this->rules->tilesToWin($this->board->claimableCount());
         $best = null;
@@ -2061,7 +2083,7 @@ final class GameMatch
         $active = $this->activePlayerId();
         $ordered = in_array($active, $alive, true) ? [$active, ...array_diff($alive, [$active])] : $alive;
         foreach ($ordered as $id) {
-            $count = $this->board->countOwnedBy($id);
+            $count = $this->teamTiles($id);
             if ($count >= $needed && $count > $bestCount) {
                 $best = $id;
                 $bestCount = $count;

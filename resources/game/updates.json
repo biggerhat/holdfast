@@ -6,6 +6,10 @@
         "items": [
             {
                 "tag": "Rules",
+                "text": "Team games: with four players you can play 2 against 2. Teammates add their tiles together for the win, take turns in turn with the other team, and cannot target, hurt or trigger each other's traps. Team games are not rated."
+            },
+            {
+                "tag": "Rules",
                 "text": "Structures: once a turn, spend Energy to build on a tile you own. A Tower (2) gives +1 Range while your Champion is within 2 tiles, a Depot (2) pays 1 Energy at the start of your turn, and a Barricade (1) puts a permanent wall on a tile edge. Towers and Depots are lost with the tile; you can keep 3 standing."
             },
             {

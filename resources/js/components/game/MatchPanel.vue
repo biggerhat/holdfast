@@ -506,7 +506,12 @@ function onKey(e: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', onKey));
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 
-const winner = computed(() => (props.game.winner_seat ? name(props.game.winner_seat) : null));
+const teamOf = (seat: number) => props.game.seats.find((s) => s.number === seat)?.team ?? null;
+const winner = computed(() => {
+    if (!props.game.winner_seat) return null;
+    const t = teamOf(props.game.winner_seat);
+    return t === null ? name(props.game.winner_seat) : `Team ${t === 1 ? 'A' : 'B'}`;
+});
 
 // player panels: a quick-info row for everyone, rolled down on click (and open by itself when you must pick one of their items)
 const OPEN_KEY = 'holdfast.openSeats';
@@ -1021,6 +1026,12 @@ const viewCard = ref<CardDef | null>(null);
                             <span class="flex items-center gap-2">
                                 <SeatMark :seat="p.seat" :size="16" />
                                 <span class="font-semibold">{{ name(p.seat) }}</span>
+                                <span
+                                    v-if="teamOf(p.seat) !== null"
+                                    class="rounded bg-slate-800 px-1.5 text-xs text-cyan-200"
+                                    data-testid="team-badge"
+                                    >Team {{ teamOf(p.seat) === 1 ? 'A' : 'B' }}</span
+                                >
                                 <span v-if="p.seat === you" class="text-xs text-slate-400">(you)</span>
                                 <span v-if="p.eliminated" class="rounded bg-rose-900 px-2 text-xs">out</span>
                                 <span v-else-if="p.defeated" class="rounded bg-amber-900 px-2 text-xs">defeated</span>

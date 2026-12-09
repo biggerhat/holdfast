@@ -35,6 +35,7 @@ class GameView
             'practice' => (bool) $game->practice,
             'draft' => $game->draft === null ? null : $this->draft($game->draft),
             'deploy_choice' => (bool) $game->deploy_choice,
+            'team_mode' => (bool) $game->team_mode,
             'turn_hours' => $game->turn_hours,
             'turn_seconds_left' => $game->turn_deadline === null ? null : max(0, (int) now()->diffInSeconds($game->turn_deadline, false)),
             'waiting_on' => $game->deadline_actor === null ? null : intdiv($game->deadline_actor, 2),
@@ -48,7 +49,7 @@ class GameView
             'you' => $viewer?->number,
             'seats' => $seats->map(fn (Seat $s) => [
                 'number' => $s->number, 'name' => $s->name, 'champion' => $s->champion, 'coach' => $s->coach, 'sponsor' => $s->sponsor,
-                'is_host' => $s->isHost(), 'is_bot' => $s->is_bot, 'bot_style' => $s->bot_style, 'bot_level' => $s->bot_level,
+                'team' => $game->team_mode ? Game::teamOf($s->number) : null, 'is_host' => $s->isHost(), 'is_bot' => $s->is_bot, 'bot_style' => $s->bot_style, 'bot_level' => $s->bot_level,
             ])->all(),
             'match' => null,
         ];

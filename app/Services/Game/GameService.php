@@ -38,10 +38,10 @@ class GameService
     public function __construct(private readonly CardRegistry $registry) {}
 
     /** @return array{0: Game, 1: Seat} */
-    public function create(string $hostName, int $maxPlayers, ?User $user = null, string $map = 'classic', string $mode = 'standard', bool $deployChoice = false, int $turnHours = 0): array
+    public function create(string $hostName, int $maxPlayers, ?User $user = null, string $map = 'classic', string $mode = 'standard', bool $deployChoice = false, int $turnHours = 0, bool $teams = false): array
     {
-        return DB::transaction(function () use ($hostName, $maxPlayers, $user, $map, $mode, $deployChoice, $turnHours) {
-            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::LOBBY, 'max_players' => $maxPlayers, 'map' => $map, 'mode' => $mode, 'deploy_choice' => $deployChoice, 'turn_hours' => $turnHours]);
+        return DB::transaction(function () use ($hostName, $maxPlayers, $user, $map, $mode, $deployChoice, $turnHours, $teams) {
+            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::LOBBY, 'max_players' => $maxPlayers, 'map' => $map, 'mode' => $mode, 'deploy_choice' => $deployChoice, 'turn_hours' => $turnHours, 'team_mode' => $teams && $maxPlayers === 4]);
 
             return [$game, $this->addSeat($game, 1, $hostName, $user)];
         });
@@ -288,12 +288,22 @@ class GameService
 
             return;
         }
-        $rules ??= $locked->deploy !== null ? RuleSet::fromArray($locked->rules) : RuleSet::default(['map' => $locked->map ?? 'classic', 'mapSeed' => random_int(1, 2147483000)]);
+        $teams = $locked->team_mode && $seats->count() === 4 ? [1 => 1, 2 => 0, 3 => 1, 4 => 0] : [];
+        $rules ??= $locked->deploy !== null ? RuleSet::fromArray($locked->rules) : RuleSet::default(['map' => $locked->map ?? 'classic', 'mapSeed' => random_int(1, 2147483000), 'teams' => $teams]);
         $ids = $seats->pluck('number')->all();
         $deployed = null;
         // the turn order is drawn before turn 1, so the creator and the order of joining give nothing
         if (config('holdfast.shuffle_turn_order') || $locked->deploy !== null) {
             shuffle($ids);
+        }
+        if ($teams !== [] && $rules->teams === []) {
+            $rules = RuleSet::fromArray([...$rules->toArray(), 'teams' => $teams]);
+        }
+        if ($rules->teams !== []) {
+            // the teams take turns in turn: one of each side, then the other
+            $odd = array_values(array_filter($ids, fn (int $n) => Game::teamOf($n) === 1));
+            $even = array_values(array_filter($ids, fn (int $n) => Game::teamOf($n) === 0));
+            $ids = [$odd[0], $even[0], $odd[1], $even[1]];
         }
         if ($locked->deploy !== null) {
             $deployed = array_map(Hex::fromKey(...), array_map('strval', $locked->deploy['picks']));

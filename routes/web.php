@@ -49,7 +49,7 @@ Route::get('dashboard', function (Request $request) {
             'uuid' => $s->game->uuid,
             'status' => $s->game->status,
             'practice' => (bool) $s->game->practice,
-            'result' => $s->game->status === Game::FINISHED ? ($s->game->winner_seat === $s->number ? 'won' : 'lost') : null,
+            'result' => $s->game->status === Game::FINISHED ? ($s->game->seatWon($s->number) ? 'won' : 'lost') : null,
             'your_move' => $s->game->status === Game::ACTIVE && $s->game->deadline_actor !== null && intdiv($s->game->deadline_actor, 2) === $s->number,
             'slow' => $s->game->turn_hours > 0,
             'champion' => $s->champion,

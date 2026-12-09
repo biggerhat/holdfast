@@ -17,7 +17,7 @@ class RatingService
 
     public function record(Game $game): void
     {
-        if ($game->status !== Game::FINISHED || $game->practice || $game->rated_at !== null || $game->winner_seat === null) {
+        if ($game->status !== Game::FINISHED || $game->practice || $game->team_mode || $game->rated_at !== null || $game->winner_seat === null) {
             return;
         }
         $seats = $game->seats()->where('is_bot', false)->whereNotNull('user_id')->get();

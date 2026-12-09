@@ -253,7 +253,7 @@ final class Bot
         $from = $m->players[$me]->hex ?? $m->players[$me]->startHex;
         $best = null;
         foreach ($m->players as $id => $p) {
-            if ($id !== $me && $p->hex !== null && ($best === null || $p->hex->distanceTo($from) < $best->distanceTo($from))) {
+            if ($id !== $me && ! $m->areAllies($me, $id) && $p->hex !== null && ($best === null || $p->hex->distanceTo($from) < $best->distanceTo($from))) {
                 $best = $p->hex;
             }
         }
@@ -307,7 +307,7 @@ final class Bot
         }
         $foe = null;
         foreach ($m->players as $id => $o) {
-            if ($id !== $me && $o->hex !== null && $o->isAlive() && ($foe === null || $o->hex->distanceTo($p->hex) < $foe->hex->distanceTo($p->hex))) {
+            if ($id !== $me && ! $m->areAllies($me, $id) && $o->hex !== null && $o->isAlive() && ($foe === null || $o->hex->distanceTo($p->hex) < $foe->hex->distanceTo($p->hex))) {
                 $foe = $o;
             }
         }
@@ -424,7 +424,7 @@ final class Bot
         $p = $m->players[$me];
         $weakest = 99;
         foreach ($m->players as $id => $o) {
-            if ($id !== $me && $o->isAlive()) {
+            if ($id !== $me && ! $m->areAllies($me, $id) && $o->isAlive()) {
                 $weakest = min($weakest, $o->health);
             }
         }
@@ -631,7 +631,7 @@ final class Bot
             }
         }
         foreach ($m->players as $id => $o) {
-            if ($id === $me || $o->eliminated) {
+            if ($id === $me || $o->eliminated || $m->areAllies($me, $id)) {
                 continue;
             }
             $v -= $w['drone_enemy'] * count($o->drones) + $w['tile_enemy'] * $m->board->countOwnedBy($id) + $w['energy_enemy'] * $o->energy + $w['hand_enemy'] * count($o->deck->hand) + $w['equip_enemy'] * count($o->equipment);

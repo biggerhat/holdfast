@@ -5,6 +5,8 @@ export interface SeatInfo {
     coach: string;
     sponsor: string;
     is_host: boolean;
+    /** In a team game: 1 is Team A, 0 is Team B. */
+    team?: number | null;
     is_bot: boolean;
     bot_style: 'expand' | 'rush' | 'hold' | null;
     bot_level: 'easy' | 'normal' | 'hard' | null;

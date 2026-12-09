@@ -10,6 +10,7 @@ const map = ref('classic');
 const mode = ref<'standard' | 'draft'>('standard');
 const deployChoice = ref(false);
 const turnHours = ref(0);
+const teamMode = ref(false);
 const maps: Record<string, string> = {
     classic: 'Classic hexagon',
     corridor: 'Corridor: a long strip, start to start',
@@ -27,6 +28,7 @@ const submit = () =>
         mode: mode.value,
         deploy_choice: deployChoice.value,
         turn_hours: turnHours.value,
+        team_mode: maxPlayers.value === 4 && teamMode.value,
     });
 </script>
 
@@ -83,6 +85,16 @@ const submit = () =>
                         <span class="block text-xs text-slate-400"
                             >Instead of fixed corners, each player in turn picks a start tile on the edge of the board, at least 3 tiles from every
                             other Champion. The turn order is drawn afterwards, so picking first or last does not decide who moves first.</span
+                        ></span
+                    >
+                </label>
+                <label v-if="maxPlayers === 4" class="flex cursor-pointer items-start gap-2 text-sm">
+                    <input v-model="teamMode" type="checkbox" class="mt-1" data-testid="team-mode" />
+                    <span
+                        >Teams (2 against 2)
+                        <span class="block text-xs text-slate-400"
+                            >Seats 1 and 3 play together against seats 2 and 4. Teammates add their tiles together, take turns in turn with the other
+                            team, and cannot hurt each other. Team games are not rated.</span
                         ></span
                     >
                 </label>

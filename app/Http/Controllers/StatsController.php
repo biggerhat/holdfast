@@ -17,14 +17,14 @@ class StatsController extends Controller
         $rows = Seat::query()
             ->join('games', 'games.id', '=', 'seats.game_id')
             ->where('games.status', Game::FINISHED)->where('games.practice', false)->where('seats.is_bot', false)->whereNotNull('games.winner_seat')
-            ->get(['seats.number', 'seats.champion', 'seats.coach', 'seats.sponsor', 'seats.user_id', 'games.winner_seat']);
+            ->get(['seats.number', 'seats.champion', 'seats.coach', 'seats.sponsor', 'seats.user_id', 'games.winner_seat', 'games.team_mode']);
 
         $tally = function (string $field) use ($rows): array {
             $out = [];
             foreach ($rows as $r) {
                 $out[$r->{$field}] ??= ['id' => $r->{$field}, 'games' => 0, 'wins' => 0];
                 $out[$r->{$field}]['games']++;
-                $out[$r->{$field}]['wins'] += $r->winner_seat === $r->number ? 1 : 0;
+                $out[$r->{$field}]['wins'] += ($r->team_mode ? $r->winner_seat % 2 === $r->number % 2 : $r->winner_seat === $r->number) ? 1 : 0;
             }
             $out = array_values($out);
             usort($out, fn ($a, $b) => $b['games'] <=> $a['games']);
@@ -42,7 +42,7 @@ class StatsController extends Controller
                 'rated_games' => $me->rated_games,
                 'rated_wins' => $me->rated_wins,
                 'games' => $mySeats->count(),
-                'wins' => $mySeats->filter(fn ($r) => $r->winner_seat === $r->number)->count(),
+                'wins' => $mySeats->filter(fn ($r) => ($r->team_mode ? $r->winner_seat % 2 === $r->number % 2 : $r->winner_seat === $r->number))->count(),
             ];
         }
 
