@@ -1,4 +1,4 @@
-import { expect, ok, text } from '../lib.mjs';
+import { expect, fitsPhone, ok, text } from '../lib.mjs';
 
 export const solo = true;
 
@@ -13,6 +13,7 @@ export default async function ({ a, base, OUT }) {
     await a.click('text=Start match');
 
     await a.waitForSelector('[data-testid="deploy"]');
+    await fitsPhone(a, 'the deployment board');
     ok('starting a match with deployment on shows the choose-your-tile board');
     await a.waitForSelector('text=Your pick');
     await a.screenshot({ path: OUT + '/d1-deploy.png' });

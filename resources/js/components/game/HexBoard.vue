@@ -46,6 +46,8 @@ const drones = computed(() =>
     ),
 );
 
+// tiles you can act on are reachable with Tab and chosen with Enter or Space
+const actionable = (key: string) => props.reachable.has(key) || props.targets.has(key);
 const emit = defineEmits<{ hex: [key: string]; champion: [seat: number] }>();
 
 const SIZE = 34;
@@ -229,8 +231,13 @@ const healthColour = (ratio: number): string => (ratio > 0.5 ? '#4ade80' : ratio
             :key="c.key"
             :data-hex="c.key"
             :transform="`translate(${c.x} ${c.y})`"
-            class="cursor-pointer"
+            class="hex-cell cursor-pointer"
+            :tabindex="actionable(c.key) ? 0 : undefined"
+            :role="actionable(c.key) ? 'button' : undefined"
+            :aria-label="actionable(c.key) ? `Tile ${c.key}${c.owner !== null ? `, held by seat ${c.owner}` : ''}` : undefined"
             @click="emit('hex', c.key)"
+            @keydown.enter.prevent="emit('hex', c.key)"
+            @keydown.space.prevent="emit('hex', c.key)"
         >
             <polygon
                 :points="outline"

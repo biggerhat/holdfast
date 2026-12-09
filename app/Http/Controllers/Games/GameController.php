@@ -64,6 +64,37 @@ class GameController extends Controller
         ]);
     }
 
+    /** A finished match's result and full log, readable by anyone with the link. */
+    public function result(Game $game): Response
+    {
+        abort_unless($game->status === Game::FINISHED, 404);
+
+        return Inertia::render('Games/Log', [
+            'uuid' => $game->uuid,
+            'status' => $game->status,
+            'winner_seat' => $game->winner_seat,
+            'public' => true,
+            'team_mode' => (bool) $game->team_mode,
+            'seats' => $game->seats()->get()->map(fn ($s) => [
+                'number' => $s->number, 'name' => $s->name, 'champion' => $s->champion,
+                'champion_name' => $this->nameOf('champions', $s->champion), 'coach_name' => $this->nameOf('coaches', $s->coach), 'sponsor_name' => $this->nameOf('sponsors', $s->sponsor),
+            ])->all(),
+            'cards' => array_map(fn ($c) => ['name' => $c->name], $this->registry->cards()),
+            'log' => $game->events()->orderBy('id')->get()->map(fn ($e) => ['type' => $e->type, 'data' => $e->data])->all(),
+        ]);
+    }
+
+    private function nameOf(string $kind, string $id): string
+    {
+        foreach ($this->registry->componentSummaries($kind) as $c) {
+            if ($c['id'] === $id) {
+                return $c['name'];
+            }
+        }
+
+        return $id;
+    }
+
     public function show(Request $request, Game $game): Response|RedirectResponse
     {
         $seat = $this->seats->resolve($request, $game);

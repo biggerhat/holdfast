@@ -3,6 +3,7 @@ import SiteLinks from '@/components/SiteLinks.vue';
 import CardFace from '@/components/game/CardFace.vue';
 import CardFlash from '@/components/game/CardFlash.vue';
 import GameLog from '@/components/game/GameLog.vue';
+import QuickRules from '@/components/game/QuickRules.vue';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import HandCard from '@/components/game/HandCard.vue';
 import HexBoard from '@/components/game/HexBoard.vue';
@@ -509,6 +510,13 @@ const showRecap = computed(() => recap.value.length > 0 && recapOpenFor.value !=
 // --- piles, shortcuts, and a nudge before ending a turn ---------------------------------------------------------
 const pile = ref<{ title: string; ids: string[] } | null>(null);
 const helpOpen = ref(false);
+const rulesOpen = ref(false);
+const shared = ref(false);
+async function shareResult() {
+    await navigator.clipboard?.writeText(route('games.result', props.game.uuid)).catch(() => {});
+    shared.value = true;
+    setTimeout(() => (shared.value = false), 1800);
+}
 const nudge = computed(() => {
     if (!canAct.value || phase.value === 'respawn' || !myPlayer.value) return '';
     const playable = (m.value.mine?.hand ?? []).filter(
@@ -638,6 +646,15 @@ const viewCard = ref<CardDef | null>(null);
             >
                 {{ notifyOn ? '🔔 Notifications on' : '🔕 Notify me' }}
             </button>
+            <button
+                v-if="game.status === 'finished'"
+                type="button"
+                class="rounded border border-slate-700 px-2 py-0.5 text-xs text-slate-300 hover:bg-slate-800"
+                data-testid="share-result"
+                @click="shareResult"
+            >
+                {{ shared ? 'Link copied' : 'Share result' }}
+            </button>
             <template v-if="game.claimable">
                 <Button v-if="signedIn" size="sm" variant="secondary" data-testid="claim" @click="router.post(route('games.claim', game.uuid))"
                     >Add to my history</Button
@@ -666,6 +683,9 @@ const viewCard = ref<CardDef | null>(null);
                 >
                     Sound {{ sound ? 'on' : 'off' }}
                 </button>
+                <button type="button" class="hover:text-slate-100 hover:underline" data-testid="quick-rules-open" @click="rulesOpen = true">
+                    Rules
+                </button>
                 <button type="button" class="hover:text-slate-100 hover:underline" aria-keyshortcuts="?" @click="helpOpen = true">Keys (?)</button>
             </span>
         </header>
@@ -674,6 +694,7 @@ const viewCard = ref<CardDef | null>(null);
         <CardFlash v-if="flash" :who="flash.who" :seat="flash.seat" :verb="flash.verb" :card="flash.card ? m.cards[flash.card] : null" />
         <PilePanel v-if="pile" :title="pile.title" :ids="pile.ids" :cards="m.cards" @close="pile = null" />
         <Teleport to="body">
+            <QuickRules v-if="rulesOpen" :team="game.team_mode" @close="rulesOpen = false" />
             <div
                 v-if="helpOpen"
                 class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4"

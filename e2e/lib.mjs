@@ -62,6 +62,16 @@ export async function seed(a, b, uuid, scenario) {
 }
 
 export const card = (page, name) => page.locator('section[aria-label="Your hand"] button', { hasText: name }).first();
+/** Fails if the page scrolls sideways at a phone's width (390px), then puts the window back. */
+export async function fitsPhone(page, label) {
+    const before = page.viewportSize();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(300);
+    const [sw, iw] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    await page.setViewportSize(before ?? { width: 1280, height: 860 });
+    expect(sw <= iw + 1, `${label} scrolls sideways on a phone (${sw} vs ${iw})`);
+    ok(`${label} fits a phone screen`);
+}
 export const text = (page) => page.evaluate(() => document.body.innerText);
 export const hp = async (page, seat) =>
     (

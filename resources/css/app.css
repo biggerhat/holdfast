@@ -144,6 +144,14 @@ html {
     transform-origin: center;
     animation: tilePulse 0.85s ease-out forwards;
 }
+.hex-cell:focus {
+    outline: none;
+}
+.hex-cell:focus-visible polygon:first-of-type {
+    stroke: #fff;
+    stroke-width: 3;
+}
+
 @keyframes floatUp {
     0% {
         opacity: 0;

@@ -53,3 +53,11 @@ it('lets a signed-in player add a finished guest match to their history, once', 
     expect($seat->fresh()->user_id)->toBe($me->id);
     $this->actingAs($me)->withCookie('hf_seat_'.$game->uuid, $seat->token)->post(route('games.claim', $game))->assertSessionHasErrors('action');
 });
+
+it('shows a finished match to anyone with the link, and hides an unfinished one', function () {
+    [$a, $b] = [User::factory()->create(), User::factory()->create()];
+    $game = ratedGame($a, $b, 1);
+    $this->get(route('games.result', $game))->assertOk()->assertInertia(fn ($p) => $p->component('Games/Log')->where('public', true)->has('seats', 2)->where('seats.0.champion_name', fn ($n) => is_string($n) && $n !== 'warden'));
+    $game->update(['status' => Game::ACTIVE]);
+    $this->get(route('games.result', $game))->assertNotFound();
+});

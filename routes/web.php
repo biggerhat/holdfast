@@ -45,6 +45,7 @@ Route::prefix('/games/{game:uuid}')->name('games.')->group(function () {
     Route::get('/watch', [GameController::class, 'watch'])->name('watch');
     Route::post('/join', [GameController::class, 'join'])->name('join.store')->middleware('throttle:30,1,games-join');
     Route::get('/seats/{token}', [GameController::class, 'rejoin'])->name('rejoin')->middleware('throttle:30,1,games-rejoin');
+    Route::get('/result', [GameController::class, 'result'])->name('result');
     Route::post('/claim', [GameController::class, 'claim'])->name('claim')->middleware(['auth', 'throttle:30,1,games-claim']);
     Route::put('/loadout', [GameController::class, 'loadout'])->name('loadout')->middleware('throttle:60,1,games-loadout');
     Route::post('/bots', [GameController::class, 'addBot'])->name('bots.store')->middleware('throttle:30,1,games-bots');

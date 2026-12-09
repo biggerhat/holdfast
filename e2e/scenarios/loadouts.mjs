@@ -1,4 +1,4 @@
-import { expect, ok } from '../lib.mjs';
+import { expect, fitsPhone, ok } from '../lib.mjs';
 
 export const lobby = true;
 
@@ -16,6 +16,7 @@ export default async function ({ a, b, OUT }) {
     expect(tiles >= 20, `a tile for every Champion, Coach and Sponsor (found ${tiles})`);
     expect((await a.locator('a[href*="/characters?tab="]').count()) > 0, 'each tile links to its cards');
     ok("the lobby offers tiles with a link to each pack's cards");
+    await fitsPhone(a, 'the lobby');
     await a.screenshot({ path: `${OUT}/loadouts-lobby.png` });
 
     await a.click('text=Start match');
