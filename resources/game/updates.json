@@ -35,6 +35,14 @@
             {
                 "tag": "Screen",
                 "text": "Building a Barricade is clearer: your chosen tile is marked, and only the neighbours a wall can face light up."
+            },
+            {
+                "tag": "Screen",
+                "text": "The site header has Log in and Register (or your name, Settings and Log out), and folds into a menu on phones instead of running off the screen. The match and lobby link bar does the same."
+            },
+            {
+                "tag": "Screen",
+                "text": "The dashboard sidebar now links to Play, Rules, Characters, Cards, Stats and Updates instead of the old starter-kit links."
             }
         ]
     },
