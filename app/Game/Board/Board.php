@@ -7,23 +7,18 @@ use App\Game\Hex\HexGrid;
 use InvalidArgumentException;
 
 /**
- * Which tiles exist, who owns each, and which cannot be claimed.
+ * Holdfast's board: a {@see HexMap} (tiles, terrain, edge walls) plus who owns each tile, which cannot be claimed,
+ * and the structures and hidden traps standing on it.
  * Ownership is separate from occupancy: a tile can belong to a player who is not standing on it.
  * A null owner means neutral.
  */
-final class Board
+final class Board extends HexMap
 {
     /** @var array<string, int|null> hex key => owning player id (null = neutral) */
     private array $owners = [];
 
     /** @var array<string, true> */
     private array $unclaimable = [];
-
-    /** @var array<string, Terrain> only tiles that are not plain */
-    private array $terrain = [];
-
-    /** Walls on the edge between two neighbouring tiles. Nothing walks, is pushed or is aimed across one (unless a card says it can). @var array<string, true> */
-    private array $walls = [];
 
     /** Towers and Depots on owned tiles. They only count while the builder still owns the tile.
      *
@@ -38,8 +33,9 @@ final class Board
     private array $traps = [];
 
     /** @param  list<Hex>  $unclaimable tiles that can never be owned (and don't count toward the win total) */
-    public function __construct(public readonly HexGrid $grid, array $unclaimable = [])
+    public function __construct(HexGrid $grid, array $unclaimable = [])
     {
+        parent::__construct($grid);
         foreach ($grid->cells() as $hex) {
             $this->owners[$hex->key()] = null;
         }
@@ -59,65 +55,10 @@ final class Board
 
     public function setTerrain(Hex $hex, Terrain $terrain): void
     {
-        $this->assertOnBoard($hex);
-        if ($terrain === Terrain::Plain) {
-            unset($this->terrain[$hex->key()]);
-
-            return;
-        }
-        $this->terrain[$hex->key()] = $terrain;
+        parent::setTerrain($hex, $terrain);
         if (! $terrain->claimable()) {
             $this->makeUnclaimable($hex);
         }
-    }
-
-    /** The key of the edge between two hexes: the same whichever way round they are given. */
-    public static function edgeKey(Hex $a, Hex $b): string
-    {
-        return strcmp($a->key(), $b->key()) <= 0 ? $a->key().'|'.$b->key() : $b->key().'|'.$a->key();
-    }
-
-    /** Build a wall on the edge between two neighbouring tiles. */
-    public function addWall(Hex $a, Hex $b): void
-    {
-        $this->assertOnBoard($a);
-        $this->assertOnBoard($b);
-        if ($a->distanceTo($b) !== 1) {
-            throw new InvalidArgumentException('A wall stands between two neighbouring tiles.');
-        }
-        $this->walls[self::edgeKey($a, $b)] = true;
-    }
-
-    public function removeWall(Hex $a, Hex $b): void
-    {
-        unset($this->walls[self::edgeKey($a, $b)]);
-    }
-
-    public function hasWall(Hex $a, Hex $b): bool
-    {
-        return isset($this->walls[self::edgeKey($a, $b)]);
-    }
-
-    /** @return list<string> every wall as an edge key */
-    public function walls(): array
-    {
-        return array_keys($this->walls);
-    }
-
-    /** Whether a straight line from $a to $b crosses a wall on the way, hex by hex. */
-    public function wallBetween(Hex $a, Hex $b): bool
-    {
-        if ($this->walls === []) {
-            return false;
-        }
-        $line = $a->lineTo($b);
-        for ($i = 1; $i < count($line); $i++) {
-            if (isset($this->walls[self::edgeKey($line[$i - 1], $line[$i])])) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     public function build(Hex $hex, int $owner, string $kind): void
@@ -198,23 +139,6 @@ final class Board
         }
 
         return $mine;
-    }
-
-    public function terrainAt(Hex $hex): Terrain
-    {
-        return $this->terrain[$hex->key()] ?? Terrain::Plain;
-    }
-
-    /** @return list<Hex> */
-    public function tilesOf(Terrain $terrain): array
-    {
-        return array_values(array_map(Hex::fromKey(...), array_keys(array_filter($this->terrain, fn (Terrain $t) => $t === $terrain))));
-    }
-
-    /** Whether a Champion could ever stand here. */
-    public function isPassable(Hex $hex): bool
-    {
-        return $this->grid->contains($hex) && $this->terrainAt($hex)->passable();
     }
 
     public function isClaimable(Hex $hex): bool
@@ -317,7 +241,9 @@ final class Board
     /** @return array{owners: array<string, int|null>, unclaimable: list<string>, terrain: array<string, string>} */
     public function toArray(): array
     {
-        return ['owners' => $this->owners, 'unclaimable' => array_keys($this->unclaimable), 'terrain' => array_map(fn (Terrain $t) => $t->value, $this->terrain), 'traps' => $this->traps, 'structures' => $this->structures, 'walls' => array_keys($this->walls)];
+        ['terrain' => $terrain, 'walls' => $walls] = $this->mapToArray();
+
+        return ['owners' => $this->owners, 'unclaimable' => array_keys($this->unclaimable), 'terrain' => $terrain, 'traps' => $this->traps, 'structures' => $this->structures, 'walls' => $walls];
     }
 
     /** @param  array{owners: array<string, int|null>, unclaimable: list<string>, terrain?: array<string, string>, traps?: array<string, array{owner: int, kind: string}>, walls?: list<string>}  $data */
@@ -326,23 +252,11 @@ final class Board
         $board = new self($grid, array_map(Hex::fromKey(...), $data['unclaimable']));
         $board->traps = $data['traps'] ?? [];
         $board->structures = $data['structures'] ?? [];
-        foreach ($data['walls'] ?? [] as $edge) {
-            $board->walls[$edge] = true;
-        }
-        foreach ($data['terrain'] ?? [] as $key => $name) {
-            $board->terrain[$key] = Terrain::from($name);
-        }
+        $board->loadMap($data);
         foreach ($data['owners'] as $key => $owner) {
             $board->owners[$key] = $owner;
         }
 
         return $board;
-    }
-
-    private function assertOnBoard(Hex $hex): void
-    {
-        if (! $this->grid->contains($hex)) {
-            throw new InvalidArgumentException("Hex {$hex->key()} is not on the board.");
-        }
     }
 }

@@ -2,7 +2,6 @@
 
 namespace App\Game\Board;
 
-use App\Game\Engine\StartPositions;
 use App\Game\Hex\Hex;
 use App\Game\Hex\HexGrid;
 use Random\Engine\Mt19937;
