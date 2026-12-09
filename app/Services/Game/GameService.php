@@ -515,6 +515,9 @@ class GameService
             $game->winner_seat = $match->winner;
         }
         $game->save();
+        if ($match->isFinished()) {
+            app(RatingService::class)->record($game);
+        }
 
         // only public events are logged: a private one (a hand) must never be readable by the others
         foreach ($events as $event) {

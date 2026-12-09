@@ -3,6 +3,7 @@
 use App\Http\Controllers\Games\GameActionController;
 use App\Http\Controllers\Games\GameController;
 use App\Http\Controllers\ReferenceController;
+use App\Http\Controllers\StatsController;
 use App\Models\Game;
 use App\Models\Seat;
 use Illuminate\Http\Request;
@@ -15,6 +16,7 @@ Route::get('/', [ReferenceController::class, 'home'])->name('home');
 Route::get('/rules', [ReferenceController::class, 'rules'])->name('rules');
 Route::get('/characters', [ReferenceController::class, 'characters'])->name('characters');
 Route::get('/cards', [ReferenceController::class, 'cards'])->name('cards');
+Route::get('/stats', StatsController::class)->name('stats');
 Route::get('/updates', [ReferenceController::class, 'updates'])->name('updates');
 Route::get('/credits', [ReferenceController::class, 'credits'])->name('credits');
 Route::get('/cards/{card}/print', [ReferenceController::class, 'printCard'])->name('cards.print');

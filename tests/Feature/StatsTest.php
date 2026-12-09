@@ -1,0 +1,44 @@
+<?php
+
+use App\Models\Game;
+use App\Models\Seat;
+use App\Models\User;
+use App\Services\Game\RatingService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+
+uses(RefreshDatabase::class);
+
+function ratedGame(User $a, User $b, int $winner, array $extra = []): Game
+{
+    $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::FINISHED, 'max_players' => 2, 'winner_seat' => $winner, ...$extra]);
+    foreach ([[1, $a], [2, $b]] as [$n, $u]) {
+        Seat::create(['game_id' => $game->id, 'number' => $n, 'name' => $u->name, 'token' => Str::random(40), 'user_id' => $u->id, 'champion' => 'warden', 'coach' => 'machine-oracle', 'sponsor' => 'helix-dynamics']);
+    }
+
+    return $game;
+}
+
+it('moves ratings when two signed-in players finish a match, once', function () {
+    [$a, $b] = [User::factory()->create(), User::factory()->create()];
+    $game = ratedGame($a, $b, 1);
+    app(RatingService::class)->record($game);
+    app(RatingService::class)->record($game->fresh());
+    expect($a->fresh()->rating)->toBe(1012)->and($b->fresh()->rating)->toBe(988)->and($a->fresh()->rated_games)->toBe(1)->and($b->fresh()->rated_wins)->toBe(0);
+});
+
+it('does not rate practice matches or a match against a guest', function () {
+    [$a, $b] = [User::factory()->create(), User::factory()->create()];
+    app(RatingService::class)->record(ratedGame($a, $b, 1, ['practice' => true]));
+    $game = ratedGame($a, $b, 1);
+    $game->seats()->where('number', 2)->update(['user_id' => null]);
+    app(RatingService::class)->record($game);
+    expect($a->fresh()->rating)->toBe(1000)->and($a->fresh()->rated_games)->toBe(0);
+});
+
+it('shows the stats page to anyone', function () {
+    [$a, $b] = [User::factory()->create(), User::factory()->create()];
+    ratedGame($a, $b, 2);
+    $this->get(route('stats'))->assertOk()->assertInertia(fn ($p) => $p->component('Stats')->where('matches', 1)->has('champions', 1));
+    $this->actingAs($a)->get(route('stats'))->assertInertia(fn ($p) => $p->where('mine.games', 1)->where('mine.wins', 0));
+});
