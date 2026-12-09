@@ -151,6 +151,19 @@ class GameController extends Controller
         return redirect()->route('games.show', $game);
     }
 
+    /** A signed-in player adds a finished match they played as a guest to their history. */
+    public function claim(Request $request, Game $game): RedirectResponse
+    {
+        $seat = $this->seats->resolve($request, $game);
+        $user = $request->user();
+        if ($game->status !== Game::FINISHED || $seat === null || $seat->user_id !== null || $user === null || $game->seats()->where('user_id', $user->id)->exists()) {
+            return back()->withErrors(['action' => 'This match cannot be added to your history.']);
+        }
+        $seat->update(['user_id' => $user->id]);
+
+        return back();
+    }
+
     public function loadout(LoadoutRequest $request, Game $game): RedirectResponse
     {
         $seat = $this->seats->resolve($request, $game);

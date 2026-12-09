@@ -47,6 +47,8 @@ class GameView
             'bot_turn' => $game->status === Game::ACTIVE && $game->bot_ready_at !== null,
             'bot_delay_ms' => $this->games->botDelayMs(),
             'you' => $viewer?->number,
+            // a finished game a guest played: signing in lets them keep it in their history
+            'claimable' => $game->status === Game::FINISHED && $viewer !== null && $viewer->user_id === null && ! $viewer->is_bot,
             'seats' => $seats->map(fn (Seat $s) => [
                 'number' => $s->number, 'name' => $s->name, 'champion' => $s->champion, 'coach' => $s->coach, 'sponsor' => $s->sponsor,
                 'champion_name' => $this->componentName('champions', $s->champion), 'coach_name' => $this->componentName('coaches', $s->coach), 'sponsor_name' => $this->componentName('sponsors', $s->sponsor),
