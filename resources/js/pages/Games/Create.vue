@@ -9,6 +9,8 @@ const maxPlayers = ref(2);
 const map = ref('classic');
 const mode = ref<'standard' | 'draft'>('standard');
 const deployChoice = ref(false);
+const turnHours = ref(0);
+const teamMode = ref(false);
 const maps: Record<string, string> = {
     classic: 'Classic hexagon',
     corridor: 'Corridor: a long strip, start to start',
@@ -25,6 +27,8 @@ const submit = () =>
         map: map.value,
         mode: mode.value,
         deploy_choice: deployChoice.value,
+        turn_hours: turnHours.value,
+        team_mode: maxPlayers.value === 4 && teamMode.value,
     });
 </script>
 
@@ -82,6 +86,32 @@ const submit = () =>
                             >Instead of fixed corners, each player in turn picks a start tile on the edge of the board, at least 3 tiles from every
                             other Champion. The turn order is drawn afterwards, so picking first or last does not decide who moves first.</span
                         ></span
+                    >
+                </label>
+                <label v-if="maxPlayers === 4" class="flex cursor-pointer items-start gap-2 text-sm">
+                    <input v-model="teamMode" type="checkbox" class="mt-1" data-testid="team-mode" />
+                    <span
+                        >Teams (2 against 2)
+                        <span class="block text-xs text-slate-400"
+                            >Seats 1 and 3 play together against seats 2 and 4. Teammates add their tiles together, take turns in turn with the other
+                            team, and cannot hurt each other. Team games are not rated.</span
+                        ></span
+                    >
+                </label>
+                <label class="block text-sm">
+                    <span class="text-slate-400">Pace</span>
+                    <select
+                        v-model.number="turnHours"
+                        class="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2"
+                        data-testid="pace"
+                    >
+                        <option :value="0">Live: everyone is here now</option>
+                        <option :value="24">Daily: up to 24 hours per decision</option>
+                        <option :value="72">Relaxed: up to 3 days per decision</option>
+                    </select>
+                    <span class="mt-1 block text-xs text-slate-400"
+                        >Slower games wait for people to come back: signed-in players get an email when it is their move, and a bot plays on for
+                        anyone who runs out of time.</span
                     >
                 </label>
                 <label class="block text-sm">

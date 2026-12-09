@@ -21,6 +21,8 @@ class StoreGameRequest extends FormRequest
             'max_players' => ['required', 'integer', 'between:2,6'],
             'mode' => ['nullable', Rule::in(['standard', 'draft'])],
             'deploy_choice' => ['nullable', 'boolean'],
+            'team_mode' => ['nullable', 'boolean'],
+            'turn_hours' => ['nullable', Rule::in([0, 24, 72])],
             'map' => ['nullable', 'string', Rule::in(array_keys(Maps::NAMES))],
         ];
     }

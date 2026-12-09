@@ -30,6 +30,7 @@ final class GameMatch
     use CoachStatuses;
     use DronesAndSpecials;
     use SponsorEffects;
+    use Structures;
 
     /** @var list<int> player ids in seat order */
     public readonly array $order;
@@ -54,6 +55,9 @@ final class GameMatch
 
     /** Whether the active Champion has moved at all this turn (for abilities that reward standing still). */
     public bool $hasMoved = false;
+
+    /** One structure may be built per turn. */
+    public bool $builtThisTurn = false;
 
     /** What the active player has done this turn, for the Oracle's forecasts. @var array{cards: int, attacks: int} */
     public array $turn = ['cards' => 0, 'attacks' => 0];
@@ -157,7 +161,7 @@ final class GameMatch
             'board' => $this->board->toArray(),
             'players' => array_map(fn (PlayerState $p) => $p->toArray(), array_values($this->players)),
             'round' => $this->round, 'active' => $this->activeIndex, 'phase' => $this->phase->value,
-            'moved' => $this->moved, 'has_moved' => $this->hasMoved, 'turn' => $this->turn, 'bonus' => $this->bonusMovement, 'gravity_used' => $this->gravityUsed, 'bonus_range' => $this->bonusRange, 'winner' => $this->winner,
+            'moved' => $this->moved, 'has_moved' => $this->hasMoved, 'built' => $this->builtThisTurn, 'turn' => $this->turn, 'bonus' => $this->bonusMovement, 'gravity_used' => $this->gravityUsed, 'bonus_range' => $this->bonusRange, 'winner' => $this->winner,
             'pending' => $this->pending,
         ];
     }
@@ -177,6 +181,7 @@ final class GameMatch
         $m->phase = Phase::tryFrom($d['phase']) ?? Phase::Play;   // games saved with the old Move phase carry on in Play
         $m->moved = $d['moved'];
         $m->hasMoved = $d['has_moved'] ?? $d['moved'] > 0;
+        $m->builtThisTurn = $d['built'] ?? false;
         $m->turn = $d['turn'] ?? ['cards' => 0, 'attacks' => 0];
         $m->bonusMovement = $d['bonus'];
         $m->gravityUsed = $d['gravity_used'] ?? false;
@@ -300,7 +305,7 @@ final class GameMatch
             }
             $drones = [];
             foreach ($this->players as $id => $other) {
-                foreach ($id === $player ? [] : $other->drones as $key) {
+                foreach ($id === $player || $this->areAllies($player, $id) ? [] : $other->drones as $key) {
                     if ($this->targetIsLegal($player, $card, new CardTarget(hex: Hex::fromKey($key)))) {
                         $drones[] = $key;
                     }
@@ -423,7 +428,7 @@ final class GameMatch
     {
         $p = $this->players[$player];
         $trap = $this->board->trapAt($step);
-        if ($trap === null || $trap['owner'] === $player) {
+        if ($trap === null || $trap['owner'] === $player || $this->areAllies($trap['owner'], $player)) {
             return [[], false];
         }
         $this->board->removeTrap($step);
@@ -805,6 +810,11 @@ final class GameMatch
         foreach ($this->players[$player]->stats->passives as $p) {
             $total += $p['stat'] === $stat ? $p['amount'] : 0;
         }
+        if ($this->players[$player]->veteran) {
+            foreach ($this->players[$player]->stats->veteran['stats'] ?? [] as $p) {
+                $total += $p['stat'] === $stat ? $p['amount'] : 0;
+            }
+        }
         foreach ($this->players[$player]->equipment as $item) {
             foreach ($this->registry?->card($item['card'])->equipment['passive'] ?? [] as $p) {
                 $total += $p['stat'] === $stat ? $p['amount'] : 0;
@@ -828,7 +838,7 @@ final class GameMatch
 
         $siege = $situational && $this->hasPerk($player, 'siege') && $player === $this->activePlayerId() && ! $this->hasMoved ? 1 : 0;
 
-        return $this->players[$player]->stats->range + $this->passive($player, 'range') + $steady + $siege + $extra;
+        return $this->players[$player]->stats->range + $this->passive($player, 'range') + $steady + $siege + $extra + $this->towerRange($player);
     }
 
     /** Damage taken from each hit is reduced by this much. */
@@ -1061,7 +1071,7 @@ final class GameMatch
         $me = $this->players[$source]->hex;
         $events = [];
         foreach ($this->players as $id => $other) {
-            if ($id !== $source && $other->hex !== null && $other->isAlive() && $other->hex->distanceTo($me) <= $radius && $this->canSee($me, $other->hex)) {
+            if ($id !== $source && ! $this->areAllies($source, $id) && $other->hex !== null && $other->isAlive() && $other->hex->distanceTo($me) <= $radius && $this->canSee($me, $other->hex)) {
                 array_push($events, ...$this->forceMove($source, $id, 'pull', $amount));
             }
         }
@@ -1633,12 +1643,31 @@ final class GameMatch
      * @return array<int, bool>
      */
     /** The enemies standing next to $source with no wall between them. @return list<int> */
+    /** Teammates (never yourself): they cannot be targeted, hurt or pulled by your cards. */
+    public function areAllies(int $a, int $b): bool
+    {
+        $t = $this->rules->teams;
+
+        return $a !== $b && isset($t[$a], $t[$b]) && $t[$a] === $t[$b];
+    }
+
+    /** Tiles held by a player's whole team (just their own when playing alone). */
+    public function teamTiles(int $id): int
+    {
+        $sum = $this->board->countOwnedBy($id);
+        foreach ($this->players as $other => $_) {
+            $sum += $this->areAllies($id, $other) ? $this->board->countOwnedBy($other) : 0;
+        }
+
+        return $sum;
+    }
+
     public function adjacentFoes(int $source): array
     {
         $me = $this->players[$source]->hex;
         $found = [];
         foreach ($this->players as $id => $other) {
-            if ($id !== $source && $other->hex !== null && $me !== null && $other->hex->distanceTo($me) === 1 && ! $this->board->hasWall($me, $other->hex)) {
+            if ($id !== $source && ! $this->areAllies($source, $id) && $other->hex !== null && $me !== null && $other->hex->distanceTo($me) === 1 && ! $this->board->hasWall($me, $other->hex)) {
                 $found[] = $id;
             }
         }
@@ -1774,7 +1803,7 @@ final class GameMatch
                     // shooting a drone: any card that deals damage to its target will do, and nothing can answer it
                     $owner = $this->droneAt($target->hex);
                     $hits = array_filter($effects, fn ($e) => ($e['type'] ?? '') === 'damage' && ($e['to'] ?? 'target') === 'target') !== [];
-                    if ($owner === null || $owner === $player || ! $hits) {
+                    if ($owner === null || $owner === $player || $this->areAllies($owner, $player) || ! $hits) {
                         throw new RuleViolation('Choose an enemy Champion, or an enemy drone to shoot down.');
                     }
                     $why = $this->reachKind($player, $target->hex, $range, false, $fromDrones, $card?->pierce ?? false);
@@ -1785,7 +1814,7 @@ final class GameMatch
                     return;
                 }
                 $victim = $this->players[$target->player ?? -1] ?? null;
-                if ($victim === null || $target->player === $player || ! $victim->isAlive()) {
+                if ($victim === null || $target->player === $player || $this->areAllies($player, $target->player) || ! $victim->isAlive()) {
                     throw new RuleViolation('Choose an enemy Champion.');
                 }
                 if ($victim->cloaked && $victim->hex !== null && $me->hex !== null && $victim->hex->distanceTo($me->hex) > 1) {
@@ -1994,7 +2023,7 @@ final class GameMatch
         if ($winner = $this->checkVictory()) {
             $this->winner = $winner;
 
-            return [...$events, new Event('match_won', ['player' => $winner, 'tiles' => $this->board->countOwnedBy($winner)])];
+            return [...$events, new Event('match_won', ['player' => $winner, 'tiles' => $this->teamTiles($winner), 'team' => $this->rules->teams !== []])];
         }
 
         $this->players[$this->activePlayerId()]->dugIn = ! $this->hasMoved;
@@ -2002,7 +2031,7 @@ final class GameMatch
         if ($this->rules->roundLimit > 0 && $this->round > $this->rules->roundLimit) {
             $this->winner = $this->leaderAtTheLimit();
 
-            return [...$events, new Event('match_won', ['player' => $this->winner, 'tiles' => $this->board->countOwnedBy($this->winner), 'limit' => true])];
+            return [...$events, new Event('match_won', ['player' => $this->winner, 'tiles' => $this->teamTiles($this->winner), 'limit' => true, 'team' => $this->rules->teams !== []])];
         }
 
         return [...$events, ...$this->beginTurn()];
@@ -2012,8 +2041,8 @@ final class GameMatch
     private function leaderAtTheLimit(): int
     {
         $alive = array_values(array_filter($this->order, fn (int $id) => ! $this->players[$id]->eliminated)) ?: $this->order;   // everyone fell: judge them all
-        usort($alive, fn (int $a, int $b) => [$this->board->countOwnedBy($b), $this->players[$b]->health, array_search($b, $this->order, true)]
-            <=> [$this->board->countOwnedBy($a), $this->players[$a]->health, array_search($a, $this->order, true)]);
+        usort($alive, fn (int $a, int $b) => [$this->teamTiles($b), $this->players[$b]->health, array_search($b, $this->order, true)]
+            <=> [$this->teamTiles($a), $this->players[$a]->health, array_search($a, $this->order, true)]);
 
         return $alive[0];
     }
@@ -2026,9 +2055,9 @@ final class GameMatch
         if ($from <= 0 || $this->round < $from || ! $p->isAlive()) {
             return [];
         }
-        $mine = $this->board->countOwnedBy($id);
+        $mine = $this->teamTiles($id);
         foreach ($this->players as $oid => $o) {
-            if ($oid !== $id && ! $o->eliminated && $this->board->countOwnedBy($oid) <= $mine) {
+            if ($oid !== $id && ! $this->areAllies($id, $oid) && ! $o->eliminated && $this->teamTiles($oid) <= $mine) {
                 return [];   // only a player strictly behind everyone is hit
             }
         }
@@ -2043,6 +2072,9 @@ final class GameMatch
         if (count($alive) === 1) {
             return $alive[0];
         }
+        if ($this->rules->teams !== [] && count(array_unique(array_map(fn (int $id) => $this->rules->teams[$id] ?? -$id, $alive))) === 1) {
+            return $alive[0];   // only one team is left standing
+        }
 
         $needed = $this->rules->tilesToWin($this->board->claimableCount());
         $best = null;
@@ -2051,7 +2083,7 @@ final class GameMatch
         $active = $this->activePlayerId();
         $ordered = in_array($active, $alive, true) ? [$active, ...array_diff($alive, [$active])] : $alive;
         foreach ($ordered as $id) {
-            $count = $this->board->countOwnedBy($id);
+            $count = $this->teamTiles($id);
             if ($count >= $needed && $count > $bestCount) {
                 $best = $id;
                 $bestCount = $count;
@@ -2082,6 +2114,7 @@ final class GameMatch
         $p = $this->players[$id];
         $this->moved = 0;
         $this->hasMoved = false;
+        $this->builtThisTurn = false;
         $this->bonusMovement = 0;
         $this->gravityUsed = false;
         $this->bonusRange = 0;
@@ -2127,6 +2160,8 @@ final class GameMatch
         unset($d);
         $p->deferred = array_values($p->deferred);
 
+        $gained += $this->gainEnergy($id, $this->depotIncome($id));
+
         // owning the Reactor Core pays a little Energy each turn
         foreach ($this->board->tilesOf(Terrain::ReactorCore) as $core) {
             if ($this->board->ownerOf($core) === $id) {
@@ -2135,6 +2170,12 @@ final class GameMatch
         }
 
         $events = [new Event('turn_started', ['player' => $id, 'round' => $this->round, 'energy' => $p->energy, 'energy_gained' => $gained])];
+        if ($this->rules->veteranFromRound > 0 && $this->round >= $this->rules->veteranFromRound && ! $p->veteran && $p->stats->veteran !== null) {
+            $p->veteran = true;
+            $healed = min($p->stats->veteran['heal'] ?? 0, max(0, $p->stats->health - $p->health));
+            $p->health += $p->isAlive() ? $healed : 0;
+            $events[] = new Event('veteran', ['player' => $id, 'name' => $p->stats->veteran['name'], 'text' => $p->stats->veteran['text'], 'healed' => $healed]);
+        }
         if (! $firstTurn || $this->rules->firstTurnDraws) {
             array_push($events, ...$this->drawCards($id, max(0, $this->maxHandSize($id) - count($p->deck->hand))));
         }

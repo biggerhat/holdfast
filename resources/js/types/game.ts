@@ -4,7 +4,12 @@ export interface SeatInfo {
     champion: string;
     coach: string;
     sponsor: string;
+    champion_name?: string;
+    coach_name?: string;
+    sponsor_name?: string;
     is_host: boolean;
+    /** In a team game: 1 is Team A, 0 is Team B. */
+    team?: number | null;
     is_bot: boolean;
     bot_style: 'expand' | 'rush' | 'hold' | null;
     bot_level: 'easy' | 'normal' | 'hard' | null;
@@ -123,6 +128,11 @@ export interface MatchState {
     cells: Cell[];
     /** walls on tile edges, as 'a|b' hex keys */
     walls: string[];
+    /** Towers and Depots standing on tiles still held by their builders. */
+    structures?: Record<string, { owner: number; kind: 'tower' | 'depot' }>;
+    built?: boolean;
+    structure_costs?: Record<'tower' | 'depot' | 'barricade', number>;
+    max_structures?: number;
     players: PlayerInfo[];
     turn: {
         active: number;
@@ -183,6 +193,10 @@ export interface GameView {
     mode: 'standard' | 'draft';
     practice?: boolean;
     deploy_choice?: boolean;
+    /** Slow-paced game: hours per decision (0 = live), seconds left on the clock, and the seat it is waiting on. */
+    turn_hours?: number;
+    turn_seconds_left?: number | null;
+    waiting_on?: number | null;
     /** Choosing starting tiles: the picks are public and made one at a time; `legal` is filled only for the seat whose turn it is. */
     deploy: {
         order: number[];

@@ -35,6 +35,10 @@ class GameView
             'practice' => (bool) $game->practice,
             'draft' => $game->draft === null ? null : $this->draft($game->draft),
             'deploy_choice' => (bool) $game->deploy_choice,
+            'team_mode' => (bool) $game->team_mode,
+            'turn_hours' => $game->turn_hours,
+            'turn_seconds_left' => $game->turn_deadline === null ? null : max(0, (int) now()->diffInSeconds($game->turn_deadline, false)),
+            'waiting_on' => $game->deadline_actor === null ? null : intdiv($game->deadline_actor, 2),
             'deploy' => $game->status === Game::DEPLOYING && $game->deploy !== null ? $this->deploy($game, $viewer?->number) : null,
             'map' => $game->map,
             'map_label' => Maps::NAMES[$game->map] ?? Maps::NAMES['classic'],
@@ -45,7 +49,8 @@ class GameView
             'you' => $viewer?->number,
             'seats' => $seats->map(fn (Seat $s) => [
                 'number' => $s->number, 'name' => $s->name, 'champion' => $s->champion, 'coach' => $s->coach, 'sponsor' => $s->sponsor,
-                'is_host' => $s->isHost(), 'is_bot' => $s->is_bot, 'bot_style' => $s->bot_style, 'bot_level' => $s->bot_level,
+                'champion_name' => $this->componentName('champions', $s->champion), 'coach_name' => $this->componentName('coaches', $s->coach), 'sponsor_name' => $this->componentName('sponsors', $s->sponsor),
+                'team' => $game->team_mode ? Game::teamOf($s->number) : null, 'is_host' => $s->isHost(), 'is_bot' => $s->is_bot, 'bot_style' => $s->bot_style, 'bot_level' => $s->bot_level,
             ])->all(),
             'match' => null,
         ];
@@ -138,6 +143,10 @@ class GameView
         $match = [
             'cells' => $cells,
             'walls' => $m->board->walls(),
+            'structures' => (object) $m->board->allStructures(),
+            'built' => $m->builtThisTurn,
+            'structure_costs' => ['tower' => $m->rules->towerCost, 'depot' => $m->rules->depotCost, 'barricade' => $m->rules->barricadeCost],
+            'max_structures' => $m->rules->maxStructures,
             'players' => $players,
             'turn' => [
                 'active' => $m->activePlayerId(),
@@ -216,5 +225,16 @@ class GameView
         }
 
         return $match;
+    }
+
+    private function componentName(string $kind, string $id): string
+    {
+        foreach (CardRegistry::default()->componentSummaries($kind) as $c) {
+            if ($c['id'] === $id) {
+                return $c['name'];
+            }
+        }
+
+        return $id;
     }
 }

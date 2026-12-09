@@ -21,6 +21,8 @@ final readonly class ChampionStats
         public array $perks = [],
         public ?string $passiveName = null,
         public ?string $passiveText = null,
+        /** @var ?array{name: string, text: string, stats: list<array{stat: string, amount: int}>, heal: int} what the Champion gains on becoming a Veteran */
+        public ?array $veteran = null,
     ) {}
 
     /** @return array<string, mixed> */
@@ -29,14 +31,14 @@ final readonly class ChampionStats
         return [
             'health' => $this->health, 'speed' => $this->speed, 'range' => $this->range,
             'signature_action' => $this->signatureAction, 'signature_reaction' => $this->signatureReaction,
-            'passives' => $this->passives, 'perks' => $this->perks, 'passive_name' => $this->passiveName, 'passive_text' => $this->passiveText,
+            'passives' => $this->passives, 'perks' => $this->perks, 'passive_name' => $this->passiveName, 'passive_text' => $this->passiveText, 'veteran' => $this->veteran,
         ];
     }
 
     /** @param  array<string, mixed>  $d */
     public static function fromArray(array $d): self
     {
-        return new self($d['health'], $d['speed'], $d['range'], $d['signature_action'] ?? null, $d['signature_reaction'] ?? null, $d['passives'] ?? [], $d['perks'] ?? [], $d['passive_name'] ?? null, $d['passive_text'] ?? null);
+        return new self($d['health'], $d['speed'], $d['range'], $d['signature_action'] ?? null, $d['signature_reaction'] ?? null, $d['passives'] ?? [], $d['perks'] ?? [], $d['passive_name'] ?? null, $d['passive_text'] ?? null, $d['veteran'] ?? null);
     }
 
     public static function vanguard(): self

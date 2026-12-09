@@ -163,7 +163,19 @@ function describe(e: LogEntry): string | null {
         case 'player_eliminated':
             return `${name(d.player)} is out of the match.`;
         case 'match_won':
-            return d.limit ? `Time is up: ${name(d.player)} wins on tiles.` : `${name(d.player)} wins!`;
+            return d.team
+                ? `${name(d.player)}'s team wins${d.limit ? ' on tiles' : ''}!`
+                : d.limit
+                  ? `Time is up: ${name(d.player)} wins on tiles.`
+                  : `${name(d.player)} wins!`;
+        case 'structure_built':
+            return d.kind === 'barricade' ? `${name(d.player)} built a barricade wall.` : `${name(d.player)} built a ${d.kind} for ${d.cost} Energy.`;
+        case 'structure_taken':
+            return `${name(d.player)} ${d.mode === 'capture' ? 'captured' : 'dismantled'} a ${d.kind} for ${d.cost} Energy.`;
+        case 'veteran':
+            return `${name(d.player)} is now a veteran: ${d.name}. ${d.text}`;
+        case 'turn_timeout':
+            return `${name(d.player)} ran out of time: the game played on for them.`;
         case 'overload':
             return `Overload: ${name(d.player)} is behind on tiles and takes ${d.amount} damage.`;
         default:

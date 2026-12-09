@@ -40,6 +40,15 @@ final readonly class RuleSet
         public float $respawnDecay = 1.0,
         /** Signature Reaction: -1 = never available; 0 = once during every opponent turn; N = then rests for N further rounds after each use. */
         public int $signatureReactionCooldown = 0,
+        /** From this round on, each Champion becomes a Veteran at the start of its next turn and gains its veteran perk. 0 is never. */
+        public int $veteranFromRound = 8,
+        /** Team play (2v2): player id => team. Empty means everyone for themselves. Teammates share the tile count and the win, and cannot hurt each other. @var array<int, int> */
+        public array $teams = [],
+        /** Most Towers and Depots a player may have standing at once. 0 turns building off. */
+        public int $maxStructures = 3,
+        public int $towerCost = 2,
+        public int $depotCost = 2,
+        public int $barricadeCost = 1,
         /** A Champion that cannot pay the tiles a respawn costs (and keep one) is out for good. */
         public bool $respawnNeedsTiles = true,
         /** A Champion whose Nth fall this is stays down for good (0 = no limit). */
@@ -107,6 +116,10 @@ final readonly class RuleSet
         if (isset($data['boardRadiusByPlayers'])) {
             // JSON turns integer keys into strings
             $data['boardRadiusByPlayers'] = array_combine(array_map('intval', array_keys($data['boardRadiusByPlayers'])), array_values($data['boardRadiusByPlayers']));
+        }
+
+        if (isset($data['teams'])) {
+            $data['teams'] = array_combine(array_map('intval', array_keys($data['teams'])), array_values($data['teams']));
         }
 
         return self::default($data);

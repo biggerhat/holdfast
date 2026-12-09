@@ -1,5 +1,44 @@
 [
     {
+        "date": "2026-12-09",
+        "title": "Team games, structures, ratings and slow-paced games",
+        "summary": "Play 2 against 2, build on your tiles, keep a rating, and play over days.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Team games: with four players you can play 2 against 2. Teammates add their tiles together for the win, take turns in turn with the other team, and cannot target, hurt or trigger each other's traps. Team games are not rated."
+            },
+            {
+                "tag": "Rules",
+                "text": "Structures: once a turn, spend Energy to build on a tile you own. A Tower (2) gives +1 Range while your Champion is within 2 tiles, a Depot (2) pays 1 Energy at the start of your turn, and a Barricade (1) puts a permanent wall on a tile edge. Towers and Depots stop working if you lose the tile; whoever takes the tile can pay what the building cost to capture or dismantle it. You can keep 3 standing."
+            },
+            {
+                "tag": "Champions",
+                "text": "Veterans: from round 8, every Champion earns a perk at the start of its next turn (extra Speed, armor, hand size or a heal). It rewards surviving into a long game."
+            },
+            {
+                "tag": "Rules",
+                "text": "New Pace setting when you create a game: Live, Daily (24 hours per decision) or Relaxed (3 days). Signed-in players get an email when it is their move, and a bot plays on for anyone who runs out of time."
+            },
+            {
+                "tag": "Screen",
+                "text": "The dashboard marks games waiting on you, and slow games show a clock beside the round."
+            },
+            {
+                "tag": "Screen",
+                "text": "New Stats page: win rates for every Champion, Coach and Sponsor from real matches, a leaderboard, and your own record."
+            },
+            {
+                "tag": "Rules",
+                "text": "Signed-in players have a rating that moves when you beat or lose to another signed-in player. Practice matches, bots and guests never change it."
+            },
+            {
+                "tag": "Screen",
+                "text": "Every player row in a match now shows that player's Champion, Coach and Sponsor."
+            }
+        ]
+    },
+    {
         "date": "2026-12-08",
         "title": "Free movement, shorter games and finished cards",
         "summary": "Turns flow more naturally, games stop dragging on, and every card now has its own picture.",

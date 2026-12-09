@@ -17,7 +17,10 @@ class GameActionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type' => ['required', 'in:move,deploy_drone,move_drone,play_card,respawn,end_turn,charge,cash_in,pitch,react,pass_reaction,skip_response,contest,bid,concede'],
+            'type' => ['required', 'in:move,deploy_drone,move_drone,play_card,respawn,end_turn,charge,cash_in,pitch,react,pass_reaction,skip_response,contest,bid,concede,build,take_structure'],
+            'mode' => ['required_if:type,take_structure', 'in:capture,dismantle'],
+            'kind' => ['required_if:type,build', 'in:tower,depot,barricade'],
+            'toward' => ['nullable', 'string', 'regex:'.self::HEX],
             'path' => ['required_if:type,move', 'array', 'min:1', 'max:12'],
             'path.*' => ['string', 'regex:'.self::HEX],
             // negative ids are the signature cards on the Champion sheet (-1 Action, -2 Reaction)
@@ -32,7 +35,7 @@ class GameActionRequest extends FormRequest
             'lose' => ['nullable', 'array', 'max:20'],
             'lose.*' => ['string', 'regex:'.self::HEX],
             'from' => ['required_if:type,move_drone', 'string', 'regex:'.self::HEX],
-            'hex' => ['required_if:type,respawn,deploy_drone,move_drone', 'string', 'regex:'.self::HEX],
+            'hex' => ['required_if:type,respawn,deploy_drone,move_drone,build,take_structure', 'string', 'regex:'.self::HEX],
         ];
     }
 }

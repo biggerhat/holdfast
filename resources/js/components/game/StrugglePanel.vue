@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Button } from '@/components/ui/button';
+import { clock } from '@/lib/clock';
 import { seatColour, type CardDef, type Prize, type StruggleState } from '@/types/game';
 import { computed, ref, watch } from 'vue';
 
@@ -198,7 +199,7 @@ const bidOf = (seat: number) => (seat === props.attacker ? (props.struggle?.atta
             </div>
             <div v-else class="flex items-center gap-3 text-xs text-slate-300">
                 <span>Waiting for {{ names[struggle?.turn ?? defender] }} to bid or give up…</span>
-                <span class="tabular-nums opacity-70">{{ secondsLeft }}s</span>
+                <span class="tabular-nums opacity-70">{{ clock(secondsLeft) }}</span>
                 <Button
                     v-if="secondsLeft === 0 && struggle?.turn !== you"
                     size="sm"
