@@ -28,6 +28,7 @@ defineProps<{
 }>();
 
 const sections = [
+    ['start', 'Start here'],
     ['goal', 'The goal'],
     ['build', 'Building your deck'],
     ['modes', 'Game modes & boards'],
@@ -78,6 +79,17 @@ const terrain = [
                         {{ rules.victoryPercent }}% of the board.
                     </p>
                 </header>
+
+                <section id="start" class="space-y-3" data-testid="start-here">
+                    <h2 class="text-2xl font-bold text-cyan-300">Start here: your first match</h2>
+                    <ol class="list-decimal space-y-1.5 pl-6">
+                        <li>Press <strong>Practice against a bot</strong> on your dashboard. It teaches as you play.</li>
+                        <li>Walk toward the middle: every tile you step on becomes yours.</li>
+                        <li>Play a card or two with your Energy, then press <strong>End turn</strong>.</li>
+                        <li>When the bot hits you, you get a chance to answer. Pass if you are unsure.</li>
+                        <li>Press <strong>Rules</strong> inside a match any time for a one-screen reminder.</li>
+                    </ol>
+                </section>
 
                 <section id="goal" class="space-y-3">
                     <h2 class="text-2xl font-bold text-cyan-300">The goal</h2>

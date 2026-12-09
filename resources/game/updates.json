@@ -1,7 +1,7 @@
 [
     {
         "date": "2026-12-10",
-        "title": "Your record, notifications and a build fix",
+        "title": "Your record, sharing, quick rules and a build fix",
         "summary": "A profile section, a way to keep guest matches, and an optional alert when it is your move.",
         "items": [
             {
@@ -19,6 +19,18 @@
             {
                 "tag": "Screen",
                 "text": "Fixed: you could not build on the tile your Champion was standing on, because the Champion took the click. The site menu also wraps on narrow phones now."
+            },
+            {
+                "tag": "Screen",
+                "text": "New Rules button inside a match opens a one-screen reminder, and the Rules page starts with a five-step first match."
+            },
+            {
+                "tag": "Screen",
+                "text": "Finished matches have a Share result button: anyone with the link can read the players, decks and full log."
+            },
+            {
+                "tag": "Screen",
+                "text": "The board can be played from the keyboard: Tab to a tile you can act on, Enter or Space to choose it."
             }
         ]
     },

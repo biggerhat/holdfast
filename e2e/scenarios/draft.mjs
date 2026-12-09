@@ -1,4 +1,4 @@
-import { expect, ok } from '../lib.mjs';
+import { expect, fitsPhone, ok } from '../lib.mjs';
 
 export const solo = true;
 
@@ -21,6 +21,7 @@ export default async function ({ a, b, base, OUT }) {
     await a.waitForSelector('[data-testid="draft"]');
     await b.waitForSelector('[data-testid="draft"]');
     ok('the draft board opens for both');
+    await fitsPhone(a, 'the draft board');
 
     // anyone can read a pack, whoever's turn it is
     await b.locator('[data-testid^="preview-"]').first().click();
