@@ -52,8 +52,8 @@ trait Structures
                 throw new RuleViolation('There is already a wall there.');
             }
         } else {
-            if ($this->board->structureAt($hex) !== null) {
-                throw new RuleViolation('There is already a structure on that tile.');
+            if ($this->board->structureStanding($hex) !== null) {
+                throw new RuleViolation($this->board->structureStanding($hex)['owner'] === $player ? 'There is already a structure on that tile.' : 'Capture or dismantle the structure there first.');
             }
             if ($this->structuresOf($player) >= $this->rules->maxStructures) {
                 throw new RuleViolation("You can keep {$this->rules->maxStructures} structures standing.");
@@ -69,6 +69,43 @@ trait Structures
         }
 
         return [new Event('structure_built', ['player' => $player, 'kind' => $kind, 'hex' => $hex->key(), 'toward' => $toward?->key(), 'cost' => $cost])];
+    }
+
+    /**
+     * A structure left on a tile you now own, from someone else: pay what it cost to build to make it yours ('capture') or to
+     * tear it down ('dismantle'). It takes your build for the turn.
+     *
+     * @return list<Event>
+     */
+    public function takeStructure(int $player, Hex $hex, string $mode): array
+    {
+        $this->assertActive($player, Phase::Play);
+        if ($this->pending !== null) {
+            throw new RuleViolation('Answer the waiting card first.');
+        }
+        if ($this->builtThisTurn) {
+            throw new RuleViolation('You can build once a turn.');
+        }
+        $s = $this->board->grid->contains($hex) ? $this->board->structureStanding($hex) : null;
+        if ($s === null || $s['owner'] === $player || $this->areAllies($s['owner'], $player) || $this->board->ownerOf($hex) !== $player) {
+            throw new RuleViolation('Pick one of your tiles that holds an enemy structure.');
+        }
+        if (! in_array($mode, ['capture', 'dismantle'], true)) {
+            throw new RuleViolation('Capture it or dismantle it.');
+        }
+        if ($mode === 'capture' && $this->structuresOf($player) >= $this->rules->maxStructures) {
+            throw new RuleViolation("You can keep {$this->rules->maxStructures} structures standing.");
+        }
+        $cost = $this->structureCost($s['kind']);
+        $this->spendEnergy($player, $cost);
+        $this->builtThisTurn = true;
+        if ($mode === 'capture') {
+            $this->board->build($hex, $player, $s['kind']);
+        } else {
+            $this->board->removeStructure($hex);
+        }
+
+        return [new Event('structure_taken', ['player' => $player, 'mode' => $mode, 'kind' => $s['kind'], 'hex' => $hex->key(), 'cost' => $cost, 'from' => $s['owner']])];
     }
 
     /** +1 Range while a Tower you hold stands within 2 tiles of your Champion. */

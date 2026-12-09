@@ -158,6 +158,17 @@ final class Bot
             return;
         }
         $p = $m->players[$me];
+        foreach ($m->board->allStructures() as $key => $s) {
+            $h = Hex::fromKey($key);
+            if ($s['owner'] !== $me && ! $m->areAllies($s['owner'], $me) && $m->board->ownerOf($h) === $me && $p->energy >= $m->structureCost($s['kind']) + 2) {
+                try {
+                    $this->rec($m->takeStructure($me, $h, $m->structuresOf($me) < $m->rules->maxStructures ? 'capture' : 'dismantle'));
+                } catch (RuleViolation) {
+                }
+
+                return;
+            }
+        }
         $style = $this->styleNow($m, $me);
         $spare = $style === 'hold' ? 0 : 2;
         $mine = array_values(array_filter($m->board->ownedBy($me), fn (Hex $h) => $m->board->structureAt($h) === null && $m->championAt($h) === null));

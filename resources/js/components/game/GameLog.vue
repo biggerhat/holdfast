@@ -170,6 +170,8 @@ function describe(e: LogEntry): string | null {
                   : `${name(d.player)} wins!`;
         case 'structure_built':
             return d.kind === 'barricade' ? `${name(d.player)} built a barricade wall.` : `${name(d.player)} built a ${d.kind} for ${d.cost} Energy.`;
+        case 'structure_taken':
+            return `${name(d.player)} ${d.mode === 'capture' ? 'captured' : 'dismantled'} a ${d.kind} for ${d.cost} Energy.`;
         case 'veteran':
             return `${name(d.player)} is now a veteran: ${d.name}. ${d.text}`;
         case 'turn_timeout':

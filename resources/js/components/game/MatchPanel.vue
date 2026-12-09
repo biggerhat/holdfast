@@ -73,7 +73,14 @@ const STRUCTURE_TEXT = {
 } as const;
 const launching = ref(false);
 // Structures: pick what to build, then the tile (and for a barricade, the neighbour the wall faces)
-const building = ref<'tower' | 'depot' | 'barricade' | null>(null);
+const building = ref<'tower' | 'depot' | 'barricade' | 'capture' | 'dismantle' | null>(null);
+// enemy structures left standing on tiles I now hold: I can pay what they cost to take them over or tear them down
+const seized = computed(() =>
+    Object.entries(m.value.structures ?? {})
+        .filter(([key, s]) => s.owner !== you.value && (m.value.mine?.owned ?? []).includes(key))
+        .map(([key]) => key),
+);
+const seizeCost = computed(() => Math.min(99, ...seized.value.map((k) => m.value.structure_costs?.[m.value.structures![k].kind] ?? 99)));
 const buildTile = ref<string | null>(null);
 const canBuild = computed(
     () => !!m.value.structure_costs && !m.value.built && canAct.value && phase.value === 'play' && (m.value.max_structures ?? 0) > 0,
@@ -81,13 +88,21 @@ const canBuild = computed(
 const buildHint = computed(() =>
     !building.value
         ? ''
-        : building.value === 'barricade'
-          ? buildTile.value
-              ? 'Now click the neighbouring tile the wall should face.'
-              : 'Click one of your tiles, then the neighbour the wall should face.'
-          : `Click one of your tiles to build a ${building.value} there.`,
+        : building.value === 'capture' || building.value === 'dismantle'
+          ? `Click your tile holding an enemy structure to ${building.value} it for what it cost them.`
+          : building.value === 'barricade'
+            ? buildTile.value
+                ? 'Now click the neighbouring tile the wall should face.'
+                : 'Click one of your tiles, then the neighbour the wall should face.'
+            : `Click one of your tiles to build a ${building.value} there.`,
 );
-const buildTargets = computed(() => (building.value && !buildTile.value ? new Set(m.value.mine?.owned ?? []) : new Set<string>()));
+const buildTargets = computed(() =>
+    building.value === 'capture' || building.value === 'dismantle'
+        ? new Set(seized.value)
+        : building.value && !buildTile.value
+          ? new Set(m.value.mine?.owned ?? [])
+          : new Set<string>(),
+);
 const myDrones = computed(() => m.value.players.find((p) => p.seat === you.value)?.drones ?? []);
 const hasSwarm = computed(() => !!myPlayer.value?.signature.passive?.text.includes('drones'));
 const droneHint = computed(() =>
@@ -219,7 +234,10 @@ function onHex(key: string) {
     }
     if (building.value) {
         const kind = building.value;
-        if (kind !== 'barricade') {
+        if (kind === 'capture' || kind === 'dismantle') {
+            building.value = null;
+            if (seized.value.includes(key)) send({ type: 'take_structure', mode: kind, hex: key });
+        } else if (kind !== 'barricade') {
             building.value = null;
             send({ type: 'build', kind, hex: key });
         } else if (!buildTile.value) {
@@ -882,6 +900,23 @@ const viewCard = ref<CardDef | null>(null);
                                 path = [];
                             "
                             >{{ k }} {{ m.structure_costs?.[k] }}⚡</Button
+                        >
+                        <Button
+                            v-for="k in seized.length ? (['capture', 'dismantle'] as const) : []"
+                            :key="k"
+                            variant="outline"
+                            size="sm"
+                            class="border-amber-500/60 bg-transparent capitalize text-amber-200 hover:bg-slate-800 hover:text-white"
+                            :class="building === k ? 'ring-2 ring-amber-400' : ''"
+                            :disabled="busy || (myPlayer?.energy ?? 0) < seizeCost"
+                            :data-testid="`build-${k}`"
+                            :title="`${k === 'capture' ? 'Make the enemy structure yours' : 'Tear the enemy structure down'}: costs what it cost to build.`"
+                            @click="
+                                building = building === k ? null : k;
+                                buildTile = null;
+                                path = [];
+                            "
+                            >{{ k }}</Button
                         >
                     </template>
                     <Button

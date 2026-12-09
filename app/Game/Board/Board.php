@@ -134,6 +134,23 @@ final class Board
         return $s !== null && ($this->owners[$hex->key()] ?? null) === $s['owner'] ? $s : null;
     }
 
+    /** The structure on this tile whoever holds it now (it may be dormant). @return ?array{owner: int, kind: string} */
+    public function structureStanding(Hex $hex): ?array
+    {
+        return $this->structures[$hex->key()] ?? null;
+    }
+
+    public function removeStructure(Hex $hex): void
+    {
+        unset($this->structures[$hex->key()]);
+    }
+
+    /** @return array<string, array{owner: int, kind: string}> every structure still standing, held or not */
+    public function allStructures(): array
+    {
+        return $this->structures;
+    }
+
     /** @return array<string, array{owner: int, kind: string}> key => structure, only those still held */
     public function structures(): array
     {

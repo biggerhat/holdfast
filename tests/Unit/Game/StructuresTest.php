@@ -51,3 +51,30 @@ it('saves and restores structures with the match', function () {
     $copy = GameMatch::fromArray(json_decode(json_encode($m->toArray()), true), CardRegistry::default());
     expect($copy->board->structureAt(new Hex(0, 1)))->toBe(['owner' => 1, 'kind' => 'depot'])->and($copy->builtThisTurn)->toBeTrue();
 });
+
+it('lets the new owner capture or dismantle a structure for what it cost', function () {
+    $m = buildTable();
+    $m->buildStructure(1, 'tower', new Hex(0, 1));
+    $m->board->flip(new Hex(0, 1), 2);
+    expect($m->board->structures())->toBe([])->and($m->board->structureStanding(new Hex(0, 1))['owner'])->toBe(1);
+    $m->gainEnergy(2, 10);
+    $m->players[2]->hex = new Hex(2, 0);
+    // it is player 1's turn: make it player 2's
+    $m->activeIndex = array_search(2, $m->order, true);
+    $m->builtThisTurn = false;
+    expect(fn () => $m->buildStructure(2, 'depot', new Hex(0, 1)))->toThrow(RuleViolation::class);
+    $e = $m->players[2]->energy;
+    $m->takeStructure(2, new Hex(0, 1), 'capture');
+    expect($m->players[2]->energy)->toBe($e - 2)->and($m->board->structureAt(new Hex(0, 1)))->toBe(['owner' => 2, 'kind' => 'tower']);
+});
+
+it('dismantling removes the structure', function () {
+    $m = buildTable();
+    $m->buildStructure(1, 'depot', new Hex(0, 1));
+    $m->board->flip(new Hex(0, 1), 2);
+    $m->gainEnergy(2, 10);
+    $m->activeIndex = array_search(2, $m->order, true);
+    $m->builtThisTurn = false;
+    $m->takeStructure(2, new Hex(0, 1), 'dismantle');
+    expect($m->board->structureStanding(new Hex(0, 1)))->toBeNull();
+});

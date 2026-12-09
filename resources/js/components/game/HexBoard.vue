@@ -322,8 +322,18 @@ const healthColour = (ratio: number): string => (ratio > 0.5 ? '#4ade80' : ratio
                     <path d="M0,-13 L-2,10 M0,-13 L3,10 M-8,-3 H8" stroke="#a5f3fc" stroke-width="1" fill="none" opacity="0.7" />
                 </g>
             </g>
-            <g v-if="structures?.[c.key]" class="pointer-events-none" :data-testid="`structure-${structures[c.key].kind}`">
-                <title>{{ structures[c.key].kind === 'tower' ? 'Tower: +1 Range nearby' : 'Depot: +1 Energy a turn' }}</title>
+            <g
+                v-if="structures?.[c.key]"
+                class="pointer-events-none"
+                :opacity="c.owner === structures[c.key].owner ? 1 : 0.45"
+                :data-testid="`structure-${structures[c.key].kind}`"
+            >
+                <title>
+                    {{
+                        (structures[c.key].kind === 'tower' ? 'Tower: +1 Range nearby' : 'Depot: +1 Energy a turn') +
+                        (c.owner === structures[c.key].owner ? '' : ' (idle: its builder lost the tile; pay its cost to capture or dismantle it)')
+                    }}
+                </title>
                 <rect x="-13" y="-13" width="9" height="9" rx="1.5" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.4" />
                 <text x="-8.5" y="-5.5" text-anchor="middle" class="fill-slate-100 text-[8px] font-bold">
                     {{ structures[c.key].kind === 'tower' ? 'T' : 'D' }}

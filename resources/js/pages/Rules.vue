@@ -271,7 +271,8 @@ const terrain = [
                         <strong>Structures.</strong> Once a turn you may spend Energy to build on a tile you own. A <strong>Tower</strong> (2) gives
                         +1 Range while your Champion is within 2 tiles of it. A <strong>Depot</strong> (2) pays 1 Energy at the start of your turn. A
                         <strong>Barricade</strong> (1) is a permanent wall on one edge of the tile. Towers and Depots stop working if you lose the
-                        tile, and you can keep 3 of them standing at once.
+                        tile. Whoever holds that tile can pay what the building cost to <strong>capture</strong> it or <strong>dismantle</strong> it,
+                        which uses their build for the turn. You can keep 3 of them standing at once.
                     </p>
                 </section>
 
