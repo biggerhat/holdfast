@@ -7,6 +7,13 @@ export interface Point {
     y: number;
 }
 
+/** The least a board cell needs to be drawn: its key ("q,r") and axial coordinates. A game's own cell type extends it. */
+export interface HexCell {
+    key: string;
+    q: number;
+    r: number;
+}
+
 const SQRT3 = Math.sqrt(3);
 
 export function hexCenter(q: number, r: number, size: number): Point {
