@@ -44,13 +44,15 @@ export default async function ({ a, base, OUT }) {
     await p.click('button[type="submit"]');
     await p.waitForURL('**/dashboard');
     ok('registering works and lands on the dashboard');
+    await p.click('[data-testid="public-profile"]');
+    await p.waitForSelector('[data-testid="player-page"]');
+    expect((await p.textContent('[data-testid="player-rating"]')).trim() === '1000', 'a new player starts at 1000');
+    ok('the public profile opens, with the starting rating');
     await p.goto(base);
     await p.click('[data-testid="nav-toggle"]');
     expect(await p.locator('[data-testid="nav-menu"] >> text=Log out').isVisible(), 'signed in: Log out is in the menu');
     await p.click('[data-testid="nav-menu"] >> text=Log out');
-    await p.waitForSelector('[data-testid="nav-toggle"]');
-    await p.click('[data-testid="nav-toggle"]');
-    expect(await p.locator('[data-testid="nav-menu"] >> text=Log in').isVisible(), 'logged out again');
+    await p.waitForSelector('[data-testid="nav-menu"] >> text=Log in', { timeout: 6000 });
     ok('Log out returns to the guest menu');
     await phone.close();
 }

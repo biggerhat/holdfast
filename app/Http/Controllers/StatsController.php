@@ -51,7 +51,7 @@ class StatsController extends Controller
             'coaches' => $tally('coach'),
             'sponsors' => $tally('sponsor'),
             'matches' => Game::query()->where('status', Game::FINISHED)->where('practice', false)->count(),
-            'leaderboard' => User::query()->where('rated_games', '>', 0)->orderByDesc('rating')->limit(20)->get(['name', 'rating', 'rated_games', 'rated_wins'])->all(),
+            'leaderboard' => User::query()->where('rated_games', '>', 0)->orderByDesc('rating')->limit(20)->get(['id', 'name', 'rating', 'rated_games', 'rated_wins'])->all(),
             'mine' => $mine,
             'names' => $this->names(),
         ]);

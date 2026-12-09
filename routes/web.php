@@ -3,6 +3,7 @@
 use App\Game\Cards\CardRegistry;
 use App\Http\Controllers\Games\GameActionController;
 use App\Http\Controllers\Games\GameController;
+use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\ReferenceController;
 use App\Http\Controllers\StatsController;
 use App\Models\Game;
@@ -18,6 +19,7 @@ Route::get('/', [ReferenceController::class, 'home'])->name('home');
 Route::get('/rules', [ReferenceController::class, 'rules'])->name('rules');
 Route::get('/characters', [ReferenceController::class, 'characters'])->name('characters');
 Route::get('/cards', [ReferenceController::class, 'cards'])->name('cards');
+Route::get('/players/{user}', [PlayerController::class, 'show'])->whereNumber('user')->name('players.show');
 Route::get('/health', function () {
     $tick = Cache::get('holdfast.async_tick_at');
     $slow = Game::query()->where('status', Game::ACTIVE)->where('turn_hours', '>', 0)->count();

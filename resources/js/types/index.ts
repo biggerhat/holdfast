@@ -16,7 +16,8 @@ export interface NavItem {
     isActive?: boolean;
 }
 
-export interface SharedData {
+// Inertia's usePage<T>() wants props typed with an index signature
+export interface SharedData extends Record<string, unknown> {
     name: string;
     quote: { message: string; author: string };
     auth: Auth;

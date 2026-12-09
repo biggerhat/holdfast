@@ -20,6 +20,7 @@ $hands = [
     'traps' => [['snare', 'static-mine'], []],
     'comms' => [['snare', 'static-mine'], []],
     'equipment' => [['servo-boots', 'sabotage', 'battery-pack'], []],
+    'seized' => [[], []],
 ];
 // equipment already in play, by seat index
 $inPlay = ['equipment' => [1 => ['uplink', 'ablative-plating']]];
@@ -53,6 +54,12 @@ if ($scenario === 'comms') {
     // Ada owns the Communications Array on her lane; Bo has a mine within its sight
     $state['board']['traps'] = ['1,-1' => ['owner' => 2, 'kind' => 'mine']];
     $state['board']['owners']['2,0'] = 1;
+}
+
+if ($scenario === 'seized') {
+    // Ada holds the tile where Bo's Tower still stands: she can capture or dismantle it for what it cost
+    $state['board']['owners']['2,0'] = 1;
+    $state['board']['structures']['2,0'] = ['owner' => 2, 'kind' => 'tower'];
 }
 
 if ($scenario === 'struggle-pitch') {
