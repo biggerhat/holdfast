@@ -54,7 +54,7 @@ final class Battle
         return $battle->fight();
     }
 
-    /** @param  list<array{unit: string, hex: string, star?: int}>  $board */
+    /** @param  list<array{unit: string, hex: string, star?: int, bonus?: array<string, int>}>  $board */
     private function setup(string $side, array $board): void
     {
         $buffs = $this->traitBuffs($board);
@@ -70,6 +70,10 @@ final class Battle
                 throw new InvalidArgumentException("Tile {$hex->key()} already holds a unit.");
             }
             $carried = array_fill_keys(['hp_pct', 'attack_pct', 'attack_speed_pct'], 0);
+            // buffs from outside the board's traits, such as a Commander's
+            foreach ($placed['bonus'] ?? [] as $key => $amount) {
+                $carried[$key] += $amount;
+            }
             foreach ($def['traits'] as $trait) {
                 foreach ($buffs[$trait] ?? [] as $key => $amount) {
                     $carried[$key] += $amount;

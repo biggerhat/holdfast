@@ -6,6 +6,8 @@ use App\Services\Game\GameService;
 use App\Services\Game\SeatResolver;
 use Inertia\Testing\AssertableInertia as Assert;
 
+const PICKS = ['commander' => 'warden', 'coach' => 'commander', 'sponsor' => 'helix-dynamics'];
+
 /** A browser holding this run's seat. */
 function holding(Game $game, string $token)
 {
@@ -14,7 +16,7 @@ function holding(Game $game, string $token)
 
 function newRun(): array
 {
-    $response = test()->post(route('gauntlet.runs.start'));
+    $response = test()->post(route('gauntlet.runs.start'), PICKS);
     $game = Game::query()->where('game_type', Game::TYPE_GAUNTLET)->latest('id')->firstOrFail();
     $response->assertRedirect(route('gauntlet.runs.show', $game));
 
@@ -26,7 +28,7 @@ it('shows the landing page, with a way back to the last run once there is one', 
 });
 
 it('starts a run for a guest: a gauntlet game, one seat held by a cookie, and a way back to it', function () {
-    $response = $this->post(route('gauntlet.runs.start'));
+    $response = $this->post(route('gauntlet.runs.start'), PICKS);
 
     $game = Game::query()->latest('id')->first();
     expect($game->game_type)->toBe('gauntlet')->and($game->status)->toBe(Game::ACTIVE)->and($game->seats)->toHaveCount(1)->and($game->state['round'])->toBe(1);
@@ -65,10 +67,11 @@ it('plays actions: buy, move, reroll, level up', function () {
     $browser = fn () => holding($game, $seat->token);
 
     $browser()->post(route('gauntlet.runs.actions', $game), ['type' => 'buy', 'slot' => 0])->assertRedirect()->assertSessionHasNoErrors();
-    expect($game->fresh()->state['bench'][0]['unit'])->toBe($offered);
+    // the Commander's own unit holds the first bench slot
+    expect($game->fresh()->state['bench'][1]['unit'])->toBe($offered);
 
-    $browser()->post(route('gauntlet.runs.actions', $game), ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 0], 'to' => ['zone' => 'board', 'ref' => '0,1']])->assertSessionHasNoErrors();
-    expect($game->fresh()->state['board']['0,1']['unit'])->toBe($offered)->and($game->fresh()->state['bench'][0])->toBeNull();
+    $browser()->post(route('gauntlet.runs.actions', $game), ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 1], 'to' => ['zone' => 'board', 'ref' => '0,1']])->assertSessionHasNoErrors();
+    expect($game->fresh()->state['board']['0,1']['unit'])->toBe($offered)->and($game->fresh()->state['bench'][1])->toBeNull();
 });
 
 it('says what the rules say when an action is refused, and changes nothing', function () {
@@ -117,4 +120,19 @@ it('ends the run at zero health and refuses further play', function () {
     holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'reroll'])->assertSessionHasErrors(['action' => 'This game is not being played.']);
 
     expect($game->fresh()->status)->toBe(Game::FINISHED);
+});
+
+it('offers the picks on the landing page and refuses a start without them or with made-up ones', function () {
+    $this->get(route('gauntlet.index'))->assertInertia(fn (Assert $p) => $p->has('picks.commanders', 8)->has('picks.coaches', 6)->has('picks.sponsors', 6)->has('picks.coaches.0.text'));
+
+    $this->post(route('gauntlet.runs.start'))->assertSessionHasErrors(['commander', 'coach', 'sponsor']);
+    $this->post(route('gauntlet.runs.start'), [...PICKS, 'sponsor' => 'nobody'])->assertSessionHasErrors('sponsor');
+    expect(Game::query()->count())->toBe(0);
+});
+
+it('keeps the picks on the run and shows them, with the Commander on the bench to begin with', function () {
+    [$game, $seat] = newRun();
+
+    expect($game->state['picks'])->toBe(PICKS)->and($game->state['bench'][0])->toBe(['unit' => 'ram-frame', 'star' => 1])->and($game->state['gold'])->toBe(5);
+    holding($game, $seat->token)->get(route('gauntlet.runs.show', $game))->assertInertia(fn (Assert $p) => $p->where('run.picks', PICKS)->has('picks.commanders', 8)->where('run.rules.freeRerolls', 1)->where('run.rules.rerollCost', 0));
 });

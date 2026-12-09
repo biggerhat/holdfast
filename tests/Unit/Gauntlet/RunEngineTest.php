@@ -3,6 +3,7 @@
 use App\Game\Engine\RuleViolation;
 use App\Game\Gauntlet\Battle\Arena;
 use App\Game\Gauntlet\Run\BotBoard;
+use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\Run\Rules;
 use App\Game\Gauntlet\Run\RunBotDriver;
 use App\Game\Gauntlet\Run\RunEngine;
@@ -264,4 +265,148 @@ it('does the sums of the economy', function () {
         ->and(Rules::streakBonus(1))->toBe(0)->and(Rules::streakBonus(-2))->toBe(1)->and(Rules::streakBonus(5))->toBe(2)->and(Rules::streakBonus(-9))->toBe(3)
         ->and(Rules::sellValue(2, 1))->toBe(2)->and(Rules::sellValue(2, 3))->toBe(18)
         ->and(Rules::wallsAllowed(2))->toBe(0)->and(Rules::wallsAllowed(3))->toBe(1)->and(Rules::wallsAllowed(10))->toBe(2);
+});
+
+// --- the Commander, Coach and Sponsor -----------------------------------------------------------------------------
+
+function picked(string $commander = 'warden', string $coach = 'commander', string $sponsor = 'helix-dynamics', int $seed = 3): RunEngine
+{
+    return RunEngine::start($seed, null, ['commander' => $commander, 'coach' => $coach, 'sponsor' => $sponsor]);
+}
+
+it('knows every pick, and every Commander has units of its theme', function () {
+    $picks = Picks::default();
+
+    expect($picks->ids('commanders'))->toHaveCount(8)->and($picks->ids('coaches'))->toHaveCount(6)->and($picks->ids('sponsors'))->toHaveCount(6);
+    expect(fn () => $picks->find('coaches', 'nobody'))->toThrow(RuleViolation::class);
+});
+
+it('refuses a start with a pick that does not exist', function () {
+    expect(fn () => picked(coach: 'nobody'))->toThrow(RuleViolation::class);
+});
+
+it('gives the Commander\'s cheapest unit to begin with, taken from the pool', function () {
+    $run = picked('marksman');
+
+    expect($run->bench[0])->toBe(['unit' => 'scout-rifle', 'star' => 1]);
+    expect(picked('aeronaut')->bench[0]['unit'])->toBe('skiff-pilot');
+    // the copy came out of the pool, so the whole run still adds up
+    expect(copiesAccountedFor($run))->toBe(allCopies());
+});
+
+it('adds the Sponsor\'s starting gold', function () {
+    expect(picked(sponsor: 'prometheus-initiative')->gold)->toBe(Rules::START_GOLD + 6);
+});
+
+it('pays what the Sponsor says at the end of a round', function (string $sponsor, int $extra) {
+    // the same gold and the same lost fight on an empty board, so only the Sponsor differs
+    $incomes = [];
+    foreach (['galaxy-entertainment' => 'none', $sponsor => 'with'] as $id => $_) {
+        $run = picked(sponsor: $id);
+        $run->gold = 20;
+        $run->act(1, ['type' => 'ready']);
+        $incomes[$id] = $run->gold;
+    }
+
+    expect($incomes[$sponsor] - $incomes['galaxy-entertainment'])->toBe($extra);
+})->with([
+    'income' => ['helix-dynamics', 1],
+    'interest' => ['frontier-extraction', 0], // 20 gold is only 2 interest, under the usual limit
+    'no win bonus for a lost fight' => ['black-ledger', 0],
+]);
+
+it('discounts the dear units for Ironclad and keeps the cheap ones the same', function () {
+    $run = picked(sponsor: 'ironclad-industries');
+
+    expect($run->unitCost('ram-frame'))->toBe(1)->and($run->unitCost('contract-killer'))->toBe(2)->and(RunEngine::start(1)->unitCost('contract-killer'))->toBe(3);
+});
+
+it('gives the Commander coach one free reroll a round that does not cost gold', function () {
+    $run = picked();
+    $gold = $run->gold;
+    expect($run->rerollCost())->toBe(0);
+
+    $run->act(1, ['type' => 'reroll']);
+    expect($run->gold)->toBe($gold)->and($run->rerollCost())->toBe(Rules::REROLL_COST);
+
+    $run->act(1, ['type' => 'reroll']);
+    expect($run->gold)->toBe($gold - Rules::REROLL_COST);
+
+    $run->act(1, ['type' => 'ready']);
+    expect($run->freeRerolls)->toBe(1);
+});
+
+it('makes rerolls cheaper, the board bigger and walls more plentiful as the Coach says', function () {
+    expect(picked(coach: 'saboteur')->rerollCost())->toBe(Rules::REROLL_COST - 1)
+        ->and(picked(coach: 'celebrity-general')->boardSize())->toBe(Rules::START_LEVEL + 1)
+        ->and(picked(coach: 'machine-oracle')->wallsAllowed())->toBe(0)
+        ->and(RunEngine::start(1)->boardSize())->toBe(Rules::START_LEVEL);
+
+    $oracle = RunEngine::fromArray([...picked(coach: 'machine-oracle')->toArray(), 'round' => 3]);
+    expect($oracle->wallsAllowed())->toBe(2);
+});
+
+it('lets the board hold the extra unit the Coach gives', function () {
+    $run = picked(coach: 'celebrity-general', commander: 'warden');
+    $state = $run->toArray();
+    $state['bench'][1] = ['unit' => 'husk', 'star' => 1];
+    $state['bench'][2] = ['unit' => 'cutpurse', 'star' => 1];
+    $run = RunEngine::fromArray($state);
+
+    foreach ([0, 1, 2] as $i) {
+        $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => $i], 'to' => ['zone' => 'board', 'ref' => '0,'.($i + 1)]]);
+    }
+
+    expect($run->board)->toHaveCount(3);
+});
+
+it('buffs the Commander\'s theme in the fight', function () {
+    $fightOf = function (?array $picks) {
+        $run = RunEngine::start(11, null, $picks);
+        $state = $run->toArray();
+        $state['bench'][0] = ['unit' => 'ram-frame', 'star' => 1];
+        $run = RunEngine::fromArray($state);
+        $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 0], 'to' => ['zone' => 'board', 'ref' => '0,2']]);
+
+        return collect($run->act(1, ['type' => 'ready']))->firstWhere('type', 'fight')->data['setup'];
+    };
+
+    $plain = collect($fightOf(null))->firstWhere('side', 'a');
+    $juggernaut = collect($fightOf(['commander' => 'warden', 'coach' => 'commander', 'sponsor' => 'helix-dynamics']))->firstWhere('side', 'a');
+    $other = collect($fightOf(['commander' => 'marksman', 'coach' => 'commander', 'sponsor' => 'helix-dynamics']))->firstWhere('side', 'a');
+
+    // warden theme: +20% health +5% for everyone; marksman does nothing to a warden unit but +5% attack
+    expect($juggernaut['max_hp'])->toBe(intdiv($plain['max_hp'] * 125, 100))->and($other['max_hp'])->toBe($plain['max_hp']);
+});
+
+it('draws the Commander\'s theme more often', function () {
+    $count = function (?array $picks) {
+        $n = 0;
+        foreach (range(1, 60) as $seed) {
+            $run = RunEngine::start($seed, null, $picks);
+            $n += count(array_filter($run->shop, fn ($u) => $u !== null && UnitRegistry::default()->unit($u)['theme'] === 'warden'));
+        }
+
+        return $n;
+    };
+
+    expect($count(['commander' => 'warden', 'coach' => 'commander', 'sponsor' => 'helix-dynamics']))->toBeGreaterThan($count(null));
+});
+
+it('saves and loads the picks and the free rerolls left', function () {
+    $run = picked();
+    $run->act(1, ['type' => 'reroll']);
+
+    $loaded = RunEngine::fromArray(json_decode(json_encode($run->toArray()), true));
+
+    expect($loaded->toArray())->toBe($run->toArray())->and($loaded->picks)->toBe(['commander' => 'warden', 'coach' => 'commander', 'sponsor' => 'helix-dynamics'])->and($loaded->freeRerolls)->toBe(0);
+});
+
+it('loads a run saved before picks existed', function () {
+    $state = RunEngine::start(4)->toArray();
+    unset($state['picks'], $state['free_rerolls']);
+
+    $run = RunEngine::fromArray($state);
+
+    expect($run->picks)->toBeNull()->and($run->effect('income'))->toBe(0)->and($run->freeRerolls)->toBe(0);
 });

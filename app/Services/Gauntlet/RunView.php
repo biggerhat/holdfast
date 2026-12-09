@@ -2,6 +2,7 @@
 
 namespace App\Services\Gauntlet;
 
+use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\Run\Rules;
 use App\Game\Gauntlet\Run\RunEngine;
 use App\Game\Gauntlet\UnitRegistry;
@@ -26,23 +27,39 @@ final class RunView
             'xpToNext' => Rules::XP_TO_LEVEL[$run->level] ?? null,
             'streak' => $run->streak,
             'shop' => $run->shop,
+            'costs' => array_map(fn (?string $u) => $u === null ? null : $run->unitCost($u), $run->shop),
             'bench' => $run->bench,
             'board' => (object) $run->board,
-            'boardSize' => $run->level,
+            'boardSize' => $run->boardSize(),
             'walls' => $run->walls,
-            'wallsAllowed' => Rules::wallsAllowed($run->round),
+            'wallsAllowed' => $run->wallsAllowed(),
             'opponent' => $run->opponent['label'] ?? null,
+            // a Coach that scouts shows what the opponent fields
+            'scouted' => $run->effect('scout') > 0 ? array_map(fn (array $u) => ['unit' => $u['unit'], 'star' => $u['star']], $run->opponent['units'] ?? []) : null,
+            'picks' => $run->picks,
             'history' => array_map(fn (array $h) => ['round' => $h['round'], 'winner' => $h['winner'], 'damage' => $h['damage']], $run->history),
             'traits' => $this->traits($run),
             'rules' => [
-                'rerollCost' => Rules::REROLL_COST,
-                'xpCost' => Rules::XP_COST,
+                'rerollCost' => $run->rerollCost(),
+                'freeRerolls' => $run->freeRerolls,
+                'xpCost' => $run->xpCost(),
                 'xpBought' => Rules::XP_BOUGHT,
-                'interest' => Rules::interest($run->gold),
-                'maxInterest' => Rules::MAX_INTEREST,
+                'interest' => Rules::interest($run->gold, $run->maxInterest()),
+                'maxInterest' => $run->maxInterest(),
                 'benchSize' => Rules::BENCH_SIZE,
             ],
         ];
+    }
+
+    /** @return array{commanders: list<array<string, mixed>>, coaches: list<array<string, mixed>>, sponsors: list<array<string, mixed>>} what the picker offers, without the effect numbers */
+    public function picks(Picks $picks): array
+    {
+        $out = [];
+        foreach (['commanders', 'coaches', 'sponsors'] as $kind) {
+            $out[$kind] = array_map(fn (array $p) => ['id' => $p['id'], 'name' => $p['name'], 'text' => $p['text']], $picks->all($kind));
+        }
+
+        return $out;
     }
 
     /** @return array<string, array<string, mixed>> every unit, for names, costs, stats and abilities */

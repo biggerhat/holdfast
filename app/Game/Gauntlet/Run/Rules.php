@@ -75,9 +75,9 @@ final class Rules
     }
 
     /** Gold from interest on savings: one for every ten held, up to a limit. */
-    public static function interest(int $gold): int
+    public static function interest(int $gold, int $limit = self::MAX_INTEREST): int
     {
-        return min(self::MAX_INTEREST, intdiv($gold, self::INTEREST_PER));
+        return min($limit, intdiv($gold, self::INTEREST_PER));
     }
 
     /** Bonus gold for a streak of wins or losses in a row: 2-3 in a row 1, 4-5 in a row 2, 6 or more 3. */

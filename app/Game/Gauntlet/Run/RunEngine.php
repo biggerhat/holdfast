@@ -54,6 +54,14 @@ final class RunEngine implements GameEngine
     /** @var 'shop'|'won'|'lost' */
     public string $status = 'shop';
 
+    /** The Commander, Coach and Sponsor this run chose, or null for a plain run. @var ?array{commander: string, coach: string, sponsor: string} */
+    public ?array $picks = null;
+
+    /** Rerolls the Coach still gives this round. */
+    public int $freeRerolls = 0;
+
+    private static ?Picks $catalogue = null;
+
     /** @var list<array{round: int, winner: string, damage: int, hp: int, opponent: string, units: list<string>}> */
     public array $history = [];
 
@@ -62,13 +70,107 @@ final class RunEngine implements GameEngine
         $this->bench = array_fill(0, Rules::BENCH_SIZE, null);
     }
 
-    public static function start(int $seed, ?UnitRegistry $registry = null): self
+    /** @param  ?array{commander: string, coach: string, sponsor: string}  $picks */
+    public static function start(int $seed, ?UnitRegistry $registry = null, ?array $picks = null): self
     {
         $registry ??= UnitRegistry::default();
         $run = new self($seed, Pool::full($registry), $registry);
+        if ($picks !== null) {
+            $run->choose($picks);
+        }
         $run->beginRound();
 
         return $run;
+    }
+
+    // --- the Commander, Coach and Sponsor ------------------------------------------------------------------------
+
+    /** @param  array{commander: string, coach: string, sponsor: string}  $picks */
+    private function choose(array $picks): void
+    {
+        $catalogue = $this->catalogue();
+        $commander = $catalogue->find('commanders', (string) ($picks['commander'] ?? ''));
+        $catalogue->find('coaches', (string) ($picks['coach'] ?? ''));
+        $catalogue->find('sponsors', (string) ($picks['sponsor'] ?? ''));
+        $this->picks = ['commander' => $picks['commander'], 'coach' => $picks['coach'], 'sponsor' => $picks['sponsor']];
+        $this->gold += $this->effect('start_gold');
+
+        // the Commander brings the cheapest unit of its theme
+        $own = array_values(array_filter($this->registry->units(), fn (array $u) => $u['theme'] === $commander['id']));
+        usort($own, fn (array $a, array $b) => [$a['tier'], $a['id']] <=> [$b['tier'], $b['id']]);
+        if ($own !== [] && $this->pool->take($own[0]['id']) > 0) {
+            $this->bench[0] = ['unit' => $own[0]['id'], 'star' => 1];
+        }
+    }
+
+    public function catalogue(): Picks
+    {
+        return self::$catalogue ??= Picks::default($this->registry);
+    }
+
+    /** What the Coach and Sponsor add up to for one effect. */
+    public function effect(string $key): int
+    {
+        if ($this->picks === null) {
+            return 0;
+        }
+        $total = 0;
+        foreach ([['coaches', 'coach'], ['sponsors', 'sponsor']] as [$kind, $slot]) {
+            $total += $this->catalogue()->find($kind, $this->picks[$slot])['effects'][$key] ?? 0;
+        }
+
+        return $total;
+    }
+
+    /** The buffs a Commander gives this unit on the board. @return array<string, int> */
+    private function commanderBonus(string $unit): array
+    {
+        if ($this->picks === null) {
+            return [];
+        }
+        $commander = $this->catalogue()->find('commanders', $this->picks['commander']);
+        $bonus = $commander['all'];
+        if ($this->registry->unit($unit)['theme'] === $commander['id']) {
+            foreach ($commander['theme'] as $key => $amount) {
+                $bonus[$key] = ($bonus[$key] ?? 0) + $amount;
+            }
+        }
+
+        return $bonus;
+    }
+
+    public function rerollCost(): int
+    {
+        return $this->freeRerolls > 0 ? 0 : max(0, Rules::REROLL_COST - $this->effect('reroll_discount'));
+    }
+
+    public function xpCost(): int
+    {
+        return Rules::XP_COST;
+    }
+
+    public function unitCost(string $unit): int
+    {
+        $tier = $this->registry->unit($unit)['tier'];
+
+        return $tier >= 3 ? max(1, $tier - $this->effect('tier_discount')) : $tier;
+    }
+
+    public function boardSize(): int
+    {
+        return $this->level + $this->effect('extra_slot');
+    }
+
+    public function wallsAllowed(): int
+    {
+        $base = Rules::wallsAllowed($this->round);
+
+        return $base === 0 ? 0 : $base + $this->effect('extra_wall');
+    }
+
+    public function maxInterest(): int
+    {
+        return Rules::MAX_INTEREST + $this->effect('max_interest');
     }
 
     // --- the GameEngine contract -------------------------------------------------------------------------------
@@ -131,7 +233,7 @@ final class RunEngine implements GameEngine
     private function buy(int $slot): array
     {
         $unit = $this->shop[$slot] ?? throw new RuleViolation('Nothing to buy there.');
-        $tier = $this->registry->unit($unit)['tier'];
+        $tier = $this->unitCost($unit);
         if ($this->gold < $tier) {
             throw new RuleViolation("{$unit} costs {$tier} gold.");
         }
@@ -156,10 +258,14 @@ final class RunEngine implements GameEngine
     /** @return list<Event> */
     private function reroll(): array
     {
-        if ($this->gold < Rules::REROLL_COST) {
-            throw new RuleViolation('A reroll costs '.Rules::REROLL_COST.' gold.');
+        $cost = $this->rerollCost();
+        if ($this->gold < $cost) {
+            throw new RuleViolation("A reroll costs {$cost} gold.");
         }
-        $this->gold -= Rules::REROLL_COST;
+        if ($this->freeRerolls > 0) {
+            $this->freeRerolls--;
+        }
+        $this->gold -= $cost;
         $this->refreshShop();
 
         return [new Event('reroll', ['gold' => $this->gold, 'shop' => $this->shop])];
@@ -231,8 +337,13 @@ final class RunEngine implements GameEngine
             if ($available === []) {
                 continue;
             }
-            $pick = $this->roll(array_sum($available));
+            // the Commander's own theme turns up twice as often
+            $weights = [];
             foreach ($available as $unit => $copies) {
+                $weights[$unit] = $copies * ($this->picks !== null && $this->registry->unit($unit)['theme'] === $this->picks['commander'] ? 2 : 1);
+            }
+            $pick = $this->roll(array_sum($weights));
+            foreach ($weights as $unit => $copies) {
                 if ($pick < $copies) {
                     $this->pool->take($unit);
 
@@ -275,8 +386,8 @@ final class RunEngine implements GameEngine
         $this->assertSpot($to);
         $mover = $this->look($from) ?? throw new RuleViolation('There is nothing there to move.');
         $other = $this->look($to);
-        if ($to['zone'] === 'board' && $from['zone'] !== 'board' && $other === null && count($this->board) >= $this->level) {
-            throw new RuleViolation("Your board holds {$this->level} units at level {$this->level}.");
+        if ($to['zone'] === 'board' && $from['zone'] !== 'board' && $other === null && count($this->board) >= $this->boardSize()) {
+            throw new RuleViolation("Your board holds {$this->boardSize()} units at level {$this->level}.");
         }
         $this->put($from, $other);
         $this->put($to, $mover);
@@ -407,8 +518,8 @@ final class RunEngine implements GameEngine
     /** @return list<Event> */
     private function placeWall(string $edge): array
     {
-        if (count($this->walls) >= Rules::wallsAllowed($this->round)) {
-            throw new RuleViolation(Rules::wallsAllowed($this->round) === 0 ? 'Walls come in from round 3.' : 'You already have all the walls you may.');
+        if (count($this->walls) >= $this->wallsAllowed()) {
+            throw new RuleViolation($this->wallsAllowed() === 0 ? 'Walls come in from round 3.' : 'You already have all the walls you may.');
         }
         [$a, $b] = $this->hexes($edge);
         $own = fn (Hex $h) => Arena::inZone('a', $h) && Arena::standard()->grid->contains($h);
@@ -463,7 +574,7 @@ final class RunEngine implements GameEngine
             [$a, $b] = $this->hexes($edge);
             $map->addWall($a, $b);
         }
-        $mine = array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'hex' => $hex, 'star' => $u['star']], array_keys($this->board), array_values($this->board));
+        $mine = array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'hex' => $hex, 'star' => $u['star'], 'bonus' => $this->commanderBonus($u['unit'])], array_keys($this->board), array_values($this->board));
         $result = Battle::run($map, $mine, $opponent['units'], $this->registry);
 
         $damage = 0;
@@ -495,11 +606,12 @@ final class RunEngine implements GameEngine
             return [...$events, new Event('run_end', ['status' => 'won', 'round' => $this->round])];
         }
 
-        $income = Rules::BASE_INCOME + Rules::interest($this->gold) + Rules::streakBonus($this->streak) + ($result->winner === 'a' ? 1 : 0);
+        $streak = Rules::streakBonus($this->streak) + (abs($this->streak) >= 2 ? $this->effect('streak_bonus') : 0);
+        $income = Rules::BASE_INCOME + $this->effect('income') + Rules::interest($this->gold, $this->maxInterest()) + $streak + ($result->winner === 'a' ? 1 + $this->effect('win_bonus') : 0);
         $this->gold += $income;
         $this->round++;
         $events[] = new Event('round', ['round' => $this->round, 'income' => $income, 'gold' => $this->gold]);
-        array_push($events, ...$this->gainXp(Rules::XP_PER_ROUND));
+        array_push($events, ...$this->gainXp(Rules::XP_PER_ROUND + $this->effect('xp_round')));
         $this->beginRound();
 
         return $events;
@@ -508,6 +620,7 @@ final class RunEngine implements GameEngine
     /** A fresh shop and the round's opponent, whose units come out of the pool while it faces you. */
     private function beginRound(): void
     {
+        $this->freeRerolls = $this->effect('free_reroll');
         $this->refreshShop();
         $opponent = BotBoard::build($this->seed, $this->round, $this->registry);
         $taken = [];
@@ -560,6 +673,7 @@ final class RunEngine implements GameEngine
             'seed' => $this->seed, 'draws' => $this->draws, 'round' => $this->round, 'hp' => $this->hp, 'gold' => $this->gold, 'level' => $this->level,
             'xp' => $this->xp, 'streak' => $this->streak, 'shop' => $this->shop, 'bench' => $this->bench, 'board' => $this->board, 'walls' => $this->walls,
             'pool' => $this->pool->toArray(), 'opponent' => $this->opponent, 'status' => $this->status, 'history' => $this->history,
+            'picks' => $this->picks, 'free_rerolls' => $this->freeRerolls,
         ];
     }
 
@@ -571,6 +685,8 @@ final class RunEngine implements GameEngine
         foreach (['draws', 'round', 'hp', 'gold', 'level', 'xp', 'streak', 'shop', 'bench', 'board', 'walls', 'opponent', 'status', 'history'] as $field) {
             $run->{$field} = $d[$field];
         }
+        $run->picks = $d['picks'] ?? null;
+        $run->freeRerolls = $d['free_rerolls'] ?? 0;
 
         return $run;
     }

@@ -26,7 +26,7 @@ final class RunBot
             $this->rerolls = 0;
         }
         // 1. a unit waiting on the bench goes onto a free place on the board
-        if (count($run->board) < $run->level) {
+        if (count($run->board) < $run->boardSize()) {
             foreach ($run->bench as $i => $held) {
                 if ($held !== null) {
                     return ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => $i], 'to' => ['zone' => 'board', 'ref' => $this->tileFor($run, $held['unit'])]];
@@ -50,10 +50,10 @@ final class RunBot
             $def = $this->registry->unit($unit);
             $owned = $this->owned($run, $unit);
             $fits = count(array_filter($run->bench, fn ($b) => $b === null)) > 0 || $owned >= 2;
-            if (! $fits || $run->gold < $def['tier'] || ($run->gold - $def['tier'] < $reserve && $owned === 0 && count($run->board) >= $run->level)) {
+            if (! $fits || $run->gold < $run->unitCost($def['id']) || ($run->gold - $run->unitCost($def['id']) < $reserve && $owned === 0 && count($run->board) >= $run->boardSize())) {
                 continue;
             }
-            $score = $owned * 10 + $this->sharedTraits($run, $def) * 2 + $def['tier'] * 2 + (count($run->board) < $run->level ? 5 : 0);
+            $score = $owned * 10 + $this->sharedTraits($run, $def) * 2 + $def['tier'] * 2 + (count($run->board) < $run->boardSize() ? 5 : 0);
             if ($best === null || $score > $best[0]) {
                 $best = [$score, $slot];
             }
@@ -62,10 +62,10 @@ final class RunBot
             return ['type' => 'buy', 'slot' => $best[1]];
         }
         // 4. spare gold goes into levels, then into looking at more units
-        if ($run->level < Rules::MAX_LEVEL && $run->gold >= Rules::XP_COST + $reserve && count($run->board) >= $run->level) {
+        if ($run->level < Rules::MAX_LEVEL && $run->gold >= $run->xpCost() + $reserve && count($run->board) >= $run->boardSize()) {
             return ['type' => 'buy_xp'];
         }
-        if ($this->rerolls < $this->maxRerolls && $run->gold >= Rules::REROLL_COST + $reserve + 4) {
+        if ($this->rerolls < $this->maxRerolls && $run->gold >= $run->rerollCost() + $reserve + 4) {
             $this->rerolls++;
 
             return ['type' => 'reroll'];

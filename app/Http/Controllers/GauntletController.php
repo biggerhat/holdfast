@@ -6,7 +6,9 @@ use App\Game\Board\HexMap;
 use App\Game\Gauntlet\Battle\Arena;
 use App\Game\Gauntlet\Battle\Battle;
 use App\Game\Gauntlet\Battle\BoardSpec;
+use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\UnitRegistry;
+use App\Services\Gauntlet\RunView;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -14,9 +16,9 @@ use InvalidArgumentException;
 
 class GauntletController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, Picks $picks, RunView $views): Response
     {
-        return Inertia::render('Gauntlet/Index', ['last' => $request->cookie('gauntlet_run')]);
+        return Inertia::render('Gauntlet/Index', ['last' => $request->cookie('gauntlet_run'), 'picks' => $views->picks($picks)]);
     }
 
     /** Watch one fight between two boards written as text (see BoardSpec). Nothing is stored. */

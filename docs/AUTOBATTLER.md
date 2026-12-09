@@ -87,7 +87,7 @@ A pure function of the two boards and the map: **no randomness**, so the same in
 | 1 | **Battle core**: schema, deterministic sim, CLI (`gauntlet:battle`), 10 units, tests | done |
 | 2 | **Replay UI**: watch a recorded fight on `HexCanvas` with speed and scrub (`/gauntlet`) | done |
 | 3 | **Run engine**: shop, pool, economy, merging, bot boards, `GameType`, `gauntlet:simulate` | done |
-| 4 | **Run UI**: shop, bench, board, wall placement, Commander/Coach/Sponsor picker | shop, board, walls and fights done; the picker is not |
+| 4 | **Run UI**: shop, bench, board, wall placement, Commander/Coach/Sponsor picker | done |
 | 5 | **Ghosts**: snapshots, matching by round and rating, leaderboard, watch your ghost's fights | |
 | 6 | **Content and balance**: about 32 units (4 per Commander), balance with the simulator, tune Commanders | |
 
@@ -119,4 +119,15 @@ A pure function of the two boards and the map: **no randomness**, so the same in
 - **Routes:** `/gauntlet` (landing, start a run), `POST /gauntlet/runs`, `/gauntlet/runs/{uuid}` (the run) and `POST .../actions`; the fight test bench moved to `/gauntlet/replay`. A run is held by the same seat cookie as a Holdfast game, plus a `gauntlet_run` cookie for "Continue your last run".
 - **Page:** `Gauntlet/Run.vue` shows health, gold, level and the results so far, the board (click a unit, then a tile or bench slot), bench, shop, trait counts and a unit card. The fight plays in a dialog (`useReplay`, shared with the replay page) and the last fight can be watched again. Walls are placed in a mode that takes two neighbouring tiles.
 - `RunView` builds what the page sees; the last fight is an optional Inertia prop, sent only after "Fight" or "Watch last fight".
-- **Not yet:** the Commander, Coach and Sponsor picks (the engine does not use them yet), and a browser test (e2e cannot run in this environment, so the page is covered by feature tests, `vue-tsc` and a production build only).
+- **Not yet:** a browser test (e2e cannot run in this environment, so the page is covered by feature tests, `vue-tsc` and a production build only).
+
+### Commander, Coach and Sponsor (as built)
+
+`resources/game/gauntlet/picks.json` holds the 8 Commanders, 6 Coaches and 6 Sponsors; `Run\Picks` validates and reads it, and `RunEngine::start($seed, $registry, $picks)` applies a run's three picks, which are saved with the run. A run started with no picks plays exactly as before.
+
+- **Commander** (id = the Champion id = the unit theme): the cheapest unit of its theme starts on the bench, that theme turns up twice as often in the shop (weights, not extra draws), and in a fight its units get a buff (`theme`) and every unit a smaller one (`all`). Buffs are `hp_pct`, `attack_pct`, `attack_speed_pct`, passed to the battle as a per-unit `bonus`. No mid-run upgrade yet.
+- **Coach** (`free_reroll`, `reroll_discount`, `xp_round`, `scout`, `extra_slot`, `extra_wall`): decisions. `scout` shows the units of the opponent you face.
+- **Sponsor** (`income`, `tier_discount`, `max_interest`, `win_bonus`, `start_gold`, `streak_bonus`): money. There is deliberately no sell bonus: buying a 1-gold unit and selling it for 2 would loop.
+- `gauntlet:simulate --picks` cycles every pick through the runs and reports an average round and win rate for each.
+
+First numbers (240 runs, seed 500): with picks the bot won 75% of runs (41% without), so the picks together are strong or the opponents too weak. By Commander the win rate ran from 37% (Graviton) to 97% (Warden) and by Coach from 63% (Saboteur) to 90% (Celebrity General). The sponsor cycle in the simulator is uneven (26 to 54 runs each), so those figures are rougher. All of it goes to phase 6.

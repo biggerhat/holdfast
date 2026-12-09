@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Game\Cards\CardRegistry;
+use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Types\GameTypes;
 use App\Game\Types\GauntletType;
@@ -20,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(CardRegistry::class, fn () => CardRegistry::default());
         // every game the site can host; add a second game's GameType here
         $this->app->singleton(UnitRegistry::class, fn () => UnitRegistry::default());
+        $this->app->singleton(Picks::class, fn ($app) => Picks::default($app->make(UnitRegistry::class)));
         $this->app->singleton(GameTypes::class, fn ($app) => new GameTypes(new HoldfastType($app->make(CardRegistry::class)), new GauntletType($app->make(UnitRegistry::class))));
     }
 

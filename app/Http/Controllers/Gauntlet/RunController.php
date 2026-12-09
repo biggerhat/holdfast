@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Gauntlet;
 
 use App\Game\Engine\RuleViolation;
 use App\Game\Gauntlet\Battle\Arena;
+use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\Run\RunEngine;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Gauntlet\GauntletActionRequest;
@@ -15,6 +16,7 @@ use App\Services\Gauntlet\RunView;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -23,9 +25,14 @@ class RunController extends Controller
 {
     public function __construct(private readonly GameService $games, private readonly SeatResolver $seats, private readonly RunView $views) {}
 
-    public function start(Request $request): RedirectResponse
+    public function start(Request $request, Picks $picks): RedirectResponse
     {
-        [$game, $seat] = $this->games->startRun($request->user()?->name ?? 'You', $request->user());
+        $chosen = $request->validate([
+            'commander' => ['required', Rule::in($picks->ids('commanders'))],
+            'coach' => ['required', Rule::in($picks->ids('coaches'))],
+            'sponsor' => ['required', Rule::in($picks->ids('sponsors'))],
+        ]);
+        [$game, $seat] = $this->games->startRun($request->user()?->name ?? 'You', $request->user(), picks: $chosen);
         $this->seats->remember($game, $seat);
         Cookie::queue('gauntlet_run', $game->uuid, SeatResolver::COOKIE_DAYS * 24 * 60);
 
@@ -44,6 +51,7 @@ class RunController extends Controller
             'run' => $this->views->for($run),
             'units' => $this->views->catalogue(),
             'traitInfo' => $this->views->traitNames(),
+            'picks' => $this->views->picks(app(Picks::class)),
             'cells' => $this->cells(),
             // the last fight is large, so it comes only when asked for (after "ready", or to watch it again)
             'lastFight' => Inertia::optional(fn () => $this->lastFight($game)),

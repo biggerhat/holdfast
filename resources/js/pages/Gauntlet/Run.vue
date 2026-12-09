@@ -34,6 +34,9 @@ interface RunState {
     xpToNext: number | null;
     streak: number;
     shop: (string | null)[];
+    costs: (number | null)[];
+    scouted: { unit: string; star: number }[] | null;
+    picks: { commander: string; coach: string; sponsor: string } | null;
     bench: (Held | null)[];
     board: Record<string, Held>;
     boardSize: number;
@@ -42,7 +45,12 @@ interface RunState {
     opponent: string | null;
     history: { round: number; winner: 'a' | 'b' | 'draw'; damage: number }[];
     traits: { id: string; count: number; reached: number; next: number | null }[];
-    rules: { rerollCost: number; xpCost: number; xpBought: number; interest: number; maxInterest: number; benchSize: number };
+    rules: { freeRerolls: number; rerollCost: number; xpCost: number; xpBought: number; interest: number; maxInterest: number; benchSize: number };
+}
+interface PickInfo {
+    id: string;
+    name: string;
+    text: string;
 }
 interface Fight {
     round: number;
@@ -60,6 +68,7 @@ const props = defineProps<{
     run: RunState;
     units: Record<string, UnitInfo>;
     traitInfo: Record<string, { id: string; name: string; kind: string; tiers: { count: number; buffs: Record<string, number> }[] }>;
+    picks: { commanders: PickInfo[]; coaches: PickInfo[]; sponsors: PickInfo[] };
     cells: { key: string; q: number; r: number; terrain: string }[];
     lastFight?: Fight | null;
 }>();
@@ -69,6 +78,16 @@ const error = computed(() => (page.props.errors as Record<string, string> | unde
 const themes = computed(() => Object.fromEntries(Object.values(props.units).map((u) => [u.id, u.theme])));
 const name = (id: string) => props.units[id]?.name ?? id;
 const over = computed(() => props.run.status !== 'shop');
+const team = computed(() => {
+    const p = props.run.picks;
+    if (!p) return [];
+    const find = (list: PickInfo[], id: string) => list.find((x) => x.id === id);
+    return [
+        { title: 'Commander', pick: find(props.picks.commanders, p.commander) },
+        { title: 'Coach', pick: find(props.picks.coaches, p.coach) },
+        { title: 'Sponsor', pick: find(props.picks.sponsors, p.sponsor) },
+    ].filter((t) => t.pick);
+});
 
 // --- sending actions -----------------------------------------------------------------------------------------
 const busy = ref(false);
@@ -320,7 +339,7 @@ const starText = (n: number) => '★'.repeat(n);
                                     data-testid="reroll"
                                     @click="send({ type: 'reroll' })"
                                 >
-                                    Reroll · {{ run.rules.rerollCost }}
+                                    Reroll · {{ run.rules.rerollCost === 0 ? 'free' : run.rules.rerollCost }}
                                 </button>
                                 <button
                                     type="button"
@@ -339,14 +358,14 @@ const starText = (n: number) => '★'.repeat(n);
                                     v-if="id"
                                     type="button"
                                     class="rounded-sm border border-slate-600 bg-slate-900 p-2 text-left hover:bg-slate-800 disabled:opacity-40"
-                                    :disabled="over || run.gold < units[id].tier"
-                                    :aria-label="`Buy ${name(id)} for ${units[id].tier} gold`"
+                                    :disabled="over || run.gold < (run.costs[slot] ?? units[id].tier)"
+                                    :aria-label="`Buy ${name(id)} for ${run.costs[slot] ?? units[id].tier} gold`"
                                     :data-shop="slot"
                                     @click="send({ type: 'buy', slot })"
                                 >
                                     <div class="flex justify-between text-sm">
                                         <span class="font-bold text-slate-100">{{ name(id) }}</span><span class="hud-num text-amber-300">{{
-                                            units[id].tier
+                                            run.costs[slot] ?? units[id].tier
                                         }}</span>
                                     </div>
                                     <div class="mt-0.5 text-[11px] text-slate-400">
@@ -416,6 +435,22 @@ const starText = (n: number) => '★'.repeat(n);
                         <p v-if="units[selectedUnit.unit].ability" class="mt-2 text-slate-300">
                             <strong class="text-slate-100">{{ units[selectedUnit.unit].ability?.name }}</strong>:
                             {{ units[selectedUnit.unit].ability?.text }}
+                        </p>
+                    </section>
+                    <section v-if="team.length" aria-label="Your team">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Your team</h2>
+                        <ul class="mt-1 space-y-1 text-sm" data-testid="team">
+                            <li v-for="t in team" :key="t.title" class="rounded-sm border border-slate-700 px-2 py-1">
+                                <span class="text-xs uppercase text-slate-500">{{ t.title }}</span>
+                                <span class="block font-bold text-slate-100">{{ t.pick?.name }}</span>
+                                <span class="block text-slate-400">{{ t.pick?.text }}</span>
+                            </li>
+                        </ul>
+                    </section>
+                    <section v-if="run.scouted && !over" aria-label="The opponent">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Scouted: {{ run.opponent }}</h2>
+                        <p class="mt-1 text-sm text-slate-300" data-testid="scouted">
+                            {{ run.scouted.map((u) => `${name(u.unit)} ${starText(u.star)}`).join(', ') }}
                         </p>
                     </section>
                     <section>
