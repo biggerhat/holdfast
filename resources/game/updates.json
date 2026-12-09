@@ -31,6 +31,10 @@
             {
                 "tag": "Screen",
                 "text": "The board can be played from the keyboard: Tab to a tile you can act on, Enter or Space to choose it."
+            },
+            {
+                "tag": "Screen",
+                "text": "Building a Barricade is clearer: your chosen tile is marked, and only the neighbours a wall can face light up."
             }
         ]
     },
