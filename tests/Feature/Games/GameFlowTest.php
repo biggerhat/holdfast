@@ -1,9 +1,11 @@
 <?php
 
 use App\Events\GameUpdated;
+use App\Game\Board\Board;
 use App\Game\Cards\CardRegistry;
 use App\Game\Draft\Draft;
 use App\Game\Engine\Phase;
+use App\Game\Hex\Hex;
 use App\Http\Requests\Games\GameActionRequest;
 use App\Models\Game;
 use App\Models\Seat;
@@ -505,4 +507,15 @@ it('lets bots draft on their own and never stalls', function () {
         asSeat($host)->post(route('games.draft', $game), ['pick' => $options[0]])->assertSessionHasNoErrors();
     }
     expect($game->refresh()->status)->toBe('active')->and($game->seats()->pluck('sponsor')->unique()->count())->toBe(4);
+});
+
+it('tells a seat which tiles it holds all game, so it can pick one to build a barricade on, and builds it over HTTP', function () {
+    [$game, $host] = startedGame();
+    $view = fn () => asSeat($host)->get(route('games.show', $game))->viewData('page')['props']['game']['match'];
+    $mine = $view()['mine']['owned'];
+    expect($mine)->not->toBeEmpty();
+    $from = Hex::fromKey($mine[0]);
+    $toward = collect($view()['cells'])->pluck('key')->first(fn ($k) => $from->distanceTo(Hex::fromKey($k)) === 1);
+    asSeat($host)->post(route('games.actions', $game), ['type' => 'build', 'kind' => 'barricade', 'hex' => $mine[0], 'toward' => $toward])->assertSessionHasNoErrors();
+    expect($view()['walls'])->toContain(Board::edgeKey($from, Hex::fromKey($toward)));
 });

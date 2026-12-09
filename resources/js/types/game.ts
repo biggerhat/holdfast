@@ -171,6 +171,7 @@ export interface MatchState {
         /** the most I could bid: Energy plus what cards I may still pitch into it */
         bid_ceiling: number;
         struggle_cards: number;
+        /** the tiles I hold: the board needs them to pick a tile to build on (or to give up on respawn) */
         owned: string[];
         traps: Record<string, 'snare' | 'mine'>;
         spotted: Record<string, 'snare' | 'mine'>;
