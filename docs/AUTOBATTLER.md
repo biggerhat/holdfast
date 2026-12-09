@@ -1,0 +1,98 @@
+# Gauntlet: an auto-battler on the Holdfast engine (working title)
+
+A solo-run, Auto Chess / TFT-style auto-battler that shares Holdfast's world, hex engine and server shell. This is the design; the phase list at the end says what exists.
+
+## Decisions
+
+| Decision | Choice |
+|---|---|
+| Format | Solo runs against **ghosts** (saved boards of other players' runs), with deterministic **bot boards** as fallback. The human is the only live actor, so the single-`awaitedSeat` `GameEngine` contract fits unchanged. Real-time 8-human lobbies are deferred. |
+| Units | A new roster. The 8 Champions are **Commanders**: they never fight. |
+| Items | Not in version 1. |
+
+## The run
+
+Rounds of **shop phase → automatic fight against a ghost → damage to the loser**. Standard auto-battler pieces: gold per round, interest on savings, win and loss streaks, a 5-offer shop with rerolls, paid level-ups (level sets board size), a bench, a health pool, 3 copies merge to ★2 and three ★2 to ★3, and synergy traits at 2/4/6 distinct units. A run ends at zero health; the score is rounds survived.
+
+- **Ghosts:** at the end of each shop phase the board is saved with its round, Commander, Coach, Sponsor and rating. Other runs fight the closest snapshot for the same round. With no snapshot, the server builds a deterministic bot board for that round.
+- **Pool:** a per-run pool sized as for a pod of 8. The boards you face have their units deducted from it, so contested units stay scarce.
+
+## What is Holdfast about it
+
+- **Edge walls** (`HexMap::addWall`): each round the player places one or two Barricade segments on tile edges in their half. Nothing walks or shoots across a wall.
+- **Terrain objectives** (`Terrain`): the Reactor Core charges the ability of whoever stands on it, Forests slow movement, Mountains block movement and sight.
+- **Sudden death:** a long fight escalates damage to everything on the board. (Later: the Overload rule, where the side holding fewer tiles takes the damage.)
+
+## Commander, Coach, Sponsor
+
+- **Commander** (8, from `components.json` champions): a board-wide passive adapted from the Champion's signature, plus a **theme** that skews shop odds toward one family of units and grants a starting unit. Commanders upgrade partway through a run, like the `veteran` block. Start permissive (any comp works); tighten later if runs feel samey.
+- **Coach** (6): decisions and information (see the next opponent, a free reroll, an extra bench slot).
+- **Sponsor** (6): economy (starting gold, interest rules, a tier discount).
+
+## Data
+
+Files live in `resources/game/gauntlet/`.
+
+**`units.json`**: a list of
+
+```json
+{
+  "id": "ram-frame", "name": "Ram Frame", "theme": "warden", "tier": 1,
+  "traits": ["siege", "frontline"],
+  "stats": { "hp": 700, "attack": 55, "range": 1, "attack_interval": 10, "move_interval": 6 },
+  "mana": { "max": 60, "start": 0, "per_attack": 10 },
+  "ability": { "name": "Shoulder Charge", "text": "...", "effects": [ { "type": "damage", "to": "target", "amount": 160 } ] }
+}
+```
+
+- `theme` is a Commander id. `tier` 1-5 is the gold cost.
+- Time is in **ticks** of 0.1 s: `attack_interval` 10 is one attack a second, `move_interval` 6 is a tile every 0.6 s.
+- `mana` and `ability` are optional (a unit with neither only auto-attacks).
+- ★2 multiplies hp, attack and ability amounts by 1.8; ★3 by 3.2 (integer percent maths, no floats).
+- Ability effects: `damage`, `heal`, `ward` (a shield), `push`, `pull`. `to` is `target`, `self`, `ally_lowest`, `all_allies` or `enemies_near_target` (with `radius`).
+
+**`traits.json`**: a list of
+
+```json
+{ "id": "frontline", "name": "Frontline", "kind": "role",
+  "tiers": [ { "count": 2, "buffs": { "hp_pct": 20 } }, { "count": 4, "buffs": { "hp_pct": 50 } } ] }
+```
+
+`kind` is `theme` (from a Commander's line) or `role` (shared across themes). A trait counts **distinct unit ids** on the board and its best reached tier buffs the units that carry the trait. Buff keys: `hp_pct`, `attack_pct`, `attack_speed_pct`.
+
+## The fight (`App\Game\Gauntlet\Battle`)
+
+A pure function of the two boards and the map: **no randomness**, so the same input always gives the same fight. Integer maths only.
+
+**Fair to both sides by construction.** Each tick, every unit that may act *decides* from the board as it stood at the start of the tick, then the decisions are carried out (casts, attacks, then moves), so nobody reacts to a move made in the same tick. Ties (which of two equally near enemies, which of two equally good steps) are broken by position *relative to the unit's own side*, never by id or absolute position, so a fight and its mirror image play out as mirror images. Two units after the same tile are settled by tick parity (lower id on even ticks, higher on odd). Measured: 399 of 400 random boards give the same result when mirrored and the sides swapped, and side A and side B each win half the fights.
+
+- Arena: `HexGrid::hexagon(3)`. Side A deploys on `r >= 1`, side B on `r <= -1` (the point reflection of A); the middle row is open ground with the Reactor Core at the centre.
+- Targeting: the nearest living enemy by hex distance, kept until it dies.
+- Attack needs distance <= range, no wall on the line, and no Mountain in the way.
+- Movement: one tile per `move_interval` (doubled entering a Forest) toward the target along the shortest walkable path; units block each other.
+- Mana: +`per_attack` on each attack; at full mana the unit casts instead of attacking.
+- Damage is applied at once but deaths are processed at the end of the tick, so two units that kill each other in the same tick both land their hit.
+- Sudden death from tick 300; hard stop at tick 600 (winner by remaining health, else a draw).
+- Output: an **event log** (`move`, `attack`, `cast`, `damage`, `heal`, `ward`, `death`, `end`) that the client replays; the server never animates.
+
+## Architecture
+
+- A new `GameType` (`gauntlet`) with a `RunEngine` implementing `GameEngine`, plus `Shop`, `Pool` and the registries. Runs get their own small start flow; `GameService` lobby/draft setup stays Holdfast's.
+- Verification as with the engine refactor: `gauntlet:battle` and `gauntlet:simulate` commands whose seeded output can be compared byte for byte before and after any change.
+
+## Phases
+
+| # | Phase | Status |
+|---|---|---|
+| 1 | **Battle core**: schema, deterministic sim, CLI (`gauntlet:battle`), 10 units, tests | done |
+| 2 | **Replay UI**: watch a recorded fight on `HexCanvas` with speed and scrub | |
+| 3 | **Run engine**: shop, pool, economy, merging, bot boards, `GameType`, `gauntlet:simulate` | |
+| 4 | **Run UI**: shop, bench, board, wall placement, Commander/Coach/Sponsor picker | |
+| 5 | **Ghosts**: snapshots, matching by round and rating, leaderboard, watch your ghost's fights | |
+| 6 | **Content and balance**: about 32 units (4 per Commander), balance with the simulator, tune Commanders | |
+
+## Risks
+
+- **Balance** is the main cost: the simulator comes before content.
+- **Readability** of hex pathing, targeting and walls: phase 2 exists to catch it early.
+- **Ghost cold start:** with no other players everything is a bot board, so the bot builder has to be a real opponent.

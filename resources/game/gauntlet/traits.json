@@ -1,0 +1,171 @@
+[
+    {
+        "id": "frontline",
+        "name": "Frontline",
+        "kind": "role",
+        "tiers": [
+            {
+                "count": 2,
+                "buffs": {
+                    "hp_pct": 20
+                }
+            },
+            {
+                "count": 4,
+                "buffs": {
+                    "hp_pct": 50
+                }
+            }
+        ]
+    },
+    {
+        "id": "ranged",
+        "name": "Ranged",
+        "kind": "role",
+        "tiers": [
+            {
+                "count": 2,
+                "buffs": {
+                    "attack_pct": 15
+                }
+            },
+            {
+                "count": 4,
+                "buffs": {
+                    "attack_pct": 35
+                }
+            }
+        ]
+    },
+    {
+        "id": "skirmisher",
+        "name": "Skirmisher",
+        "kind": "role",
+        "tiers": [
+            {
+                "count": 2,
+                "buffs": {
+                    "attack_speed_pct": 20
+                }
+            }
+        ]
+    },
+    {
+        "id": "support",
+        "name": "Support",
+        "kind": "role",
+        "tiers": [
+            {
+                "count": 2,
+                "buffs": {
+                    "hp_pct": 15
+                }
+            }
+        ]
+    },
+    {
+        "id": "siege",
+        "name": "Siege",
+        "kind": "theme",
+        "tiers": [
+            {
+                "count": 2,
+                "buffs": {
+                    "hp_pct": 15,
+                    "attack_pct": 15
+                }
+            }
+        ]
+    },
+    {
+        "id": "hunter",
+        "name": "Hunter",
+        "kind": "theme",
+        "tiers": [
+            {
+                "count": 2,
+                "buffs": {
+                    "attack_pct": 30
+                }
+            }
+        ]
+    },
+    {
+        "id": "shade",
+        "name": "Shade",
+        "kind": "theme",
+        "tiers": [
+            {
+                "count": 2,
+                "buffs": {
+                    "attack_speed_pct": 25
+                }
+            }
+        ]
+    },
+    {
+        "id": "control",
+        "name": "Control",
+        "kind": "theme",
+        "tiers": [
+            {
+                "count": 2,
+                "buffs": {
+                    "hp_pct": 20
+                }
+            }
+        ]
+    },
+    {
+        "id": "roots",
+        "name": "Roots",
+        "kind": "theme",
+        "tiers": [
+            {
+                "count": 2,
+                "buffs": {
+                    "hp_pct": 25
+                }
+            }
+        ]
+    },
+    {
+        "id": "swarm",
+        "name": "Swarm",
+        "kind": "theme",
+        "tiers": [
+            {
+                "count": 2,
+                "buffs": {
+                    "attack_speed_pct": 25
+                }
+            }
+        ]
+    },
+    {
+        "id": "undying",
+        "name": "Undying",
+        "kind": "theme",
+        "tiers": [
+            {
+                "count": 2,
+                "buffs": {
+                    "hp_pct": 25
+                }
+            }
+        ]
+    },
+    {
+        "id": "flight",
+        "name": "Flight",
+        "kind": "theme",
+        "tiers": [
+            {
+                "count": 2,
+                "buffs": {
+                    "attack_speed_pct": 25
+                }
+            }
+        ]
+    }
+]

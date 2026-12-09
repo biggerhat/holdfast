@@ -1,0 +1,338 @@
+[
+    {
+        "id": "ram-frame",
+        "name": "Ram Frame",
+        "theme": "warden",
+        "tier": 1,
+        "traits": [
+            "siege",
+            "frontline"
+        ],
+        "stats": {
+            "hp": 750,
+            "attack": 50,
+            "range": 1,
+            "attack_interval": 10,
+            "move_interval": 7
+        },
+        "mana": {
+            "max": 60,
+            "start": 20,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Shoulder Charge",
+            "text": "Slams its target for heavy damage.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 150
+                }
+            ]
+        }
+    },
+    {
+        "id": "bulwark-turret",
+        "name": "Bulwark Turret",
+        "theme": "warden",
+        "tier": 2,
+        "traits": [
+            "siege",
+            "ranged"
+        ],
+        "stats": {
+            "hp": 520,
+            "attack": 60,
+            "range": 3,
+            "attack_interval": 12,
+            "move_interval": 8
+        },
+        "mana": {
+            "max": 80,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Hardpoint",
+            "text": "Raises a shield around itself.",
+            "effects": [
+                {
+                    "type": "ward",
+                    "to": "self",
+                    "amount": 220
+                }
+            ]
+        }
+    },
+    {
+        "id": "scout-rifle",
+        "name": "Scout Rifle",
+        "theme": "marksman",
+        "tier": 1,
+        "traits": [
+            "hunter",
+            "ranged"
+        ],
+        "stats": {
+            "hp": 450,
+            "attack": 55,
+            "range": 3,
+            "attack_interval": 10,
+            "move_interval": 6
+        },
+        "mana": {
+            "max": 70,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Called Shot",
+            "text": "A single heavy round at its target.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 180
+                }
+            ]
+        }
+    },
+    {
+        "id": "contract-killer",
+        "name": "Contract Killer",
+        "theme": "marksman",
+        "tier": 3,
+        "traits": [
+            "hunter",
+            "ranged"
+        ],
+        "stats": {
+            "hp": 560,
+            "attack": 90,
+            "range": 4,
+            "attack_interval": 14,
+            "move_interval": 7
+        },
+        "mana": {
+            "max": 90,
+            "start": 10,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Bounty",
+            "text": "Finishes its target with a devastating shot.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 320
+                }
+            ]
+        }
+    },
+    {
+        "id": "cutpurse",
+        "name": "Cutpurse",
+        "theme": "shade",
+        "tier": 1,
+        "traits": [
+            "shade",
+            "skirmisher"
+        ],
+        "stats": {
+            "hp": 500,
+            "attack": 65,
+            "range": 1,
+            "attack_interval": 8,
+            "move_interval": 5
+        },
+        "mana": {
+            "max": 60,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Gut Stab",
+            "text": "Fast, painful strike.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 120
+                }
+            ]
+        }
+    },
+    {
+        "id": "gravity-tech",
+        "name": "Gravity Tech",
+        "theme": "graviton",
+        "tier": 2,
+        "traits": [
+            "control",
+            "support"
+        ],
+        "stats": {
+            "hp": 500,
+            "attack": 40,
+            "range": 3,
+            "attack_interval": 12,
+            "move_interval": 7
+        },
+        "mana": {
+            "max": 70,
+            "start": 10,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Undertow",
+            "text": "Drags its target two tiles toward it and hurts it.",
+            "effects": [
+                {
+                    "type": "pull",
+                    "to": "target",
+                    "amount": 2
+                },
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 80
+                }
+            ]
+        }
+    },
+    {
+        "id": "thornkeeper",
+        "name": "Thornkeeper",
+        "theme": "rootwarden",
+        "tier": 1,
+        "traits": [
+            "roots",
+            "frontline"
+        ],
+        "stats": {
+            "hp": 650,
+            "attack": 45,
+            "range": 1,
+            "attack_interval": 10,
+            "move_interval": 7
+        },
+        "mana": {
+            "max": 60,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Mend",
+            "text": "Heals the most wounded ally.",
+            "effects": [
+                {
+                    "type": "heal",
+                    "to": "ally_lowest",
+                    "amount": 160
+                }
+            ]
+        }
+    },
+    {
+        "id": "drone-handler",
+        "name": "Drone Handler",
+        "theme": "swarmkeeper",
+        "tier": 2,
+        "traits": [
+            "swarm",
+            "ranged"
+        ],
+        "stats": {
+            "hp": 480,
+            "attack": 35,
+            "range": 3,
+            "attack_interval": 8,
+            "move_interval": 7
+        },
+        "mana": {
+            "max": 70,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Swarm Strike",
+            "text": "Drones hit everything near the target.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "enemies_near_target",
+                    "radius": 1,
+                    "amount": 75
+                }
+            ]
+        }
+    },
+    {
+        "id": "husk",
+        "name": "Husk",
+        "theme": "revenant",
+        "tier": 1,
+        "traits": [
+            "undying",
+            "frontline"
+        ],
+        "stats": {
+            "hp": 600,
+            "attack": 50,
+            "range": 1,
+            "attack_interval": 10,
+            "move_interval": 7
+        },
+        "mana": {
+            "max": 60,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Reknit",
+            "text": "Restores some of its own health.",
+            "effects": [
+                {
+                    "type": "heal",
+                    "to": "self",
+                    "amount": 130
+                }
+            ]
+        }
+    },
+    {
+        "id": "skiff-pilot",
+        "name": "Skiff Pilot",
+        "theme": "aeronaut",
+        "tier": 2,
+        "traits": [
+            "flight",
+            "skirmisher"
+        ],
+        "stats": {
+            "hp": 520,
+            "attack": 70,
+            "range": 2,
+            "attack_interval": 10,
+            "move_interval": 4
+        },
+        "mana": {
+            "max": 70,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Strafing Run",
+            "text": "A pass that hits its target hard.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 150
+                }
+            ]
+        }
+    }
+]
