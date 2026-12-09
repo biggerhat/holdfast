@@ -2,6 +2,8 @@ import { expect, ok } from '../lib.mjs';
 
 // Ada builds a Barricade: pick her tile, see the tile marked and its neighbours lit, click one, and both players see the wall.
 export default async function ({ a, b, OUT }) {
+    await a.reload(); // the first page the browser loaded was the create form: reload for this game's data
+    await a.waitForSelector('svg[aria-label="Game board"]');
     const page = JSON.parse(await a.getAttribute('#app', 'data-page'));
     const owned = page.props.game.match.mine.owned;
     expect(owned.length > 0, 'the server tells Ada which tiles she holds');
