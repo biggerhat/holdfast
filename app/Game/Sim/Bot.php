@@ -129,6 +129,7 @@ final class Bot
             $this->pitchToAfford($m, $me);
             $this->playCards($m, $me);
             $this->useEquipment($m, $me);
+            $this->build($m, $me);
             if ($m->pending === null && ! $m->isFinished() && $m->activePlayerId() === $me) {
                 if (! $this->kite($m, $me)) {
                     $this->advance($m, $me);   // spend what is left of the walking
@@ -147,6 +148,53 @@ final class Bot
             $this->lastViolation = $e->getMessage().(getenv('HOLDFAST_DEBUG_STUCK') ? ' @ '.implode(' < ', array_slice(array_map(fn ($t) => ($t['function'] ?? '').':'.($t['line'] ?? ''), $e->getTrace()), 0, 4)) : '');
 
             return false;
+        }
+    }
+
+    /** Spend leftover Energy on a structure: Depots early, then a Tower beside the Champion, holders also wall the front. */
+    private function build(GameMatch $m, int $me): void
+    {
+        if ($this->level === 'easy' || $m->builtThisTurn || $m->pending !== null || $m->isFinished() || $m->rules->maxStructures <= 0) {
+            return;
+        }
+        $p = $m->players[$me];
+        $style = $this->styleNow($m, $me);
+        $spare = $style === 'hold' ? 0 : 2;
+        $mine = array_values(array_filter($m->board->ownedBy($me), fn (Hex $h) => $m->board->structureAt($h) === null && $m->championAt($h) === null));
+        if ($p->hex === null || $mine === []) {
+            return;
+        }
+        usort($mine, fn (Hex $a, Hex $b) => $a->distanceTo($p->hex) <=> $b->distanceTo($p->hex));
+        $depots = $m->depotIncome($me);
+        $towers = $m->structuresOf($me) - $depots;
+        $kind = null;
+        if ($depots === 0 && $m->round < 14) {
+            $kind = 'depot';
+        } elseif ($towers === 0 && $m->structuresOf($me) < $m->rules->maxStructures) {
+            $kind = 'tower';
+        } elseif ($style === 'hold') {
+            $kind = 'barricade';
+        }
+        if ($kind === null || $p->energy < $m->structureCost($kind) + $spare) {
+            return;
+        }
+        try {
+            if ($kind === 'barricade') {
+                $enemy = $this->enemyHex($m, $me);
+                foreach ($mine as $h) {
+                    foreach ($m->board->grid->neighbors($h) as $n) {
+                        if (! $m->board->hasWall($h, $n) && $n->distanceTo($enemy) < $h->distanceTo($enemy) && $h->distanceTo($p->hex) <= 2) {
+                            $this->rec($m->buildStructure($me, 'barricade', $h, $n));
+
+                            return;
+                        }
+                    }
+                }
+
+                return;
+            }
+            $this->rec($m->buildStructure($me, $kind, $mine[0]));
+        } catch (RuleViolation) {
         }
     }
 

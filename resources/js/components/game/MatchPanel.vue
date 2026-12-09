@@ -66,7 +66,28 @@ const cardHexes = computed(() => new Set([...(selectedCard.value?.options.hexes 
 const cardDrones = computed(() => new Set(selectedCard.value?.options.drones ?? []));
 // Swarmkeeper: pick one of your drones to move, or choose to launch a new one, then click a neighbouring hex
 const droneSel = ref<string | null>(null);
+const STRUCTURE_TEXT = {
+    tower: 'Tower: +1 Range while your Champion is within 2 tiles of it. Lost with the tile.',
+    depot: 'Depot: +1 Energy at the start of your turn. Lost with the tile.',
+    barricade: 'Barricade: a permanent wall on the edge of one of your tiles.',
+} as const;
 const launching = ref(false);
+// Structures: pick what to build, then the tile (and for a barricade, the neighbour the wall faces)
+const building = ref<'tower' | 'depot' | 'barricade' | null>(null);
+const buildTile = ref<string | null>(null);
+const canBuild = computed(
+    () => !!m.value.structure_costs && !m.value.built && canAct.value && phase.value === 'play' && (m.value.max_structures ?? 0) > 0,
+);
+const buildHint = computed(() =>
+    !building.value
+        ? ''
+        : building.value === 'barricade'
+          ? buildTile.value
+              ? 'Now click the neighbouring tile the wall should face.'
+              : 'Click one of your tiles, then the neighbour the wall should face.'
+          : `Click one of your tiles to build a ${building.value} there.`,
+);
+const buildTargets = computed(() => (building.value && !buildTile.value ? new Set(m.value.mine?.owned ?? []) : new Set<string>()));
 const myDrones = computed(() => m.value.players.find((p) => p.seat === you.value)?.drones ?? []);
 const hasSwarm = computed(() => !!myPlayer.value?.signature.passive?.text.includes('drones'));
 const droneHint = computed(() =>
@@ -83,6 +104,7 @@ const returnTo = ref<string | null>(null);
 const giveUp = ref<string[]>([]);
 const cost = computed(() => m.value.mine?.respawn_cost ?? 0);
 const targets = computed(() => {
+    if (building.value) return buildTargets.value;
     if (phase.value !== 'respawn') return cardHexes.value;
     if (returnTo.value === null) return respawn.value;
     return new Set((m.value.mine?.owned ?? []).filter((k) => k !== returnTo.value));
@@ -103,6 +125,8 @@ watch(
         selected.value = null;
         droneSel.value = null;
         launching.value = false;
+        building.value = null;
+        buildTile.value = null;
         returnTo.value = null;
         giveUp.value = [];
         receivedAt.value = Date.now();
@@ -191,6 +215,21 @@ function onHex(key: string) {
     }
     if (selectedCard.value) {
         if (cardHexes.value.has(key)) send({ type: 'play_card', instance: selectedCard.value.instance, target_hex: key });
+        return;
+    }
+    if (building.value) {
+        const kind = building.value;
+        if (kind !== 'barricade') {
+            building.value = null;
+            send({ type: 'build', kind, hex: key });
+        } else if (!buildTile.value) {
+            if ((m.value.mine?.owned ?? []).includes(key)) buildTile.value = key;
+        } else {
+            const hex = buildTile.value;
+            building.value = null;
+            buildTile.value = null;
+            send({ type: 'build', kind, hex, toward: key });
+        }
         return;
     }
     if (launching.value) {
@@ -437,6 +476,8 @@ function cancelAll() {
     selected.value = null;
     path.value = [];
     launching.value = false;
+    building.value = null;
+    buildTile.value = null;
     droneSel.value = null;
 }
 function onKey(e: KeyboardEvent) {
@@ -607,7 +648,7 @@ const viewCard = ref<CardDef | null>(null);
         <div class="grid flex-1 gap-4 p-4 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <main class="flex min-w-0 flex-col gap-3 lg:min-h-0 lg:overflow-y-auto">
                 <div
-                    v-if="errors.action || droneHint || hint"
+                    v-if="errors.action || droneHint || buildHint || hint"
                     class="sticky top-0 z-30 flex min-h-[3rem] items-center gap-3 rounded-lg border px-3 py-2 text-base font-medium shadow-lg"
                     :class="
                         errors.action
@@ -620,7 +661,7 @@ const viewCard = ref<CardDef | null>(null);
                     data-testid="task-bar"
                 >
                     <span class="shrink-0 text-lg" aria-hidden="true">{{ errors.action ? '⚠' : needsAction ? '➤' : '…' }}</span>
-                    <span class="min-w-0 flex-1">{{ errors.action ?? (droneHint || hint) }}</span>
+                    <span class="min-w-0 flex-1">{{ errors.action ?? (droneHint || buildHint || hint) }}</span>
                     <Button
                         v-if="selectedCard && !errors.action"
                         size="sm"
@@ -674,6 +715,7 @@ const viewCard = ref<CardDef | null>(null);
                         :selected-drone="droneSel"
                         :you="you"
                         :emblems="emblems"
+                        :structures="m.structures"
                         :traps="m.mine?.traps"
                         :spotted="m.mine?.spotted"
                         @hex="onHex"
@@ -817,6 +859,25 @@ const viewCard = ref<CardDef | null>(null);
                         @click="send({ type: 'respawn', hex: returnTo, lose: giveUp })"
                         >Return and give up {{ cost }} tile{{ cost > 1 ? 's' : '' }}</Button
                     >
+                    <template v-if="canBuild && !selectedCard">
+                        <Button
+                            v-for="k in ['tower', 'depot', 'barricade'] as const"
+                            :key="k"
+                            variant="outline"
+                            size="sm"
+                            class="border-slate-600 bg-transparent capitalize text-slate-100 hover:bg-slate-800 hover:text-white"
+                            :class="building === k ? 'ring-2 ring-cyan-400' : ''"
+                            :disabled="busy || (myPlayer?.energy ?? 0) < (m.structure_costs?.[k] ?? 99)"
+                            :data-testid="`build-${k}`"
+                            :title="STRUCTURE_TEXT[k]"
+                            @click="
+                                building = building === k ? null : k;
+                                buildTile = null;
+                                path = [];
+                            "
+                            >{{ k }} {{ m.structure_costs?.[k] }}⚡</Button
+                        >
+                    </template>
                     <Button
                         v-if="hasSwarm && m.turn.remaining_move > 0 && !selectedCard"
                         variant="outline"

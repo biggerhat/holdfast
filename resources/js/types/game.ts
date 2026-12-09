@@ -123,6 +123,11 @@ export interface MatchState {
     cells: Cell[];
     /** walls on tile edges, as 'a|b' hex keys */
     walls: string[];
+    /** Towers and Depots standing on tiles still held by their builders. */
+    structures?: Record<string, { owner: number; kind: 'tower' | 'depot' }>;
+    built?: boolean;
+    structure_costs?: Record<'tower' | 'depot' | 'barricade', number>;
+    max_structures?: number;
     players: PlayerInfo[];
     turn: {
         active: number;

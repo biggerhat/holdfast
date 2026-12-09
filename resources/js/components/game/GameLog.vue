@@ -164,6 +164,8 @@ function describe(e: LogEntry): string | null {
             return `${name(d.player)} is out of the match.`;
         case 'match_won':
             return d.limit ? `Time is up: ${name(d.player)} wins on tiles.` : `${name(d.player)} wins!`;
+        case 'structure_built':
+            return d.kind === 'barricade' ? `${name(d.player)} built a barricade wall.` : `${name(d.player)} built a ${d.kind} for ${d.cost} Energy.`;
         case 'veteran':
             return `${name(d.player)} is now a veteran: ${d.name}. ${d.text}`;
         case 'turn_timeout':

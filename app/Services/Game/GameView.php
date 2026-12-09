@@ -141,6 +141,10 @@ class GameView
         $match = [
             'cells' => $cells,
             'walls' => $m->board->walls(),
+            'structures' => (object) $m->board->structures(),
+            'built' => $m->builtThisTurn,
+            'structure_costs' => ['tower' => $m->rules->towerCost, 'depot' => $m->rules->depotCost, 'barricade' => $m->rules->barricadeCost],
+            'max_structures' => $m->rules->maxStructures,
             'players' => $players,
             'turn' => [
                 'active' => $m->activePlayerId(),

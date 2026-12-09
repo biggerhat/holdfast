@@ -25,6 +25,12 @@ final class Board
     /** Walls on the edge between two neighbouring tiles. Nothing walks, is pushed or is aimed across one (unless a card says it can). @var array<string, true> */
     private array $walls = [];
 
+    /** Towers and Depots on owned tiles. They only count while the builder still owns the tile.
+     *
+     * @var array<string, array{owner: int, kind: string}>
+     */
+    private array $structures = [];
+
     /** Hidden traps. The server knows them all; only the owner is ever told where.
      *
      * @var array<string, array{owner: int, kind: string}>
@@ -112,6 +118,33 @@ final class Board
         }
 
         return false;
+    }
+
+    public function build(Hex $hex, int $owner, string $kind): void
+    {
+        $this->assertOnBoard($hex);
+        $this->structures[$hex->key()] = ['owner' => $owner, 'kind' => $kind];
+    }
+
+    /** The structure standing on this tile and still held by its builder. @return ?array{owner: int, kind: string} */
+    public function structureAt(Hex $hex): ?array
+    {
+        $s = $this->structures[$hex->key()] ?? null;
+
+        return $s !== null && ($this->owners[$hex->key()] ?? null) === $s['owner'] ? $s : null;
+    }
+
+    /** @return array<string, array{owner: int, kind: string}> key => structure, only those still held */
+    public function structures(): array
+    {
+        $out = [];
+        foreach ($this->structures as $key => $s) {
+            if (($this->owners[$key] ?? null) === $s['owner']) {
+                $out[$key] = $s;
+            }
+        }
+
+        return $out;
     }
 
     public function placeTrap(Hex $hex, int $owner, string $kind): void
@@ -267,7 +300,7 @@ final class Board
     /** @return array{owners: array<string, int|null>, unclaimable: list<string>, terrain: array<string, string>} */
     public function toArray(): array
     {
-        return ['owners' => $this->owners, 'unclaimable' => array_keys($this->unclaimable), 'terrain' => array_map(fn (Terrain $t) => $t->value, $this->terrain), 'traps' => $this->traps, 'walls' => array_keys($this->walls)];
+        return ['owners' => $this->owners, 'unclaimable' => array_keys($this->unclaimable), 'terrain' => array_map(fn (Terrain $t) => $t->value, $this->terrain), 'traps' => $this->traps, 'structures' => $this->structures, 'walls' => array_keys($this->walls)];
     }
 
     /** @param  array{owners: array<string, int|null>, unclaimable: list<string>, terrain?: array<string, string>, traps?: array<string, array{owner: int, kind: string}>, walls?: list<string>}  $data */
@@ -275,6 +308,7 @@ final class Board
     {
         $board = new self($grid, array_map(Hex::fromKey(...), $data['unclaimable']));
         $board->traps = $data['traps'] ?? [];
+        $board->structures = $data['structures'] ?? [];
         foreach ($data['walls'] ?? [] as $edge) {
             $board->walls[$edge] = true;
         }

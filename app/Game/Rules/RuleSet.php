@@ -42,6 +42,11 @@ final readonly class RuleSet
         public int $signatureReactionCooldown = 0,
         /** From this round on, each Champion becomes a Veteran at the start of its next turn and gains its veteran perk. 0 is never. */
         public int $veteranFromRound = 8,
+        /** Most Towers and Depots a player may have standing at once. 0 turns building off. */
+        public int $maxStructures = 3,
+        public int $towerCost = 2,
+        public int $depotCost = 2,
+        public int $barricadeCost = 1,
         /** A Champion that cannot pay the tiles a respawn costs (and keep one) is out for good. */
         public bool $respawnNeedsTiles = true,
         /** A Champion whose Nth fall this is stays down for good (0 = no limit). */

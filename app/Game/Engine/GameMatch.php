@@ -30,6 +30,7 @@ final class GameMatch
     use CoachStatuses;
     use DronesAndSpecials;
     use SponsorEffects;
+    use Structures;
 
     /** @var list<int> player ids in seat order */
     public readonly array $order;
@@ -54,6 +55,9 @@ final class GameMatch
 
     /** Whether the active Champion has moved at all this turn (for abilities that reward standing still). */
     public bool $hasMoved = false;
+
+    /** One structure may be built per turn. */
+    public bool $builtThisTurn = false;
 
     /** What the active player has done this turn, for the Oracle's forecasts. @var array{cards: int, attacks: int} */
     public array $turn = ['cards' => 0, 'attacks' => 0];
@@ -157,7 +161,7 @@ final class GameMatch
             'board' => $this->board->toArray(),
             'players' => array_map(fn (PlayerState $p) => $p->toArray(), array_values($this->players)),
             'round' => $this->round, 'active' => $this->activeIndex, 'phase' => $this->phase->value,
-            'moved' => $this->moved, 'has_moved' => $this->hasMoved, 'turn' => $this->turn, 'bonus' => $this->bonusMovement, 'gravity_used' => $this->gravityUsed, 'bonus_range' => $this->bonusRange, 'winner' => $this->winner,
+            'moved' => $this->moved, 'has_moved' => $this->hasMoved, 'built' => $this->builtThisTurn, 'turn' => $this->turn, 'bonus' => $this->bonusMovement, 'gravity_used' => $this->gravityUsed, 'bonus_range' => $this->bonusRange, 'winner' => $this->winner,
             'pending' => $this->pending,
         ];
     }
@@ -177,6 +181,7 @@ final class GameMatch
         $m->phase = Phase::tryFrom($d['phase']) ?? Phase::Play;   // games saved with the old Move phase carry on in Play
         $m->moved = $d['moved'];
         $m->hasMoved = $d['has_moved'] ?? $d['moved'] > 0;
+        $m->builtThisTurn = $d['built'] ?? false;
         $m->turn = $d['turn'] ?? ['cards' => 0, 'attacks' => 0];
         $m->bonusMovement = $d['bonus'];
         $m->gravityUsed = $d['gravity_used'] ?? false;
@@ -833,7 +838,7 @@ final class GameMatch
 
         $siege = $situational && $this->hasPerk($player, 'siege') && $player === $this->activePlayerId() && ! $this->hasMoved ? 1 : 0;
 
-        return $this->players[$player]->stats->range + $this->passive($player, 'range') + $steady + $siege + $extra;
+        return $this->players[$player]->stats->range + $this->passive($player, 'range') + $steady + $siege + $extra + $this->towerRange($player);
     }
 
     /** Damage taken from each hit is reduced by this much. */
@@ -2087,6 +2092,7 @@ final class GameMatch
         $p = $this->players[$id];
         $this->moved = 0;
         $this->hasMoved = false;
+        $this->builtThisTurn = false;
         $this->bonusMovement = 0;
         $this->gravityUsed = false;
         $this->bonusRange = 0;
@@ -2131,6 +2137,8 @@ final class GameMatch
         }
         unset($d);
         $p->deferred = array_values($p->deferred);
+
+        $gained += $this->gainEnergy($id, $this->depotIncome($id));
 
         // owning the Reactor Core pays a little Energy each turn
         foreach ($this->board->tilesOf(Terrain::ReactorCore) as $core) {
