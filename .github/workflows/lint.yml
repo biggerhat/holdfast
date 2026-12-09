@@ -45,3 +45,6 @@ jobs:
 
       - name: ESLint (check only)
         run: npx eslint . --max-warnings=0
+
+      - name: Type check
+        run: npm run types

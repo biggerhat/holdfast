@@ -2,9 +2,10 @@
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }];
+const userId = (usePage().props.auth as { user: { id: number } }).user.id;
 
 defineProps<{
     names: Record<string, string>;
@@ -43,6 +44,7 @@ const label = (s: string) =>
                 <p class="text-sm text-muted-foreground">
                     Rating <strong class="text-foreground">{{ rating.value }}</strong> ({{ rating.wins }} won of {{ rating.games }} rated).
                     <Link :href="route('stats')" class="underline">Leaderboard and win rates</Link>
+                    <Link :href="route('players.show', userId)" class="ml-2 underline" data-testid="public-profile">Your public profile</Link>
                 </p>
                 <p v-if="!record.length" class="text-sm text-muted-foreground">
                     Finish a match against people and your record by Champion shows here.

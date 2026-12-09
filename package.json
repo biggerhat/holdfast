@@ -8,6 +8,7 @@
         "format": "prettier --write resources/",
         "format:check": "prettier --check resources/",
         "lint": "eslint . --fix",
+        "types": "vue-tsc --noEmit",
         "e2e": "node e2e/run.mjs",
         "art": "node scripts/art-status.mjs",
         "art:templates": "node scripts/export-art-templates.mjs",

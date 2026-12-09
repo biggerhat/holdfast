@@ -61,3 +61,14 @@ it('shows a finished match to anyone with the link, and hides an unfinished one'
     $game->update(['status' => Game::ACTIVE]);
     $this->get(route('games.result', $game))->assertNotFound();
 });
+
+it('shows a player page with rating, record and finished matches, and nothing private', function () {
+    [$a, $b] = [User::factory()->create(['name' => 'Ada Player']), User::factory()->create()];
+    $game = ratedGame($a, $b, 1);
+    $this->get(route('players.show', $a))->assertOk()->assertInertia(fn ($p) => $p->component('Player')
+        ->where('player.name', 'Ada Player')->has('record', 1)->has('matches', 1)->where('matches.0.result', 'won')->missing('player.email'));
+    expect(json_encode($this->get(route('players.show', $a))->viewData('page')['props']))->not->toContain($a->email);
+    $game->update(['status' => Game::ACTIVE]);
+    $this->get(route('players.show', $a))->assertInertia(fn ($p) => $p->has('matches', 0));
+    $this->get('/players/999999')->assertNotFound();
+});

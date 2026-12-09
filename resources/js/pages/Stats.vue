@@ -8,7 +8,7 @@ const props = defineProps<{
     coaches: Row[];
     sponsors: Row[];
     matches: number;
-    leaderboard: { name: string; rating: number; rated_games: number; rated_wins: number }[];
+    leaderboard: { id: number; name: string; rating: number; rated_games: number; rated_wins: number }[];
     mine: { name: string; rating: number; rated_games: number; rated_wins: number; games: number; wins: number } | null;
     names: Record<string, string>;
 }>();
@@ -51,7 +51,7 @@ const groups = [
                 <ol class="divide-y divide-slate-800 rounded-lg border border-slate-800">
                     <li v-for="(u, i) in leaderboard" :key="u.name + i" class="flex items-center gap-4 px-4 py-2 text-sm">
                         <span class="hud-num w-6 text-slate-500">{{ i + 1 }}</span>
-                        <span class="flex-1 font-semibold">{{ u.name }}</span>
+                        <Link :href="route('players.show', u.id)" class="flex-1 font-semibold hover:underline">{{ u.name }}</Link>
                         <span class="text-slate-400">{{ u.rated_wins }}/{{ u.rated_games }}</span>
                         <span class="hud-num w-14 text-right text-cyan-300">{{ u.rating }}</span>
                     </li>
