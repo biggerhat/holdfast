@@ -1,0 +1,267 @@
+<?php
+
+use App\Game\Engine\RuleViolation;
+use App\Game\Gauntlet\Battle\Arena;
+use App\Game\Gauntlet\Run\BotBoard;
+use App\Game\Gauntlet\Run\Rules;
+use App\Game\Gauntlet\Run\RunBotDriver;
+use App\Game\Gauntlet\Run\RunEngine;
+use App\Game\Gauntlet\UnitRegistry;
+
+/** Every copy of every unit, wherever it is: in the pool, in the shop, on the bench or board, or with this round's opponent. */
+function copiesAccountedFor(RunEngine $run): int
+{
+    $state = $run->toArray();
+    $total = array_sum($state['pool']) + count(array_filter($state['shop']));
+    foreach ([...$state['bench'], ...array_values($state['board'])] as $held) {
+        $total += $held === null ? 0 : Rules::copies($held['star']);
+    }
+
+    return $total + array_sum($state['opponent']['taken']);
+}
+
+function allCopies(): int
+{
+    return array_sum(array_map(fn ($u) => Rules::POOL_COPIES[$u['tier']], UnitRegistry::default()->units()));
+}
+
+function playRound(RunEngine $run): void
+{
+    (new RunBotDriver(UnitRegistry::default()))->act($run);
+}
+
+it('starts a run in the first round with a shop and an opponent', function () {
+    $run = RunEngine::start(7);
+
+    expect($run->round)->toBe(1)->and($run->gold)->toBe(Rules::START_GOLD)->and($run->level)->toBe(Rules::START_LEVEL)->and($run->hp)->toBe(Rules::START_HP)
+        ->and($run->shop)->toHaveCount(Rules::SHOP_SIZE)->and(array_filter($run->shop))->not->toBeEmpty()
+        ->and($run->opponent['units'])->not->toBeEmpty()
+        ->and($run->awaitedSeat())->toBe(1)->and($run->isFinished())->toBeFalse();
+});
+
+it('never loses or invents a copy of a unit', function () {
+    $run = RunEngine::start(11);
+    expect(copiesAccountedFor($run))->toBe(allCopies());
+
+    $run->gold = 40;
+    $run->act(1, ['type' => 'buy', 'slot' => 0]);
+    $run->act(1, ['type' => 'reroll']);
+    $run->act(1, ['type' => 'sell', 'from' => ['zone' => 'bench', 'ref' => 0]]);
+    expect(copiesAccountedFor($run))->toBe(allCopies());
+
+    foreach (range(1, 4) as $_) {
+        playRound($run);
+        expect(copiesAccountedFor($run))->toBe(allCopies());
+    }
+});
+
+it('buys a unit for its tier onto the bench', function () {
+    $run = RunEngine::start(3);
+    $unit = $run->shop[0];
+    $tier = UnitRegistry::default()->unit($unit)['tier'];
+    $run->gold = 10;
+
+    $events = $run->act(1, ['type' => 'buy', 'slot' => 0]);
+
+    expect($run->gold)->toBe(10 - $tier)->and($run->shop[0])->toBeNull()->and($run->bench[0])->toBe(['unit' => $unit, 'star' => 1])->and($events[0]->type)->toBe('buy');
+});
+
+it('refuses what the rules refuse', function (array $action, string $message, ?Closure $prepare = null) {
+    $run = RunEngine::start(3);
+    $prepare?->__invoke($run);
+
+    expect(fn () => $run->act(1, $action))->toThrow(RuleViolation::class, $message);
+})->with([
+    'a buy with no gold' => [['type' => 'buy', 'slot' => 0], 'costs', fn (RunEngine $r) => $r->gold = 0],
+    'a buy from an empty slot' => [['type' => 'buy', 'slot' => 0], 'Nothing to buy', fn (RunEngine $r) => $r->shop[0] = null],
+    'a reroll with no gold' => [['type' => 'reroll'], 'reroll costs', fn (RunEngine $r) => $r->gold = 1],
+    'experience with no gold' => [['type' => 'buy_xp'], 'Experience costs', fn (RunEngine $r) => $r->gold = 3],
+    'selling nothing' => [['type' => 'sell', 'from' => ['zone' => 'bench', 'ref' => 0]], 'nothing there', null],
+    'moving nothing' => [['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 0], 'to' => ['zone' => 'board', 'ref' => '0,1']], 'nothing there', null],
+    'the other side of the board' => [['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 0], 'to' => ['zone' => 'board', 'ref' => '0,-1']], 'own half', fn (RunEngine $r) => $r->bench[0] = ['unit' => 'husk', 'star' => 1]],
+    'an unknown action' => [['type' => 'dance'], 'Unknown action', null],
+    'a walls before round 3' => [['type' => 'place_wall', 'edge' => '0,1|0,2'], 'round 3', null],
+]);
+
+it('refuses another seat and a finished run', function () {
+    $run = RunEngine::start(3);
+    expect(fn () => $run->act(2, ['type' => 'reroll']))->toThrow(RuleViolation::class);
+
+    $run->status = 'lost';
+    expect(fn () => $run->act(1, ['type' => 'reroll']))->toThrow(RuleViolation::class, 'over');
+});
+
+it('merges three copies into one with a star more, and chains', function () {
+    $run = RunEngine::start(3);
+    $run->gold = 50;
+    $run->shop = ['husk', null, null, null, null];
+    $run->bench[0] = ['unit' => 'husk', 'star' => 1];
+    $run->bench[1] = ['unit' => 'husk', 'star' => 1];
+    $run->bench[2] = ['unit' => 'husk', 'star' => 2];
+    $run->bench[3] = ['unit' => 'husk', 'star' => 2];
+
+    $events = $run->act(1, ['type' => 'buy', 'slot' => 0]);
+
+    // 1 + 1 + 1 star-ones make a star-two, which with the two held star-twos makes a star-three
+    expect(array_column($events, 'type'))->toContain('merge')
+        ->and(array_values(array_filter($run->bench)))->toBe([['unit' => 'husk', 'star' => 3]]);
+});
+
+it('lets a full bench buy only the unit that completes a merge', function () {
+    $run = RunEngine::start(3);
+    $run->gold = 50;
+    // two husks and seven others, none of which make a triple among themselves
+    $run->bench = array_map(fn ($u) => ['unit' => $u, 'star' => 1], ['husk', 'husk', 'ram-frame', 'ram-frame', 'scout-rifle', 'scout-rifle', 'cutpurse', 'cutpurse', 'skiff-pilot']);
+    $run->shop = ['husk', 'thornkeeper', null, null, null];
+
+    expect(fn () => $run->act(1, ['type' => 'buy', 'slot' => 1]))->toThrow(RuleViolation::class, 'bench is full');
+
+    $run->act(1, ['type' => 'buy', 'slot' => 0]);
+
+    expect(collect($run->bench)->filter()->contains(['unit' => 'husk', 'star' => 2]))->toBeTrue()
+        ->and(collect($run->bench)->filter()->filter(fn ($b) => $b['unit'] === 'husk' && $b['star'] === 1)->count())->toBe(0);
+});
+
+it('sells for everything a unit cost and puts its copies back', function () {
+    // a starred unit means nine copies are out of the pool: make that so before selling it
+    $state = RunEngine::start(3)->toArray();
+    $state['pool']['contract-killer'] = 9;
+    $run = RunEngine::fromArray($state);
+    $run->bench[0] = ['unit' => 'contract-killer', 'star' => 2];
+    $before = 9;
+    $gold = $run->gold;
+
+    $run->act(1, ['type' => 'sell', 'from' => ['zone' => 'bench', 'ref' => 0]]);
+
+    expect($run->gold)->toBe($gold + 3 * 3)->and($run->bench[0])->toBeNull()->and($run->toArray()['pool']['contract-killer'])->toBe($before + 3);
+});
+
+it('moves units between bench and board, swaps them, and keeps to the board size', function () {
+    $run = RunEngine::start(3);
+    $run->level = 2;
+    $run->bench[0] = ['unit' => 'husk', 'star' => 1];
+    $run->bench[1] = ['unit' => 'cutpurse', 'star' => 1];
+    $run->bench[2] = ['unit' => 'thornkeeper', 'star' => 1];
+
+    $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 0], 'to' => ['zone' => 'board', 'ref' => '0,1']]);
+    $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 1], 'to' => ['zone' => 'board', 'ref' => '1,1']]);
+    expect(fn () => $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 2], 'to' => ['zone' => 'board', 'ref' => '2,1']]))->toThrow(RuleViolation::class, 'holds 2');
+
+    // onto an occupied tile is a swap, and that is allowed at a full board
+    $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 2], 'to' => ['zone' => 'board', 'ref' => '0,1']]);
+
+    expect($run->board['0,1']['unit'])->toBe('thornkeeper')->and($run->bench[2]['unit'])->toBe('husk')->and($run->board)->toHaveCount(2);
+});
+
+it('rerolls into a new shop and levels up on bought experience', function () {
+    $run = RunEngine::start(3);
+    $run->gold = 20;
+    $old = $run->shop;
+
+    $run->act(1, ['type' => 'reroll']);
+    expect($run->gold)->toBe(18)->and($run->shop)->toHaveCount(5);
+
+    $run->act(1, ['type' => 'buy_xp']);
+    // level 2 needs 2 experience; 4 bought is 2 to level up and 2 left over
+    expect($run->level)->toBe(3)->and($run->xp)->toBe(2)->and($run->gold)->toBe(14);
+
+    $run->level = Rules::MAX_LEVEL;
+    expect(fn () => $run->act(1, ['type' => 'buy_xp']))->toThrow(RuleViolation::class, 'top level');
+});
+
+it('lets a player put up walls on their own half from round 3, up to the limit', function () {
+    $run = RunEngine::start(3);
+    $run->round = 3;
+
+    $run->act(1, ['type' => 'place_wall', 'edge' => '0,1|0,2']);
+    expect($run->walls)->toBe(['0,1|0,2']);
+    expect(fn () => $run->act(1, ['type' => 'place_wall', 'edge' => '1,1|1,2']))->toThrow(RuleViolation::class, 'all the walls');
+
+    $run->act(1, ['type' => 'remove_wall', 'edge' => '0,2|0,1']);
+    expect($run->walls)->toBe([]);
+
+    expect(fn () => $run->act(1, ['type' => 'place_wall', 'edge' => '0,0|0,1']))->toThrow(RuleViolation::class, 'own half')
+        ->and(fn () => $run->act(1, ['type' => 'place_wall', 'edge' => '0,1|2,1']))->toThrow(RuleViolation::class, 'neighbouring');
+});
+
+it('fights the opponent when ready, pays out, and starts the next round', function () {
+    $run = RunEngine::start(5);
+    $run->gold = 23;
+    $run->streak = 0;
+    $events = $run->act(1, ['type' => 'ready']);
+
+    $fight = collect($events)->firstWhere('type', 'fight');
+    expect($fight->data)->toHaveKeys(['round', 'opponent', 'winner', 'damage', 'hp', 'setup', 'events'])
+        ->and($run->history)->toHaveCount(1);
+    if ($run->isFinished()) {
+        return;
+    }
+    $win = $fight->data['winner'] === 'a';
+    $income = Rules::BASE_INCOME + 2 + Rules::streakBonus($run->streak) + ($win ? 1 : 0);
+    expect($run->round)->toBe(2)->and($run->gold)->toBe(23 + $income)->and($run->xp + 0)->toBeGreaterThanOrEqual(0);
+});
+
+it('loses health to a lost fight and ends the run at zero', function () {
+    $run = RunEngine::start(5);
+
+    $run->act(1, ['type' => 'ready']); // an empty board cannot win
+    expect($run->history[0]['winner'])->toBe('b')->and($run->hp)->toBeLessThan(Rules::START_HP)->and($run->streak)->toBe(-1);
+
+    $run->hp = 1;
+    $run->act(1, ['type' => 'ready']);
+    expect($run->status)->toBe('lost')->and($run->isFinished())->toBeTrue()->and($run->winnerSeat())->toBeNull();
+});
+
+it('wins by lasting every round', function () {
+    $run = RunEngine::start(5);
+    $run->round = Rules::MAX_ROUNDS;
+    $run->hp = 999;
+
+    $run->act(1, ['type' => 'ready']);
+
+    expect($run->status)->toBe('won')->and($run->winnerSeat())->toBe(1);
+});
+
+it('plays on from a saved run exactly as the uninterrupted run would', function () {
+    $registry = UnitRegistry::default();
+    $straight = RunEngine::start(21, $registry);
+    $saved = RunEngine::start(21, $registry);
+    $bot = new RunBotDriver($registry);
+    $other = new RunBotDriver($registry);
+
+    foreach (range(1, 3) as $_) {
+        $bot->act($straight);
+        $other->act($saved);
+        // through JSON, as the database keeps it
+        $saved = RunEngine::fromArray(json_decode(json_encode($saved->toArray()), true), $registry);
+    }
+    foreach (range(1, 3) as $_) {
+        $bot->act($straight);
+        $other->act($saved);
+    }
+
+    expect($saved->toArray())->toBe($straight->toArray());
+});
+
+it('makes the same opponent for the same seed and round, and a legal one every round', function () {
+    $registry = UnitRegistry::default();
+    $zone = array_map(fn ($h) => $h->key(), Arena::zone('b'));
+
+    foreach (range(1, Rules::MAX_ROUNDS) as $round) {
+        $board = BotBoard::build(99, $round, $registry);
+        $level = min(Rules::MAX_LEVEL, Rules::START_LEVEL + intdiv($round, 2));
+        $tiles = array_column($board['units'], 'hex');
+
+        expect($board)->toBe(BotBoard::build(99, $round, $registry))
+            ->and(count($board['units']))->toBeGreaterThan(0)->toBeLessThanOrEqual($level)
+            ->and(array_diff($tiles, $zone))->toBe([])->and(array_unique($tiles))->toHaveCount(count($tiles))
+            ->and(count($board['walls']))->toBeLessThanOrEqual(Rules::wallsAllowed($round));
+    }
+});
+
+it('does the sums of the economy', function () {
+    expect(Rules::interest(0))->toBe(0)->and(Rules::interest(25))->toBe(2)->and(Rules::interest(500))->toBe(5)
+        ->and(Rules::streakBonus(1))->toBe(0)->and(Rules::streakBonus(-2))->toBe(1)->and(Rules::streakBonus(5))->toBe(2)->and(Rules::streakBonus(-9))->toBe(3)
+        ->and(Rules::sellValue(2, 1))->toBe(2)->and(Rules::sellValue(2, 3))->toBe(18)
+        ->and(Rules::wallsAllowed(2))->toBe(0)->and(Rules::wallsAllowed(3))->toBe(1)->and(Rules::wallsAllowed(10))->toBe(2);
+});

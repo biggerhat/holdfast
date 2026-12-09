@@ -34,6 +34,8 @@ class Game extends Model
 
     public const TYPE_HOLDFAST = 'holdfast';
 
+    public const TYPE_GAUNTLET = 'gauntlet';
+
     public const LOBBY = 'lobby';
 
     public const ACTIVE = 'active';

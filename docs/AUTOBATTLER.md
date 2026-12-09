@@ -86,7 +86,7 @@ A pure function of the two boards and the map: **no randomness**, so the same in
 |---|---|---|
 | 1 | **Battle core**: schema, deterministic sim, CLI (`gauntlet:battle`), 10 units, tests | done |
 | 2 | **Replay UI**: watch a recorded fight on `HexCanvas` with speed and scrub (`/gauntlet`) | done |
-| 3 | **Run engine**: shop, pool, economy, merging, bot boards, `GameType`, `gauntlet:simulate` | |
+| 3 | **Run engine**: shop, pool, economy, merging, bot boards, `GameType`, `gauntlet:simulate` | done |
 | 4 | **Run UI**: shop, bench, board, wall placement, Commander/Coach/Sponsor picker | |
 | 5 | **Ghosts**: snapshots, matching by round and rating, leaderboard, watch your ghost's fights | |
 | 6 | **Content and balance**: about 32 units (4 per Commander), balance with the simulator, tune Commanders | |
@@ -96,3 +96,20 @@ A pure function of the two boards and the map: **no randomness**, so the same in
 - **Balance** is the main cost: the simulator comes before content.
 - **Readability** of hex pathing, targeting and walls: phase 2 exists to catch it early.
 - **Ghost cold start:** with no other players everything is a bot board, so the bot builder has to be a real opponent.
+
+## The run engine (phase 3)
+
+`App\Game\Gauntlet\Run`: `RunEngine` (the `GameEngine`), `Rules` (every number of the economy in one place), `Pool`, `Rand`, `BotBoard` (the made-up opponent for a round), `RunBot` and `RunBotDriver` (a plain shop player).
+
+- **Randomness is not a stream.** The nth draw is a pure function of the run's seed and n (`Rand::draw`), and a run stores only the count, so a saved run reloads and carries on exactly as it would have. This is also what will make ghosts replayable.
+- **Actions:** `buy`, `sell`, `move` (bench and board, swapping when the tile is taken), `reroll`, `buy_xp`, `place_wall`, `remove_wall`, `ready`. `ready` fights the round's opponent and logs the whole fight (setup and events) as a `fight` event, so any past fight can be watched again on the replay page.
+- **Copies are conserved.** Units in the shop, on the bench or board, and with this round's opponent are all out of the pool; selling and unsold shop offers put copies back (checked by a test every round).
+- **Numbers (first guesses):** 40 health, 5 starting gold, start at level 2, +2 experience a round, 4 gold buys 4 experience, rerolls cost 2, interest 1 per 10 gold up to 5, streak bonus up to 3, a lost fight costs `2 + round/3 + the tiers of the winner's survivors`, 30 rounds to win.
+- **`GameType` `gauntlet`** loads a run, and the generic `GameService` plays a stored run (act, log, save, finish) with no Holdfast code. Covered by `GauntletRunTest`.
+- **`php artisan gauntlet:simulate --runs=N --seed=S`** plays N runs with the shop bot and prints how far it got and each unit's and trait's win rate. It is deterministic for a seed.
+
+### Known gaps
+
+- **Slow-paced (Daily/Relaxed) runs do not work yet.** The clock and the stand-in bot decide a "turn" by whose move it is, and in a solo run that never changes. The contract needs a turn counter before runs can be paced. Runs started in phase 4 will be unpaced.
+- **Balance cliff at round 15.** First simulation (100 runs, seed 1): 41 runs lasted all 30 rounds, the median ended in round 17, and 10% were out by round 15. Round 15 is where opponents first get a three-star unit. The curve wants smoothing before content grows (phase 6).
+- Opponents are made-up boards only; ghosts of real runs are phase 5.

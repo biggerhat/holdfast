@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Game\Cards\CardRegistry;
+use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Types\GameTypes;
+use App\Game\Types\GauntletType;
 use App\Game\Types\HoldfastType;
 use Illuminate\Support\ServiceProvider;
 
@@ -17,7 +19,7 @@ class AppServiceProvider extends ServiceProvider
         // card data is read from JSON once per process
         $this->app->singleton(CardRegistry::class, fn () => CardRegistry::default());
         // every game the site can host; add a second game's GameType here
-        $this->app->singleton(GameTypes::class, fn ($app) => new GameTypes(new HoldfastType($app->make(CardRegistry::class))));
+        $this->app->singleton(GameTypes::class, fn ($app) => new GameTypes(new HoldfastType($app->make(CardRegistry::class)), new GauntletType(UnitRegistry::default())));
     }
 
     /**

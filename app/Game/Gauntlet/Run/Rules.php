@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Game\Gauntlet\Run;
+
+/** The numbers of a run: the economy, the shop and how hard the fights hit. Change them here and nowhere else. */
+final class Rules
+{
+    public const START_HP = 40;
+
+    public const START_GOLD = 5;
+
+    public const START_LEVEL = 2;
+
+    public const MAX_LEVEL = 9;
+
+    public const MAX_ROUNDS = 30;
+
+    public const SHOP_SIZE = 5;
+
+    public const BENCH_SIZE = 9;
+
+    public const REROLL_COST = 2;
+
+    public const XP_COST = 4;
+
+    public const XP_BOUGHT = 4;
+
+    /** Experience every round gives on its own. */
+    public const XP_PER_ROUND = 2;
+
+    public const BASE_INCOME = 5;
+
+    public const INTEREST_PER = 10;
+
+    public const MAX_INTEREST = 5;
+
+    /** Experience needed to climb from the level (the key) to the next. */
+    public const XP_TO_LEVEL = [2 => 2, 3 => 6, 4 => 10, 5 => 20, 6 => 36, 7 => 48, 8 => 80];
+
+    /** Copies of each unit in the pool, by tier: the pool of a table of eight. */
+    public const POOL_COPIES = [1 => 29, 2 => 22, 3 => 18, 4 => 12, 5 => 10];
+
+    /**
+     * The chance of each tier showing in a shop slot, in percent, by level.
+     *
+     * @var array<int, list<int>>
+     */
+    public const SHOP_ODDS = [
+        2 => [100, 0, 0, 0, 0],
+        3 => [75, 25, 0, 0, 0],
+        4 => [55, 30, 15, 0, 0],
+        5 => [45, 33, 20, 2, 0],
+        6 => [30, 40, 25, 5, 0],
+        7 => [19, 30, 35, 15, 1],
+        8 => [18, 25, 36, 20, 1],
+        9 => [10, 20, 25, 35, 10],
+    ];
+
+    /** Barricade segments a player may keep standing: none at first, one from round 3, two from round 10. */
+    public static function wallsAllowed(int $round): int
+    {
+        return $round >= 10 ? 2 : ($round >= 3 ? 1 : 0);
+    }
+
+    /** What a unit of this tier and stars sells for: everything it cost. */
+    public static function sellValue(int $tier, int $star): int
+    {
+        return $tier * self::copies($star);
+    }
+
+    /** How many single copies a unit of this many stars is made of. */
+    public static function copies(int $star): int
+    {
+        return 3 ** ($star - 1);
+    }
+
+    /** Gold from interest on savings: one for every ten held, up to a limit. */
+    public static function interest(int $gold): int
+    {
+        return min(self::MAX_INTEREST, intdiv($gold, self::INTEREST_PER));
+    }
+
+    /** Bonus gold for a streak of wins or losses in a row: 2-3 in a row 1, 4-5 in a row 2, 6 or more 3. */
+    public static function streakBonus(int $streak): int
+    {
+        return min(3, intdiv(abs($streak), 2));
+    }
+
+    /** Health lost to a won fight: a little more every few rounds, plus the tier of every unit the winner still has. */
+    public static function fightDamage(int $round, int $survivorTiers): int
+    {
+        return 2 + intdiv($round, 3) + $survivorTiers;
+    }
+}
