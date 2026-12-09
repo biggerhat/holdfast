@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { droneArt, terrainArt, tokenArt } from '@/lib/art';
 import { EMBLEMS, FILLED } from '@/lib/emblems';
-import { boardBounds, distance, hexCenter, hexPoints, parseKey } from '@/lib/hex';
+import { distance, hexCenter, hexPoints, parseKey } from '@/lib/hex';
 import { seatColour, type Cell, type PlayerInfo } from '@/types/game';
 import { computed, reactive, ref, watch } from 'vue';
+import HexCanvas from './HexCanvas.vue';
 
 const props = defineProps<{
     cells: Cell[];
@@ -51,33 +52,7 @@ const actionable = (key: string) => props.reachable.has(key) || props.targets.ha
 const emit = defineEmits<{ hex: [key: string]; champion: [seat: number] }>();
 
 const SIZE = 34;
-const bounds = computed(() => boardBounds(props.cells, SIZE));
-const viewBox = computed(() => `${bounds.value.x} ${bounds.value.y} ${bounds.value.w} ${bounds.value.h}`);
 const outline = hexPoints(SIZE - 1.5);
-
-const placed = computed(() =>
-    props.cells.map((c) => {
-        const p = hexCenter(c.q, c.r, SIZE);
-        return { ...c, x: p.x, y: p.y };
-    }),
-);
-
-/** Each wall as a thick line along the shared edge of its two hexes. */
-const wallLines = computed(() =>
-    (props.walls ?? []).map((edge) => {
-        const [a, b] = edge.split('|').map(parseKey);
-        const ca = hexCenter(a.q, a.r, SIZE);
-        const cb = hexCenter(b.q, b.r, SIZE);
-        const dx = cb.x - ca.x;
-        const dy = cb.y - ca.y;
-        const len = Math.hypot(dx, dy) || 1;
-        const mx = (ca.x + cb.x) / 2;
-        const my = (ca.y + cb.y) / 2;
-        const px = (-dy / len) * (SIZE / 2);
-        const py = (dx / len) * (SIZE / 2);
-        return { key: edge, x1: mx - px, y1: my - py, x2: mx + px, y2: my + py };
-    }),
-);
 
 const champions = computed(() =>
     props.players
@@ -205,6 +180,15 @@ const TERRAIN_NAMES: Record<Cell['terrain'], string> = {
     comms_array: 'Communications Array: its owner sees enemy traps within 3 hexes',
 };
 
+function structureTitle(c: Cell): string {
+    const s = props.structures?.[c.key];
+    if (!s) return '';
+    return (
+        (s.kind === 'tower' ? 'Tower: +1 Range nearby' : 'Depot: +1 Energy a turn') +
+        (c.owner === s.owner ? '' : ' (idle: its builder lost the tile; pay its cost to capture or dismantle it)')
+    );
+}
+
 function fill(c: Cell): string {
     return c.claimable && c.owner !== null ? seatColour(c.owner) : '#09121f';
 }
@@ -215,30 +199,21 @@ const healthColour = (ratio: number): string => (ratio > 0.5 ? '#4ade80' : ratio
 </script>
 
 <template>
-    <svg
-        :viewBox="viewBox"
-        preserveAspectRatio="xMidYMid meet"
-        class="hud-glow block h-full w-full select-none"
-        role="application"
-        aria-label="Game board"
+    <HexCanvas
+        class="hud-glow"
+        :cells="cells"
+        :walls="walls"
+        :size="SIZE"
+        :is-actionable="actionable"
+        :cell-label="(c) => `Tile ${c.key}${c.owner !== null ? `, held by seat ${c.owner}` : ''}`"
+        @hex="emit('hex', $event)"
     >
-        <defs>
+        <template #defs>
             <clipPath id="hex-clip"><polygon :points="outline" /></clipPath>
             <clipPath id="token-clip"><circle r="15" /></clipPath>
-        </defs>
-        <g
-            v-for="c in placed"
-            :key="c.key"
-            :data-hex="c.key"
-            :transform="`translate(${c.x} ${c.y})`"
-            class="hex-cell cursor-pointer"
-            :tabindex="actionable(c.key) ? 0 : undefined"
-            :role="actionable(c.key) ? 'button' : undefined"
-            :aria-label="actionable(c.key) ? `Tile ${c.key}${c.owner !== null ? `, held by seat ${c.owner}` : ''}` : undefined"
-            @click="emit('hex', c.key)"
-            @keydown.enter.prevent="emit('hex', c.key)"
-            @keydown.space.prevent="emit('hex', c.key)"
-        >
+        </template>
+
+        <template #tile="{ cell: c }">
             <polygon
                 :points="outline"
                 :fill="fill(c)"
@@ -335,12 +310,7 @@ const healthColour = (ratio: number): string => (ratio > 0.5 ? '#4ade80' : ratio
                 :opacity="c.owner === structures[c.key].owner ? 1 : 0.45"
                 :data-testid="`structure-${structures[c.key].kind}`"
             >
-                <title>
-                    {{
-                        (structures[c.key].kind === 'tower' ? 'Tower: +1 Range nearby' : 'Depot: +1 Energy a turn') +
-                        (c.owner === structures[c.key].owner ? '' : ' (idle: its builder lost the tile; pay its cost to capture or dismantle it)')
-                    }}
-                </title>
+                <title>{{ structureTitle(c) }}</title>
                 <rect x="-13" y="-13" width="9" height="9" rx="1.5" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.4" />
                 <text x="-8.5" y="-5.5" text-anchor="middle" class="fill-slate-100 text-[8px] font-bold">
                     {{ structures[c.key].kind === 'tower' ? 'T' : 'D' }}
@@ -377,124 +347,119 @@ const healthColour = (ratio: number): string => (ratio > 0.5 ? '#4ade80' : ratio
             >
                 {{ c.owner }}
             </text>
-        </g>
+        </template>
 
-        <g v-if="wallLines.length" class="pointer-events-none" data-testid="walls" stroke-linecap="round">
-            <line v-for="w in wallLines" :key="'wall' + w.key" :x1="w.x1" :y1="w.y1" :x2="w.x2" :y2="w.y2" stroke="#0b1220" stroke-width="9" />
-            <line
-                v-for="w in wallLines"
-                :key="'wallc' + w.key"
-                :x1="w.x1"
-                :y1="w.y1"
-                :x2="w.x2"
-                :y2="w.y2"
-                stroke="#e2c27d"
-                stroke-width="4.5"
-                style="filter: drop-shadow(0 0 3px #e2c27d88)"
-            />
-        </g>
-
-        <g v-if="pathPoints.length" class="pointer-events-none">
-            <circle
-                v-for="p in pathPoints"
-                :key="p.key"
-                :cx="p.x"
-                :cy="p.y"
-                r="11"
-                fill="#0ea5e9"
-                fill-opacity="0.85"
-                stroke="white"
-                stroke-width="1.5"
-            />
-            <text v-for="p in pathPoints" :key="'t' + p.key" :x="p.x" :y="p.y + 4" text-anchor="middle" class="fill-white text-[12px] font-bold">
-                {{ p.n }}
-            </text>
-        </g>
-
-        <g
-            v-for="d in drones"
-            :key="'drone' + d.key"
-            class="champion-token"
-            :style="{ transform: `translate(${d.x}px, ${d.y}px)` }"
-            @click.stop="emit('hex', d.key)"
-        >
-            <circle v-if="droneTargets?.has(d.key)" r="14" fill="none" stroke="#f59e0b" stroke-width="3" />
-            <circle v-if="d.selected" r="14" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 2" />
-            <image v-if="drone" :href="drone" x="-13" y="-13" width="26" height="26" class="pointer-events-none" data-testid="drone-art" />
-            <g v-else data-sprite="drone" :stroke="seatColour(d.seat)" stroke-linecap="round">
-                <path d="M-6,-6 L6,6 M6,-6 L-6,6" stroke-width="1.8" />
+        <template #overlay>
+            <g v-if="pathPoints.length" class="pointer-events-none">
                 <circle
-                    v-for="o in [
-                        [-7, -7],
-                        [7, -7],
-                        [-7, 7],
-                        [7, 7],
-                    ]"
-                    :key="o.join()"
-                    :cx="o[0]"
-                    :cy="o[1]"
-                    r="3.2"
-                    fill="#05080f"
-                    stroke-width="1.4"
+                    v-for="p in pathPoints"
+                    :key="p.key"
+                    :cx="p.x"
+                    :cy="p.y"
+                    r="11"
+                    fill="#0ea5e9"
+                    fill-opacity="0.85"
+                    stroke="white"
+                    stroke-width="1.5"
                 />
-                <circle r="3.6" :fill="seatColour(d.seat)" fill-opacity="0.85" stroke="none" />
+                <text v-for="p in pathPoints" :key="'t' + p.key" :x="p.x" :y="p.y + 4" text-anchor="middle" class="fill-white text-[12px] font-bold">
+                    {{ p.n }}
+                </text>
             </g>
-        </g>
 
-        <g
-            v-for="ch in champions"
-            :key="ch.seat"
-            :data-champion="ch.seat"
-            class="champion-token"
-            :style="{ transform: `translate(${ch.x}px, ${ch.y}px)`, transitionDuration: `${glideMs[ch.seat] ?? 250}ms` }"
-            :class="targetSeats.has(ch.seat) ? 'cursor-crosshair' : ''"
-            @click.stop="emit('champion', ch.seat)"
-        >
-            <circle v-if="flashing[ch.seat]" :key="flashing[ch.seat]" r="16" class="hurt-flash pointer-events-none" fill="#fb7185" />
-            <circle
-                v-if="ch.seat === activeSeat"
-                r="21"
-                fill="none"
-                :stroke="seatColour(ch.seat)"
-                stroke-width="2"
-                stroke-opacity="0.7"
-                class="animate-pulse"
-            />
-            <circle v-if="targetSeats.has(ch.seat)" r="24" fill="none" stroke="#f59e0b" stroke-width="3" />
-            <circle r="16" fill="#05080f" :stroke="seatColour(ch.seat)" :stroke-width="ch.seat === you ? 3.5 : 2.2" />
-            <image
-                v-if="token(ch.seat)"
-                :href="token(ch.seat)"
-                x="-15"
-                y="-15"
-                width="30"
-                height="30"
-                preserveAspectRatio="xMidYMid slice"
-                clip-path="url(#token-clip)"
-                class="pointer-events-none"
-                data-testid="token-art"
-            />
-            <path
-                v-else-if="emblems?.[ch.seat] && EMBLEMS[emblems[ch.seat]]"
-                :d="EMBLEMS[emblems[ch.seat]]"
-                transform="scale(0.78)"
-                :fill="FILLED.has(emblems[ch.seat]) ? seatColour(ch.seat) : 'none'"
-                :fill-opacity="0.35"
-                :stroke="seatColour(ch.seat)"
-                stroke-width="1.8"
-                stroke-linejoin="round"
-                stroke-linecap="round"
-                class="pointer-events-none"
-            />
-            <text v-else y="5" text-anchor="middle" class="pointer-events-none text-[14px] font-bold" :style="{ fill: seatColour(ch.seat) }">
-                {{ ch.seat }}
-            </text>
-            <text x="13" y="-9" text-anchor="middle" class="hud-num pointer-events-none fill-slate-100 text-[10px]">{{ ch.seat }}</text>
-            <rect x="-14" y="19" width="28" height="3.5" fill="#10263a" />
-            <rect x="-14" y="19" :width="28 * Math.max(0, ch.health / ch.max_health)" height="3.5" :fill="healthColour(ch.health / ch.max_health)" />
-        </g>
-        <g class="pointer-events-none">
-            <text v-for="f in floaters" :key="f.id" :x="f.x" :y="f.y" text-anchor="middle" class="floater hud-num" :class="f.kind">{{ f.text }}</text>
-        </g>
-    </svg>
+            <g
+                v-for="d in drones"
+                :key="'drone' + d.key"
+                class="champion-token"
+                :style="{ transform: `translate(${d.x}px, ${d.y}px)` }"
+                @click.stop="emit('hex', d.key)"
+            >
+                <circle v-if="droneTargets?.has(d.key)" r="14" fill="none" stroke="#f59e0b" stroke-width="3" />
+                <circle v-if="d.selected" r="14" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 2" />
+                <image v-if="drone" :href="drone" x="-13" y="-13" width="26" height="26" class="pointer-events-none" data-testid="drone-art" />
+                <g v-else data-sprite="drone" :stroke="seatColour(d.seat)" stroke-linecap="round">
+                    <path d="M-6,-6 L6,6 M6,-6 L-6,6" stroke-width="1.8" />
+                    <circle
+                        v-for="o in [
+                            [-7, -7],
+                            [7, -7],
+                            [-7, 7],
+                            [7, 7],
+                        ]"
+                        :key="o.join()"
+                        :cx="o[0]"
+                        :cy="o[1]"
+                        r="3.2"
+                        fill="#05080f"
+                        stroke-width="1.4"
+                    />
+                    <circle r="3.6" :fill="seatColour(d.seat)" fill-opacity="0.85" stroke="none" />
+                </g>
+            </g>
+
+            <g
+                v-for="ch in champions"
+                :key="ch.seat"
+                :data-champion="ch.seat"
+                class="champion-token"
+                :style="{ transform: `translate(${ch.x}px, ${ch.y}px)`, transitionDuration: `${glideMs[ch.seat] ?? 250}ms` }"
+                :class="targetSeats.has(ch.seat) ? 'cursor-crosshair' : ''"
+                @click.stop="emit('champion', ch.seat)"
+            >
+                <circle v-if="flashing[ch.seat]" :key="flashing[ch.seat]" r="16" class="hurt-flash pointer-events-none" fill="#fb7185" />
+                <circle
+                    v-if="ch.seat === activeSeat"
+                    r="21"
+                    fill="none"
+                    :stroke="seatColour(ch.seat)"
+                    stroke-width="2"
+                    stroke-opacity="0.7"
+                    class="animate-pulse"
+                />
+                <circle v-if="targetSeats.has(ch.seat)" r="24" fill="none" stroke="#f59e0b" stroke-width="3" />
+                <circle r="16" fill="#05080f" :stroke="seatColour(ch.seat)" :stroke-width="ch.seat === you ? 3.5 : 2.2" />
+                <image
+                    v-if="token(ch.seat)"
+                    :href="token(ch.seat)"
+                    x="-15"
+                    y="-15"
+                    width="30"
+                    height="30"
+                    preserveAspectRatio="xMidYMid slice"
+                    clip-path="url(#token-clip)"
+                    class="pointer-events-none"
+                    data-testid="token-art"
+                />
+                <path
+                    v-else-if="emblems?.[ch.seat] && EMBLEMS[emblems[ch.seat]]"
+                    :d="EMBLEMS[emblems[ch.seat]]"
+                    transform="scale(0.78)"
+                    :fill="FILLED.has(emblems[ch.seat]) ? seatColour(ch.seat) : 'none'"
+                    :fill-opacity="0.35"
+                    :stroke="seatColour(ch.seat)"
+                    stroke-width="1.8"
+                    stroke-linejoin="round"
+                    stroke-linecap="round"
+                    class="pointer-events-none"
+                />
+                <text v-else y="5" text-anchor="middle" class="pointer-events-none text-[14px] font-bold" :style="{ fill: seatColour(ch.seat) }">
+                    {{ ch.seat }}
+                </text>
+                <text x="13" y="-9" text-anchor="middle" class="hud-num pointer-events-none fill-slate-100 text-[10px]">{{ ch.seat }}</text>
+                <rect x="-14" y="19" width="28" height="3.5" fill="#10263a" />
+                <rect
+                    x="-14"
+                    y="19"
+                    :width="28 * Math.max(0, ch.health / ch.max_health)"
+                    height="3.5"
+                    :fill="healthColour(ch.health / ch.max_health)"
+                />
+            </g>
+            <g class="pointer-events-none">
+                <text v-for="f in floaters" :key="f.id" :x="f.x" :y="f.y" text-anchor="middle" class="floater hud-num" :class="f.kind">{{
+                    f.text
+                }}</text>
+            </g>
+        </template>
+    </HexCanvas>
 </template>

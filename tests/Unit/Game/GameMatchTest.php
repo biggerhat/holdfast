@@ -1,11 +1,11 @@
 <?php
 
+use App\Game\Board\StartPositions;
 use App\Game\Cards\CardRegistry;
 use App\Game\Engine\ChampionStats;
 use App\Game\Engine\GameMatch;
 use App\Game\Engine\Phase;
 use App\Game\Engine\RuleViolation;
-use App\Game\Engine\StartPositions;
 use App\Game\Hex\Hex;
 use App\Game\Rules\RuleSet;
 

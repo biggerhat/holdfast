@@ -5,7 +5,7 @@ namespace App\Services\Game;
 use App\Events\GameUpdated;
 use App\Game\Board\Board;
 use App\Game\Cards\CardRegistry;
-use App\Game\Cards\CardTarget;
+use App\Game\Contracts\GameEngine;
 use App\Game\Draft\Draft;
 use App\Game\Draft\DraftBot;
 use App\Game\Engine\Deployment;
@@ -15,6 +15,7 @@ use App\Game\Engine\RuleViolation;
 use App\Game\Hex\Hex;
 use App\Game\Rules\RuleSet;
 use App\Game\Sim\Bot;
+use App\Game\Types\GameTypes;
 use App\Models\Game;
 use App\Models\GameEvent;
 use App\Models\Seat;
@@ -35,7 +36,7 @@ class GameService
     /** How long the player being waited on has to answer a response window. */
     public const RESPONSE_SECONDS = 25;
 
-    public function __construct(private readonly CardRegistry $registry) {}
+    public function __construct(private readonly CardRegistry $registry, private readonly GameTypes $types) {}
 
     /** @return array{0: Game, 1: Seat} */
     public function create(string $hostName, int $maxPlayers, ?User $user = null, string $map = 'classic', string $mode = 'standard', bool $deployChoice = false, int $turnHours = 0, bool $teams = false): array
@@ -166,7 +167,7 @@ class GameService
      *
      * @param  list<Event>  $events  appended to
      */
-    private function runBots(Game $game, GameMatch $match, array &$events): void
+    private function runBots(Game $game, GameEngine $match, array &$events): void
     {
         if ($this->botDelayMs() > 0 && $game->turn_hours === 0) {
             return; // bots are paced instead: see stepBot()
@@ -176,18 +177,18 @@ class GameService
             return;
         }
         for ($i = 0; $i < 600 && ! $match->isFinished(); $i++) {
-            $actor = $match->pending !== null ? $match->reactionResponder() : $match->activePlayerId();
+            $actor = $match->awaitedSeat();
             $seat = $bots->get($actor);
             if ($seat === null) {
                 return;
             }
-            $bot = new Bot(new Randomizer, $seat->bot_style ?? 'expand', $seat->bot_level ?? 'normal');
+            $bot = $this->types->for($game)->bot($seat);
             $ok = $bot->act($match);
-            array_push($events, ...$bot->events);
+            array_push($events, ...$bot->takeEvents());
             if (! $ok) {
                 // stuck: do the least harmful thing so the game never hangs on a bot
                 try {
-                    array_push($events, ...($match->pending !== null ? $match->forcePass() : $match->endTurn($actor)));
+                    array_push($events, ...$match->forceAdvance());
                 } catch (RuleViolation) {
                     return;
                 }
@@ -201,12 +202,12 @@ class GameService
     }
 
     /** Whether a bot is the one the match is waiting on. */
-    public function waitingOnBot(Game $game, GameMatch $match): bool
+    public function waitingOnBot(Game $game, GameEngine $match): bool
     {
         if ($match->isFinished()) {
             return false;
         }
-        $actor = $match->pending !== null ? $match->reactionResponder() : $match->activePlayerId();
+        $actor = $match->awaitedSeat();
 
         return $game->seats()->where('number', $actor)->where('is_bot', true)->exists();
     }
@@ -222,21 +223,21 @@ class GameService
             if (! $locked || $locked->status !== Game::ACTIVE || $locked->bot_ready_at === null || $locked->bot_ready_at->isFuture()) {
                 return false;
             }
-            $match = $this->match($locked);
-            $actor = $match->pending !== null ? $match->reactionResponder() : $match->activePlayerId();
+            $match = $this->engine($locked);
+            $actor = $match->awaitedSeat();
             $seat = $locked->seats()->where('number', $actor)->where('is_bot', true)->first();
             if ($seat === null) {
                 $locked->update(['bot_ready_at' => null]);
 
                 return false;
             }
-            $bot = new Bot(new Randomizer, $seat->bot_style ?? 'expand', $seat->bot_level ?? 'normal');
+            $bot = $this->types->for($locked)->bot($seat);
             $ok = $bot->step($match);
-            $events = $bot->events;
+            $events = $bot->takeEvents();
             if (! $ok) {
                 // stuck: do the least harmful thing so the game never hangs on a bot
                 try {
-                    array_push($events, ...($match->pending !== null ? $match->forcePass() : $match->endTurn($actor)));
+                    array_push($events, ...$match->forceAdvance());
                 } catch (RuleViolation) {
                     $locked->update(['bot_ready_at' => null]);
 
@@ -460,72 +461,41 @@ class GameService
             if (! $locked || $locked->status !== Game::ACTIVE) {
                 throw new RuleViolation('This game is not being played.');
             }
-            $match = $this->match($locked);
-            if ($action['type'] === 'skip_response' && $match->pending === null) {
-                throw new RuleViolation('Nothing is waiting for a response.');
-            }
-            if ($action['type'] === 'skip_response' && $match->reactionResponder() !== $seat->number) {
-                // anyone may close a window, but only once the responder's time is really up
-                if ($locked->pending_until === null || $locked->pending_until->isFuture()) {
-                    throw new RuleViolation('They still have time to respond.');
-                }
-            } elseif ($action['type'] === 'skip_response') {
-                // the player being waited on pressing skip just answers: pass a window, give up a struggle
-                $action['type'] = $match->stage() === 'struggle' ? 'concede' : 'pass_reaction';
-            }
-            $events = $this->apply($match, $seat->number, $action);
+            $match = $this->engine($locked);
+            $action = $this->types->for($locked)->prepareAction($locked, $match, $seat, $action);
+            $events = $match->act($seat->number, $action);
             $this->runBots($locked, $match, $events);
             $this->save($locked, $match, $events);
         });
         $this->announce($game->fresh());
     }
 
-    public function match(Game $game): GameMatch
+    /** The engine of this game's own type, loaded from its saved state. */
+    public function engine(Game $game): GameEngine
     {
-        return GameMatch::fromArray($game->state, $this->registry);
+        return $this->types->for($game)->load($game->state);
     }
 
-    /** @param  array<string, mixed>  $a  @return list<Event> */
-    private function apply(GameMatch $match, int $player, array $a): array
+    /** The Holdfast match of a Holdfast game (for the parts of the site that read Holdfast state). */
+    public function match(Game $game): GameMatch
     {
-        return match ($a['type']) {
-            'react' => $match->react($player, (int) $a['instance'], isset($a['target_hex']) ? Hex::fromKey($a['target_hex']) : null),
-            'pass_reaction' => $match->passReaction($player),
-            'contest' => $match->contest($player, (int) $a['bid'], (array) ($a['pitch'] ?? [])),
-            'bid' => $match->bid($player, (int) $a['bid'], (array) ($a['pitch'] ?? [])),
-            'concede' => $match->concede($player),
-            'skip_response' => $match->forcePass(),
-            'move' => $match->move($player, array_map(Hex::fromKey(...), $a['path'])),
-            'deploy_drone' => $match->deployDrone($player, Hex::fromKey($a['hex'])),
-            'move_drone' => $match->moveDrone($player, Hex::fromKey($a['from']), Hex::fromKey($a['hex'])),
-            'respawn' => $match->respawn($player, Hex::fromKey($a['hex']), array_map(Hex::fromKey(...), $a['lose'] ?? [])),
-            'build' => $match->buildStructure($player, (string) $a['kind'], Hex::fromKey($a['hex']), isset($a['toward']) ? Hex::fromKey($a['toward']) : null),
-            'take_structure' => $match->takeStructure($player, Hex::fromKey($a['hex']), (string) $a['mode']),
-            'end_turn' => $match->endTurn($player),
-            'charge' => $match->charge($player, (int) $a['instance'], (int) $a['amount']),
-            'pitch' => $match->pitch($player, (int) $a['instance']),
-            'cash_in' => $match->cashIn($player, (int) $a['instance']),
-            'play_card' => $match->playCard($player, (int) $a['instance'], new CardTarget(
-                isset($a['target_player']) ? (int) $a['target_player'] : null,
-                isset($a['target_hex']) ? Hex::fromKey($a['target_hex']) : null,
-                isset($a['target_item']) ? (int) $a['target_item'] : null,
-            )),
-            default => throw new RuleViolation('Unknown action.'),
-        };
+        $engine = $this->engine($game);
+
+        return $engine instanceof GameMatch ? $engine : throw new \LogicException("Game {$game->uuid} is not a Holdfast game.");
     }
 
     /** @param  list<Event>  $events */
-    private function save(Game $game, GameMatch $match, array $events): void
+    private function save(Game $game, GameEngine $match, array $events): void
     {
         $game->state = $match->toArray();
         $game->version++;
         // every step of a window gets a fresh clock; none when nothing is waiting
-        $game->pending_until = $match->pending === null ? null : now()->addSeconds(self::RESPONSE_SECONDS);
+        $game->pending_until = ! $match->isAnswering() ? null : now()->addSeconds(self::RESPONSE_SECONDS);
         // when a bot is up, it may move again after its pause; nobody is paced otherwise
         $game->bot_ready_at = $game->turn_hours === 0 && $this->botDelayMs() > 0 && $this->waitingOnBot($game, $match) ? now()->addMilliseconds($this->botDelayMs()) : null;
         if ($match->isFinished()) {
             $game->status = Game::FINISHED;
-            $game->winner_seat = $match->winner;
+            $game->winner_seat = $match->winnerSeat();
         }
         $notify = $this->setDeadline($game, $match);
         $game->save();
@@ -549,7 +519,7 @@ class GameService
      *
      * @return ?array{0: int, 1: bool} the seat to tell, and whether it is an answer rather than a turn, when that changed
      */
-    private function setDeadline(Game $game, GameMatch $match): ?array
+    private function setDeadline(Game $game, GameEngine $match): ?array
     {
         if ($game->turn_hours === 0) {
             return null;
@@ -560,8 +530,8 @@ class GameService
 
             return null;
         }
-        $answering = $match->pending !== null;
-        $actor = $answering ? $match->reactionResponder() : $match->activePlayerId();
+        $answering = $match->isAnswering();
+        $actor = $match->awaitedSeat();
         $key = $actor * 2 + ($answering ? 1 : 0);
         if ($game->deadline_actor === $key) {
             return null;
@@ -594,21 +564,20 @@ class GameService
             if (! $locked || $locked->status !== Game::ACTIVE || $locked->turn_hours === 0 || $locked->turn_deadline === null || $locked->turn_deadline->isFuture()) {
                 return false;
             }
-            $match = $this->match($locked);
-            $actor = $match->pending !== null ? $match->reactionResponder() : $match->activePlayerId();
+            $match = $this->engine($locked);
+            $actor = $match->awaitedSeat();
             $events = [new Event('turn_timeout', ['player' => $actor])];
-            $bot = new Bot(new Randomizer, 'adaptive', 'easy');
+            $bot = $this->types->for($locked)->standIn();
             for ($i = 0; $i < 600 && ! $match->isFinished(); $i++) {
-                $now = $match->pending !== null ? $match->reactionResponder() : $match->activePlayerId();
-                if ($now !== $actor || ($match->pending === null && $match->activePlayerId() !== $actor)) {
+                $now = $match->awaitedSeat();
+                if ($now !== $actor) {
                     break;
                 }
                 $ok = $bot->act($match);
-                array_push($events, ...$bot->events);
-                $bot->events = [];
+                array_push($events, ...$bot->takeEvents());
                 if (! $ok) {
                     try {
-                        array_push($events, ...($match->pending !== null ? $match->forcePass() : $match->endTurn($actor)));
+                        array_push($events, ...$match->forceAdvance());
                     } catch (RuleViolation) {
                         break;
                     }

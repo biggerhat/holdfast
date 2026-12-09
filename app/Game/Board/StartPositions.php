@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Game\Engine;
+namespace App\Game\Board;
 
 use App\Game\Hex\Hex;
 use InvalidArgumentException;

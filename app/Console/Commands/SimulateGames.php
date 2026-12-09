@@ -54,7 +54,7 @@ class SimulateGames extends Command
             $steps = 0;
             $stuck = false;
             while (! $m->isFinished() && $m->round <= $cap && $steps++ < 5000) {
-                $actor = $m->pending !== null ? $m->reactionResponder() : $m->activePlayerId();
+                $actor = $m->awaitedSeat();
                 if (! $bots[$actor]->act($m)) {
                     $stuck = true;
                     break;

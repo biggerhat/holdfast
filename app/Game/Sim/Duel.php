@@ -66,12 +66,12 @@ final class Duel
                 ];
                 $steps = 0;
                 while (! $m->isFinished() && $m->round <= $cap && $steps++ < 5000) {
-                    $actor = $m->pending !== null ? $m->reactionResponder() : $m->activePlayerId();
+                    $actor = $m->awaitedSeat();
                     if (! $bots[$actor]->act($m)) {
                         break;
                     }
                 }
-                $winner = $m->winner;
+                $winner = $m->winnerSeat();
                 if ($winner === null) {
                     [$x, $y] = [$m->board->countOwnedBy(1), $m->board->countOwnedBy(2)];
                     $winner = $x === $y ? null : ($x > $y ? 1 : 2);
