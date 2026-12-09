@@ -43,6 +43,10 @@
             {
                 "tag": "Screen",
                 "text": "The dashboard sidebar now links to Play, Rules, Characters, Cards, Stats and Updates instead of the old starter-kit links."
+            },
+            {
+                "tag": "Screen",
+                "text": "Fixed: Barricades (and capturing or dismantling enemy structures) could not be started, because the board never learned which tiles you own outside a respawn."
             }
         ]
     },

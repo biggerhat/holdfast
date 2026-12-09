@@ -222,7 +222,8 @@ class GameView
                     ? array_map(fn (Hex $h) => $h->key(), $m->respawnOptions($viewer))
                     : [],
                 'respawn_cost' => $m->phase === Phase::Respawn && $viewer === $m->activePlayerId() ? $m->respawnTileCost($viewer) : 0,
-                'owned' => $m->phase === Phase::Respawn && $viewer === $m->activePlayerId() ? array_map(fn (Hex $h) => $h->key(), $m->board->ownedBy($viewer)) : [],
+                // always: respawn picks tiles to give up, and building (Barricade, capture, dismantle) picks one of your own tiles
+                'owned' => array_map(fn (Hex $h) => $h->key(), $m->board->ownedBy($viewer)),
             ];
         }
 
