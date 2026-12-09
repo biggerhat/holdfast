@@ -14,6 +14,11 @@ use InvalidArgumentException;
 
 class GauntletController extends Controller
 {
+    public function index(Request $request): Response
+    {
+        return Inertia::render('Gauntlet/Index', ['last' => $request->cookie('gauntlet_run')]);
+    }
+
     /** Watch one fight between two boards written as text (see BoardSpec). Nothing is stored. */
     public function replay(Request $request): Response
     {

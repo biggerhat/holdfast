@@ -20,7 +20,14 @@ const props = defineProps<{
     themes: Record<string, string>;
     /** how long a glide takes, in ms (0 while scrubbing) */
     glideMs: number;
+    /** tiles that can be chosen: they are lit, join the Tab order and send `hex` when chosen */
+    highlight?: Set<string>;
+    /** the tile that is picked up, ringed */
+    selected?: string | null;
+    /** health, shield and mana bars on the units (off while arranging a board) */
+    bars?: boolean;
 }>();
+const emit = defineEmits<{ hex: [key: string] }>();
 
 const SIZE = 34;
 const outline = hexPoints(SIZE - 1.5);
@@ -64,11 +71,30 @@ const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 
 </script>
 
 <template>
-    <HexCanvas :cells="cells" :walls="walls" :size="SIZE" label="Fight" class="hud-glow">
+    <HexCanvas
+        :cells="cells"
+        :walls="walls"
+        :size="SIZE"
+        label="Fight"
+        class="hud-glow"
+        :is-actionable="(key: string) => highlight?.has(key) ?? false"
+        :cell-label="(c: ArenaCell) => `Tile ${c.key}`"
+        @hex="emit('hex', $event)"
+    >
         <template #tile="{ cell: c }">
             <polygon :points="outline" :fill="TERRAIN[c.terrain]?.fill ?? '#09121f'" stroke="#17485c" stroke-width="1.2" stroke-linejoin="round" />
             <polygon v-if="zoneTint(c) !== 'none'" :points="outline" :fill="zoneTint(c)" fill-opacity="0.06" class="pointer-events-none" />
             <title>{{ TERRAIN[c.terrain]?.label ?? c.terrain }}</title>
+            <polygon
+                v-if="highlight?.has(c.key)"
+                :points="outline"
+                fill="#38bdf8"
+                fill-opacity="0.14"
+                stroke="#38bdf8"
+                stroke-width="1.2"
+                class="pointer-events-none"
+            />
+            <polygon v-if="selected === c.key" :points="outline" fill="none" stroke="#fff" stroke-width="3" class="pointer-events-none" />
             <g v-if="c.terrain === 'reactor_core'" fill="none" stroke="#fbbf24" class="pointer-events-none">
                 <circle r="13" stroke-width="1.4" stroke-dasharray="4 3" class="core-spin" />
                 <circle r="7" stroke-width="2" />
@@ -127,11 +153,13 @@ const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 
                     u.unit[0].toUpperCase()
                 }}</text>
                 <text y="-19" text-anchor="middle" class="fill-amber-300 text-[9px]">{{ '★'.repeat(u.star) }}</text>
-                <rect x="-14" y="19" width="28" height="3.5" fill="#10263a" />
-                <rect x="-14" y="19" :width="28 * Math.max(0, u.hp / u.maxHp)" height="3.5" :fill="healthColour(u.hp / u.maxHp)" />
-                <rect v-if="u.ward > 0" x="-14" y="17" :width="Math.min(28, (28 * u.ward) / u.maxHp)" height="2" fill="#7dd3fc" />
-                <rect v-if="u.maxMana > 0" x="-14" y="23" width="28" height="2.5" fill="#10263a" />
-                <rect v-if="u.maxMana > 0" x="-14" y="23" :width="28 * Math.min(1, u.mana / u.maxMana)" height="2.5" fill="#60a5fa" />
+                <template v-if="bars !== false">
+                    <rect x="-14" y="19" width="28" height="3.5" fill="#10263a" />
+                    <rect x="-14" y="19" :width="28 * Math.max(0, u.hp / u.maxHp)" height="3.5" :fill="healthColour(u.hp / u.maxHp)" />
+                    <rect v-if="u.ward > 0" x="-14" y="17" :width="Math.min(28, (28 * u.ward) / u.maxHp)" height="2" fill="#7dd3fc" />
+                    <rect v-if="u.maxMana > 0" x="-14" y="23" width="28" height="2.5" fill="#10263a" />
+                    <rect v-if="u.maxMana > 0" x="-14" y="23" :width="28 * Math.min(1, u.mana / u.maxMana)" height="2.5" fill="#60a5fa" />
+                </template>
             </g>
             <g class="pointer-events-none">
                 <text

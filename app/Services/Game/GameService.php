@@ -12,6 +12,8 @@ use App\Game\Engine\Deployment;
 use App\Game\Engine\Event;
 use App\Game\Engine\GameMatch;
 use App\Game\Engine\RuleViolation;
+use App\Game\Gauntlet\Run\RunEngine;
+use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Hex\Hex;
 use App\Game\Rules\RuleSet;
 use App\Game\Sim\Bot;
@@ -45,6 +47,21 @@ class GameService
             $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::LOBBY, 'max_players' => $maxPlayers, 'map' => $map, 'mode' => $mode, 'deploy_choice' => $deployChoice, 'turn_hours' => $turnHours, 'team_mode' => $teams && $maxPlayers === 4]);
 
             return [$game, $this->addSeat($game, 1, $hostName, $user)];
+        });
+    }
+
+    /**
+     * Start a solo auto-battler run: one seat, already under way with its first shop dealt.
+     *
+     * @return array{0: Game, 1: Seat}
+     */
+    public function startRun(string $name, ?User $user = null, ?int $seed = null): array
+    {
+        return DB::transaction(function () use ($name, $user, $seed) {
+            $run = RunEngine::start($seed ?? random_int(1, PHP_INT_MAX >> 16), app(UnitRegistry::class));
+            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => 1, 'game_type' => Game::TYPE_GAUNTLET, 'state' => $run->toArray(), 'version' => 1]);
+
+            return [$game, $this->addSeat($game, 1, $name, $user)];
         });
     }
 

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import ReplayBoard from '@/components/gauntlet/ReplayBoard.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
-import { effectsAt, lastTick, stateAt, TICKS_PER_SECOND, type BattleEvent, type SetupUnit } from '@/lib/replay';
+import { useReplay } from '@/composables/useReplay';
+import { TICKS_PER_SECOND, type BattleEvent, type SetupUnit } from '@/lib/replay';
 import { seatColour } from '@/types/game';
 import { Head, router } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 interface UnitInfo {
     id: string;
@@ -36,60 +37,15 @@ const run = () =>
     router.get(route('gauntlet.replay'), { a: form.value.a, b: form.value.b, walls: form.value.walls || undefined }, { preserveState: false });
 const add = (side: 'a' | 'b', id: string) => (form.value[side] = form.value[side].trim() ? `${form.value[side].trim()},${id}` : id);
 
-// --- playback: `clock` runs from 0 to the end of the fight plus one tick; tick -1 is the board before anything happens ---
-const end = computed(() => lastTick(props.events) + 1);
-const clock = ref(0);
-const playing = ref(false);
-const speed = ref(1);
-const tick = computed(() => Math.floor(clock.value) - 1);
-const seconds = computed(() => (Math.max(0, tick.value) / TICKS_PER_SECOND).toFixed(1));
-const finished = computed(() => clock.value >= end.value);
+const setupRef = computed(() => props.setup);
+const eventsRef = computed(() => props.events);
+const { end, clock, playing, speed, seconds, finished, toggle, restart, scrubTo, units: list, fx, glideMs } = useReplay(setupRef, eventsRef);
+const scrub = (e: Event) => scrubTo(Number((e.target as HTMLInputElement).value));
 
-let frame = 0;
-let last = 0;
-function loop(now: number) {
-    if (playing.value) {
-        clock.value = Math.min(end.value, clock.value + ((now - last) / 1000) * TICKS_PER_SECOND * speed.value);
-        if (clock.value >= end.value) playing.value = false;
-    }
-    last = now;
-    frame = requestAnimationFrame(loop);
-}
-onMounted(() => {
-    last = performance.now();
-    frame = requestAnimationFrame(loop);
-    if (props.events.length) playing.value = true;
-});
-onBeforeUnmount(() => cancelAnimationFrame(frame));
-watch(
-    () => props.events,
-    () => {
-        clock.value = 0;
-        playing.value = props.events.length > 0;
-    },
-);
-
-const toggle = () => {
-    if (finished.value) clock.value = 0;
-    playing.value = !playing.value;
-};
-const restart = () => {
-    clock.value = 0;
-    playing.value = true;
-};
-const scrub = (e: Event) => {
-    playing.value = false;
-    clock.value = Number((e.target as HTMLInputElement).value);
-};
-
-const state = computed(() => stateAt(props.setup, props.events, tick.value));
-const fx = computed(() => effectsAt(props.events, clock.value - 1));
-const list = computed(() => Object.values(state.value));
 const themes = computed(() => Object.fromEntries(props.units.map((u) => [u.id, u.theme])));
 const names = computed(() => Object.fromEntries(props.units.map((u) => [u.id, u.name])));
 const side = (s: 'a' | 'b') => list.value.filter((u) => u.side === s);
 const sideColour = (s: 'a' | 'b') => seatColour(s === 'a' ? 1 : 2);
-const glideMs = computed(() => (playing.value ? Math.round(420 / speed.value) : 0));
 const verdict = computed(() => {
     if (!props.summary) return '';
     const secs = (props.summary.ticks / TICKS_PER_SECOND).toFixed(1);

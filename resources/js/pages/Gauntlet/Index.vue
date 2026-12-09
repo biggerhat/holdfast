@@ -1,0 +1,47 @@
+<script setup lang="ts">
+import SiteLayout from '@/components/site/SiteLayout.vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+
+defineProps<{ last: string | null }>();
+const start = () => router.post(route('gauntlet.runs.start'));
+</script>
+
+<template>
+    <Head title="Gauntlet" />
+    <SiteLayout>
+        <div class="mx-auto max-w-3xl space-y-8 px-4 py-12">
+            <header>
+                <h1 class="text-4xl font-bold uppercase tracking-wider">Gauntlet</h1>
+                <p class="mt-3 text-lg text-slate-300">
+                    A solo auto-battler on the Holdfast hex board. Each round you buy units from a shared pool, set them out on your half of the board
+                    and watch them fight on their own. Lose a fight and you lose health; last thirty rounds and the Gauntlet is yours.
+                </p>
+            </header>
+            <ul class="list-disc space-y-1 pl-5 text-slate-300">
+                <li>Three copies of a unit merge into a stronger one, up to three stars.</li>
+                <li>Units sharing a trait buff each other: field two or four different units with the same trait.</li>
+                <li>Save gold for interest, spend it on levels to field more units, or reroll for the unit you need.</li>
+                <li>From round 3 you may put up a wall on the edge between two of your tiles. Nothing walks or shoots across it.</li>
+            </ul>
+            <div class="flex flex-wrap items-center gap-3">
+                <button
+                    type="button"
+                    class="rounded-sm bg-cyan-400 px-6 py-2 font-bold uppercase tracking-wide text-slate-950 hover:bg-cyan-300"
+                    data-testid="start-run"
+                    @click="start"
+                >
+                    Start a run
+                </button>
+                <Link
+                    v-if="last"
+                    :href="route('gauntlet.runs.show', last)"
+                    class="rounded-sm border border-slate-600 px-4 py-2 text-sm uppercase tracking-wide hover:bg-slate-800"
+                    data-testid="continue-run"
+                >
+                    Continue your last run
+                </Link>
+                <Link :href="route('gauntlet.replay')" class="text-sm text-slate-400 underline hover:text-cyan-300">Fight test bench</Link>
+            </div>
+        </div>
+    </SiteLayout>
+</template>

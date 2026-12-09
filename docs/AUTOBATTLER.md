@@ -87,7 +87,7 @@ A pure function of the two boards and the map: **no randomness**, so the same in
 | 1 | **Battle core**: schema, deterministic sim, CLI (`gauntlet:battle`), 10 units, tests | done |
 | 2 | **Replay UI**: watch a recorded fight on `HexCanvas` with speed and scrub (`/gauntlet`) | done |
 | 3 | **Run engine**: shop, pool, economy, merging, bot boards, `GameType`, `gauntlet:simulate` | done |
-| 4 | **Run UI**: shop, bench, board, wall placement, Commander/Coach/Sponsor picker | |
+| 4 | **Run UI**: shop, bench, board, wall placement, Commander/Coach/Sponsor picker | shop, board, walls and fights done; the picker is not |
 | 5 | **Ghosts**: snapshots, matching by round and rating, leaderboard, watch your ghost's fights | |
 | 6 | **Content and balance**: about 32 units (4 per Commander), balance with the simulator, tune Commanders | |
 
@@ -113,3 +113,10 @@ A pure function of the two boards and the map: **no randomness**, so the same in
 - **Slow-paced (Daily/Relaxed) runs do not work yet.** The clock and the stand-in bot decide a "turn" by whose move it is, and in a solo run that never changes. The contract needs a turn counter before runs can be paced. Runs started in phase 4 will be unpaced.
 - **Balance cliff at round 15.** First simulation (100 runs, seed 1): 41 runs lasted all 30 rounds, the median ended in round 17, and 10% were out by round 15. Round 15 is where opponents first get a three-star unit. The curve wants smoothing before content grows (phase 6).
 - Opponents are made-up boards only; ghosts of real runs are phase 5.
+
+## The run screen (phase 4, first part)
+
+- **Routes:** `/gauntlet` (landing, start a run), `POST /gauntlet/runs`, `/gauntlet/runs/{uuid}` (the run) and `POST .../actions`; the fight test bench moved to `/gauntlet/replay`. A run is held by the same seat cookie as a Holdfast game, plus a `gauntlet_run` cookie for "Continue your last run".
+- **Page:** `Gauntlet/Run.vue` shows health, gold, level and the results so far, the board (click a unit, then a tile or bench slot), bench, shop, trait counts and a unit card. The fight plays in a dialog (`useReplay`, shared with the replay page) and the last fight can be watched again. Walls are placed in a mode that takes two neighbouring tiles.
+- `RunView` builds what the page sees; the last fight is an optional Inertia prop, sent only after "Fight" or "Watch last fight".
+- **Not yet:** the Commander, Coach and Sponsor picks (the engine does not use them yet), and a browser test (e2e cannot run in this environment, so the page is covered by feature tests, `vue-tsc` and a production build only).

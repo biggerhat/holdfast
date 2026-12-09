@@ -3,6 +3,7 @@
 use App\Game\Cards\CardRegistry;
 use App\Http\Controllers\Games\GameActionController;
 use App\Http\Controllers\Games\GameController;
+use App\Http\Controllers\Gauntlet\RunController as GauntletRunController;
 use App\Http\Controllers\GauntletController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\ReferenceController;
@@ -32,7 +33,13 @@ Route::get('/health', function () {
     return response()->json(['ok' => $ok, 'slow_games' => $slow, 'overdue' => $overdue, 'scheduler_seconds_ago' => $age], $ok ? 200 : 503);
 })->name('health');
 Route::get('/stats', StatsController::class)->name('stats');
-Route::get('/gauntlet', [GauntletController::class, 'replay'])->name('gauntlet.replay');
+Route::get('/gauntlet', [GauntletController::class, 'index'])->name('gauntlet.index');
+Route::get('/gauntlet/replay', [GauntletController::class, 'replay'])->name('gauntlet.replay');
+Route::post('/gauntlet/runs', [GauntletRunController::class, 'start'])->name('gauntlet.runs.start')->middleware('throttle:20,1,gauntlet-start');
+Route::prefix('/gauntlet/runs/{game:uuid}')->name('gauntlet.runs.')->group(function () {
+    Route::get('/', [GauntletRunController::class, 'show'])->name('show');
+    Route::post('/actions', [GauntletRunController::class, 'act'])->name('actions')->middleware('throttle:240,1,gauntlet-actions');
+});
 Route::get('/updates', [ReferenceController::class, 'updates'])->name('updates');
 Route::get('/credits', [ReferenceController::class, 'credits'])->name('credits');
 Route::get('/cards/{card}/print', [ReferenceController::class, 'printCard'])->name('cards.print');

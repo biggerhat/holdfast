@@ -1,0 +1,120 @@
+<?php
+
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Models\Game;
+use App\Services\Game\GameService;
+use App\Services\Game\SeatResolver;
+use Inertia\Testing\AssertableInertia as Assert;
+
+/** A browser holding this run's seat. */
+function holding(Game $game, string $token)
+{
+    return test()->withCookie(SeatResolver::cookieName($game), $token);
+}
+
+function newRun(): array
+{
+    $response = test()->post(route('gauntlet.runs.start'));
+    $game = Game::query()->where('game_type', Game::TYPE_GAUNTLET)->latest('id')->firstOrFail();
+    $response->assertRedirect(route('gauntlet.runs.show', $game));
+
+    return [$game, $game->seats()->first()];
+}
+
+it('shows the landing page, with a way back to the last run once there is one', function () {
+    $this->get(route('gauntlet.index'))->assertOk()->assertInertia(fn (Assert $p) => $p->component('Gauntlet/Index')->where('last', null));
+});
+
+it('starts a run for a guest: a gauntlet game, one seat held by a cookie, and a way back to it', function () {
+    $response = $this->post(route('gauntlet.runs.start'));
+
+    $game = Game::query()->latest('id')->first();
+    expect($game->game_type)->toBe('gauntlet')->and($game->status)->toBe(Game::ACTIVE)->and($game->seats)->toHaveCount(1)->and($game->state['round'])->toBe(1);
+    $response->assertRedirect(route('gauntlet.runs.show', $game))->assertCookie(SeatResolver::cookieName($game))->assertCookie('gauntlet_run');
+});
+
+it('shows the player their own run', function () {
+    [$game, $seat] = newRun();
+
+    holding($game, $seat->token)->get(route('gauntlet.runs.show', $game))->assertOk()->assertInertia(fn (Assert $p) => $p
+        ->component('Gauntlet/Run')
+        ->where('uuid', $game->uuid)
+        ->where('run.round', 1)->where('run.hp', 40)->where('run.gold', 5)->where('run.level', 2)->where('run.boardSize', 2)
+        ->has('run.shop', 5)->has('run.bench', 9)->where('run.board', [])->where('run.wallsAllowed', 0)
+        ->has('units', 10)->has('traitInfo')->has('cells', 37)
+        // the fight is large and comes only when asked for
+        ->missing('lastFight'));
+});
+
+it('keeps a run to the browser that holds it', function () {
+    [$game] = newRun();
+
+    $this->get(route('gauntlet.runs.show', $game))->assertForbidden();
+    $this->post(route('gauntlet.runs.actions', $game), ['type' => 'reroll'])->assertForbidden();
+});
+
+it('does not show a Holdfast game as a run', function () {
+    [$game, $seat] = app(GameService::class)->create('Ada', 2);
+
+    holding($game, $seat->token)->get(route('gauntlet.runs.show', $game))->assertNotFound();
+});
+
+it('plays actions: buy, move, reroll, level up', function () {
+    [$game, $seat] = newRun();
+    $offered = $game->state['shop'][0];
+    $browser = fn () => holding($game, $seat->token);
+
+    $browser()->post(route('gauntlet.runs.actions', $game), ['type' => 'buy', 'slot' => 0])->assertRedirect()->assertSessionHasNoErrors();
+    expect($game->fresh()->state['bench'][0]['unit'])->toBe($offered);
+
+    $browser()->post(route('gauntlet.runs.actions', $game), ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 0], 'to' => ['zone' => 'board', 'ref' => '0,1']])->assertSessionHasNoErrors();
+    expect($game->fresh()->state['board']['0,1']['unit'])->toBe($offered)->and($game->fresh()->state['bench'][0])->toBeNull();
+});
+
+it('says what the rules say when an action is refused, and changes nothing', function () {
+    [$game, $seat] = newRun();
+    $before = $game->fresh()->state;
+
+    holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 3], 'to' => ['zone' => 'board', 'ref' => '0,1']])->assertRedirect()->assertSessionHasErrors(['action' => 'There is nothing there to move.']);
+    holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'place_wall', 'edge' => '0,1|0,2'])->assertSessionHasErrors('action');
+
+    expect($game->fresh()->state)->toBe($before);
+});
+
+it('rejects an action that is not even shaped right', function (array $action) {
+    [$game, $seat] = newRun();
+
+    holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), $action)->assertSessionHasErrors();
+})->with([
+    'no type' => [[]],
+    'an unknown type' => [['type' => 'cheat']],
+    'a buy without a slot' => [['type' => 'buy']],
+    'a slot out of range' => [['type' => 'buy', 'slot' => 9]],
+    'a move without a destination' => [['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 0]]],
+    'a place that is neither bench nor board' => [['type' => 'sell', 'from' => ['zone' => 'hand', 'ref' => 0]]],
+    'a wall that is not an edge' => [['type' => 'place_wall', 'edge' => 'nonsense']],
+]);
+
+it('sends the last fight when it is asked for, after the player says ready', function () {
+    [$game, $seat] = newRun();
+    holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'ready'])->assertRedirect();
+
+    $headers = ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()), 'X-Inertia-Partial-Component' => 'Gauntlet/Run', 'X-Inertia-Partial-Data' => 'run,lastFight'];
+    $page = holding($game, $seat->token)->withHeaders($headers)->get(route('gauntlet.runs.show', $game))->assertOk()->json('props');
+
+    expect($page['run']['round'])->toBeGreaterThanOrEqual(1)->and($page['lastFight'])->toHaveKeys(['round', 'opponent', 'winner', 'damage', 'walls', 'setup', 'events'])
+        ->and($page['lastFight']['round'])->toBe(1)->and($page['run']['history'])->toHaveCount(1);
+});
+
+it('ends the run at zero health and refuses further play', function () {
+    [$game, $seat] = newRun();
+    $state = $game->state;
+    $state['hp'] = 1;
+    $game->update(['state' => $state]);
+
+    holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'ready'])->assertSessionHasNoErrors();
+    holding($game, $seat->token)->get(route('gauntlet.runs.show', $game))->assertInertia(fn (Assert $p) => $p->where('run.status', 'lost')->where('run.hp', 0));
+    holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'reroll'])->assertSessionHasErrors(['action' => 'This game is not being played.']);
+
+    expect($game->fresh()->status)->toBe(Game::FINISHED);
+});

@@ -19,7 +19,8 @@ class AppServiceProvider extends ServiceProvider
         // card data is read from JSON once per process
         $this->app->singleton(CardRegistry::class, fn () => CardRegistry::default());
         // every game the site can host; add a second game's GameType here
-        $this->app->singleton(GameTypes::class, fn ($app) => new GameTypes(new HoldfastType($app->make(CardRegistry::class)), new GauntletType(UnitRegistry::default())));
+        $this->app->singleton(UnitRegistry::class, fn () => UnitRegistry::default());
+        $this->app->singleton(GameTypes::class, fn ($app) => new GameTypes(new HoldfastType($app->make(CardRegistry::class)), new GauntletType($app->make(UnitRegistry::class))));
     }
 
     /**
