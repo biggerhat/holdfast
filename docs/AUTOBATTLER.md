@@ -88,7 +88,7 @@ A pure function of the two boards and the map: **no randomness**, so the same in
 | 2 | **Replay UI**: watch a recorded fight on `HexCanvas` with speed and scrub (`/gauntlet`) | done |
 | 3 | **Run engine**: shop, pool, economy, merging, bot boards, `GameType`, `gauntlet:simulate` | done |
 | 4 | **Run UI**: shop, bench, board, wall placement, Commander/Coach/Sponsor picker | done |
-| 5 | **Ghosts**: snapshots, matching by round and rating, leaderboard, watch your ghost's fights | done |
+| 5 | **Ghosts**: snapshots, matching by round and rating, leaderboard, watch your ghost's fights | snapshots, matching by power and the leaderboard done; rating matching and watching a ghost's fights are not |
 | 6 | **Content and balance**: about 32 units (4 per Commander), balance with the simulator, tune Commanders | |
 
 ## Risks
