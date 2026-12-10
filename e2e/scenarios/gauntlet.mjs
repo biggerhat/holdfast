@@ -46,6 +46,7 @@ export default async function ({ a, base, OUT }) {
     await a.waitForSelector('[data-testid="fight"]');
     await a.screenshot({ path: `${OUT}/gauntlet-fight.png` });
     expect((await a.locator('[data-testid="fight-tally"]').count()) === 1, 'the fight shows who is left standing');
+    expect((await a.locator('[data-testid="fight"] [data-testid="unit-bars"]').count()) > 0, 'the fight shows health and energy bars on the units');
     await a.keyboard.press('Escape');
     await a.waitForFunction(() => !document.querySelector('[data-testid="fight"]'));
     expect((await a.textContent('[data-testid="round"]')).trim().startsWith('2'), 'the next round has begun');
