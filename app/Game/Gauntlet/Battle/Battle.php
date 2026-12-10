@@ -23,7 +23,7 @@ final class Battle
 
     public const SUDDEN_DEATH_FROM = 300;
 
-    public const CORE_MANA = 5;
+    public const CORE_ENERGY = 5;
 
     private const STAR_PCT = [1 => 100, 2 => 180, 3 => 320];
 
@@ -38,6 +38,9 @@ final class Battle
 
     /** @var list<array<string, mixed>> every unit as the fight began */
     private array $initial = [];
+
+    /** The tick being played, for the things that need to know the time (taunts, statuses). */
+    private int $now = 0;
 
     private function __construct(private readonly HexMap $map, private readonly UnitRegistry $registry) {}
 
@@ -88,15 +91,16 @@ final class Battle
                 $s['range'],
                 max(1, intdiv($s['attack_interval'] * 100, 100 + $carried['attack_speed_pct'])),
                 $s['move_interval'],
-                $def['mana']['max'] ?? 0,
-                $def['mana']['per_attack'] ?? 0,
+                $def['energy']['max'] ?? 0,
+                $def['energy']['per_attack'] ?? 0,
                 $def['ability'] ?? null,
                 $starPct,
-                $def['mana']['start'] ?? 0,
+                $def['energy']['start'] ?? 0,
+                $def['energy']['per_hit'] ?? 0,
             );
             $this->occupied[$hex->key()] = $id;
             $unit = $this->units[$id];
-            $this->initial[] = ['id' => $id, 'side' => $side, 'unit' => $unit->unit, 'star' => $star, 'hex' => $hex->key(), 'max_hp' => $unit->maxHp, 'max_mana' => $unit->maxMana, 'mana' => $unit->mana];
+            $this->initial[] = ['id' => $id, 'side' => $side, 'unit' => $unit->unit, 'star' => $star, 'hex' => $hex->key(), 'max_hp' => $unit->maxHp, 'max_energy' => $unit->maxEnergy, 'energy' => $unit->energy];
         }
     }
 
@@ -137,7 +141,8 @@ final class Battle
             $ticks = $t;
             $this->tick($t);
             if ($t % 10 === 0) {
-                $this->coreMana($t);
+                $this->coreEnergy($t);
+                $this->tickDots($t);
                 if ($t >= self::SUDDEN_DEATH_FROM) {
                     $this->suddenDeath($t);
                 }
@@ -189,10 +194,12 @@ final class Battle
 
     /**
      * Every unit that may act decides from the board as it stood at the start of the tick, then the decisions are
-     * carried out: casts, then attacks, then moves. Nobody reacts to a move made in the same tick.
+     * carried out: casts, then attacks, then moves. Nobody reacts to a move made in the same tick, and a stun that lands
+     * this tick stops what a unit decides from the next one on (so neither side's cast order can cancel the other's action).
      */
     private function tick(int $t): void
     {
+        $this->now = $t;
         $order = array_keys($this->units);
         if ($t % 2 === 1) {
             $order = array_reverse($order);
@@ -200,7 +207,7 @@ final class Battle
         $intents = [];
         foreach ($order as $id) {
             $c = $this->units[$id];
-            if (! $c->removed && $c->nextAct <= $t) {
+            if (! $c->removed && $c->nextAct <= $t && $c->stunUntil <= $t) {
                 $intents[$id] = $this->decide($c);
             }
         }
@@ -227,7 +234,7 @@ final class Battle
             return ['kind' => 'wait', 'target' => null, 'step' => null];
         }
         if ($this->canAttack($c, $target)) {
-            $ready = $c->ability !== null && $c->maxMana > 0 && $c->mana >= $c->maxMana;
+            $ready = $c->ability !== null && $c->maxEnergy > 0 && $c->energy >= $c->maxEnergy;
 
             return ['kind' => $ready ? 'cast' : 'attack', 'target' => $target, 'step' => null];
         }
@@ -243,11 +250,11 @@ final class Battle
         } else {
             $this->events[] = ['t' => $t, 'type' => 'attack', 'id' => $c->id, 'target' => $target->id];
             $attackAt = array_key_last($this->events);
-            $this->hit($c, $target, $c->attack, $t);
-            $c->mana = min($c->maxMana, $c->mana + $c->manaPerAttack);
-            $this->events[$attackAt]['mana'] = $c->mana;
+            $this->hit($c, $target, $c->attackAt($t), $t);
+            $c->energy = min($c->maxEnergy, $c->energy + $c->energyPerAttack);
+            $this->events[$attackAt]['energy'] = $c->energy;
         }
-        $c->nextAct = $t + $c->attackInterval;
+        $c->nextAct = $t + $c->interval($c->attackInterval, $t);
     }
 
     /**
@@ -279,7 +286,7 @@ final class Battle
                 unset($this->occupied[$c->hex->key()]);
                 $c->hex = $step;
                 $this->occupied[$key] = $id;
-                $c->nextAct = $t + $c->moveInterval * $this->map->terrainAt($step)->moveCost();
+                $c->nextAct = $t + $c->interval($c->moveInterval, $t) * $this->map->terrainAt($step)->moveCost();
             }
         }
     }
@@ -303,6 +310,21 @@ final class Battle
 
     private function pickTarget(Combatant $c): ?Combatant
     {
+        // a taunting enemy pulls every eye to itself
+        $best = null;
+        foreach ($this->units as $other) {
+            if ($other->side !== $c->side && $other->hp > 0 && ! $other->removed && $other->tauntUntil > $this->now) {
+                $key = [$c->hex->distanceTo($other->hex), ...self::relative($c->side, $other->hex)];
+                if ($best === null || $key < $best[0]) {
+                    $best = [$key, $other];
+                }
+            }
+        }
+        if ($best !== null) {
+            $c->target = $best[1]->id;
+
+            return $best[1];
+        }
         if ($c->target !== null && $this->units[$c->target]->hp > 0 && ! $this->units[$c->target]->removed) {
             return $this->units[$c->target];
         }
@@ -386,23 +408,52 @@ final class Battle
         return $dist;
     }
 
+    /** Effects whose amount grows with the unit's stars. Durations, percentages and distances do not. */
+    private const SCALES_WITH_STARS = ['damage', 'heal', 'ward', 'dot'];
+
     private function cast(Combatant $c, Combatant $target, int $t): void
     {
-        $c->mana = 0;
+        $c->energy = 0;
         $ability = $c->ability;
-        $this->events[] = ['t' => $t, 'type' => 'cast', 'id' => $c->id, 'ability' => $ability['name'], 'target' => $target->id, 'mana' => 0];
+        $this->events[] = ['t' => $t, 'type' => 'cast', 'id' => $c->id, 'ability' => $ability['name'], 'target' => $target->id, 'energy' => 0];
         foreach ($ability['effects'] as $effect) {
-            $amount = intdiv($effect['amount'] * ($effect['type'] === 'push' || $effect['type'] === 'pull' ? 100 : $c->starPct), 100);
+            $type = $effect['type'];
+            if ($type === 'dash') {
+                $this->dash($c, $target, $t);
+
+                continue;
+            }
+            $amount = intdiv(($effect['amount'] ?? 0) * (in_array($type, self::SCALES_WITH_STARS, true) ? $c->starPct : 100), 100);
             foreach ($this->effectTargets($c, $target, $effect) as $victim) {
-                match ($effect['type']) {
-                    'damage' => $this->hit($c, $victim, $amount, $t),
+                match ($type) {
+                    'damage' => $this->hit($c, $victim, $this->damageAmount($c, $victim, $effect, $amount), $t),
                     'heal' => $this->heal($victim, $amount, $t),
                     'ward' => $this->ward($victim, $amount, $t),
                     'push' => $this->displace($c, $victim, $amount, away: true, t: $t),
                     'pull' => $this->displace($c, $victim, $amount, away: false, t: $t),
+                    'stun' => $this->status($victim, 'stun', $effect['ticks'], $t),
+                    'slow' => $this->status($victim, 'slow', $effect['ticks'], $t, $effect['pct']),
+                    'haste' => $this->status($victim, 'haste', $effect['ticks'], $t, $effect['pct']),
+                    'taunt' => $this->status($victim, 'taunt', $effect['ticks'], $t),
+                    'immune' => $this->status($victim, 'immune', $effect['ticks'], $t),
+                    'vamp' => $this->status($victim, 'vamp', $effect['ticks'], $t, $effect['pct']),
+                    'buff' => $this->status($victim, 'buff', $effect['ticks'], $t, $effect['pct']),
+                    'dot' => $this->burn($c, $victim, $amount, $effect['ticks'], $t),
+                    'energy' => $this->giveEnergy($victim, $effect['amount'], $t),
                 };
             }
         }
+    }
+
+    /** A damage effect, or its bigger "execute" amount when the victim is already low. */
+    private function damageAmount(Combatant $caster, Combatant $victim, array $effect, int $normal): int
+    {
+        $execute = $effect['execute'] ?? null;
+        if ($execute !== null && $victim->hp * 100 < $victim->maxHp * $execute['below']) {
+            return intdiv($execute['amount'] * $caster->starPct, 100);
+        }
+
+        return $normal;
     }
 
     /**
@@ -419,7 +470,40 @@ final class Battle
             'all_allies' => $allies,
             'ally_lowest' => $this->lowestShare($allies, $caster->side),
             'enemies_near_target' => array_values(array_filter($this->units, fn (Combatant $u) => $u->side !== $caster->side && $u->hp > 0 && ! $u->removed && $u->hex->distanceTo($target->hex) <= ($effect['radius'] ?? 0))),
+            'enemies_chain' => $this->chain($caster, $target, $effect['jumps'] ?? 0),
         };
+    }
+
+    /**
+     * The target and then, one after another, the enemy nearest the last one hit (ties by position relative to the side).
+     *
+     * @return list<Combatant>
+     */
+    private function chain(Combatant $caster, Combatant $target, int $jumps): array
+    {
+        if ($target->hp <= 0) {
+            return [];
+        }
+        $hit = [$target];
+        for ($i = 0; $i < $jumps; $i++) {
+            $last = $hit[count($hit) - 1];
+            $best = null;
+            foreach ($this->units as $u) {
+                if ($u->side === $caster->side || $u->hp <= 0 || $u->removed || in_array($u, $hit, true)) {
+                    continue;
+                }
+                $key = [$last->hex->distanceTo($u->hex), ...self::relative($caster->side, $u->hex)];
+                if ($best === null || $key < $best[0]) {
+                    $best = [$key, $u];
+                }
+            }
+            if ($best === null) {
+                break;
+            }
+            $hit[] = $best[1];
+        }
+
+        return $hit;
     }
 
     /**
@@ -443,11 +527,23 @@ final class Battle
 
     private function hit(?Combatant $source, Combatant $victim, int $amount, int $t): void
     {
+        if ($victim->immuneUntil > $t) {
+            $amount = 0;
+        }
         $absorbed = min($victim->ward, $amount);
         $victim->ward -= $absorbed;
         $dealt = min($victim->hp, $amount - $absorbed);
         $victim->hp -= $dealt;
-        $this->events[] = ['t' => $t, 'type' => 'damage', 'from' => $source?->id, 'id' => $victim->id, 'amount' => $dealt, 'absorbed' => $absorbed, 'hp' => $victim->hp, 'ward' => $victim->ward];
+        $event = ['t' => $t, 'type' => 'damage', 'from' => $source?->id, 'id' => $victim->id, 'amount' => $dealt, 'absorbed' => $absorbed, 'hp' => $victim->hp, 'ward' => $victim->ward];
+        // being hit charges a unit that builds Energy that way
+        if ($dealt > 0 && $victim->hp > 0 && $victim->energyPerHit > 0 && $victim->maxEnergy > 0) {
+            $victim->energy = min($victim->maxEnergy, $victim->energy + $victim->energyPerHit);
+            $event['energy'] = $victim->energy;
+        }
+        $this->events[] = $event;
+        if ($source !== null && $dealt > 0 && $source->vampUntil > $t && $source->hp > 0) {
+            $this->heal($source, intdiv($dealt * $source->vampPct, 100), $t);
+        }
     }
 
     private function heal(Combatant $victim, int $amount, int $t): void
@@ -496,13 +592,90 @@ final class Battle
         }
     }
 
-    /** Every unit standing on the Reactor Core charges a little. */
-    private function coreMana(int $t): void
+    /** A timed effect on a unit. Timed effects last a number of ticks (ten to a second); a newer one of the same kind replaces an older one. */
+    private function status(Combatant $victim, string $kind, int $ticks, int $t, int $pct = 0): void
+    {
+        $until = $t + $ticks;
+        match ($kind) {
+            'stun' => $victim->stunUntil = max($victim->stunUntil, $until),
+            'slow' => [$victim->speedPct, $victim->speedUntil] = [-min(75, $pct), $until],
+            'haste' => [$victim->speedPct, $victim->speedUntil] = [min(200, $pct), $until],
+            'taunt' => $victim->tauntUntil = max($victim->tauntUntil, $until),
+            'immune' => $victim->immuneUntil = max($victim->immuneUntil, $until),
+            'vamp' => [$victim->vampPct, $victim->vampUntil] = [$pct, $until],
+            'buff' => [$victim->buffPct, $victim->buffUntil] = [$pct, $until],
+        };
+        $this->events[] = ['t' => $t, 'type' => 'status', 'id' => $victim->id, 'kind' => $kind, 'ticks' => $ticks, 'pct' => $pct];
+    }
+
+    /** Damage over time: a hit of $amount every second for $ticks ticks. */
+    private function burn(Combatant $source, Combatant $victim, int $amount, int $ticks, int $t): void
+    {
+        $victim->dots[] = ['amount' => $amount, 'next' => $t + 10, 'until' => $t + $ticks, 'from' => $source->id];
+        $this->events[] = ['t' => $t, 'type' => 'status', 'id' => $victim->id, 'kind' => 'burn', 'ticks' => $ticks, 'pct' => 0];
+    }
+
+    /** Once a second, every damage over time on the board bites. */
+    private function tickDots(int $t): void
     {
         foreach ($this->units as $c) {
-            if ($c->alive() && $c->maxMana > 0 && $this->map->terrainAt($c->hex) === Terrain::ReactorCore && $c->mana < $c->maxMana) {
-                $c->mana = min($c->maxMana, $c->mana + self::CORE_MANA);
-                $this->events[] = ['t' => $t, 'type' => 'mana', 'id' => $c->id, 'mana' => $c->mana];
+            if (! $c->alive() || $c->dots === []) {
+                continue;
+            }
+            foreach ($c->dots as $i => $dot) {
+                if ($dot['next'] <= $t && $c->alive()) {
+                    $this->hit($this->units[$dot['from']], $c, $dot['amount'], $t);
+                    $c->dots[$i]['next'] += 10;
+                }
+            }
+            $c->dots = array_values(array_filter($c->dots, fn (array $d) => $d['until'] > $t));
+        }
+    }
+
+    /** Add Energy to a unit, or take it away with a negative amount. */
+    private function giveEnergy(Combatant $victim, int $amount, int $t): void
+    {
+        if ($victim->maxEnergy === 0) {
+            return;
+        }
+        $victim->energy = max(0, min($victim->maxEnergy, $victim->energy + $amount));
+        $this->events[] = ['t' => $t, 'type' => 'energy', 'id' => $victim->id, 'energy' => $victim->energy];
+    }
+
+    /** The caster leaps to the free tile beside its target nearest to where it stands. */
+    private function dash(Combatant $caster, Combatant $target, int $t): void
+    {
+        if ($caster->hex->distanceTo($target->hex) <= 1) {
+            return;
+        }
+        $best = null;
+        foreach (range(0, 5) as $dir) {
+            $n = $target->hex->neighbor($dir);
+            if (! $this->map->grid->contains($n) || ! $this->map->isPassable($n) || isset($this->occupied[$n->key()]) || $this->map->hasWall($n, $target->hex)) {
+                continue;
+            }
+            $key = [$caster->hex->distanceTo($n), self::rank($caster->side, $dir)];
+            if ($best === null || $key < $best[0]) {
+                $best = [$key, $n];
+            }
+        }
+        if ($best === null) {
+            return;
+        }
+        $from = $caster->hex;
+        unset($this->occupied[$from->key()]);
+        $caster->hex = $best[1];
+        $this->occupied[$caster->hex->key()] = $caster->id;
+        $this->events[] = ['t' => $t, 'type' => 'displace', 'id' => $caster->id, 'from' => $from->key(), 'to' => $caster->hex->key()];
+    }
+
+    /** Every unit standing on the Reactor Core charges a little. */
+    private function coreEnergy(int $t): void
+    {
+        foreach ($this->units as $c) {
+            if ($c->alive() && $c->maxEnergy > 0 && $this->map->terrainAt($c->hex) === Terrain::ReactorCore && $c->energy < $c->maxEnergy) {
+                $c->energy = min($c->maxEnergy, $c->energy + self::CORE_ENERGY);
+                $this->events[] = ['t' => $t, 'type' => 'energy', 'id' => $c->id, 'energy' => $c->energy];
             }
         }
     }

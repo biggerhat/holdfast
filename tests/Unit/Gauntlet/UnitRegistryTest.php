@@ -36,8 +36,8 @@ it('refuses bad data', function (array $units, array $traits = []) {
     'tier out of range' => [[regUnit(['tier' => 6])]],
     'fractional stat' => [[regUnit(['stats' => ['hp' => 10.5]])]],
     'unknown trait' => [[regUnit(['traits' => ['nope']])]],
-    'mana without an ability' => [[regUnit(['mana' => ['max' => 10, 'start' => 0, 'per_attack' => 5]])]],
-    'unknown effect' => [[regUnit(['mana' => ['max' => 10, 'start' => 0, 'per_attack' => 5], 'ability' => ['name' => 'x', 'text' => '', 'effects' => [['type' => 'explode', 'to' => 'target', 'amount' => 1]]]])]],
+    'energy without an ability' => [[regUnit(['energy' => ['max' => 10, 'start' => 0, 'per_attack' => 5]])]],
+    'unknown effect' => [[regUnit(['energy' => ['max' => 10, 'start' => 0, 'per_attack' => 5], 'ability' => ['name' => 'x', 'text' => '', 'effects' => [['type' => 'explode', 'to' => 'target', 'amount' => 1]]]])]],
     'trait tiers that do not rise' => [[], [['id' => 't', 'kind' => 'role', 'tiers' => [['count' => 4, 'buffs' => []], ['count' => 2, 'buffs' => []]]]]],
     'unknown buff' => [[], [['id' => 't', 'kind' => 'role', 'tiers' => [['count' => 2, 'buffs' => ['luck' => 5]]]]]],
 ]);

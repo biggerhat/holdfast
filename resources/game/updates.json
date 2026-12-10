@@ -91,6 +91,10 @@
             {
                 "tag": "Screen",
                 "text": "Gauntlet: a rough read of how the next opponent compares with your board, what a fight paid, and clearer wall placing (the neighbours light up once you pick a tile)."
+            },
+            {
+                "tag": "Units",
+                "text": "Gauntlet units now build Energy and fire an ultimate when it is full: stuns, slows, taunts, damage over time, executes, dashes, chain hits and more, instead of just bigger damage."
             }
         ]
     },

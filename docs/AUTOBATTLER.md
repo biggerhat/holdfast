@@ -4,11 +4,11 @@ A solo-run, Auto Chess / TFT-style auto-battler that shares Holdfast's world, he
 
 ## Decisions
 
-| Decision | Choice |
-|---|---|
-| Format | Solo runs against **ghosts** (saved boards of other players' runs), with deterministic **bot boards** as fallback. The human is the only live actor, so the single-`awaitedSeat` `GameEngine` contract fits unchanged. Real-time 8-human lobbies are deferred. |
-| Units | A new roster. The 8 Champions are **Commanders**: they never fight. |
-| Items | Not in version 1. |
+| Decision | Choice                                                                                                                                                                                                                                                         |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Format   | Solo runs against **ghosts** (saved boards of other players' runs), with deterministic **bot boards** as fallback. The human is the only live actor, so the single-`awaitedSeat` `GameEngine` contract fits unchanged. Real-time 8-human lobbies are deferred. |
+| Units    | A new roster. The 8 Champions are **Commanders**: they never fight.                                                                                                                                                                                            |
+| Items    | Not in version 1.                                                                                                                                                                                                                                              |
 
 ## The run
 
@@ -37,25 +37,35 @@ Files live in `resources/game/gauntlet/`.
 
 ```json
 {
-  "id": "ram-frame", "name": "Ram Frame", "theme": "warden", "tier": 1,
-  "traits": ["siege", "frontline"],
-  "stats": { "hp": 700, "attack": 55, "range": 1, "attack_interval": 10, "move_interval": 6 },
-  "mana": { "max": 60, "start": 0, "per_attack": 10 },
-  "ability": { "name": "Shoulder Charge", "text": "...", "effects": [ { "type": "damage", "to": "target", "amount": 160 } ] }
+    "id": "ram-frame",
+    "name": "Ram Frame",
+    "theme": "warden",
+    "tier": 1,
+    "traits": ["siege", "frontline"],
+    "stats": { "hp": 700, "attack": 55, "range": 1, "attack_interval": 10, "move_interval": 6 },
+    "energy": { "max": 60, "start": 0, "per_attack": 10, "per_hit": 5 },
+    "ability": { "name": "Shoulder Charge", "text": "...", "effects": [{ "type": "damage", "to": "target", "amount": 160 }] }
 }
 ```
 
 - `theme` is a Commander id. `tier` 1-5 is the gold cost.
 - Time is in **ticks** of 0.1 s: `attack_interval` 10 is one attack a second, `move_interval` 6 is a tile every 0.6 s.
-- `mana` and `ability` are optional (a unit with neither only auto-attacks).
+- `energy` and `ability` are optional (a unit with neither only auto-attacks).
 - ★2 multiplies hp, attack and ability amounts by 1.8; ★3 by 3.2 (integer percent maths, no floats).
 - Ability effects: `damage`, `heal`, `ward` (a shield), `push`, `pull`. `to` is `target`, `self`, `ally_lowest`, `all_allies` or `enemies_near_target` (with `radius`).
 
 **`traits.json`**: a list of
 
 ```json
-{ "id": "frontline", "name": "Frontline", "kind": "role",
-  "tiers": [ { "count": 2, "buffs": { "hp_pct": 20 } }, { "count": 4, "buffs": { "hp_pct": 50 } } ] }
+{
+    "id": "frontline",
+    "name": "Frontline",
+    "kind": "role",
+    "tiers": [
+        { "count": 2, "buffs": { "hp_pct": 20 } },
+        { "count": 4, "buffs": { "hp_pct": 50 } }
+    ]
+}
 ```
 
 `kind` is `theme` (from a Commander's line) or `role` (shared across themes). A trait counts **distinct unit ids** on the board and its best reached tier buffs the units that carry the trait. Buff keys: `hp_pct`, `attack_pct`, `attack_speed_pct`.
@@ -64,16 +74,17 @@ Files live in `resources/game/gauntlet/`.
 
 A pure function of the two boards and the map: **no randomness**, so the same input always gives the same fight. Integer maths only.
 
-**Fair to both sides by construction.** Each tick, every unit that may act *decides* from the board as it stood at the start of the tick, then the decisions are carried out (casts, attacks, then moves), so nobody reacts to a move made in the same tick. Ties (which of two equally near enemies, which of two equally good steps) are broken by position *relative to the unit's own side*, never by id or absolute position, so a fight and its mirror image play out as mirror images. Two units after the same tile are settled by tick parity (lower id on even ticks, higher on odd). Measured: 399 of 400 random boards give the same result when mirrored and the sides swapped, and side A and side B each win half the fights.
+**Fair to both sides by construction.** Each tick, every unit that may act _decides_ from the board as it stood at the start of the tick, then the decisions are carried out (casts, attacks, then moves), so nobody reacts to a move made in the same tick. Ties (which of two equally near enemies, which of two equally good steps) are broken by position _relative to the unit's own side_, never by id or absolute position, so a fight and its mirror image play out as mirror images. Two units after the same tile are settled by tick parity (lower id on even ticks, higher on odd). Measured: 399 of 400 random boards give the same result when mirrored and the sides swapped, and side A and side B each win half the fights.
 
 - Arena: `HexGrid::hexagon(3)`. Side A deploys on `r >= 1`, side B on `r <= -1` (the point reflection of A); the middle row is open ground with the Reactor Core at the centre.
 - Targeting: the nearest living enemy by hex distance, kept until it dies.
 - Attack needs distance <= range, no wall on the line, and no Mountain in the way.
 - Movement: one tile per `move_interval` (doubled entering a Forest) toward the target along the shortest walkable path; units block each other.
-- Mana: +`per_attack` on each attack; at full mana the unit casts instead of attacking.
+- Energy: +`per_attack` on each attack (and `per_hit`, optional, each time the unit takes damage and survives); at full Energy the unit casts its **ultimate** instead of attacking, and Energy drops to 0.
+- Ultimate effects (`type`): `damage` (optional `execute: {below, amount}` = bigger amount when the victim is under that % health), `heal`, `ward`, `push`/`pull` (tiles), `dash` (leap beside the target), `stun` (`ticks`), `slow`/`haste` (`pct`, `ticks`), `taunt`, `immune`, `vamp` (heal `pct` of damage dealt), `buff` (`pct` attack), `dot` (`amount` each second for `ticks`), `energy` (give or take). `to`: `target`, `self`, `ally_lowest`, `all_allies`, `enemies_near_target` (`radius`), `enemies_chain` (`jumps`). `damage`/`heal`/`ward`/`dot` amounts scale with stars; durations do not. Statuses begin to matter from the next tick, so neither side's cast order can cancel the other's action.
 - Damage is applied at once but deaths are processed at the end of the tick, so two units that kill each other in the same tick both land their hit.
 - Sudden death from tick 300; hard stop at tick 600 (winner by remaining health, else a draw).
-- Output: the starting units plus an **event log** (`move`, `attack`, `cast`, `damage`, `heal`, `ward`, `displace`, `mana`, `death`, `end`) that the client replays; the server never animates. `resources/js/lib/replay.ts` rebuilds the state at any tick from them, which is what makes scrubbing cheap.
+- Output: the starting units plus an **event log** (`move`, `attack`, `cast`, `damage`, `heal`, `ward`, `displace`, `status`, `energy`, `death`, `end`) that the client replays; the server never animates. `resources/js/lib/replay.ts` rebuilds the state at any tick from them, which is what makes scrubbing cheap.
 
 ## Architecture
 
@@ -82,14 +93,14 @@ A pure function of the two boards and the map: **no randomness**, so the same in
 
 ## Phases
 
-| # | Phase | Status |
-|---|---|---|
-| 1 | **Battle core**: schema, deterministic sim, CLI (`gauntlet:battle`), 10 units, tests | done |
-| 2 | **Replay UI**: watch a recorded fight on `HexCanvas` with speed and scrub (`/gauntlet`) | done |
-| 3 | **Run engine**: shop, pool, economy, merging, bot boards, `GameType`, `gauntlet:simulate` | done |
-| 4 | **Run UI**: shop, bench, board, wall placement, Commander/Coach/Sponsor picker | done |
-| 5 | **Ghosts**: snapshots, matching by round and rating, leaderboard, watch your ghost's fights | snapshots, matching by power and the leaderboard done; rating matching and watching a ghost's fights are not |
-| 6 | **Content and balance**: about 32 units (4 per Commander), balance with the simulator, tune Commanders | 32 units and a first balance pass done; Commander upgrades, per-unit tuning against better players are not |
+| #   | Phase                                                                                                  | Status                                                                                                       |
+| --- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| 1   | **Battle core**: schema, deterministic sim, CLI (`gauntlet:battle`), 10 units, tests                   | done                                                                                                         |
+| 2   | **Replay UI**: watch a recorded fight on `HexCanvas` with speed and scrub (`/gauntlet`)                | done                                                                                                         |
+| 3   | **Run engine**: shop, pool, economy, merging, bot boards, `GameType`, `gauntlet:simulate`              | done                                                                                                         |
+| 4   | **Run UI**: shop, bench, board, wall placement, Commander/Coach/Sponsor picker                         | done                                                                                                         |
+| 5   | **Ghosts**: snapshots, matching by round and rating, leaderboard, watch your ghost's fights            | snapshots, matching by power and the leaderboard done; rating matching and watching a ghost's fights are not |
+| 6   | **Content and balance**: about 32 units (4 per Commander), balance with the simulator, tune Commanders | 32 units and a first balance pass done; Commander upgrades, per-unit tuning against better players are not   |
 
 ## Risks
 
@@ -145,11 +156,11 @@ First numbers (240 runs, seed 500): with picks the bot won 75% of runs (41% with
 
 - **Roster:** 32 units, four for every Commander (tiers 1-5: 8, 8, 8, 6 and 2 of them). Each theme trait now has a 4-unit tier (a real reason to field a whole theme), and so do Skirmisher and Support. `UnitRegistryTest` pins the shape: four per Commander, the tier counts, and one theme trait per unit of a theme.
 - **What the first simulation found** (150 plain bot runs, seed 1000): with 32 units the old curve ended the median run in round 7 and no run won. The bot cannot pair up copies as easily with more units, and the made-up opponents were far ahead of it. Changes, each measured with `gauntlet:simulate`:
-  - Opponents only field a tier a shop shows at least 15% of the time (a 2% tier-4 chance was giving them a two-star tier-4 unit by round 5): median 7 → 8.
-  - Opponent two-star units start in round 7 and then come one for every 8 rounds (was one per 5 from round 5), a three-star one at round 24 (was 15): median 8 → 10.
-  - An opponent gains a level every 3 rounds (was 2) and stops at level 8: median 10 → 16.
-  - A lost fight costs the tier of each surviving unit once (a three-star unit counted three times over, so one loss at round 15 cost 41 health): median 16 → 17.
-  - The bot now builds around a theme (its Commander, or the theme it holds most of), buys a new single unit only if it has a place or beats the weakest on the board, and so on: 17 → 18, p90 24, with one run in 150 winning.
+    - Opponents only field a tier a shop shows at least 15% of the time (a 2% tier-4 chance was giving them a two-star tier-4 unit by round 5): median 7 → 8.
+    - Opponent two-star units start in round 7 and then come one for every 8 rounds (was one per 5 from round 5), a three-star one at round 24 (was 15): median 8 → 10.
+    - An opponent gains a level every 3 rounds (was 2) and stops at level 8: median 10 → 16.
+    - A lost fight costs the tier of each surviving unit once (a three-star unit counted three times over, so one loss at round 15 cost 41 health): median 16 → 17.
+    - The bot now builds around a theme (its Commander, or the theme it holds most of), buys a new single unit only if it has a place or beats the weakest on the board, and so on: 17 → 18, p90 24, with one run in 150 winning.
 - **With picks** (480 runs, seed 2000): the bot's median is round 24 and 20% of runs win (`--picks` cycles every pick). By Coach, Celebrity General (an extra board slot, 32% won) and Gravimetrist (36%) are well ahead of Commander (10%), Ghost Operator (8%, scouting is no use to a bot) and Saboteur (11%). The Commanders run from 8% (Graviton) to 35% (Aeronaut), but at 60 runs each anything under about 10 points is noise. The bot is a weak player, so all these figures say "what helps a player who never makes a two-star", not "what is balanced".
 - **Left for later:** per-unit tuning (a unit's win rate in these runs mostly shows how early it is bought, not how strong it is); Commander upgrades partway through a run; and any balance check against a player who aims for two- and three-star units, which needs a better bot.
 
@@ -176,9 +187,9 @@ A run can be started Live, Daily (24 hours a round) or Relaxed (72). The clock a
 
 - **How:** `gauntlet:simulate --picks --only=kind:id` gives every run one pick and cycles the other two kinds, on the same seeds, so picks are compared like with like (96 runs each, all 20 in parallel, about 4 minutes; the table is average round reached, since win rate saturates). Each change was checked on a different set of seeds so as not to fit the noise.
 - **Findings that changed the design:**
-  - The bot never rerolled, placed walls or scouted, so four Coaches (Commander, Ghost Operator, Machine Oracle, Saboteur) scored the same as each other and as "no perk". Giving the bot free rerolls took the Commander Coach from 44% to 66% won: a reroll is worth a lot, a 1-gold discount very little.
-  - A fixed wall on any edge changes nothing for the bot (59-62 wins of 96 against 60 without any), and a wall on its own side of the line hurts (as low as 41). Walls are a weak lever unless placed against a known opponent.
-  - So: Saboteur (denial) now makes enemy units fight 7% weaker; Ghost Operator and Machine Oracle get test fights; Ironclad's discount is for tier 4 and up; Black Ledger pays 1 per win, not 2; Frontier Extraction gets 3 starting gold; the Control trait is stronger; Commanders were re-tuned (Graviton, Revenant, Rootwarden up; Warden, Swarmkeeper, Aeronaut down).
+    - The bot never rerolled, placed walls or scouted, so four Coaches (Commander, Ghost Operator, Machine Oracle, Saboteur) scored the same as each other and as "no perk". Giving the bot free rerolls took the Commander Coach from 44% to 66% won: a reroll is worth a lot, a 1-gold discount very little.
+    - A fixed wall on any edge changes nothing for the bot (59-62 wins of 96 against 60 without any), and a wall on its own side of the line hurts (as low as 41). Walls are a weak lever unless placed against a known opponent.
+    - So: Saboteur (denial) now makes enemy units fight 7% weaker; Ghost Operator and Machine Oracle get test fights; Ironclad's discount is for tier 4 and up; Black Ledger pays 1 per win, not 2; Frontier Extraction gets 3 starting gold; the Control trait is stronger; Commanders were re-tuned (Graviton, Revenant, Rootwarden up; Warden, Swarmkeeper, Aeronaut down).
 - **Result** (last sweep, seeds 6000, 96 runs per pick): every one of the 20 picks averages between round 23.2 and 25.5 (mean 24.6, SD 0.67), with about 49% of runs won, for the basic shop bot. At the start of this pass the same measure ranged from round 18 to 30 with Graviton winning 22% and Celebrity General 75%.
 - **Opponent slope** is now 2.7 a round (the picks and test fights made the bot stronger, and this puts it back at about half of runs won).
 - **Still true:** these are the numbers for a mediocre bot. The test-fight Coaches in particular are only tested with random changes to a layout; a person can do better, so Ghost Operator and Machine Oracle are probably stronger than their figures.

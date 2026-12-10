@@ -9,7 +9,7 @@ final class BattleResult
      * @param  'a'|'b'|'draw'  $winner
      * @param  list<array{id: int, unit: string, star: int, hp: int}>  $survivors  of the winning side (empty for a draw)
      * @param  list<array<string, mixed>>  $events
-     * @param  list<array{id: int, side: string, unit: string, star: int, hex: string, max_hp: int, max_mana: int, mana: int}>  $setup  every unit as the fight began, which the events then change
+     * @param  list<array{id: int, side: string, unit: string, star: int, hex: string, max_hp: int, max_energy: int, energy: int}>  $setup  every unit as the fight began, which the events then change
      */
     public function __construct(
         public readonly string $winner,

@@ -38,7 +38,8 @@ const traitBonus = (id: string, reached: number, next: number | null) => {
                 <span class="text-slate-400">(Stars multiply health and attack: ×1.8 and ×3.2.)</span>
             </p>
             <p v-if="units[selectedUnit.unit].ability" class="mt-2 text-slate-300">
-                <strong class="text-slate-100">{{ units[selectedUnit.unit].ability?.name }}</strong>:
+                <strong class="text-slate-100">Ultimate: {{ units[selectedUnit.unit].ability?.name }}</strong
+                >:
                 {{ units[selectedUnit.unit].ability?.text }}
             </p>
         </section>

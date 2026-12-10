@@ -96,7 +96,7 @@ final class RunView
     {
         $out = [];
         foreach ($this->registry->units() as $id => $u) {
-            $out[$id] = ['id' => $id, 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits'], 'stats' => $u['stats'], 'mana' => $u['mana'] ?? null, 'ability' => isset($u['ability']) ? ['name' => $u['ability']['name'], 'text' => $u['ability']['text']] : null];
+            $out[$id] = ['id' => $id, 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits'], 'stats' => $u['stats'], 'energy' => $u['energy'] ?? null, 'ability' => isset($u['ability']) ? ['name' => $u['ability']['name'], 'text' => $u['ability']['text']] : null];
         }
 
         return $out;

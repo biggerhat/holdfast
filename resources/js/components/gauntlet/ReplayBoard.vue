@@ -25,7 +25,7 @@ const props = defineProps<{
     highlight?: Set<string>;
     /** the tile that is picked up, ringed */
     selected?: string | null;
-    /** health, shield and mana bars on the units (off while arranging a board) */
+    /** health, shield and energy bars on the units (off while arranging a board) */
     bars?: boolean;
 }>();
 const emit = defineEmits<{ hex: [key: string] }>();
@@ -173,8 +173,8 @@ const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 
                     <rect x="-14" y="19" width="28" height="3.5" fill="#10263a" />
                     <rect x="-14" y="19" :width="28 * Math.max(0, u.hp / u.maxHp)" height="3.5" :fill="healthColour(u.hp / u.maxHp)" />
                     <rect v-if="u.ward > 0" x="-14" y="17" :width="Math.min(28, (28 * u.ward) / u.maxHp)" height="2" fill="#7dd3fc" />
-                    <rect v-if="u.maxMana > 0" x="-14" y="23" width="28" height="2.5" fill="#10263a" />
-                    <rect v-if="u.maxMana > 0" x="-14" y="23" :width="28 * Math.min(1, u.mana / u.maxMana)" height="2.5" fill="#60a5fa" />
+                    <rect v-if="u.maxEnergy > 0" x="-14" y="23" width="28" height="2.5" fill="#10263a" />
+                    <rect v-if="u.maxEnergy > 0" x="-14" y="23" :width="28 * Math.min(1, u.energy / u.maxEnergy)" height="2.5" fill="#60a5fa" />
                 </template>
             </g>
             <g class="pointer-events-none">
