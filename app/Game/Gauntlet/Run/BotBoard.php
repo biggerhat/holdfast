@@ -118,7 +118,7 @@ final class BotBoard
             $units[] = ['unit' => $pick['unit'], 'hex' => $zone[$i]->key(), 'star' => $pick['star']];
         }
 
-        return ['label' => ucfirst($theme).' squad', 'units' => $units, 'walls' => self::walls($seed, $round, $key)];
+        return ['label' => (Picks::default()->find('commanders', $theme)['name'] ?? ucfirst($theme)).' squad', 'units' => $units, 'walls' => self::walls($seed, $round, $key)];
     }
 
     /** @return list<string> */

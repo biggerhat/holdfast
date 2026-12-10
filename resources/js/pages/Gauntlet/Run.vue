@@ -95,6 +95,8 @@ const page = usePage();
 const error = computed(() => (page.props.errors as Record<string, string> | undefined)?.action ?? null);
 const themes = computed(() => Object.fromEntries(Object.values(props.units).map((u) => [u.id, u.theme])));
 const name = (id: string) => props.units[id]?.name ?? id;
+/** A unit's theme is its Commander's id; players see the Commander's name. */
+const commanderName = (theme: string) => props.picks.commanders.find((c) => c.id === theme)?.name ?? theme;
 const over = computed(() => props.run.status !== 'shop');
 const team = computed(() => {
     const p = props.run.picks;
@@ -459,7 +461,9 @@ const starText = (n: number) => '★'.repeat(n);
                         <h2 class="text-lg font-bold text-slate-100">
                             {{ name(selectedUnit.unit) }} <span class="text-amber-300">{{ starText(selectedUnit.star) }}</span>
                         </h2>
-                        <p class="text-xs text-slate-400">Tier {{ units[selectedUnit.unit].tier }} · {{ units[selectedUnit.unit].theme }}</p>
+                        <p class="text-xs text-slate-400">
+                            Tier {{ units[selectedUnit.unit].tier }} · {{ commanderName(units[selectedUnit.unit].theme) }}
+                        </p>
                         <p class="mt-2 text-slate-300">
                             {{ units[selectedUnit.unit].stats.hp }} health, {{ units[selectedUnit.unit].stats.attack }} attack, range
                             {{ units[selectedUnit.unit].stats.range }}.

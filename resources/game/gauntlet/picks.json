@@ -3,7 +3,7 @@
         {
             "id": "warden",
             "name": "Juggernaut",
-            "text": "Warden units get 15% more health; everyone gets 5%.",
+            "text": "Juggernaut units get 15% more health; everyone gets 5%.",
             "theme": {
                 "hp_pct": 15
             },
@@ -14,7 +14,7 @@
         {
             "id": "marksman",
             "name": "Bounty Hunter",
-            "text": "Marksman units hit 20% harder; everyone 5% harder.",
+            "text": "Bounty Hunter units hit 20% harder; everyone 5% harder.",
             "theme": {
                 "attack_pct": 20
             },

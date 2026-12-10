@@ -182,3 +182,7 @@ A run can be started Live, Daily (24 hours a round) or Relaxed (72). The clock a
 - **Result** (last sweep, seeds 6000, 96 runs per pick): every one of the 20 picks averages between round 23.2 and 25.5 (mean 24.6, SD 0.67), with about 49% of runs won, for the basic shop bot. At the start of this pass the same measure ranged from round 18 to 30 with Graviton winning 22% and Celebrity General 75%.
 - **Opponent slope** is now 2.7 a round (the picks and test fights made the bot stronger, and this puts it back at about half of runs won).
 - **Still true:** these are the numbers for a mediocre bot. The test-fight Coaches in particular are only tested with random changes to a layout; a person can do better, so Ghost Operator and Machine Oracle are probably stronger than their figures.
+
+### Names
+
+A unit's `theme` is a Commander's **id**, and two ids are not what players see: `warden` is the **Juggernaut** and `marksman` is the **Bounty Hunter** (`components.json` has the names; `picks.json` carries them too). Everything a player reads uses the name: Commander cards and descriptions, the unit card, and the made-up opponent's label ("Juggernaut squad"). Docs and tests that say "Warden" or "Marksman" mean those ids.

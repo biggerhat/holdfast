@@ -12,6 +12,8 @@ use InvalidArgumentException;
  */
 final class Picks
 {
+    private static ?self $shared = null;
+
     /** Effects a Coach or Sponsor may carry. */
     public const EFFECTS = ['free_reroll', 'reroll_discount', 'xp_round', 'scout', 'extra_slot', 'extra_wall', 'income', 'tier_discount', 'max_interest', 'win_bonus', 'start_gold', 'streak_bonus', 'enemy_weaken', 'rehearsals'];
 
@@ -46,9 +48,18 @@ final class Picks
 
     public static function default(?UnitRegistry $units = null): self
     {
+        if ($units === null) {
+            return self::$shared ??= self::read(UnitRegistry::default());
+        }
+
+        return self::read($units);
+    }
+
+    private static function read(UnitRegistry $units): self
+    {
         $data = json_decode((string) file_get_contents(dirname(__DIR__, 4).'/resources/game/gauntlet/picks.json'), true, flags: JSON_THROW_ON_ERROR);
 
-        return new self($data, $units ?? UnitRegistry::default());
+        return new self($data, $units);
     }
 
     /** @return list<array<string, mixed>> */

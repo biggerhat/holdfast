@@ -561,3 +561,14 @@ it('has the Saboteur weaken every enemy unit in the fight', function () {
 
     expect($hp('saboteur')['max_hp'])->toBeLessThan($hp('commander')['max_hp'])->and($hp('saboteur')['max_hp'])->toBe(intdiv($hp('commander')['max_hp'] * (100 - Picks::default()->find('coaches', 'saboteur')['effects']['enemy_weaken']), 100));
 });
+
+it('names the made-up opponent after a Commander as players know it, never by its internal id', function () {
+    $registry = UnitRegistry::default();
+    $names = array_column(Picks::default()->all('commanders'), 'name');
+
+    foreach (range(1, 40) as $seed) {
+        $label = BotBoard::build($seed, 5, $registry)['label'];
+        expect($label)->toEndWith(' squad')->and(substr($label, 0, -6))->toBeIn($names);
+    }
+    expect($names)->toContain('Juggernaut')->toContain('Bounty Hunter')->not->toContain('Warden')->not->toContain('Marksman');
+});
