@@ -149,8 +149,8 @@ final class UnitRegistry
             throw new InvalidArgumentException("Unit {$id}: energy and ability go together.");
         }
         if (isset($unit['energy'])) {
-            foreach (['max', 'start', 'per_attack', 'per_hit'] as $key) {
-                if (! is_int($unit['energy'][$key] ?? ($key === 'per_hit' ? 0 : null)) || ($unit['energy'][$key] ?? 0) < 0) {
+            foreach (['max', 'start', 'per_attack', 'per_hit', 'per_second'] as $key) {
+                if (! is_int($unit['energy'][$key] ?? (in_array($key, ['per_hit', 'per_second'], true) ? 0 : null)) || ($unit['energy'][$key] ?? 0) < 0) {
                     throw new InvalidArgumentException("Unit {$id}: energy.{$key} must be a whole number.");
                 }
             }

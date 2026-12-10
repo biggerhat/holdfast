@@ -103,6 +103,10 @@
             {
                 "tag": "Units",
                 "text": "Every unit has a role, and every unit above tier 1 a passive. Traits now change how units fight (reviving, reflecting damage, splash and pierce, leaps, lifesteal and more), two-star and three-star units gain extra perks, and some ultimates wound (halve healing) or sunder (extra damage taken)."
+            },
+            {
+                "tag": "Units",
+                "text": "Energy now builds on its own as well as from attacks, so slow and fragile units reach their ultimates. Assassins and marksmen go for weaker enemies, and area ultimates aim where they catch the most enemies. Opponents scale a little slower to compensate."
             }
         ]
     },

@@ -164,3 +164,35 @@ it('gives every unit above tier one a passive, a role and perks for two and thre
         }
     }
 });
+
+it('trickles Energy in every second without attacking', function () {
+    $a = ruled('a', [], ['stats' => ['range' => 5, 'attack' => 0], 'energy' => ['max' => 100, 'start' => 0, 'per_attack' => 0, 'per_second' => 10], 'ability' => ['name' => 'x', 'text' => 'x', 'effects' => [['type' => 'damage', 'to' => 'target', 'amount' => 1]]]]);
+    unset($a['passive']);
+    $events = ruleDuel($a, ruleDummy('b', ['stats' => ['hp' => 5000]]), '0,1', '0,-3');
+    $energy = array_values(array_filter(ruleEvents($events, 'energy'), fn ($e) => $e['id'] === 1));
+    expect($energy[0]['energy'])->toBe(10)->and($energy[1]['energy'])->toBe(20);
+    expect(ruleEvents($events, 'cast'))->not->toBeEmpty();
+});
+
+it('has assassins and marksmen go for the weakest enemy in reach, others for the nearest', function () {
+    $units = fn (string $role) => UnitRegistry::fromArray([
+        ruled('a', [], ['role' => $role, 'stats' => ['range' => 3, 'attack' => 10]]),
+        ruleDummy('near', ['stats' => ['hp' => 2000]]), ruleDummy('weak', ['stats' => ['hp' => 50]]),
+    ]);
+    $first = function (string $role) use ($units) {
+        $r = Battle::run(Arena::standard(), [['unit' => 'a', 'hex' => '0,1', 'star' => 1]], [['unit' => 'near', 'hex' => '0,-1', 'star' => 1], ['unit' => 'weak', 'hex' => '0,-2', 'star' => 1]], $units($role));
+
+        return ruleEvents($r->events, 'attack')[0]['target'];
+    };
+    expect($first('marksman'))->toBe(3)->and($first('assassin'))->toBe(3)->and($first('tank'))->toBe(2);
+});
+
+it('aims an area ultimate where it catches the most enemies', function () {
+    $a = ruled('a', [], ['stats' => ['range' => 5, 'attack' => 0], 'energy' => ['max' => 10, 'start' => 10, 'per_attack' => 0], 'ability' => ['name' => 'x', 'text' => 'x', 'effects' => [['type' => 'damage', 'to' => 'enemies_near_target', 'radius' => 1, 'amount' => 10]]]]);
+    unset($a['passive']);
+    $reg = UnitRegistry::fromArray([$a, ruleDummy('n', ['stats' => ['hp' => 5000]]), ruleDummy('x', ['stats' => ['hp' => 5000]]), ruleDummy('y', ['stats' => ['hp' => 5000]])]);
+    // the nearest enemy is alone; two more stand together a little further away
+    $r = Battle::run(Arena::standard(), [['unit' => 'a', 'hex' => '0,2', 'star' => 1]], [['unit' => 'n', 'hex' => '-2,0', 'star' => 1], ['unit' => 'x', 'hex' => '1,-2', 'star' => 1], ['unit' => 'y', 'hex' => '1,-3', 'star' => 1]], $reg);
+    $cast = ruleEvents($r->events, 'cast')[0];
+    expect($cast['target'])->toBeIn([3, 4]);
+});
