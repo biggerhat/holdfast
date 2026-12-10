@@ -17,7 +17,8 @@ class GauntletActionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type' => ['required', 'in:buy,sell,move,reroll,buy_xp,place_wall,remove_wall,rehearse,ready'],
+            'type' => ['required', 'in:buy,sell,move,reroll,buy_xp,place_wall,remove_wall,rehearse,ready,relic,skip_relic'],
+            'index' => ['required_if:type,relic', 'integer', 'between:0,4'],
             'slot' => ['required_if:type,buy', 'integer', 'between:0,4'],
             'from' => ['required_if:type,sell,move', 'array'],
             'from.zone' => ['required_with:from', 'in:bench,board'],

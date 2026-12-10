@@ -74,6 +74,14 @@ const traitBonus = (id: string, reached: number, next: number | null) => {
                 {{ run.scouted.map((u) => `${name(u.unit)} ${starText(u.star)}${u.role ? ` (${ROLE_LABEL[u.role] ?? u.role})` : ''}`).join(', ') }}
             </p>
         </section>
+        <section v-if="run.relics.length" aria-label="Relics">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Relics</h2>
+            <ul class="mt-1 space-y-1 text-sm" data-testid="relics">
+                <li v-for="r in run.relics" :key="r.id" class="rounded-sm border border-fuchsia-400/40 px-2 py-1">
+                    <span class="font-bold text-slate-100">{{ r.name }}.</span> <span class="text-slate-300">{{ r.text }}</span>
+                </li>
+            </ul>
+        </section>
         <section>
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Traits on your board</h2>
             <p v-if="!run.traits.length" class="mt-1 text-sm text-slate-400">Place units to see their traits.</p>

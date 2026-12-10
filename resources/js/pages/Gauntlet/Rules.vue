@@ -19,6 +19,9 @@ defineProps<{
         maxInterest: number;
         odds: Record<string, number[]>;
         upgrades: Record<string, number>;
+        bossEvery: number;
+        relicChoices: number;
+        skipGold: number;
     };
 }>();
 </script>
@@ -66,6 +69,11 @@ defineProps<{
                         <strong>Level up.</strong> Pay {{ rules.xpCost }} gold for {{ rules.xpBought }} experience; every round also gives experience
                         by itself. A higher level means a bigger board and better units in the shop (level {{ rules.startLevel }} to
                         {{ rules.maxLevel }}).
+                    </li>
+                    <li>
+                        <strong>Bosses.</strong> Every {{ rules.bossEvery }}th round the opponent is a boss: a strong board with its own strengths,
+                        shown above your board. Beat it and pick one of {{ rules.relicChoices }} relics (a bonus for your whole team that lasts the
+                        run), or take {{ rules.skipGold }} gold instead.
                     </li>
                     <li><strong>Merge.</strong> Three copies of a unit become one ★ unit, three of those a ★★: much stronger.</li>
                     <li>

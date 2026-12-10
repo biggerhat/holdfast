@@ -76,6 +76,13 @@ final class RunBot
             $this->arranged = false;
             $this->queue = [];
         }
+        if ($run->offer !== null) {
+            // the best of the relics on offer, by the score each carries in relics.json
+            $scores = array_map(fn (string $id) => Relics::default()->relic($id)['score'] ?? 0, $run->offer);
+            arsort($scores);
+
+            return ['type' => 'relic', 'index' => array_key_first($scores)];
+        }
         if ($this->queue !== []) {
             return array_shift($this->queue);
         }

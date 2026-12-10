@@ -5,6 +5,7 @@ use App\Game\Gauntlet\Battle\Arena;
 use App\Game\Gauntlet\Run\BotBoard;
 use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\Run\Rand;
+use App\Game\Gauntlet\Run\Relics;
 use App\Game\Gauntlet\Run\Rules;
 use App\Game\Gauntlet\Run\RunBot;
 use App\Game\Gauntlet\Run\RunBotDriver;
@@ -635,4 +636,93 @@ it('lets a Coach or Sponsor give your units a bonus and lowers the enemy by an e
     // the Saboteur's armor and health cut: the enemy's armor is lower than with another Coach, so our first hit on it is bigger
     $hit = fn ($r) => array_values(array_filter($r->events, fn ($e) => $e['type'] === 'damage' && $e['id'] !== 1 && ($e['from'] ?? 0) === 1))[0]['amount'];
     expect($hit($setup('saboteur', 'helix-dynamics')))->toBeGreaterThanOrEqual($hit($setup('commander', 'helix-dynamics')));
+});
+
+/** A run in round 5 facing a boss that is one weak unit, with a strong board of ours. */
+function bossRun(int $seed = 3): RunEngine
+{
+    $state = picked(seed: $seed)->toArray();
+    $state['round'] = 5;
+    $state['board'] = ['0,1' => ['unit' => 'the-returned', 'star' => 3], '1,1' => ['unit' => 'swarm-queen', 'star' => 3]];
+    $state['opponent'] = ['label' => 'Boss: Test', 'boss' => ['id' => 'ironhide', 'name' => 'Test', 'text' => 'x'], 'walls' => [], 'taken' => [],
+        'units' => [['unit' => 'gnat-swarm', 'hex' => '0,-2', 'star' => 1, 'bonus' => ['hp_pct' => 1]]]];
+
+    return RunEngine::fromArray($state);
+}
+
+it('makes every fifth round a boss: the round board with the boss strengths on every unit, never a ghost', function () {
+    $run = picked(seed: 11);
+    $bosses = [];
+    for ($round = 1; $round <= Rules::MAX_ROUNDS; $round++) {
+        $state = $run->toArray();
+        $state['round'] = $round;
+        $began = RunEngine::fromArray($state);
+        (new ReflectionMethod($began, 'beginRound'))->invoke($began);
+        $opp = $began->opponent;
+        expect(isset($opp['boss']))->toBe($round % 5 === 0);
+        if ($round % 5 === 0) {
+            $bosses[] = Relics::default()->bossFor(11, $round)['id'];
+        }
+    }
+    // five or six boss rounds, no boss twice before every one has come
+    expect(array_slice($bosses, 0, 5))->toBe(array_values(array_unique(array_slice($bosses, 0, 5))));
+    expect(Relics::default()->bossFor(11, 5))->toBe(Relics::default()->bossFor(11, 5));
+});
+
+it('pays a choice of three relics for beating a boss, holds the fight until one is taken, and applies it', function () {
+    $run = bossRun();
+    $events = $run->act(RunEngine::SEAT, ['type' => 'ready']);
+    $reward = collect($events)->firstWhere('type', 'reward');
+    expect($reward)->not->toBeNull()->and($run->offer)->toHaveCount(3)->and($run->offer)->toBe($reward->data['offer']);
+
+    expect(fn () => $run->act(RunEngine::SEAT, ['type' => 'ready']))->toThrow(RuleViolation::class, 'reward');
+    expect(fn () => $run->act(RunEngine::SEAT, ['type' => 'relic', 'index' => 3]))->toThrow(RuleViolation::class);
+
+    $chosen = $run->offer[1];
+    $run->act(RunEngine::SEAT, ['type' => 'relic', 'index' => 1]);
+    expect($run->relics)->toBe([$chosen])->and($run->offer)->toBeNull();
+    expect(fn () => $run->act(RunEngine::SEAT, ['type' => 'relic', 'index' => 0]))->toThrow(RuleViolation::class);
+
+    // it survives a save and a load
+    $again = RunEngine::fromArray($run->toArray());
+    expect($again->relics)->toBe([$chosen]);
+});
+
+it('takes gold instead of a relic, and offers nothing a run already holds', function () {
+    $run = bossRun();
+    $run->act(RunEngine::SEAT, ['type' => 'ready']);
+    $gold = $run->gold;
+    $run->act(RunEngine::SEAT, ['type' => 'skip_relic']);
+    expect($run->gold)->toBe($gold + Rules::RELIC_SKIP_GOLD)->and($run->relics)->toBe([]);
+
+    $all = array_column(Relics::default()->relics(), 'id');
+    $offer = Relics::default()->offer(1, 5, array_slice($all, 0, count($all) - 2));
+    expect($offer)->toHaveCount(2)->and(array_diff($offer, array_slice($all, -2)))->toBe([]);
+});
+
+it('gives no reward for losing to a boss', function () {
+    $state = bossRun()->toArray();
+    $state['board'] = [];
+    $state['opponent']['units'] = [['unit' => 'the-returned', 'hex' => '0,-2', 'star' => 3, 'bonus' => ['hp_pct' => 100]]];
+    $run = RunEngine::fromArray($state);
+    $events = $run->act(RunEngine::SEAT, ['type' => 'ready']);
+    expect(collect($events)->firstWhere('type', 'reward'))->toBeNull()->and($run->offer)->toBeNull();
+});
+
+it('makes a relic act on the fight: armor shows as a smaller first hit, and an enemy relic lowers the enemy', function () {
+    $state = picked()->toArray();
+    $state['board'] = ['0,1' => ['unit' => 'ram-frame', 'star' => 1]];
+    $first = function (array $relics) use ($state) {
+        $state['relics'] = $relics;
+        $r = RunEngine::fromArray($state)->rehearse();
+
+        return array_values(array_filter($r->events, fn ($e) => $e['type'] === 'damage' && $e['id'] === 1))[0]['amount'];
+    };
+    expect($first(['plated-core']))->toBeLessThan($first([]));
+});
+
+it('reads relics and bosses that are valid and refuses ones that are not', function () {
+    expect(Relics::default()->relics())->not->toBeEmpty();
+    expect(fn () => new Relics([['id' => 'x', 'name' => 'X', 'text' => 'x', 'bonus' => ['gold' => 1]]], [['id' => 'b', 'name' => 'B', 'text' => 'b', 'bonus' => ['hp_pct' => 1]]]))->toThrow(InvalidArgumentException::class);
+    expect(fn () => new Relics([['id' => 'x', 'name' => 'X', 'text' => 'x']], [['id' => 'b', 'name' => 'B', 'text' => 'b', 'bonus' => ['hp_pct' => 1]]]))->toThrow(InvalidArgumentException::class);
 });

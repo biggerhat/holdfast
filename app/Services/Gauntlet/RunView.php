@@ -3,6 +3,7 @@
 namespace App\Services\Gauntlet;
 
 use App\Game\Gauntlet\Run\Picks;
+use App\Game\Gauntlet\Run\Relics;
 use App\Game\Gauntlet\Run\Rules;
 use App\Game\Gauntlet\Run\RunEngine;
 use App\Game\Gauntlet\UnitRegistry;
@@ -34,6 +35,11 @@ final class RunView
             'walls' => $run->walls,
             'wallsAllowed' => $run->wallsAllowed(),
             'opponent' => $run->opponent['label'] ?? null,
+            'boss' => $run->opponent['boss'] ?? null,
+            'bossEvery' => Rules::BOSS_EVERY,
+            'relics' => array_map(fn (string $id) => $this->relicView($id), $run->relics),
+            'offer' => $run->offer === null ? null : array_map(fn (string $id) => $this->relicView($id), $run->offer),
+            'skipGold' => Rules::RELIC_SKIP_GOLD,
             // a Coach that scouts shows what the opponent fields
             'matchup' => $this->matchup($run),
             'scouted' => $run->effect('scout') > 0 ? array_map(fn (array $u) => ['unit' => $u['unit'], 'star' => $u['star'], 'role' => $this->registry->unit($u['unit'])['role'] ?? null], $run->opponent['units'] ?? []) : null,
@@ -89,6 +95,14 @@ final class RunView
             $ratio >= 0.65 => 'weaker',
             default => 'much weaker',
         };
+    }
+
+    /** @return array{id: string, name: string, text: string} */
+    private function relicView(string $id): array
+    {
+        $r = Relics::default()->relic($id);
+
+        return ['id' => $r['id'], 'name' => $r['name'], 'text' => $r['text']];
     }
 
     /** @return array<string, array<string, mixed>> every unit, for names, costs, stats and abilities */

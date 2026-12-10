@@ -15,6 +15,32 @@ final class Rules
 
     public const MAX_ROUNDS = 30;
 
+    /** Every this many rounds the opponent is a boss, and beating it pays a relic. */
+    public const BOSS_EVERY = 5;
+
+    /** Relics on offer after a boss, and the gold taken instead of any. */
+    public const RELIC_CHOICES = 3;
+
+    public const RELIC_SKIP_GOLD = 5;
+
+    /** A boss gets this much of its strengths (in percent) at the first boss round, and this much more at each later one. */
+    public const BOSS_BASE_PCT = 100;
+
+    public const BOSS_STEP_PCT = 12;
+
+    /** @return array<string, int> a boss's `bonus` as it stands in this round: the later the boss, the more of it */
+    public static function bossBonus(array $bonus, int $round): array
+    {
+        $percent = self::BOSS_BASE_PCT + self::BOSS_STEP_PCT * (intdiv($round, self::BOSS_EVERY) - 1);
+
+        return array_map(fn (int $amount) => intdiv($amount * $percent, 100), $bonus);
+    }
+
+    public static function isBoss(int $round): bool
+    {
+        return $round % self::BOSS_EVERY === 0;
+    }
+
     public const SHOP_SIZE = 5;
 
     public const BENCH_SIZE = 9;

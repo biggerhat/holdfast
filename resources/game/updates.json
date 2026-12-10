@@ -123,6 +123,10 @@
             {
                 "tag": "Balance",
                 "text": "Coaches and Sponsors use the new stats too: Commander's units start with Energy, Saboteur cuts enemy armor, Ironclad gives armor, Frontier Extraction heals, Prometheus gives crits, and Ghost Operator shows the opponent's roles. Opponents are a little tougher each round to match."
+            },
+            {
+                "tag": "Rules",
+                "text": "Boss rounds: every fifth round the opponent is a boss with its own strengths (it is shown above the board). Beat one and choose one of three relics, which stay for the run, or take 5 gold instead."
             }
         ]
     },

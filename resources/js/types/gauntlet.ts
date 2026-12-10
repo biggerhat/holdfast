@@ -30,6 +30,11 @@ export interface UnitInfo {
     star_perks: Record<string, Record<string, number>>;
     ability: { name: string; text: string } | null;
 }
+export interface Relic {
+    id: string;
+    name: string;
+    text: string;
+}
 export interface RunState {
     status: 'shop' | 'won' | 'lost';
     round: number;
@@ -53,6 +58,13 @@ export interface RunState {
     walls: string[];
     wallsAllowed: number;
     opponent: string | null;
+    /** this round's opponent is a boss: a fixed strong board that pays a relic */
+    boss: { id: string; name: string; text: string } | null;
+    bossEvery: number;
+    relics: Relic[];
+    /** the relics on offer after a boss, until one is taken */
+    offer: Relic[] | null;
+    skipGold: number;
     /** the waiting opponent against your board: a rough read by unit tiers */
     matchup: string | null;
     history: { round: number; winner: 'a' | 'b' | 'draw'; damage: number }[];

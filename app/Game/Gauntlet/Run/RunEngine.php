@@ -58,6 +58,12 @@ final class RunEngine implements GameEngine
     /** The Commander, Coach and Sponsor this run chose, or null for a plain run. @var ?array{commander: string, coach: string, sponsor: string} */
     public ?array $picks = null;
 
+    /** @var list<string> relic ids the run holds */
+    public array $relics = [];
+
+    /** @var ?list<string> relics on offer after a boss, until one is taken (or the gold instead) */
+    public ?array $offer = null;
+
     /** Rerolls the Coach still gives this round. */
     public int $freeRerolls = 0;
 
@@ -136,7 +142,7 @@ final class RunEngine implements GameEngine
     private function commanderBonus(string $unit): array
     {
         if ($this->picks === null) {
-            return [];
+            return $this->pickBlock('bonus');
         }
         $commander = $this->catalogue()->find('commanders', $this->picks['commander']);
         $bonus = $commander['all'];
@@ -158,14 +164,19 @@ final class RunEngine implements GameEngine
     /** What the Coach and Sponsor's `bonus` or `enemy` block adds up to. @return array<string, int> */
     private function pickBlock(string $block): array
     {
-        if ($this->picks === null) {
-            return [];
-        }
         $total = [];
-        foreach ([['coaches', 'coach'], ['sponsors', 'sponsor']] as [$kind, $slot]) {
-            foreach ($this->catalogue()->find($kind, $this->picks[$slot])[$block] ?? [] as $key => $amount) {
+        $add = function (array $from) use (&$total) {
+            foreach ($from as $key => $amount) {
                 $total[$key] = ($total[$key] ?? 0) + $amount;
             }
+        };
+        if ($this->picks !== null) {
+            foreach ([['coaches', 'coach'], ['sponsors', 'sponsor']] as [$kind, $slot]) {
+                $add($this->catalogue()->find($kind, $this->picks[$slot])[$block] ?? []);
+            }
+        }
+        foreach ($this->relics as $id) {
+            $add(Relics::default()->relic($id)[$block] ?? []);
         }
 
         return $total;
@@ -278,6 +289,8 @@ final class RunEngine implements GameEngine
             'place_wall' => $this->placeWall($this->edge($action)),
             'remove_wall' => $this->removeWall($this->edge($action)),
             'ready' => $this->ready(),
+            'relic' => $this->takeRelic($this->int($action, 'index')),
+            'skip_relic' => $this->skipRelic(),
             default => throw new RuleViolation('Unknown action.'),
         };
     }
@@ -627,6 +640,9 @@ final class RunEngine implements GameEngine
      */
     private function testFight(): array
     {
+        if ($this->offer !== null) {
+            throw new RuleViolation('Choose your reward first.');
+        }
         if ($this->effect('rehearsals') === 0) {
             throw new RuleViolation('Your Coach does not offer test fights.');
         }
@@ -646,6 +662,9 @@ final class RunEngine implements GameEngine
     private function ready(): array
     {
         $opponent = $this->opponent ?? throw new RuleViolation('No opponent is waiting.');
+        if ($this->offer !== null) {
+            throw new RuleViolation('Choose your reward first.');
+        }
         $snapshot = new Event('snapshot', [
             'round' => $this->round, 'power' => $this->power(), 'seed' => $this->seed, 'picks' => $this->picks, 'walls' => $this->walls,
             'units' => array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'hex' => $hex, 'star' => $u['star']], array_keys($this->board), array_values($this->board)),
@@ -685,8 +704,13 @@ final class RunEngine implements GameEngine
         $streak = Rules::streakBonus($this->streak) + (abs($this->streak) >= 2 ? $this->effect('streak_bonus') : 0);
         $income = Rules::BASE_INCOME + $this->effect('income') + Rules::interest($this->gold, $this->maxInterest()) + $streak + ($result->winner === 'a' ? 1 + $this->effect('win_bonus') : 0);
         $this->gold += $income;
+        $beatBoss = $result->winner === 'a' && isset($opponent['boss']);
         $this->round++;
         $events[] = new Event('round', ['round' => $this->round, 'income' => $income, 'gold' => $this->gold]);
+        if ($beatBoss && ($offer = Relics::default()->offer($this->seed, $this->round - 1, $this->relics)) !== []) {
+            $this->offer = $offer;
+            $events[] = new Event('reward', ['boss' => $opponent['boss']['name'], 'offer' => $offer]);
+        }
         if ($this->picks !== null && Rules::commanderRank($this->round) > Rules::commanderRank($this->round - 1)) {
             $events[] = new Event('commander_rank', ['rank' => Rules::commanderRank($this->round), 'percent' => Rules::commanderPercent($this->round)]);
         }
@@ -720,7 +744,14 @@ final class RunEngine implements GameEngine
             $against['hp_pct'] = ($against['hp_pct'] ?? 0) - $weaken;
             $against['attack_pct'] = ($against['attack_pct'] ?? 0) - $weaken;
         }
-        $enemy = $against === [] ? $opponent['units'] : array_map(fn (array $u) => [...$u, 'bonus' => $against], $opponent['units']);
+        $enemy = array_map(function (array $u) use ($against) {
+            $bonus = $u['bonus'] ?? [];
+            foreach ($against as $key => $amount) {
+                $bonus[$key] = ($bonus[$key] ?? 0) + $amount;
+            }
+
+            return $bonus === [] ? $u : [...$u, 'bonus' => $bonus];
+        }, $opponent['units']);
 
         // crits are rolled from the seed: the same one for a rehearsal as for the fight it rehearses
         return Battle::run($map, $mine, $enemy, $this->registry, ($this->seed & 0x7FFFFFFF) + $this->round * 7919);
@@ -732,12 +763,42 @@ final class RunEngine implements GameEngine
         $this->freeRerolls = $this->effect('free_reroll');
         $this->rehearsalsLeft = $this->effect('rehearsals');
         $this->refreshShop();
-        $opponent = $this->source?->ghost($this->round, $this->power(), $this->seed) ?? BotBoard::build($this->seed, $this->round, $this->registry);
+        if (Rules::isBoss($this->round)) {
+            // a boss is the round's made-up board with the boss's own strengths on every unit; a ghost never stands in for one
+            $boss = Relics::default()->bossFor($this->seed, $this->round);
+            $board = BotBoard::build($this->seed, $this->round, $this->registry);
+            $opponent = [...$board, 'label' => 'Boss: '.$boss['name'], 'boss' => ['id' => $boss['id'], 'name' => $boss['name'], 'text' => $boss['text']],
+                'units' => array_map(fn (array $u) => [...$u, 'bonus' => Rules::bossBonus($boss['bonus'], $this->round)], $board['units'])];
+        } else {
+            $opponent = $this->source?->ghost($this->round, $this->power(), $this->seed) ?? BotBoard::build($this->seed, $this->round, $this->registry);
+        }
         $taken = [];
         foreach ($opponent['units'] as $u) {
             $taken[$u['unit']] = ($taken[$u['unit']] ?? 0) + $this->pool->take($u['unit'], Rules::copies($u['star']));
         }
         $this->opponent = [...$opponent, 'taken' => $taken];
+    }
+
+    /** @return list<Event> */
+    private function takeRelic(int $index): array
+    {
+        $id = ($this->offer ?? throw new RuleViolation('There is no reward to take.'))[$index] ?? throw new RuleViolation('Pick one of the relics on offer.');
+        $this->relics[] = $id;
+        $this->offer = null;
+
+        return [new Event('relic', ['relic' => $id])];
+    }
+
+    /** @return list<Event> */
+    private function skipRelic(): array
+    {
+        if ($this->offer === null) {
+            throw new RuleViolation('There is no reward to take.');
+        }
+        $this->offer = null;
+        $this->gold += Rules::RELIC_SKIP_GOLD;
+
+        return [new Event('relic', ['relic' => null, 'gold' => Rules::RELIC_SKIP_GOLD])];
     }
 
     private function returnOpponent(): void
@@ -784,6 +845,7 @@ final class RunEngine implements GameEngine
             'xp' => $this->xp, 'streak' => $this->streak, 'shop' => $this->shop, 'bench' => $this->bench, 'board' => $this->board, 'walls' => $this->walls,
             'pool' => $this->pool->toArray(), 'opponent' => $this->opponent, 'status' => $this->status, 'history' => $this->history,
             'picks' => $this->picks, 'free_rerolls' => $this->freeRerolls, 'rehearsals_left' => $this->rehearsalsLeft,
+            'relics' => $this->relics, 'offer' => $this->offer,
         ];
     }
 
@@ -799,6 +861,8 @@ final class RunEngine implements GameEngine
         $run->picks = $d['picks'] ?? null;
         $run->freeRerolls = $d['free_rerolls'] ?? 0;
         $run->rehearsalsLeft = $d['rehearsals_left'] ?? 0;
+        $run->relics = $d['relics'] ?? [];
+        $run->offer = $d['offer'] ?? null;
 
         return $run;
     }
