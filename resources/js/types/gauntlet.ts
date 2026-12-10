@@ -11,7 +11,18 @@ export interface UnitInfo {
     tier: number;
     theme: string;
     traits: string[];
-    stats: { hp: number; attack: number; range: number; attack_interval: number; move_interval: number };
+    stats: {
+        hp: number;
+        attack: number;
+        range: number;
+        attack_interval: number;
+        move_interval: number;
+        armor?: number;
+        crit_pct?: number;
+        crit_dmg_pct?: number;
+    };
+    /** a basic attack that is not the plain hit */
+    attack: { kind: string; text: string } | null;
     energy: { max: number; start: number; per_attack: number; per_hit?: number; per_second?: number } | null;
     role: string | null;
     passive: { name: string; text: string } | null;

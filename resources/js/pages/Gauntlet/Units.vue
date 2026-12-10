@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
-import { ROLE_LABEL, ruleText, tierText } from '@/lib/gauntlet';
+import { defenceText, ROLE_LABEL, ruleText, tierText } from '@/lib/gauntlet';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
@@ -11,7 +11,8 @@ interface Unit {
     tier: number;
     theme: string;
     traits: string[];
-    stats: { hp: number; attack: number; range: number };
+    stats: { hp: number; attack: number; range: number; armor?: number; crit_pct?: number; crit_dmg_pct?: number };
+    attack: { kind: string; text: string } | null;
     role: string | null;
     passive: { name: string; text: string } | null;
     star_perks: Record<string, Record<string, number>>;
@@ -81,6 +82,8 @@ const themes = computed(() => props.traits.filter((t) => t.kind === 'theme'));
                             {{ commanderName(u.theme) }} · {{ u.traits.map(traitName).join(' · ') }}
                         </p>
                         <p class="hud-num mt-2 text-sm text-slate-300">HP {{ u.stats.hp }} · ATK {{ u.stats.attack }} · RNG {{ u.stats.range }}</p>
+                        <p v-if="defenceText(u.stats)" class="hud-num text-xs text-slate-400">{{ defenceText(u.stats) }}</p>
+                        <p v-if="u.attack" class="mt-1 text-sm text-slate-300"><strong class="text-slate-100">Attack:</strong> {{ u.attack.text }}</p>
                         <p v-if="u.role" class="mt-2 text-sm text-slate-300">
                             <strong class="text-slate-100">{{ ROLE_LABEL[u.role] ?? u.role }}.</strong>
                             <template v-if="u.passive">

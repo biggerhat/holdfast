@@ -45,15 +45,18 @@ final class Battle
     /** The tick being played, for the things that need to know the time (taunts, statuses). */
     private int $now = 0;
 
-    private function __construct(private readonly HexMap $map, private readonly UnitRegistry $registry) {}
+    /** The index of the attack event being played, so a crit can be written onto it. */
+    private int $attackEvent = 0;
+
+    private function __construct(private readonly HexMap $map, private readonly UnitRegistry $registry, private readonly int $seed = 0) {}
 
     /**
      * @param  list<array{unit: string, hex: string, star?: int}>  $a  side A's board
      * @param  list<array{unit: string, hex: string, star?: int}>  $b
      */
-    public static function run(HexMap $map, array $a, array $b, ?UnitRegistry $registry = null): BattleResult
+    public static function run(HexMap $map, array $a, array $b, ?UnitRegistry $registry = null, int $seed = 0): BattleResult
     {
-        $battle = new self($map, $registry ?? UnitRegistry::default());
+        $battle = new self($map, $registry ?? UnitRegistry::default(), $seed);
         $battle->setup('a', $a);
         $battle->setup('b', $b);
 
@@ -76,7 +79,7 @@ final class Battle
             if (isset($this->occupied[$hex->key()])) {
                 throw new InvalidArgumentException("Tile {$hex->key()} already holds a unit.");
             }
-            $carried = array_fill_keys(['hp_pct', 'attack_pct', 'attack_speed_pct'], 0);
+            $carried = array_fill_keys(UnitRegistry::BUFFS, 0);
             // buffs from outside the board's traits, such as a Commander's
             foreach ($placed['bonus'] ?? [] as $key => $amount) {
                 $carried[$key] += $amount;
@@ -103,11 +106,16 @@ final class Battle
                 $def['energy']['start'] ?? 0,
                 $def['energy']['per_hit'] ?? 0,
                 $def['energy']['per_second'] ?? 0,
+                ($s['armor'] ?? 0) + $carried['armor'],
+                min(100, ($s['crit_pct'] ?? 0) + $carried['crit_pct']),
+                ($s['crit_dmg_pct'] ?? 150) + $carried['crit_dmg_pct'],
             );
             $this->occupied[$hex->key()] = $id;
             $unit = $this->units[$id];
             $unit->rules = $rules;
             $unit->role = $def['role'] ?? '';
+            $unit->attackKind = $def['attack'] ?? ['kind' => 'normal'];
+            $unit->critKey = $def['id'].'|'.$star.'|'.implode(',', self::relative($side, $hex));
             if ($unit->maxEnergy > 0 && ($rules['opening_energy'] ?? 0) > 0) {
                 $unit->energy = min($unit->maxEnergy, $unit->energy + $rules['opening_energy']);
             }
@@ -296,9 +304,20 @@ final class Battle
         if ($kind === 'cast') {
             $this->cast($c, $target, $t);
         } else {
-            $this->events[] = ['t' => $t, 'type' => 'attack', 'id' => $c->id, 'target' => $target->id];
+            $kind = $c->attackKind['kind'];
+            $ally = $this->allyFor($c, $kind);
+            $event = ['t' => $t, 'type' => 'attack', 'id' => $c->id, 'target' => ($ally ?? $target)->id];
+            if ($kind !== 'normal') {
+                $event['kind'] = $kind;
+            }
+            $this->events[] = $event;
             $attackAt = array_key_last($this->events);
-            $this->strike($c, $target, $t);
+            $this->attackEvent = $attackAt;
+            if ($ally !== null) {
+                $this->support($c, $ally, $t);
+            } else {
+                $this->strike($c, $target, $t);
+            }
             $c->energy = min($c->maxEnergy, $c->energy + $c->energyPerAttack);
             $this->events[$attackAt]['energy'] = $c->energy;
         }
@@ -596,7 +615,7 @@ final class Battle
      *
      * @return list<Combatant>
      */
-    private function chain(Combatant $caster, Combatant $target, int $jumps): array
+    private function chain(Combatant $caster, Combatant $target, int $jumps, int $reach = PHP_INT_MAX): array
     {
         if ($target->hp <= 0) {
             return [];
@@ -606,7 +625,7 @@ final class Battle
             $last = $hit[count($hit) - 1];
             $best = null;
             foreach ($this->units as $u) {
-                if ($u->side === $caster->side || $u->hp <= 0 || $u->removed || in_array($u, $hit, true)) {
+                if ($u->side === $caster->side || $u->hp <= 0 || $u->removed || in_array($u, $hit, true) || $last->hex->distanceTo($u->hex) > $reach) {
                     continue;
                 }
                 $key = [$last->hex->distanceTo($u->hex), ...self::relative($caster->side, $u->hex)];
@@ -643,13 +662,16 @@ final class Battle
     }
 
     /** @return int the health actually taken off the victim */
-    private function hit(?Combatant $source, Combatant $victim, int $amount, int $t): int
+    private function hit(?Combatant $source, Combatant $victim, int $amount, int $t, bool $armored = true, bool $crit = false): int
     {
         if ($victim->immuneUntil > $t) {
             $amount = 0;
         }
         if ($victim->sunderUntil > $t) {
             $amount += intdiv($amount * $victim->sunderPct, 100);
+        }
+        if ($armored && $victim->armor > 0) {
+            $amount = intdiv($amount * 100, 100 + $victim->armor);
         }
         $guard = $this->auraGuard($victim);
         if ($guard > 0) {
@@ -660,6 +682,9 @@ final class Battle
         $dealt = min($victim->hp, $amount - $absorbed);
         $victim->hp -= $dealt;
         $event = ['t' => $t, 'type' => 'damage', 'from' => $source?->id, 'id' => $victim->id, 'amount' => $dealt, 'absorbed' => $absorbed, 'hp' => $victim->hp, 'ward' => $victim->ward];
+        if ($crit) {
+            $event['crit'] = true;
+        }
         // being hit charges a unit that builds Energy that way
         if ($dealt > 0 && $victim->hp > 0 && $victim->energyPerHit > 0 && $victim->maxEnergy > 0) {
             $victim->energy = min($victim->maxEnergy, $victim->energy + $victim->energyPerHit);
@@ -692,10 +717,21 @@ final class Battle
         return min(60, $best);
     }
 
-    /** One basic attack: the hit and everything the attacker's rules hang on it. */
+    /** A roll from 0 to 99 that depends only on the fight's seed, who is rolling and how many attacks it has made. */
+    private function roll(Combatant $c): int
+    {
+        return crc32($this->seed.'|'.$c->critKey.'|'.$c->attacks) % 100;
+    }
+
+    /** One basic attack: its kind, a crit if it rolls one, and everything the attacker's rules hang on it. */
     private function strike(Combatant $c, Combatant $target, int $t): void
     {
+        $c->attacks++;
+        $kind = $c->attackKind;
         $amount = $c->attackAt($t);
+        if ($kind['kind'] === 'heavy' && $c->attacks % max(1, $kind['every']) === 0) {
+            $amount = intdiv($amount * $kind['pct'], 100);
+        }
         $bonus = $c->rules['wounded_bonus_pct'] ?? 0;
         if ($bonus > 0 && $target->hp * 2 < $target->maxHp) {
             $amount += intdiv($amount * $bonus, 100);
@@ -704,21 +740,21 @@ final class Battle
         if ($guard > 0 && $c->range === 1) {
             $amount = intdiv($amount * (100 - min(80, $guard)), 100);
         }
-        $dealt = $this->hit($c, $target, $amount, $t);
-        $splash = $c->rules['splash_pct'] ?? 0;
-        $pierce = $c->rules['pierce_pct'] ?? 0;
-        if ($splash > 0 || $pierce > 0) {
-            foreach ($this->units as $other) {
-                if ($other === $target || $other->side === $c->side || ! $other->alive() || $other->hex->distanceTo($target->hex) !== 1) {
-                    continue;
-                }
-                // splash hits everything beside the target; a pierce only what stands behind it (farther from the attacker)
-                $behind = $other->hex->distanceTo($c->hex) > $target->hex->distanceTo($c->hex);
-                $pct = max($splash, $behind ? $pierce : 0);
-                if ($pct > 0) {
-                    $this->hit($c, $other, intdiv($amount * $pct, 100), $t);
-                }
-            }
+        $crit = $c->critPct > 0 && $this->roll($c) < $c->critPct;
+        if ($crit) {
+            $amount = intdiv($amount * $c->critDmgPct, 100);
+            $this->events[$this->attackEvent]['crit'] = true;
+        }
+        $dealt = match ($kind['kind']) {
+            'chain' => $this->strikeAll($c, $this->chain($c, $target, $kind['jumps'], 2), fn (int $i) => max(10, 100 - $kind['falloff_pct'] * $i), $amount, $t, $crit),
+            'volley' => $this->strikeAll($c, $this->volleyTargets($c, $target, $kind['shots']), fn () => $kind['pct'], $amount, $t, $crit),
+            default => $this->hit($c, $target, $amount, $t, crit: $crit),
+        };
+        if (in_array($kind['kind'], ['normal', 'heavy', 'mark'], true)) {
+            $this->aroundTarget($c, $target, $amount, $t);
+        }
+        if ($kind['kind'] === 'mark' && $target->hp > 0) {
+            $this->status($target, $kind['status'], $kind['ticks'], $t, $kind['pct']);
         }
         $wound = $c->rules['wound_on_hit'] ?? 0;
         if ($wound > 0 && $target->hp > 0) {
@@ -730,11 +766,100 @@ final class Battle
         }
         $thorns = $target->rules['thorns_pct'] ?? 0;
         if ($thorns > 0 && $c->range === 1 && $dealt > 0 && $c->hp > 0) {
-            $this->hit($target, $c, intdiv($dealt * $thorns, 100), $t);
+            $this->hit($target, $c, intdiv($dealt * $thorns, 100), $t, armored: false);
         }
         if ($target->hp <= 0) {
             $c->killPct += $c->rules['kill_attack_pct'] ?? 0;
         }
+    }
+
+    /**
+     * Hit each of the targets for a share of the amount (the share by its place in the list); the first is the main one.
+     *
+     * @param  list<Combatant>  $targets
+     * @param  callable(int): int  $share
+     * @return int the health taken off the main target
+     */
+    private function strikeAll(Combatant $c, array $targets, callable $share, int $amount, int $t, bool $crit): int
+    {
+        $main = 0;
+        foreach ($targets as $i => $victim) {
+            $dealt = $this->hit($c, $victim, intdiv($amount * $share($i), 100), $t, crit: $crit);
+            $main = $i === 0 ? $dealt : $main;
+        }
+
+        return $main;
+    }
+
+    /** The target and up to $shots - 1 more enemies the attacker could shoot right now, nearest first. @return list<Combatant> */
+    private function volleyTargets(Combatant $c, Combatant $target, int $shots): array
+    {
+        $others = array_values(array_filter($this->units, fn (Combatant $u) => $u !== $target && $u->side !== $c->side && $u->alive() && $this->canAttack($c, $u)));
+        usort($others, fn (Combatant $x, Combatant $y) => [$c->hex->distanceTo($x->hex), ...self::relative($c->side, $x->hex)] <=> [$c->hex->distanceTo($y->hex), ...self::relative($c->side, $y->hex)]);
+
+        return [$target, ...array_slice($others, 0, max(0, $shots - 1))];
+    }
+
+    /** Splash and pierce rules: a share of the hit for the enemies beside the target, or only those behind it. */
+    private function aroundTarget(Combatant $c, Combatant $target, int $amount, int $t): void
+    {
+        $splash = $c->rules['splash_pct'] ?? 0;
+        $pierce = $c->rules['pierce_pct'] ?? 0;
+        if ($splash === 0 && $pierce === 0) {
+            return;
+        }
+        foreach ($this->units as $other) {
+            if ($other === $target || $other->side === $c->side || ! $other->alive() || $other->hex->distanceTo($target->hex) !== 1) {
+                continue;
+            }
+            // splash hits everything beside the target; a pierce only what stands behind it (farther from the attacker)
+            $behind = $other->hex->distanceTo($c->hex) > $target->hex->distanceTo($c->hex);
+            $pct = max($splash, $behind ? $pierce : 0);
+            if ($pct > 0) {
+                $this->hit($c, $other, intdiv($amount * $pct, 100), $t);
+            }
+        }
+    }
+
+    /** The ally a supporting attack is for, or null when the unit attacks normally (not that kind, or nobody needs it). */
+    private function allyFor(Combatant $c, string $kind): ?Combatant
+    {
+        if (! in_array($kind, ['heal_ally', 'ward_ally', 'charge_ally'], true)) {
+            return null;
+        }
+        $best = null;
+        foreach ($this->units as $u) {
+            if ($u === $c || $u->side !== $c->side || ! $u->alive() || $c->hex->distanceTo($u->hex) > $c->range) {
+                continue;
+            }
+            [$wanted, $need] = match ($kind) {
+                'heal_ally' => [$u->hp < $u->maxHp, $u->hp * 1000 / $u->maxHp],
+                'ward_ally' => [$u->ward * 4 < $u->maxHp, $u->hp * 1000 / $u->maxHp],
+                // the ally closest to casting gets the Energy
+                'charge_ally' => [$u->maxEnergy > 0 && $u->energy < $u->maxEnergy, -1000 * $u->energy / max(1, $u->maxEnergy)],
+            };
+            if (! $wanted) {
+                continue;
+            }
+            $key = [$need, ...self::relative($c->side, $u->hex)];
+            if ($best === null || $key < $best[0]) {
+                $best = [$key, $u];
+            }
+        }
+
+        return $best[1] ?? null;
+    }
+
+    /** A supporting attack: heal, shield or charge an ally. */
+    private function support(Combatant $c, Combatant $ally, int $t): void
+    {
+        $c->attacks++;
+        $kind = $c->attackKind;
+        match ($kind['kind']) {
+            'heal_ally' => $this->heal($ally, intdiv($c->attackAt($t) * $kind['pct'], 100), $t),
+            'ward_ally' => $this->ward($ally, intdiv($c->attackAt($t) * $kind['pct'], 100), $t),
+            'charge_ally' => $this->giveEnergy($ally, $kind['amount'], $t),
+        };
     }
 
     /** Attack speed from a crowd of friends, for units whose rules ask for it. */
@@ -884,7 +1009,7 @@ final class Battle
             }
             foreach ($c->dots as $i => $dot) {
                 if ($dot['next'] <= $t && $c->alive()) {
-                    $this->hit($this->units[$dot['from']], $c, $dot['amount'], $t);
+                    $this->hit($this->units[$dot['from']], $c, $dot['amount'], $t, armored: false);
                     $c->dots[$i]['next'] += 10;
                 }
             }
@@ -946,7 +1071,7 @@ final class Battle
         $amount = 20 * (intdiv($t - self::SUDDEN_DEATH_FROM, 10) + 1);
         foreach ($this->units as $c) {
             if ($c->alive()) {
-                $this->hit(null, $c, $amount, $t);
+                $this->hit(null, $c, $amount, $t, armored: false);
             }
         }
     }

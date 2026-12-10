@@ -107,6 +107,10 @@
             {
                 "tag": "Units",
                 "text": "Energy now builds on its own as well as from attacks, so slow and fragile units reach their ultimates. Assassins and marksmen go for weaker enemies, and area ultimates aim where they catch the most enemies. Opponents scale a little slower to compensate."
+            },
+            {
+                "tag": "Units",
+                "text": "Units have armor and critical hits (rolled from the fight, so a replay is always the same). Fourteen units attack in their own way: heavy slams, chaining or volley shots, or healing, shielding and charging allies instead of hitting; Spotter marks its targets. Opponents scale a little slower, and the Revenant and Rootwarden Commanders were strengthened."
             }
         ]
     },

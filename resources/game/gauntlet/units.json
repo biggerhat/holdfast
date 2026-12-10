@@ -10,7 +10,8 @@
             "attack": 50,
             "range": 1,
             "attack_interval": 10,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 22
         },
         "energy": {
             "max": 60,
@@ -52,6 +53,12 @@
                     "regen_pm": 15
                 }
             }
+        },
+        "attack": {
+            "kind": "heavy",
+            "every": 3,
+            "pct": 200,
+            "text": "Every third attack is a slam for double damage."
         }
     },
     {
@@ -65,7 +72,8 @@
             "attack": 60,
             "range": 3,
             "attack_interval": 12,
-            "move_interval": 8
+            "move_interval": 8,
+            "armor": 32
         },
         "energy": {
             "max": 80,
@@ -123,7 +131,10 @@
             "attack": 55,
             "range": 3,
             "attack_interval": 10,
-            "move_interval": 6
+            "move_interval": 6,
+            "armor": 1,
+            "crit_pct": 13,
+            "crit_dmg_pct": 165
         },
         "energy": {
             "max": 70,
@@ -176,7 +187,10 @@
             "attack": 90,
             "range": 4,
             "attack_interval": 14,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 3,
+            "crit_pct": 19,
+            "crit_dmg_pct": 165
         },
         "energy": {
             "max": 90,
@@ -218,6 +232,12 @@
                     "wound_on_hit": 30
                 }
             }
+        },
+        "attack": {
+            "kind": "heavy",
+            "every": 2,
+            "pct": 180,
+            "text": "Every second shot hits for 180%."
         }
     },
     {
@@ -231,7 +251,10 @@
             "attack": 65,
             "range": 1,
             "attack_interval": 8,
-            "move_interval": 5
+            "move_interval": 5,
+            "armor": 2,
+            "crit_pct": 14,
+            "crit_dmg_pct": 175
         },
         "energy": {
             "max": 60,
@@ -287,7 +310,8 @@
             "attack": 40,
             "range": 3,
             "attack_interval": 12,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 2
         },
         "energy": {
             "max": 70,
@@ -349,7 +373,8 @@
             "attack": 45,
             "range": 1,
             "attack_interval": 10,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 5
         },
         "energy": {
             "max": 60,
@@ -386,6 +411,11 @@
                     "aura_guard_pct": 15
                 }
             }
+        },
+        "attack": {
+            "kind": "heal_ally",
+            "pct": 150,
+            "text": "Instead of attacking it heals the most wounded ally in range for 150% of its attack."
         }
     },
     {
@@ -399,7 +429,8 @@
             "attack": 35,
             "range": 3,
             "attack_interval": 8,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 2
         },
         "energy": {
             "max": 70,
@@ -445,6 +476,12 @@
                     "cast_stun": 10
                 }
             }
+        },
+        "attack": {
+            "kind": "volley",
+            "shots": 3,
+            "pct": 50,
+            "text": "Its drones attack up to three enemies in range at once, for half damage each."
         }
     },
     {
@@ -458,7 +495,8 @@
             "attack": 50,
             "range": 1,
             "attack_interval": 10,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 22
         },
         "energy": {
             "max": 60,
@@ -509,7 +547,10 @@
             "attack": 70,
             "range": 2,
             "attack_interval": 10,
-            "move_interval": 4
+            "move_interval": 4,
+            "armor": 2,
+            "crit_pct": 16,
+            "crit_dmg_pct": 165
         },
         "energy": {
             "max": 70,
@@ -548,6 +589,12 @@
                     "wound_on_hit": 30
                 }
             }
+        },
+        "attack": {
+            "kind": "chain",
+            "jumps": 1,
+            "falloff_pct": 40,
+            "text": "Its shots jump to a second enemy near the target for 60%."
         }
     },
     {
@@ -561,7 +608,8 @@
             "attack": 60,
             "range": 1,
             "attack_interval": 11,
-            "move_interval": 8
+            "move_interval": 8,
+            "armor": 42
         },
         "energy": {
             "max": 70,
@@ -608,6 +656,12 @@
                     "regen_pm": 15
                 }
             }
+        },
+        "attack": {
+            "kind": "heavy",
+            "every": 3,
+            "pct": 200,
+            "text": "Every third attack is a slam for double damage."
         }
     },
     {
@@ -621,7 +675,8 @@
             "attack": 120,
             "range": 4,
             "attack_interval": 14,
-            "move_interval": 9
+            "move_interval": 9,
+            "armor": 4
         },
         "energy": {
             "max": 90,
@@ -667,6 +722,12 @@
                     "cast_stun": 10
                 }
             }
+        },
+        "attack": {
+            "kind": "heavy",
+            "every": 3,
+            "pct": 220,
+            "text": "Every third shell hits for 220%."
         }
     },
     {
@@ -680,7 +741,8 @@
             "attack": 55,
             "range": 3,
             "attack_interval": 10,
-            "move_interval": 6
+            "move_interval": 6,
+            "armor": 8
         },
         "energy": {
             "max": 70,
@@ -734,6 +796,13 @@
                     "aura_guard_pct": 15
                 }
             }
+        },
+        "attack": {
+            "kind": "mark",
+            "status": "sunder",
+            "pct": 15,
+            "ticks": 30,
+            "text": "Its hits make the target take 15% more damage for 3 seconds."
         }
     },
     {
@@ -747,7 +816,10 @@
             "attack": 130,
             "range": 5,
             "attack_interval": 16,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 4,
+            "crit_pct": 22,
+            "crit_dmg_pct": 165
         },
         "energy": {
             "max": 100,
@@ -802,7 +874,10 @@
             "attack": 75,
             "range": 1,
             "attack_interval": 8,
-            "move_interval": 4
+            "move_interval": 4,
+            "armor": 4,
+            "crit_pct": 18,
+            "crit_dmg_pct": 175
         },
         "energy": {
             "max": 60,
@@ -858,7 +933,10 @@
             "attack": 70,
             "range": 1,
             "attack_interval": 9,
-            "move_interval": 5
+            "move_interval": 5,
+            "armor": 6,
+            "crit_pct": 22,
+            "crit_dmg_pct": 175
         },
         "energy": {
             "max": 70,
@@ -923,7 +1001,10 @@
             "attack": 100,
             "range": 1,
             "attack_interval": 7,
-            "move_interval": 4
+            "move_interval": 4,
+            "armor": 8,
+            "crit_pct": 26,
+            "crit_dmg_pct": 175
         },
         "energy": {
             "max": 80,
@@ -984,7 +1065,8 @@
             "attack": 45,
             "range": 3,
             "attack_interval": 10,
-            "move_interval": 6
+            "move_interval": 6,
+            "armor": 1
         },
         "energy": {
             "max": 60,
@@ -1038,7 +1120,8 @@
             "attack": 55,
             "range": 3,
             "attack_interval": 12,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 3
         },
         "energy": {
             "max": 80,
@@ -1089,6 +1172,12 @@
                     "cast_stun": 10
                 }
             }
+        },
+        "attack": {
+            "kind": "chain",
+            "jumps": 1,
+            "falloff_pct": 50,
+            "text": "Its attacks jump to a second enemy near the target for half damage."
         }
     },
     {
@@ -1102,7 +1191,8 @@
             "attack": 90,
             "range": 4,
             "attack_interval": 12,
-            "move_interval": 8
+            "move_interval": 8,
+            "armor": 5
         },
         "energy": {
             "max": 100,
@@ -1167,7 +1257,8 @@
             "attack": 50,
             "range": 1,
             "attack_interval": 10,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 8
         },
         "energy": {
             "max": 70,
@@ -1211,6 +1302,11 @@
                     "aura_guard_pct": 15
                 }
             }
+        },
+        "attack": {
+            "kind": "ward_ally",
+            "pct": 150,
+            "text": "Instead of attacking it shields an ally in range without a shield for 150% of its attack."
         }
     },
     {
@@ -1224,7 +1320,8 @@
             "attack": 65,
             "range": 3,
             "attack_interval": 11,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 3
         },
         "energy": {
             "max": 80,
@@ -1294,7 +1391,8 @@
             "attack": 80,
             "range": 1,
             "attack_interval": 11,
-            "move_interval": 8
+            "move_interval": 8,
+            "armor": 52
         },
         "energy": {
             "max": 90,
@@ -1359,7 +1457,9 @@
             "attack": 35,
             "range": 1,
             "attack_interval": 6,
-            "move_interval": 5
+            "move_interval": 5,
+            "armor": 14,
+            "crit_pct": 5
         },
         "energy": {
             "max": 50,
@@ -1398,6 +1498,12 @@
                     "kill_attack_pct": 12
                 }
             }
+        },
+        "attack": {
+            "kind": "volley",
+            "shots": 2,
+            "pct": 60,
+            "text": "Attacks two enemies in range at once, for 60% each."
         }
     },
     {
@@ -1411,7 +1517,8 @@
             "attack": 45,
             "range": 3,
             "attack_interval": 8,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 11
         },
         "energy": {
             "max": 70,
@@ -1454,6 +1561,11 @@
                     "aura_guard_pct": 15
                 }
             }
+        },
+        "attack": {
+            "kind": "charge_ally",
+            "amount": 8,
+            "text": "Instead of attacking it gives the ally in range closest to its ultimate 8 Energy."
         }
     },
     {
@@ -1467,7 +1579,8 @@
             "attack": 60,
             "range": 4,
             "attack_interval": 7,
-            "move_interval": 8
+            "move_interval": 8,
+            "armor": 4
         },
         "energy": {
             "max": 80,
@@ -1519,6 +1632,12 @@
                     "cast_stun": 10
                 }
             }
+        },
+        "attack": {
+            "kind": "chain",
+            "jumps": 2,
+            "falloff_pct": 35,
+            "text": "Its attacks jump twice, to enemies near the last one hit, for 65% then 30%."
         }
     },
     {
@@ -1532,7 +1651,9 @@
             "attack": 55,
             "range": 1,
             "attack_interval": 10,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 20,
+            "crit_pct": 5
         },
         "energy": {
             "max": 70,
@@ -1590,7 +1711,9 @@
             "attack": 80,
             "range": 1,
             "attack_interval": 9,
-            "move_interval": 5
+            "move_interval": 5,
+            "armor": 26,
+            "crit_pct": 5
         },
         "energy": {
             "max": 80,
@@ -1655,7 +1778,9 @@
             "attack": 110,
             "range": 1,
             "attack_interval": 10,
-            "move_interval": 8
+            "move_interval": 8,
+            "armor": 38,
+            "crit_pct": 5
         },
         "energy": {
             "max": 100,
@@ -1718,7 +1843,10 @@
             "attack": 50,
             "range": 2,
             "attack_interval": 9,
-            "move_interval": 4
+            "move_interval": 4,
+            "armor": 1,
+            "crit_pct": 13,
+            "crit_dmg_pct": 165
         },
         "energy": {
             "max": 60,
@@ -1766,7 +1894,10 @@
             "attack": 85,
             "range": 3,
             "attack_interval": 10,
-            "move_interval": 5
+            "move_interval": 5,
+            "armor": 3,
+            "crit_pct": 19,
+            "crit_dmg_pct": 165
         },
         "energy": {
             "max": 80,
@@ -1812,6 +1943,12 @@
                     "wound_on_hit": 30
                 }
             }
+        },
+        "attack": {
+            "kind": "volley",
+            "shots": 2,
+            "pct": 70,
+            "text": "Attacks two enemies in range at once, for 70% each."
         }
     },
     {
@@ -1825,7 +1962,10 @@
             "attack": 110,
             "range": 2,
             "attack_interval": 8,
-            "move_interval": 4
+            "move_interval": 4,
+            "armor": 4,
+            "crit_pct": 22,
+            "crit_dmg_pct": 165
         },
         "energy": {
             "max": 80,

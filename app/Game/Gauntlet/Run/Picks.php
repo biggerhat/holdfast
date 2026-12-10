@@ -32,7 +32,7 @@ final class Picks
                 throw new InvalidArgumentException("picks.json: Commander {$c['id']} has no units of its theme.");
             }
             foreach ([...array_keys($c['theme']), ...array_keys($c['all'])] as $key) {
-                if (! in_array($key, ['hp_pct', 'attack_pct', 'attack_speed_pct'], true)) {
+                if (! in_array($key, UnitRegistry::BUFFS, true)) {
                     throw new InvalidArgumentException("picks.json: {$c['id']} buffs unknown {$key}.");
                 }
             }

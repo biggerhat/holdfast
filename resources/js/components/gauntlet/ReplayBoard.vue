@@ -216,7 +216,7 @@ const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 
                     :opacity="1 - f.age * f.age"
                     :style="{
                         fill: FLOATER_FILL[f.kind],
-                        fontSize: '15px',
+                        fontSize: f.crit ? '21px' : '15px',
                         fontWeight: 700,
                         paintOrder: 'stroke',
                         stroke: '#05080f',

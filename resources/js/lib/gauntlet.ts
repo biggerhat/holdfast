@@ -55,6 +55,10 @@ export const ruleText = (rules: Record<string, number>): string =>
 export const tierText = (tier: { buffs: Record<string, number>; rules?: Record<string, number> }): string =>
     [buffText(tier.buffs), ruleText(tier.rules ?? {})].filter(Boolean).join('; ');
 
+/** "armor 22 · crit 10% for 150%" (only what the unit has) */
+export const defenceText = (s: { armor?: number; crit_pct?: number; crit_dmg_pct?: number }): string =>
+    [s.armor ? `armor ${s.armor}` : '', s.crit_pct ? `crit ${s.crit_pct}% for ${s.crit_dmg_pct ?? 150}%` : ''].filter(Boolean).join(' · ');
+
 export const ROLE_LABEL: Record<string, string> = {
     tank: 'Tank',
     bruiser: 'Bruiser',
