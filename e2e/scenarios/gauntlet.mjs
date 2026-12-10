@@ -34,7 +34,10 @@ export default async function ({ a, base, OUT }) {
     ok('buying from the shop spends gold');
 
     // drag the first bench unit onto a tile of ours with the mouse
+    // the shop is taller now, so buying scrolls the page down: put the board at the top so the board and the bench share the screen
+    await a.locator('[data-testid="arena"]').evaluate((el) => el.scrollIntoView({ block: 'start' }));
     const unit = await a.locator('[data-bench="0"]').boundingBox();
+    expect(unit.y + unit.height <= 860, `the bench is on screen while dragging (bottom at ${Math.round(unit.y + unit.height)})`);
     const tile = await a.locator('[data-testid="arena"] [data-hex$=",2"]').first().boundingBox();
     await a.mouse.move(unit.x + unit.width / 2, unit.y + unit.height / 2);
     await a.mouse.down();
