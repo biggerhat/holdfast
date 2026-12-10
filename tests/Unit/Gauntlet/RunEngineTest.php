@@ -4,6 +4,7 @@ use App\Game\Engine\RuleViolation;
 use App\Game\Gauntlet\Battle\Arena;
 use App\Game\Gauntlet\Run\BotBoard;
 use App\Game\Gauntlet\Run\Picks;
+use App\Game\Gauntlet\Run\Rand;
 use App\Game\Gauntlet\Run\Rules;
 use App\Game\Gauntlet\Run\RunBotDriver;
 use App\Game\Gauntlet\Run\RunEngine;
@@ -571,4 +572,16 @@ it('names the made-up opponent after a Commander as players know it, never by it
         expect($label)->toEndWith(' squad')->and(substr($label, 0, -6))->toBeIn($names);
     }
     expect($names)->toContain('Juggernaut')->toContain('Bounty Hunter')->not->toContain('Warden')->not->toContain('Marksman');
+});
+
+it('draws the same from a seed as from its low 31 bits, and never overflows on the biggest seeds a run can get', function () {
+    $biggest = PHP_INT_MAX >> 16;
+    foreach ([$biggest, $biggest - 12345, 7 + (1 << 40), 2147483647] as $seed) {
+        foreach ([0, 1, 99] as $n) {
+            expect(Rand::draw($seed, $n, 1000))->toBe(Rand::draw($seed & 0x7FFFFFFF, $n, 1000));
+        }
+    }
+    // a whole run on the biggest possible seed plays without a float sneaking in
+    $run = RunEngine::start($biggest, UnitRegistry::default());
+    expect($run->toArray())->toBeArray();
 });
