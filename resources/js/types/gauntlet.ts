@@ -1,0 +1,84 @@
+import type { BattleEvent, SetupUnit } from '@/lib/replay';
+
+export interface Held {
+    unit: string;
+    star: number;
+}
+export type Spot = { zone: 'bench'; ref: number } | { zone: 'board'; ref: string };
+export interface UnitInfo {
+    id: string;
+    name: string;
+    tier: number;
+    theme: string;
+    traits: string[];
+    stats: { hp: number; attack: number; range: number; attack_interval: number; move_interval: number };
+    mana: { max: number; start: number; per_attack: number } | null;
+    ability: { name: string; text: string } | null;
+}
+export interface RunState {
+    status: 'shop' | 'won' | 'lost';
+    round: number;
+    maxRounds: number;
+    hp: number;
+    maxHp: number;
+    gold: number;
+    level: number;
+    xp: number;
+    xpToNext: number | null;
+    streak: number;
+    shop: (string | null)[];
+    costs: (number | null)[];
+    scouted: { unit: string; star: number }[] | null;
+    picks: { commander: string; coach: string; sponsor: string } | null;
+    commanderPercent: number;
+    commanderRank: number;
+    bench: (Held | null)[];
+    board: Record<string, Held>;
+    boardSize: number;
+    walls: string[];
+    wallsAllowed: number;
+    opponent: string | null;
+    /** the waiting opponent against your board: a rough read by unit tiers */
+    matchup: string | null;
+    history: { round: number; winner: 'a' | 'b' | 'draw'; damage: number }[];
+    traits: { id: string; count: number; reached: number; next: number | null }[];
+    rules: {
+        rehearsals: number;
+        rehearsalsLeft: number;
+        freeRerolls: number;
+        rerollCost: number;
+        xpCost: number;
+        xpBought: number;
+        interest: number;
+        maxInterest: number;
+        income: number;
+        winBonus: number;
+        benchSize: number;
+    };
+}
+export interface PickInfo {
+    id: string;
+    name: string;
+    text: string;
+}
+export interface Fight {
+    round: number;
+    opponent: string;
+    winner: 'a' | 'b' | 'draw';
+    damage?: number;
+    hp?: number;
+    /** a test fight: nothing was at stake */
+    rehearsal?: boolean;
+    /** gold the round paid after a real fight */
+    income?: number | null;
+    walls: string[];
+    setup: SetupUnit[];
+    events: BattleEvent[];
+}
+
+export interface TraitInfo {
+    id: string;
+    name: string;
+    kind: string;
+    tiers: { count: number; buffs: Record<string, number> }[];
+}

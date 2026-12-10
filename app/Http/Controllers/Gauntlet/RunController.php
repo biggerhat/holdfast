@@ -87,8 +87,17 @@ class RunController extends Controller
     private function lastFight(Game $game): ?array
     {
         $event = $game->events()->whereIn('type', ['fight', 'rehearsal'])->orderByDesc('id')->first();
+        if ($event === null) {
+            return null;
+        }
+        $data = $event->data;
+        // what the round paid, for a real fight: the round event follows the fight
+        if ($event->type === 'fight') {
+            $round = $game->events()->where('type', 'round')->where('id', '>', $event->id)->orderBy('id')->first();
+            $data['income'] = $round?->data['income'] ?? null;
+        }
 
-        return $event?->data;
+        return $data;
     }
 
     /** @return list<array{key: string, q: int, r: int, terrain: string}> */

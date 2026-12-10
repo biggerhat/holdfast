@@ -175,7 +175,7 @@ const verdict = computed(() => {
                                 v-for="u in side(s)"
                                 :key="u.id"
                                 class="text-sm"
-                                :class="u.alive ? 'text-slate-200' : 'text-slate-500 line-through'"
+                                :class="u.alive ? 'text-slate-200' : 'text-slate-400 line-through'"
                                 :data-roster="u.id"
                             >
                                 <div class="flex justify-between">

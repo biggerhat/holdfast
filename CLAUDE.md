@@ -33,6 +33,7 @@
 
 - Real art is optional and drop-in: `resources/art/...` by the naming rules in `docs/ART.md`, discovered by `resources/js/lib/art.ts` (`import.meta.glob`). `ChampionPortrait`, `CardArt` and `HexBoard` (tile, token and drone art) use it when present and draw the SVG otherwise. `npm run art` lists what exists.
 
+- Gauntlet units have icons too: `resources/art/unit-icons/<unit id>.svg` (game-icons.net, credited in `resources/game/unit_icon_credits.json`; `CreditsTest` fails for a unit without one). Drawn by `UnitIcon.vue` and the board token in `ReplayBoard.vue`, falling back to the theme emblem.
 - Card pictures: each card has a game-icons.net icon (`resources/art/card-icons/<id>.svg`, credited on `/credits`); see `docs/ART.md`. Card faces (`CardFace.vue`) are always 5:7 and laid out in container units, so every card is the same size and style at any width.
 
 ## Updates page
@@ -75,3 +76,4 @@
 - Gauntlet runs are `games` rows with a seat too, so **every Holdfast query over seats or games must filter `game_type`** (dashboard, player page, `/stats` do; `Game::isHoldfast()`). Gauntlet has its own record: `GauntletResult::summary`.
 - Gauntlet reference: `/gauntlet/rules` (numbers come from `Gauntlet\Run\Rules`, never copy them into the page) and `/gauntlet/units`. The Characters page shows each Champion's Commander role (`commanderRoles`).
 - A Commander's id is the Champion's id (`warden` is the Juggernaut, `marksman` the Bounty Hunter): players see names, never ids.
+- Gauntlet UI conventions: tier colours come from `lib/gauntlet.ts` (`TIER_BORDER`/`TIER_TEXT`, used by the shop, bench, run-over list and start page); Gauntlet's accent is fuchsia (cyan stays Holdfast's); the run page is `Run.vue` (board, actions, keys: a fight needs Shift+F, mouse drag and drop in `onPointer*`) with `RunHud`, `RunOver`, `ShopBench` and `RunSidebar` beside it, a phone bar (`mobile-bar`) and a first-round guide; the HUD's opponent read is `RunView::matchup` (unit tiers only, a hint); the fight is `FightDialog.vue` (focus kept inside, Esc closes). Do not use `text-slate-500` or darker for text that carries information (contrast). `e2e/scenarios/gauntlet.mjs` plays a first round.

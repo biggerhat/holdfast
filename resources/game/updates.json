@@ -63,6 +63,34 @@
             {
                 "tag": "Screen",
                 "text": "Your dashboard and profile now have a Gauntlet record (finished runs, best run, a run in progress) kept apart from your Holdfast rating."
+            },
+            {
+                "tag": "Art",
+                "text": "Every Gauntlet unit now has an icon (game-icons.net), shown on the board in your team's colour and in the shop, bench and units page."
+            },
+            {
+                "tag": "Screen",
+                "text": "Gauntlet shop: tier colours, ability text, how many copies you hold, a gold ring when a buy completes a merge, and a note when a unit reaches a trait step. Merges say so."
+            },
+            {
+                "tag": "Screen",
+                "text": "Gauntlet traits show what they give now and at the next step. Starred units glow on the board, and your half of the board is easier to see."
+            },
+            {
+                "tag": "Screen",
+                "text": "Gauntlet keys: 1-5 buy, R reroll, L level up, Shift+F fight, S sell. Drag units with the mouse (onto a tile, a bench slot, or the shop to sell), or double-click a bench unit to place it. On phones the main buttons stay at the bottom."
+            },
+            {
+                "tag": "Screen",
+                "text": "After a fight you see how many units each side had left. Fixed: New run at the end of a run did nothing; it now offers a new team or the same team again."
+            },
+            {
+                "tag": "Screen",
+                "text": "The Gauntlet start page shows each Commander's units and keeps the Start button in reach, and round one has a short guide."
+            },
+            {
+                "tag": "Screen",
+                "text": "Gauntlet: a rough read of how the next opponent compares with your board, what a fight paid, and clearer wall placing (the neighbours light up once you pick a tile)."
             }
         ]
     },

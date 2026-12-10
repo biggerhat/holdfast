@@ -1,0 +1,83 @@
+import { expect, ok } from '../lib.mjs';
+
+export const solo = true;
+
+// A whole first round of the Gauntlet: pick a team, buy, place, fight, carry on. Then the run page on a phone.
+export default async function ({ a, base, OUT }) {
+    // the page ignores clicks while an action is on its way: wait for it to settle before the next one
+    const idle = () => a.waitForSelector('[aria-busy="false"]');
+    await a.goto(`${base}/gauntlet`);
+    expect((await a.locator('[data-testid="start-bar"]').count()) === 1, 'the start bar is on the page');
+    expect((await a.locator('[data-testid="team-summary"]').textContent()).includes('·'), 'the chosen team is summarised');
+    await a.click('[data-testid="shuffle"]');
+    await a.click('[data-testid="start-run"]');
+    await a.waitForSelector('[data-testid="hud"]');
+    ok('a run starts from the start page');
+
+    expect((await a.locator('[data-testid="guide"]').count()) === 1, 'the first-round guide is shown');
+    const gold = async () => Number((await a.textContent('[data-testid="gold"]')).trim());
+    const before = await gold();
+    await a.click('[data-shop="0"]');
+    await a.waitForFunction((g) => Number(document.querySelector('[data-testid="gold"]').textContent.trim()) < g, before);
+    await idle();
+    ok('buying from the shop spends gold');
+
+    // drag the first bench unit onto a tile of ours with the mouse
+    const unit = await a.locator('[data-bench="0"]').boundingBox();
+    const tile = await a.locator('[data-testid="arena"] [data-hex$=",2"]').first().boundingBox();
+    await a.mouse.move(unit.x + unit.width / 2, unit.y + unit.height / 2);
+    await a.mouse.down();
+    await a.mouse.move(tile.x + tile.width / 2, tile.y + tile.height / 2, { steps: 8 });
+    await a.mouse.up();
+    await a.waitForFunction(() => document.querySelectorAll('[data-testid="arena"] [data-unit]').length >= 1);
+    await idle();
+    ok('dragging a bench unit onto a tile puts it on the board');
+
+    // and a double-click does it in one go
+    await a.click('[data-shop="1"]');
+    await a.waitForFunction(() => [...document.querySelectorAll('[data-bench]')].some((b) => b.textContent.trim() !== ''));
+    await idle();
+    await a.dblclick('[data-bench]:not(:empty) >> nth=0');
+    await a.waitForFunction(() => document.querySelectorAll('[data-testid="arena"] [data-unit]').length >= 2);
+    await idle();
+    ok('double-clicking a bench unit puts it on the board');
+
+    await a.click('[data-testid="ready"]');
+    await a.waitForSelector('[data-testid="fight"]');
+    await a.screenshot({ path: `${OUT}/gauntlet-fight.png` });
+    expect((await a.locator('[data-testid="fight-tally"]').count()) === 1, 'the fight shows who is left standing');
+    await a.keyboard.press('Escape');
+    await a.waitForFunction(() => !document.querySelector('[data-testid="fight"]'));
+    expect((await a.textContent('[data-testid="round"]')).trim().startsWith('2'), 'the next round has begun');
+    ok('a fight plays, Escape closes it, and the next round begins');
+
+    // lose on purpose with an empty board until the run is over, then start again with the same team
+    for (let i = 0; i < 60 && !(await a.locator('[data-testid="run-over"]').count()); i++) {
+        await idle();
+        await a.click('[data-testid="ready"]');
+        await a.waitForSelector('[data-testid="fight"]');
+        await a.keyboard.press('Escape');
+        await a.waitForFunction(() => !document.querySelector('[data-testid="fight"]'));
+    }
+    await a.waitForSelector('[data-testid="run-over"]');
+    expect((await a.locator('[data-testid="new-run"]').getAttribute('href')).endsWith('/gauntlet'), 'New run goes to the team picker');
+    await a.click('[data-testid="same-team"]');
+    await a.waitForSelector('[data-testid="run-over"]', { state: 'detached' });
+    await a.waitForSelector('[data-testid="hud"]');
+    expect((await a.textContent('[data-testid="round"]')).trim().startsWith('1'), 'the same team starts a fresh run at round 1');
+    ok('a lost run offers a new team or the same team, and the same team starts a new run');
+
+    const phone = await a
+        .context()
+        .browser()
+        .newContext({ viewport: { width: 390, height: 800 } });
+    const p = await phone.newPage();
+    p.on('pageerror', (e) => console.log('    PAGEERROR', e.message));
+    for (const path of ['/gauntlet', '/gauntlet/units', '/gauntlet/rules', '/gauntlet/leaderboard']) {
+        await p.goto(base + path);
+        const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow <= 0, `${path} must not scroll sideways on a phone (by ${overflow}px)`);
+    }
+    await phone.close();
+    ok('the Gauntlet pages fit a phone');
+}

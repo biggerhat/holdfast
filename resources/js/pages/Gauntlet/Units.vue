@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
@@ -44,7 +45,8 @@ const themes = computed(() => props.traits.filter((t) => t.kind === 'theme'));
                 <h1 class="text-4xl font-bold uppercase tracking-wider">Units and traits</h1>
                 <p class="mt-3 max-w-2xl text-lg text-slate-300">
                     {{ units.length }} units, four for each Commander. A unit costs its tier in gold. Field different units that share a trait and all
-                    of them get stronger. <Link :href="route('gauntlet.rules')" class="text-cyan-300 underline">How a run works</Link>.
+                    of them get stronger. <Link :href="route('gauntlet.rules')" class="text-cyan-300 underline">How a run works</Link>. To try boards
+                    against each other, use the <Link :href="route('gauntlet.replay')" class="text-cyan-300 underline">fight test bench</Link>.
                 </p>
             </header>
 
@@ -71,8 +73,9 @@ const themes = computed(() => props.traits.filter((t) => t.kind === 'theme'));
                 </div>
                 <ul class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="unit-list">
                     <li v-for="u in shown" :key="u.id" class="rounded-sm border border-slate-800 bg-slate-900/60 p-4">
-                        <div class="flex items-baseline justify-between gap-2">
-                            <h3 class="text-lg font-bold">{{ u.name }}</h3>
+                        <div class="flex items-center gap-3">
+                            <UnitIcon :id="u.id" :size="36" class="shrink-0 text-cyan-300" />
+                            <h3 class="min-w-0 flex-1 text-lg font-bold">{{ u.name }}</h3>
                             <span class="hud-num text-sm text-amber-300">Tier {{ u.tier }}</span>
                         </div>
                         <p class="text-xs uppercase tracking-widest text-slate-400">

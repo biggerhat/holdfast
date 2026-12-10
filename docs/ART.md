@@ -45,3 +45,7 @@ Before commissioning or generating many pieces, fix these so everything matches:
 ## Card icons and credits
 
 Every card gets a single-colour icon from [game-icons.net](https://game-icons.net) (CC BY 3.0: the authors must be credited, and the `/credits` page does that). The files are `resources/art/card-icons/<card id>.svg`, and `resources/game/card_icon_credits.json` records which icon and author each card uses. A full illustration at `resources/art/cards/<card id>.png` still wins over the icon. When adding a card, add its icon and its entry in the credits file: `tests/Feature/CreditsTest.php` fails if a card has no icon or its author is not credited.
+
+## Gauntlet unit icons
+
+Every Gauntlet unit has a game-icons.net icon (CC BY 3.0) at `resources/art/unit-icons/<unit id>.svg`, a white shape on a transparent 512 x 512 square (the game-icons.net download with its black background rectangle removed). They are drawn in the side colour on the board (`ReplayBoard.vue`, an SVG mask) and in the text colour on shop, bench and the units page (`UnitIcon.vue`). `resources/game/unit_icon_credits.json` records the icon and author of each, and `tests/Feature/CreditsTest.php` fails for a unit with no icon or an uncredited author. When adding a unit, add its icon and credit. The icons were chosen by name from the game-icons.net set, so swap any that do not read well: copy another file over it and change its credit.
