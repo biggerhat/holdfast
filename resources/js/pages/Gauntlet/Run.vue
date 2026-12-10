@@ -1,86 +1,18 @@
 <script setup lang="ts">
 import FightDialog from '@/components/gauntlet/FightDialog.vue';
 import ReplayBoard from '@/components/gauntlet/ReplayBoard.vue';
-import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
+import RunHud from '@/components/gauntlet/RunHud.vue';
+import RunOver from '@/components/gauntlet/RunOver.vue';
+import RunSidebar from '@/components/gauntlet/RunSidebar.vue';
+import ShopBench from '@/components/gauntlet/ShopBench.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { useReplay } from '@/composables/useReplay';
-import { buffText, TIER_BORDER, TIER_TEXT } from '@/lib/gauntlet';
+import { starText } from '@/lib/gauntlet';
 import { distance, edgeKey } from '@/lib/hex';
-import type { BattleEvent, SetupUnit, UnitState } from '@/lib/replay';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import type { UnitState } from '@/lib/replay';
+import type { Fight, Held, PickInfo, RunState, Spot, TraitInfo, UnitInfo } from '@/types/gauntlet';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-
-interface Held {
-    unit: string;
-    star: number;
-}
-type Spot = { zone: 'bench'; ref: number } | { zone: 'board'; ref: string };
-interface UnitInfo {
-    id: string;
-    name: string;
-    tier: number;
-    theme: string;
-    traits: string[];
-    stats: { hp: number; attack: number; range: number; attack_interval: number; move_interval: number };
-    mana: { max: number; start: number; per_attack: number } | null;
-    ability: { name: string; text: string } | null;
-}
-interface RunState {
-    status: 'shop' | 'won' | 'lost';
-    round: number;
-    maxRounds: number;
-    hp: number;
-    maxHp: number;
-    gold: number;
-    level: number;
-    xp: number;
-    xpToNext: number | null;
-    streak: number;
-    shop: (string | null)[];
-    costs: (number | null)[];
-    scouted: { unit: string; star: number }[] | null;
-    picks: { commander: string; coach: string; sponsor: string } | null;
-    commanderPercent: number;
-    commanderRank: number;
-    bench: (Held | null)[];
-    board: Record<string, Held>;
-    boardSize: number;
-    walls: string[];
-    wallsAllowed: number;
-    opponent: string | null;
-    history: { round: number; winner: 'a' | 'b' | 'draw'; damage: number }[];
-    traits: { id: string; count: number; reached: number; next: number | null }[];
-    rules: {
-        rehearsals: number;
-        rehearsalsLeft: number;
-        freeRerolls: number;
-        rerollCost: number;
-        xpCost: number;
-        xpBought: number;
-        interest: number;
-        maxInterest: number;
-        income: number;
-        winBonus: number;
-        benchSize: number;
-    };
-}
-interface PickInfo {
-    id: string;
-    name: string;
-    text: string;
-}
-interface Fight {
-    round: number;
-    opponent: string;
-    winner: 'a' | 'b' | 'draw';
-    damage?: number;
-    hp?: number;
-    /** a test fight: nothing was at stake */
-    rehearsal?: boolean;
-    walls: string[];
-    setup: SetupUnit[];
-    events: BattleEvent[];
-}
 
 const props = defineProps<{
     uuid: string;
@@ -90,7 +22,7 @@ const props = defineProps<{
     ghostRecord: { round: number; fights: number; wins: number }[];
     run: RunState;
     units: Record<string, UnitInfo>;
-    traitInfo: Record<string, { id: string; name: string; kind: string; tiers: { count: number; buffs: Record<string, number> }[] }>;
+    traitInfo: Record<string, TraitInfo>;
     picks: { commanders: PickInfo[]; coaches: PickInfo[]; sponsors: PickInfo[] };
     cells: { key: string; q: number; r: number; terrain: string }[];
     lastFight?: Fight | null;
@@ -100,8 +32,6 @@ const page = usePage();
 const error = computed(() => (page.props.errors as Record<string, string> | undefined)?.action ?? null);
 const themes = computed(() => Object.fromEntries(Object.values(props.units).map((u) => [u.id, u.theme])));
 const name = (id: string) => props.units[id]?.name ?? id;
-/** A unit's theme is its Commander's id; players see the Commander's name. */
-const commanderName = (theme: string) => props.picks.commanders.find((c) => c.id === theme)?.name ?? theme;
 const over = computed(() => props.run.status !== 'shop');
 const team = computed(() => {
     const p = props.run.picks;
@@ -143,7 +73,7 @@ const clear = () => {
 };
 
 function onBench(i: number) {
-    if (over.value) return;
+    if (over.value || dragged()) return;
     const here: Spot = { zone: 'bench', ref: i };
     if (!selected.value) {
         if (props.run.bench[i]) selected.value = here;
@@ -155,7 +85,7 @@ function onBench(i: number) {
 }
 
 function onHex(key: string) {
-    if (over.value || !ownTiles.value.includes(key)) return;
+    if (over.value || dragged() || !ownTiles.value.includes(key)) return;
     if (wallMode.value) return onWallTile(key);
     if (selected.value) {
         const from = selected.value;
@@ -181,6 +111,64 @@ const toggleWalls = () => {
     clear();
 };
 
+/** Double-click a bench unit to put it on the first free tile of yours (not while another move is on its way). */
+function quickPlace(i: number) {
+    if (over.value || busy.value || !props.run.bench[i]) return;
+    const tile = ownTiles.value.find((k) => !props.run.board[k]);
+    if (tile) send({ type: 'move', from: { zone: 'bench', ref: i }, to: { zone: 'board', ref: tile } }, { after: clear });
+}
+
+// --- dragging with a mouse: a bench unit or a placed unit onto a tile, a bench slot, or the shop to sell it ----------
+const drag = ref<{ label: string; x: number; y: number } | null>(null);
+let press: { x: number; y: number; from: Spot; moved: boolean } | null = null;
+let justDragged = false;
+/** True just after a drag ended, so the click the browser sends on release is not also taken as a pick. */
+const dragged = () => justDragged;
+
+function onPointerDown(e: PointerEvent) {
+    if (e.pointerType === 'touch' || e.button !== 0 || over.value || wallMode.value) return;
+    const target = e.target as Element;
+    const bench = target.closest<HTMLElement>('[data-bench]');
+    const hex = target.closest<SVGElement>('[data-hex]');
+    let from: Spot | null = null;
+    if (bench && props.run.bench[Number(bench.dataset.bench)]) from = { zone: 'bench', ref: Number(bench.dataset.bench) };
+    else if (hex && target.closest('[data-testid="arena"]') && props.run.board[hex.dataset.hex ?? ''])
+        from = { zone: 'board', ref: hex.dataset.hex ?? '' };
+    if (from) press = { x: e.clientX, y: e.clientY, from, moved: false };
+}
+function onPointerMove(e: PointerEvent) {
+    if (!press) return;
+    if (!press.moved && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 8) return;
+    press.moved = true;
+    const held = heldAt(press.from);
+    drag.value = { label: held ? `${name(held.unit)} ${starText(held.star)}` : '', x: e.clientX, y: e.clientY };
+}
+function onPointerUp(e: PointerEvent) {
+    const was = press;
+    press = null;
+    if (!was?.moved) return;
+    drag.value = null;
+    justDragged = true;
+    setTimeout(() => (justDragged = false), 120);
+    const at = document.elementFromPoint(e.clientX, e.clientY);
+    const bench = at?.closest<HTMLElement>('[data-bench]');
+    const hex = at?.closest<SVGElement>('[data-hex]');
+    const same = (a: Spot, b: Spot) => a.zone === b.zone && a.ref === b.ref;
+    if (bench) {
+        const to: Spot = { zone: 'bench', ref: Number(bench.dataset.bench) };
+        if (!same(was.from, to)) send({ type: 'move', from: was.from, to }, { after: clear });
+    } else if (hex && at?.closest('[data-testid="arena"]')) {
+        const to: Spot = { zone: 'board', ref: hex.dataset.hex ?? '' };
+        if (ownTiles.value.includes(to.ref) && !same(was.from, to)) send({ type: 'move', from: was.from, to }, { after: clear });
+    } else if (at?.closest('[data-sell-zone]')) {
+        send({ type: 'sell', from: was.from }, { after: clear });
+    }
+}
+onMounted(() => {
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+});
+
 // --- what the board shows ----------------------------------------------------------------------------------------
 const boardUnits = computed<UnitState[]>(() =>
     Object.entries(props.run.board).map(([hex, held], i) => {
@@ -188,7 +176,14 @@ const boardUnits = computed<UnitState[]>(() =>
         return { id: i + 1, side: 'a', unit: held.unit, star: held.star, hex, hp, maxHp: hp, ward: 0, mana: 0, maxMana: 0, alive: true };
     }),
 );
-const highlight = computed(() => new Set(wallMode.value || selected.value ? ownTiles.value : Object.keys(props.run.board)));
+/** The tiles that take a click: in wall mode, once a tile is picked, only it and its neighbours. */
+const highlight = computed(() => {
+    if (wallMode.value) {
+        const first = wallFirst.value;
+        return new Set(first ? ownTiles.value.filter((k) => distance(first, k) <= 1) : ownTiles.value);
+    }
+    return new Set(selected.value ? ownTiles.value : Object.keys(props.run.board));
+});
 const picked = computed(() => (wallMode.value ? wallFirst.value : selected.value?.zone === 'board' ? selected.value.ref : null));
 const placed = computed(() => Object.keys(props.run.board).length);
 
@@ -210,37 +205,9 @@ const verdict = computed(() => {
     if (f.winner === 'a') return 'Won';
     return f.winner === 'b' ? `Lost: ${f.damage} damage` : 'Drawn';
 });
-const resultColour = (w: string) => (w === 'a' ? 'bg-emerald-400' : w === 'b' ? 'bg-rose-400' : 'bg-slate-400');
-const hpPct = computed(() => Math.max(0, (100 * props.run.hp) / props.run.maxHp));
-const xpPct = computed(() => (props.run.xpToNext ? (100 * props.run.xp) / props.run.xpToNext : 100));
-const starText = (n: number) => '★'.repeat(n);
-
-// --- helping the player read the shop --------------------------------------------------------------------------
-const heldUnits = computed<Held[]>(() => [...props.run.bench.filter((h): h is Held => h !== null), ...Object.values(props.run.board)]);
-/** Single copies (no stars yet) of a unit you hold: two of them means the next one merges. */
-const singles = (unit: string) => heldUnits.value.filter((h) => h.unit === unit && h.star === 1).length;
-const ownedAny = (unit: string) => heldUnits.value.some((h) => h.unit === unit);
-const onBoard = computed(() => new Set(Object.values(props.run.board).map((h) => h.unit)));
-/** "Hunter 2" when fielding this unit would reach a trait's next step. */
-const traitHints = (unit: string): string[] => {
-    if (onBoard.value.has(unit)) return [];
-    return unitOf(unit).traits.flatMap((t) => {
-        const have = props.run.traits.find((x) => x.id === t)?.count ?? 0;
-        const reaches = props.traitInfo[t]?.tiers.some((tier) => tier.count === have + 1);
-        return reaches ? [`${props.traitInfo[t].name} ${have + 1}`] : [];
-    });
-};
-const unitOf = (id: string): UnitInfo => props.units[id];
-/** What a trait gives now, and at its next step. */
-const traitBonus = (id: string, reached: number, next: number | null) => {
-    const tiers = props.traitInfo[id]?.tiers ?? [];
-    return {
-        now: reached > 0 ? buffText(tiers[reached - 1].buffs) : null,
-        soon: next !== null ? `${next}: ${buffText(tiers.find((t) => t.count === next)?.buffs ?? {})}` : null,
-    };
-};
 
 // --- saying what happened ---------------------------------------------------------------------------------------------
+const heldUnits = computed<Held[]>(() => [...props.run.bench.filter((h): h is Held => h !== null), ...Object.values(props.run.board)]);
 const notice = ref<string | null>(null);
 let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 const tell = (text: string) => {
@@ -272,24 +239,20 @@ watch(
 
 // --- before you fight ------------------------------------------------------------------------------------------------
 const empty = computed(() => props.run.boardSize - placed.value);
-const cheapest = computed(() => Math.min(...props.run.shop.flatMap((id, slot) => (id ? [props.run.costs[slot] ?? unitOf(id).tier] : [])), Infinity));
+const cheapest = computed(() =>
+    Math.min(...props.run.shop.flatMap((id, slot) => (id ? [props.run.costs[slot] ?? props.units[id].tier] : [])), Infinity),
+);
+/** Only things worth a second look: saving gold on purpose is a plan, so it is mentioned only beside a board with room on it. */
 const readyWarnings = computed(() => {
+    if (empty.value <= 0) return [];
     const out: string[] = [];
     const waiting = props.run.bench.some((h) => h !== null);
-    if (empty.value > 0 && (waiting || props.run.gold >= cheapest.value))
-        out.push(`${empty.value} empty board ${empty.value === 1 ? 'slot' : 'slots'}`);
-    if (props.run.gold >= 10) out.push(`${props.run.gold} gold unspent (interest +${props.run.rules.interest})`);
+    if (waiting || props.run.gold >= cheapest.value) out.push(`${empty.value} empty board ${empty.value === 1 ? 'slot' : 'slots'}`);
+    if (out.length && props.run.gold >= 10) out.push(`${props.run.gold} gold unspent`);
     return out;
 });
-const income = computed(() => props.run.rules.income + props.run.rules.interest);
 
-// --- quick placing, keys and the first-round guide ----------------------------------------------------------
-/** Double-click a bench unit to put it on the first free tile of yours. */
-function quickPlace(i: number) {
-    if (over.value || !props.run.bench[i]) return;
-    const tile = ownTiles.value.find((k) => !props.run.board[k]);
-    if (tile) send({ type: 'move', from: { zone: 'bench', ref: i }, to: { zone: 'board', ref: tile } }, { after: clear });
-}
+// --- keys and the first-round guide ----------------------------------------------------------------------------
 const watchingFight = computed(() => watching.value && !!props.lastFight);
 function onKey(e: KeyboardEvent) {
     const el = e.target as HTMLElement | null;
@@ -299,7 +262,8 @@ function onKey(e: KeyboardEvent) {
     const k = e.key.toLowerCase();
     if (k === 'r' && props.run.gold >= props.run.rules.rerollCost) send({ type: 'reroll' });
     else if (k === 'l' && props.run.xpToNext && props.run.gold >= props.run.rules.xpCost) send({ type: 'buy_xp' });
-    else if (k === 'f') ready();
+    // a fight cannot be taken back, so it takes Shift as well
+    else if (k === 'f' && e.shiftKey) ready();
     else if (k === 's' && selected.value) send({ type: 'sell', from: selected.value }, { after: clear });
     else if (/^[1-5]$/.test(k) && props.run.shop[Number(k) - 1] && props.run.gold >= (props.run.costs[Number(k) - 1] ?? 0))
         send({ type: 'buy', slot: Number(k) - 1 });
@@ -307,6 +271,8 @@ function onKey(e: KeyboardEvent) {
 onMounted(() => document.addEventListener('keydown', onKey));
 onBeforeUnmount(() => {
     document.removeEventListener('keydown', onKey);
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup', onPointerUp);
     clearTimeout(noticeTimer);
 });
 
@@ -329,128 +295,19 @@ const hideGuide = () => {
     }
 };
 const showGuide = computed(() => !guideHidden.value && !over.value && props.run.round === 1 && props.run.history.length === 0);
-
-/** The team this run started with, to play again. */
-const again = () => props.run.picks && router.post(route('gauntlet.runs.start'), { ...props.run.picks });
-const finalBoard = computed(() => Object.values(props.run.board));
 </script>
 
 <template>
     <Head title="Gauntlet run" />
     <SiteLayout>
-        <div class="mx-auto max-w-6xl space-y-4 px-3 py-4 pb-28 sm:px-4 lg:pb-4" :class="busy ? 'cursor-wait' : ''" :aria-busy="busy">
-            <!-- the state of the run -->
-            <section class="grid gap-3 rounded-lg border border-slate-700 bg-slate-900/60 p-3 sm:grid-cols-4" aria-label="Run" data-testid="hud">
-                <div>
-                    <div class="text-xs uppercase tracking-wide text-slate-400">Round</div>
-                    <div class="hud-num text-2xl" data-testid="round">
-                        {{ run.round }}<span class="text-sm text-slate-400"> / {{ run.maxRounds }}</span>
-                    </div>
-                    <div v-if="run.opponent && !over" class="text-xs text-slate-400">Facing: {{ run.opponent }}</div>
-                </div>
-                <div>
-                    <div class="text-xs uppercase tracking-wide text-slate-400">Health</div>
-                    <div class="hud-num text-2xl" data-testid="hp">
-                        {{ run.hp }}<span class="text-sm text-slate-400"> / {{ run.maxHp }}</span>
-                    </div>
-                    <div class="mt-1 h-1.5 bg-slate-800"><div class="h-full bg-emerald-400" :style="{ width: `${hpPct}%` }" /></div>
-                </div>
-                <div>
-                    <div class="text-xs uppercase tracking-wide text-slate-400">Gold</div>
-                    <div class="hud-num text-2xl text-amber-300" data-testid="gold">{{ run.gold }}</div>
-                    <div class="text-xs text-slate-400" data-testid="income">
-                        Next round: +{{ income }}
-                        <span class="text-slate-500"
-                            >({{ run.rules.income }} + {{ run.rules.interest }} interest, up to {{ run.rules.maxInterest }}; +{{
-                                run.rules.winBonus
-                            }}
-                            for a win)</span
-                        >
-                    </div>
-                </div>
-                <div>
-                    <div class="text-xs uppercase tracking-wide text-slate-400">Level</div>
-                    <div class="hud-num text-2xl" data-testid="level">
-                        {{ run.level }}<span class="text-sm text-slate-400"> · {{ run.boardSize }} units</span>
-                    </div>
-                    <div v-if="run.xpToNext" class="mt-1 h-1.5 bg-slate-800"><div class="h-full bg-cyan-400" :style="{ width: `${xpPct}%` }" /></div>
-                    <div v-if="run.xpToNext" class="text-xs text-slate-400">{{ run.xp }} / {{ run.xpToNext }} experience</div>
-                </div>
-            </section>
-            <p v-if="deadline && !over" class="text-sm text-amber-300" data-testid="deadline">
-                Paced run: a computer player plays this round for you at {{ new Date(deadline).toLocaleString() }} if you have not.
-            </p>
-            <div v-if="run.history.length" class="flex flex-wrap items-center gap-1" aria-label="Results so far">
-                <span
-                    v-for="h in run.history"
-                    :key="h.round"
-                    class="flex h-4 w-4 items-center justify-center rounded-sm text-[10px] font-bold text-slate-950"
-                    :class="resultColour(h.winner)"
-                    role="img"
-                    :aria-label="`Round ${h.round}: ${h.winner === 'a' ? 'won' : h.winner === 'b' ? `lost, ${h.damage} damage` : 'drawn'}`"
-                    :title="`Round ${h.round}: ${h.winner === 'a' ? 'won' : h.winner === 'b' ? `lost, ${h.damage} damage` : 'drawn'}`"
-                    >{{ h.winner === 'a' ? 'W' : h.winner === 'b' ? 'L' : 'D' }}</span
-                >
-                <span v-if="run.streak > 1" class="ml-2 text-xs text-emerald-300">{{ run.streak }} wins in a row</span>
-                <span v-else-if="run.streak < -1" class="ml-2 text-xs text-rose-300">{{ -run.streak }} losses in a row</span>
-            </div>
-
-            <div
-                v-if="over"
-                class="rounded-lg border p-4"
-                :class="run.status === 'won' ? 'border-emerald-400/60 bg-emerald-400/10' : 'border-rose-400/60 bg-rose-400/10'"
-                data-testid="run-over"
-            >
-                <h2 class="text-2xl font-bold">{{ run.status === 'won' ? 'The Gauntlet is yours' : 'Your run is over' }}</h2>
-                <p class="mt-1 text-slate-200">
-                    {{
-                        run.status === 'won'
-                            ? `You lasted all ${run.maxRounds} rounds with ${run.hp} health left.`
-                            : `You fell in round ${run.round}.`
-                    }}
-                </p>
-                <p v-if="team.length" class="mt-2 text-sm text-slate-300" data-testid="over-team">
-                    Your team: {{ team.map((t) => t.pick?.name).join(' · ') }}
-                </p>
-                <ul v-if="finalBoard.length" class="mt-2 flex flex-wrap gap-2" aria-label="Your last board">
-                    <li
-                        v-for="(h, i) in finalBoard"
-                        :key="i"
-                        class="flex items-center gap-1 rounded-sm border bg-slate-900/70 px-2 py-0.5 text-xs"
-                        :class="TIER_BORDER[units[h.unit].tier]"
-                    >
-                        <UnitIcon :id="h.unit" :size="16" :class="TIER_TEXT[units[h.unit].tier]" />{{ name(h.unit) }}
-                        <span class="text-amber-300">{{ starText(h.star) }}</span>
-                    </li>
-                </ul>
-                <div class="mt-3 flex flex-wrap items-center gap-2">
-                    <Link
-                        :href="route('gauntlet.index')"
-                        class="rounded-sm bg-fuchsia-400 px-4 py-1.5 font-bold uppercase text-slate-950 hover:bg-fuchsia-300"
-                        data-testid="new-run"
-                    >
-                        New run
-                    </Link>
-                    <button
-                        v-if="run.picks"
-                        type="button"
-                        class="rounded-sm border border-slate-600 px-4 py-1.5 text-sm uppercase hover:bg-slate-800"
-                        data-testid="same-team"
-                        @click="again"
-                    >
-                        Same team again
-                    </button>
-                    <button
-                        v-if="run.history.length"
-                        type="button"
-                        class="rounded-sm border border-slate-600 px-4 py-1.5 text-sm uppercase hover:bg-slate-800"
-                        @click="watchAgain"
-                    >
-                        Watch the last fight
-                    </button>
-                    <Link :href="route('gauntlet.leaderboard')" class="text-sm text-slate-300 underline hover:text-fuchsia-300">Best runs</Link>
-                </div>
-            </div>
+        <div
+            class="mx-auto max-w-6xl space-y-4 px-3 py-4 pb-28 sm:px-4 lg:pb-4"
+            :class="[busy ? 'cursor-wait' : '', drag ? 'select-none' : '']"
+            :aria-busy="busy"
+            @pointerdown="onPointerDown"
+        >
+            <RunHud :run="run" :deadline="deadline" :over="over" />
+            <RunOver v-if="over" :run="run" :units="units" :team="team" @watch-again="watchAgain" />
 
             <section v-if="showGuide" class="rounded-lg border border-fuchsia-400/50 bg-fuchsia-400/10 p-3 text-sm" data-testid="guide">
                 <div class="flex items-start justify-between gap-3">
@@ -507,9 +364,10 @@ const finalBoard = computed(() => Object.values(props.run.board));
                     <p class="text-sm text-slate-400">
                         {{ placed }} of {{ run.boardSize }} units placed.
                         <template v-if="wallMode"
-                            >Wall mode: pick two neighbouring tiles of yours to put a wall on the edge between them (again to take it down).</template
+                            >Wall mode: pick one of your tiles, then a lit neighbour, to put a wall on the edge between them (again to take it
+                            down).</template
                         >
-                        <template v-else>Pick a unit up, then a tile or a bench slot to put it down.</template>
+                        <template v-else>Drag a unit, or pick it up and then choose a tile or bench slot. Drop one on the shop to sell it.</template>
                     </p>
                     <p
                         v-if="error"
@@ -520,102 +378,19 @@ const finalBoard = computed(() => Object.values(props.run.board));
                         {{ error }}
                     </p>
 
-                    <div>
-                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Bench</h2>
-                        <div class="mt-1 grid grid-cols-5 gap-1.5 sm:grid-cols-9" data-testid="bench">
-                            <button
-                                v-for="(held, i) in run.bench"
-                                :key="i"
-                                type="button"
-                                class="flex h-16 flex-col items-center justify-center rounded-sm border px-1 text-center text-[11px] leading-tight"
-                                :class="[
-                                    selected?.zone === 'bench' && selected.ref === i
-                                        ? 'border-white bg-slate-800'
-                                        : held
-                                          ? `${TIER_BORDER[units[held.unit].tier]} bg-slate-900 hover:bg-slate-800`
-                                          : 'border-dashed border-slate-700 text-slate-500',
-                                ]"
-                                :aria-label="held ? `${name(held.unit)}, ${held.star} star, bench slot ${i + 1}` : `Empty bench slot ${i + 1}`"
-                                :data-bench="i"
-                                @click="onBench(i)"
-                                @dblclick="quickPlace(i)"
-                            >
-                                <template v-if="held">
-                                    <UnitIcon :id="held.unit" :size="20" :class="TIER_TEXT[units[held.unit].tier]" />
-                                    <span class="text-slate-100">{{ name(held.unit) }}</span>
-                                    <span class="text-amber-300">{{ starText(held.star) }}</span>
-                                </template>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="flex items-center justify-between">
-                            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Shop</h2>
-                            <div class="flex gap-2">
-                                <button
-                                    type="button"
-                                    class="rounded-sm border border-slate-600 px-3 py-1 text-xs uppercase hover:bg-slate-800 disabled:opacity-40"
-                                    :disabled="over || run.gold < run.rules.rerollCost"
-                                    data-testid="reroll"
-                                    @click="send({ type: 'reroll' })"
-                                >
-                                    Reroll · {{ run.rules.rerollCost === 0 ? 'free' : run.rules.rerollCost }}
-                                </button>
-                                <button
-                                    type="button"
-                                    class="rounded-sm border border-slate-600 px-3 py-1 text-xs uppercase hover:bg-slate-800 disabled:opacity-40"
-                                    :disabled="over || !run.xpToNext || run.gold < run.rules.xpCost"
-                                    data-testid="buy-xp"
-                                    @click="send({ type: 'buy_xp' })"
-                                >
-                                    Experience · {{ run.rules.xpCost }}
-                                </button>
-                            </div>
-                        </div>
-                        <div class="mt-1 grid grid-cols-2 gap-1.5 sm:grid-cols-5" data-testid="shop">
-                            <template v-for="(id, slot) in run.shop" :key="slot">
-                                <button
-                                    v-if="id"
-                                    type="button"
-                                    class="relative rounded-sm border bg-slate-900 p-2 text-left hover:bg-slate-800 disabled:opacity-40"
-                                    :class="[TIER_BORDER[units[id].tier], singles(id) === 2 ? 'ring-2 ring-amber-300' : '']"
-                                    :disabled="over || run.gold < (run.costs[slot] ?? units[id].tier)"
-                                    :aria-label="`Buy ${name(id)} for ${run.costs[slot] ?? units[id].tier} gold${singles(id) === 2 ? ', completes a merge' : ''}`"
-                                    :data-shop="slot"
-                                    :title="units[id].ability ? `${units[id].ability?.name}: ${units[id].ability?.text}` : ''"
-                                    @click="send({ type: 'buy', slot })"
-                                >
-                                    <div class="flex items-center gap-2 text-sm">
-                                        <UnitIcon :id="id" :size="28" class="shrink-0" :class="TIER_TEXT[units[id].tier]" />
-                                        <span class="min-w-0 flex-1 font-bold text-slate-100">{{ name(id) }}</span><span
-                                            class="hud-num text-amber-300"
-                                            >{{ run.costs[slot] ?? units[id].tier }}</span
-                                        >
-                                    </div>
-                                    <div class="mt-0.5 text-[11px] text-slate-300">
-                                        {{ units[id].traits.map((t) => traitInfo[t]?.name ?? t).join(' · ') }}
-                                    </div>
-                                    <div class="mt-0.5 text-[11px] text-slate-400">
-                                        {{ units[id].stats.hp }} hp · {{ units[id].stats.attack }} atk · range {{ units[id].stats.range }}
-                                    </div>
-                                    <div v-if="units[id].ability" class="mt-0.5 text-[11px] text-slate-400">
-                                        <span class="text-slate-200">{{ units[id].ability?.name }}.</span> {{ units[id].ability?.text }}
-                                    </div>
-                                    <div v-if="singles(id) === 2" class="mt-1 text-[11px] font-bold text-amber-300" data-testid="merge-hint">
-                                        Completes a merge!
-                                    </div>
-                                    <div v-else-if="ownedAny(id)" class="mt-1 text-[11px] text-amber-200" data-testid="owned-hint">
-                                        You hold {{ singles(id) }} of 3
-                                    </div>
-                                    <div v-if="traitHints(id).length" class="mt-0.5 text-[11px] text-cyan-300" data-testid="trait-hint">
-                                        Fielded: {{ traitHints(id).join(', ') }}
-                                    </div>
-                                </button>
-                                <div v-else class="rounded-sm border border-dashed border-slate-800 p-2 text-center text-xs text-slate-500">Sold</div>
-                            </template>
-                        </div>
-                    </div>
+                    <ShopBench
+                        :run="run"
+                        :units="units"
+                        :trait-info="traitInfo"
+                        :over="over"
+                        :selected="selected"
+                        data-sell-zone
+                        @bench="onBench"
+                        @quick="quickPlace"
+                        @buy="(slot) => send({ type: 'buy', slot })"
+                        @reroll="send({ type: 'reroll' })"
+                        @xp="send({ type: 'buy_xp' })"
+                    />
 
                     <div class="flex flex-wrap items-center gap-2">
                         <button
@@ -670,87 +445,20 @@ const finalBoard = computed(() => Object.values(props.run.board));
                         Before you fight: {{ readyWarnings.join('; ') }}.
                     </p>
                     <p v-if="!over" class="hidden text-xs text-slate-400 lg:block">
-                        Keys: 1-5 buy · R reroll · L level up · F fight · S sell · Esc let go · double-click a bench unit to place it.
+                        Keys: 1-5 buy · R reroll · L level up · Shift+F fight · S sell · Esc let go · double-click a bench unit to place it.
                     </p>
                 </section>
 
-                <aside class="space-y-4" aria-label="Details">
-                    <section v-if="selectedUnit" class="rounded-lg border border-slate-600 bg-slate-900/70 p-3 text-sm" data-testid="unit-card">
-                        <h2 class="text-lg font-bold text-slate-100">
-                            {{ name(selectedUnit.unit) }} <span class="text-amber-300">{{ starText(selectedUnit.star) }}</span>
-                        </h2>
-                        <p class="text-xs text-slate-400">
-                            Tier {{ units[selectedUnit.unit].tier }} · {{ commanderName(units[selectedUnit.unit].theme) }}
-                        </p>
-                        <p class="mt-2 text-slate-300">
-                            {{ units[selectedUnit.unit].stats.hp }} health, {{ units[selectedUnit.unit].stats.attack }} attack, range
-                            {{ units[selectedUnit.unit].stats.range }}.
-                            <span class="text-slate-400">(Stars multiply health and attack: ×1.8 and ×3.2.)</span>
-                        </p>
-                        <p v-if="units[selectedUnit.unit].ability" class="mt-2 text-slate-300">
-                            <strong class="text-slate-100">{{ units[selectedUnit.unit].ability?.name }}</strong>:
-                            {{ units[selectedUnit.unit].ability?.text }}
-                        </p>
-                    </section>
-                    <section v-if="team.length" aria-label="Your team">
-                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Your team</h2>
-                        <ul class="mt-1 space-y-1 text-sm" data-testid="team">
-                            <li v-for="t in team" :key="t.title" class="rounded-sm border border-slate-700 px-2 py-1">
-                                <span class="text-xs uppercase text-slate-400">{{ t.title }}</span>
-                                <span class="block font-bold text-slate-100">
-                                    {{ t.pick?.name }}
-                                    <span
-                                        v-if="t.title === 'Commander' && run.commanderRank > 0"
-                                        class="text-xs font-normal text-amber-300"
-                                        data-testid="rank"
-                                        >veteran {{ '★'.repeat(run.commanderRank) }} · buffs at {{ run.commanderPercent }}%</span
-                                    >
-                                </span>
-                                <span class="block text-slate-400">{{ t.pick?.text }}</span>
-                                <span v-if="t.title === 'Commander' && run.commanderRank < 2" class="block text-xs text-slate-400"
-                                    >Buffs grow by half at round 10 and double at round 20.</span
-                                >
-                            </li>
-                        </ul>
-                    </section>
-                    <section v-if="ghostRecord.length" aria-label="Your boards against others">
-                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Your boards against other runs</h2>
-                        <ul class="mt-1 space-y-0.5 text-sm text-slate-300" data-testid="ghost-record">
-                            <li v-for="g in ghostRecord" :key="g.round">
-                                Round {{ g.round }}: met {{ g.fights }} {{ g.fights === 1 ? 'time' : 'times' }}, won {{ g.wins }}
-                            </li>
-                        </ul>
-                    </section>
-                    <section v-if="run.scouted && !over" aria-label="The opponent">
-                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Scouted: {{ run.opponent }}</h2>
-                        <p class="mt-1 text-sm text-slate-300" data-testid="scouted">
-                            {{ run.scouted.map((u) => `${name(u.unit)} ${starText(u.star)}`).join(', ') }}
-                        </p>
-                    </section>
-                    <section>
-                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Traits on your board</h2>
-                        <p v-if="!run.traits.length" class="mt-1 text-sm text-slate-400">Place units to see their traits.</p>
-                        <ul class="mt-1 space-y-1" data-testid="traits">
-                            <li
-                                v-for="t in run.traits"
-                                :key="t.id"
-                                class="flex items-center justify-between gap-2 rounded-sm border px-2 py-1 text-sm"
-                                :class="t.reached ? 'border-cyan-400/60 text-cyan-200' : 'border-slate-700 text-slate-400'"
-                            >
-                                <span class="min-w-0">
-                                    <span class="block">{{ traitInfo[t.id]?.name ?? t.id }}</span>
-                                    <span v-if="traitBonus(t.id, t.reached, t.next).now" class="block text-[11px] text-cyan-200">{{
-                                        traitBonus(t.id, t.reached, t.next).now
-                                    }}</span>
-                                    <span v-if="traitBonus(t.id, t.reached, t.next).soon" class="block text-[11px] text-slate-400"
-                                        >Next, at {{ traitBonus(t.id, t.reached, t.next).soon }}</span
-                                    >
-                                </span>
-                                <span class="hud-num shrink-0 text-xs">{{ t.count }}{{ t.next ? ` / ${t.next}` : '' }}</span>
-                            </li>
-                        </ul>
-                    </section>
-                </aside>
+                <RunSidebar
+                    :selected-unit="selectedUnit"
+                    :run="run"
+                    :units="units"
+                    :trait-info="traitInfo"
+                    :picks="picks"
+                    :team="team"
+                    :ghost-record="ghostRecord"
+                    :over="over"
+                />
             </div>
         </div>
 
@@ -764,6 +472,15 @@ const finalBoard = computed(() => Object.values(props.run.board));
             :replay="replay"
             @close="watching = false"
         />
+
+        <div
+            v-if="drag"
+            class="pointer-events-none fixed z-40 rounded-sm border border-white bg-slate-900/90 px-2 py-1 text-xs text-slate-100"
+            :style="{ left: `${drag.x + 12}px`, top: `${drag.y + 12}px` }"
+            aria-hidden="true"
+        >
+            {{ drag.label }}
+        </div>
 
         <!-- phones: the things you reach for stay at the bottom of the screen -->
         <div

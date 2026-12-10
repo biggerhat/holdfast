@@ -156,6 +156,16 @@ final class RunEngine implements GameEngine
         return Rules::power($this->board, fn (string $unit) => $this->registry->unit($unit)['tier']);
     }
 
+    /** How strong the waiting opponent is, on the same count as power(): unit tiers and copies, nothing about buffs or placement. */
+    public function opponentPower(): ?int
+    {
+        if ($this->opponent === null) {
+            return null;
+        }
+
+        return Rules::power($this->opponent['units'], fn (string $unit) => $this->registry->unit($unit)['tier']);
+    }
+
     public function rerollCost(): int
     {
         return $this->freeRerolls > 0 ? 0 : max(0, Rules::REROLL_COST - $this->effect('reroll_discount'));

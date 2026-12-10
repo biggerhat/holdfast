@@ -1,0 +1,67 @@
+<script setup lang="ts">
+import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
+import { starText, TIER_BORDER, TIER_TEXT } from '@/lib/gauntlet';
+import type { PickInfo, RunState, UnitInfo } from '@/types/gauntlet';
+import { Link, router } from '@inertiajs/vue3';
+import { computed } from 'vue';
+const props = defineProps<{ run: RunState; units: Record<string, UnitInfo>; team: { title: string; pick?: PickInfo }[] }>();
+defineEmits<{ watchAgain: [] }>();
+const name = (id: string) => props.units[id]?.name ?? id;
+const finalBoard = computed(() => Object.values(props.run.board));
+/** The same team, a fresh run. */
+const again = () => props.run.picks && router.post(route('gauntlet.runs.start'), { ...props.run.picks });
+</script>
+
+<template>
+    <div
+        class="rounded-lg border p-4"
+        :class="run.status === 'won' ? 'border-emerald-400/60 bg-emerald-400/10' : 'border-rose-400/60 bg-rose-400/10'"
+        data-testid="run-over"
+    >
+        <h2 class="text-2xl font-bold">{{ run.status === 'won' ? 'The Gauntlet is yours' : 'Your run is over' }}</h2>
+        <p class="mt-1 text-slate-200">
+            {{ run.status === 'won' ? `You lasted all ${run.maxRounds} rounds with ${run.hp} health left.` : `You fell in round ${run.round}.` }}
+        </p>
+        <p v-if="team.length" class="mt-2 text-sm text-slate-300" data-testid="over-team">
+            Your team: {{ team.map((t) => t.pick?.name).join(' · ') }}
+        </p>
+        <ul v-if="finalBoard.length" class="mt-2 flex flex-wrap gap-2" aria-label="Your last board">
+            <li
+                v-for="(h, i) in finalBoard"
+                :key="i"
+                class="flex items-center gap-1 rounded-sm border bg-slate-900/70 px-2 py-0.5 text-xs"
+                :class="TIER_BORDER[units[h.unit].tier]"
+            >
+                <UnitIcon :id="h.unit" :size="16" :class="TIER_TEXT[units[h.unit].tier]" />{{ name(h.unit) }}
+                <span class="text-amber-300">{{ starText(h.star) }}</span>
+            </li>
+        </ul>
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+            <Link
+                :href="route('gauntlet.index')"
+                class="rounded-sm bg-fuchsia-400 px-4 py-1.5 font-bold uppercase text-slate-950 hover:bg-fuchsia-300"
+                data-testid="new-run"
+            >
+                New run
+            </Link>
+            <button
+                v-if="run.picks"
+                type="button"
+                class="rounded-sm border border-slate-600 px-4 py-1.5 text-sm uppercase hover:bg-slate-800"
+                data-testid="same-team"
+                @click="again"
+            >
+                Same team again
+            </button>
+            <button
+                v-if="run.history.length"
+                type="button"
+                class="rounded-sm border border-slate-600 px-4 py-1.5 text-sm uppercase hover:bg-slate-800"
+                @click="$emit('watchAgain')"
+            >
+                Watch the last fight
+            </button>
+            <Link :href="route('gauntlet.leaderboard')" class="text-sm text-slate-300 underline hover:text-fuchsia-300">Best runs</Link>
+        </div>
+    </div>
+</template>

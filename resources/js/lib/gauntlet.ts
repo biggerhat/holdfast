@@ -23,3 +23,5 @@ export const buffText = (buffs: Record<string, number>): string =>
     Object.entries(buffs)
         .map(([k, v]) => `+${v}% ${BUFF_LABELS[k] ?? k}`)
         .join(', ');
+
+export const starText = (n: number): string => '★'.repeat(n);

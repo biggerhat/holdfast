@@ -45,7 +45,7 @@ const start = () => router.post(route('gauntlet.runs.start'), { ...chosen, turn_
 <template>
     <Head title="Gauntlet" />
     <SiteLayout>
-        <div class="mx-auto max-w-4xl space-y-8 px-4 py-10 pb-28">
+        <div class="mx-auto max-w-4xl space-y-8 px-4 py-10 pb-44 sm:pb-28">
             <header>
                 <p class="text-sm uppercase tracking-[0.3em] text-fuchsia-300">Solo auto-battler</p>
                 <h1 class="mt-1 text-4xl font-bold uppercase tracking-wider">Gauntlet</h1>

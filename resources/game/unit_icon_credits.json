@@ -17,11 +17,11 @@
             "author": "delapouite"
         },
         "pull-drone": {
-            "icon": "magnet",
-            "author": "lorc"
+            "icon": "robot-grab",
+            "author": "delapouite"
         },
         "gravity-tech": {
-            "icon": "orbital",
+            "icon": "magnet",
             "author": "lorc"
         },
         "singularity-engine": {
@@ -81,8 +81,8 @@
             "author": "delapouite"
         },
         "cutpurse": {
-            "icon": "robber-mask",
-            "author": "delapouite"
+            "icon": "rogue",
+            "author": "lorc"
         },
         "backstabber": {
             "icon": "backstab",
@@ -97,20 +97,20 @@
             "author": "darkzaitzev"
         },
         "gnat-swarm": {
-            "icon": "fly",
-            "author": "delapouite"
+            "icon": "bee",
+            "author": "lorc"
         },
         "drone-handler": {
             "icon": "delivery-drone",
             "author": "delapouite"
         },
         "hive-node": {
-            "icon": "hive",
-            "author": "sbed"
+            "icon": "artificial-hive",
+            "author": "lorc"
         },
         "swarm-queen": {
-            "icon": "long-antennae-bug",
-            "author": "lorc"
+            "icon": "hive",
+            "author": "sbed"
         },
         "ram-frame": {
             "icon": "siege-ram",

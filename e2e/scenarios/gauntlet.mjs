@@ -19,8 +19,21 @@ export default async function ({ a, base, OUT }) {
     await a.waitForFunction((g) => Number(document.querySelector('[data-testid="gold"]').textContent.trim()) < g, before);
     ok('buying from the shop spends gold');
 
-    await a.dblclick('[data-bench="0"]');
+    // drag the first bench unit onto a tile of ours with the mouse
+    const unit = await a.locator('[data-bench="0"]').boundingBox();
+    const tile = await a.locator('[data-testid="arena"] [data-hex$=",2"]').first().boundingBox();
+    await a.mouse.move(unit.x + unit.width / 2, unit.y + unit.height / 2);
+    await a.mouse.down();
+    await a.mouse.move(tile.x + tile.width / 2, tile.y + tile.height / 2, { steps: 8 });
+    await a.mouse.up();
     await a.waitForFunction(() => document.querySelectorAll('[data-testid="arena"] [data-unit]').length >= 1);
+    ok('dragging a bench unit onto a tile puts it on the board');
+
+    // and a double-click does it in one go
+    await a.click('[data-shop="1"]');
+    await a.waitForFunction(() => [...document.querySelectorAll('[data-bench]')].some((b) => b.textContent.trim() !== ''));
+    await a.dblclick('[data-bench]:not(:empty) >> nth=0');
+    await a.waitForFunction(() => document.querySelectorAll('[data-testid="arena"] [data-unit]').length >= 2);
     ok('double-clicking a bench unit puts it on the board');
 
     await a.click('[data-testid="ready"]');
@@ -32,7 +45,24 @@ export default async function ({ a, base, OUT }) {
     expect((await a.textContent('[data-testid="round"]')).trim().startsWith('2'), 'the next round has begun');
     ok('a fight plays, Escape closes it, and the next round begins');
 
-    const phone = await a.context().browser().newContext({ viewport: { width: 390, height: 800 } });
+    // lose on purpose with an empty board until the run is over, then start again with the same team
+    for (let i = 0; i < 60 && !(await a.locator('[data-testid="run-over"]').count()); i++) {
+        await a.click('[data-testid="ready"]');
+        await a.waitForSelector('[data-testid="fight"]');
+        await a.keyboard.press('Escape');
+        await a.waitForFunction(() => !document.querySelector('[data-testid="fight"]'));
+    }
+    await a.waitForSelector('[data-testid="run-over"]');
+    expect((await a.locator('[data-testid="new-run"]').getAttribute('href')).endsWith('/gauntlet'), 'New run goes to the team picker');
+    await a.click('[data-testid="same-team"]');
+    await a.waitForSelector('[data-testid="hud"]');
+    expect((await a.textContent('[data-testid="round"]')).trim().startsWith('1'), 'the same team starts a fresh run at round 1');
+    ok('a lost run offers a new team or the same team, and the same team starts a new run');
+
+    const phone = await a
+        .context()
+        .browser()
+        .newContext({ viewport: { width: 390, height: 800 } });
     const p = await phone.newPage();
     p.on('pageerror', (e) => console.log('    PAGEERROR', e.message));
     for (const path of ['/gauntlet', '/gauntlet/units', '/gauntlet/rules', '/gauntlet/leaderboard']) {

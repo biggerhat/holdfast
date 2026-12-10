@@ -219,3 +219,14 @@ it('tells the run page what the next round pays, before interest and wins are kn
     holding($game, $seat->token)->get(route('gauntlet.runs.show', $game))->assertInertia(fn (Assert $p) => $p
         ->where('run.rules.income', Rules::BASE_INCOME + (Picks::default()->find('sponsors', PICKS['sponsor'])['effects']['income'] ?? 0))->where('run.rules.winBonus', 1));
 });
+
+it('says how the opponent looks beside your board, and what a fight paid', function () {
+    [$game, $seat] = newRun();
+
+    $page = holding($game, $seat->token)->get(route('gauntlet.runs.show', $game));
+    $page->assertInertia(fn (Assert $p) => $p->where('run.matchup', fn ($m) => in_array($m, ['much stronger', 'stronger', 'about even', 'weaker', 'much weaker'], true)));
+
+    holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'ready'])->assertRedirect();
+    holding($game, $seat->token)->get(route('gauntlet.runs.show', $game).'?'.http_build_query(['_']), ['X-Inertia' => 'true', 'X-Inertia-Partial-Component' => 'Gauntlet/Run', 'X-Inertia-Partial-Data' => 'lastFight', 'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(request())])
+        ->assertJsonPath('props.lastFight.round', 1)->assertJsonPath('props.lastFight.income', fn ($income) => is_int($income) && $income >= 5);
+});

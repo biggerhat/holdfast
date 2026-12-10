@@ -2,15 +2,9 @@
 import ReplayBoard from '@/components/gauntlet/ReplayBoard.vue';
 import type { useReplay } from '@/composables/useReplay';
 import type { Floater, Strike } from '@/lib/replay';
+import type { Fight } from '@/types/gauntlet';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 
-interface Fight {
-    round: number;
-    opponent: string;
-    winner: 'a' | 'b' | 'draw';
-    rehearsal?: boolean;
-    walls: string[];
-}
 const props = defineProps<{
     fight: Fight;
     verdict: string;
@@ -101,7 +95,10 @@ onBeforeUnmount(() => {
                 <span class="text-cyan-300">Your units standing: {{ sides.you.left }} of {{ sides.you.all }}</span>
                 <span class="mx-2 text-slate-500">·</span>
                 <span class="text-rose-300">Theirs: {{ sides.them.left }} of {{ sides.them.all }}</span>
-                <span v-if="replay.finished.value" class="ml-2 text-slate-400">The fight is over.</span>
+                <span v-if="replay.finished.value && fight.income" class="ml-2 text-amber-300" data-testid="fight-income"
+                    >+{{ fight.income }} gold</span
+                >
+                <span v-else-if="replay.finished.value" class="ml-2 text-slate-400">The fight is over.</span>
             </p>
             <div class="flex flex-wrap items-center gap-3">
                 <button

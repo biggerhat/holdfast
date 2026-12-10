@@ -35,6 +35,7 @@ final class RunView
             'wallsAllowed' => $run->wallsAllowed(),
             'opponent' => $run->opponent['label'] ?? null,
             // a Coach that scouts shows what the opponent fields
+            'matchup' => $this->matchup($run),
             'scouted' => $run->effect('scout') > 0 ? array_map(fn (array $u) => ['unit' => $u['unit'], 'star' => $u['star']], $run->opponent['units'] ?? []) : null,
             'picks' => $run->picks,
             'commanderPercent' => Rules::commanderPercent($run->round),
@@ -66,6 +67,28 @@ final class RunView
         }
 
         return $out;
+    }
+
+    /**
+     * A rough read of the opponent against the board you have placed: units and tiers only (no buffs, no placement), so it is a hint and
+     * not a forecast. The Coach who scouts still sees the actual units.
+     */
+    private function matchup(RunEngine $run): ?string
+    {
+        $theirs = $run->opponentPower();
+        if ($theirs === null || $run->status !== 'shop') {
+            return null;
+        }
+        $ours = $run->power();
+        $ratio = $ours > 0 ? $theirs / $ours : INF;
+
+        return match (true) {
+            $ratio >= 1.5 => 'much stronger',
+            $ratio >= 1.15 => 'stronger',
+            $ratio >= 0.87 => 'about even',
+            $ratio >= 0.65 => 'weaker',
+            default => 'much weaker',
+        };
     }
 
     /** @return array<string, array<string, mixed>> every unit, for names, costs, stats and abilities */
