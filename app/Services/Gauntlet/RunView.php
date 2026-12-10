@@ -96,7 +96,7 @@ final class RunView
     {
         $out = [];
         foreach ($this->registry->units() as $id => $u) {
-            $out[$id] = ['id' => $id, 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits'], 'stats' => $u['stats'], 'role' => $u['role'] ?? null, 'passive' => isset($u['passive']) ? ['name' => $u['passive']['name'], 'text' => $u['passive']['text']] : null, 'star_perks' => array_map(fn (array $p) => $p['rules'] ?? [], $u['star_perks'] ?? []), 'energy' => $u['energy'] ?? null, 'ability' => isset($u['ability']) ? ['name' => $u['ability']['name'], 'text' => $u['ability']['text']] : null];
+            $out[$id] = ['id' => $id, 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits'], 'stats' => $u['stats'], 'role' => $u['role'] ?? null, 'attack' => isset($u['attack']) && $u['attack']['kind'] !== 'normal' ? ['kind' => $u['attack']['kind'], 'text' => $u['attack']['text']] : null, 'passive' => isset($u['passive']) ? ['name' => $u['passive']['name'], 'text' => $u['passive']['text']] : null, 'star_perks' => array_map(fn (array $p) => $p['rules'] ?? [], $u['star_perks'] ?? []), 'energy' => $u['energy'] ?? null, 'ability' => isset($u['ability']) ? ['name' => $u['ability']['name'], 'text' => $u['ability']['text']] : null];
         }
 
         return $out;

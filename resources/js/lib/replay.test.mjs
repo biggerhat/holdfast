@@ -73,4 +73,9 @@ assert.deepEqual(stateAt(setup, withStatus, 2)[1].statuses, []);
 assert.deepEqual(stateAt(setup, withStatus, 12)[1].statuses, ['stun']);
 assert.deepEqual(stateAt(setup, withStatus, 13)[1].statuses, []);
 
+// a critical hit says so
+const crit = effectsAt([{ t: 1, type: 'damage', from: 1, id: 2, amount: 40, absorbed: 0, hp: 10, ward: 0, crit: true }], 2);
+assert.equal(crit.floaters[0].text, '-40!');
+assert.equal(crit.floaters[0].crit, true);
+
 console.log('replay: ok');

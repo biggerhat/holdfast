@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ROLE_LABEL, ruleText, tierText } from '@/lib/gauntlet';
+import { defenceText, ROLE_LABEL, ruleText, tierText } from '@/lib/gauntlet';
 import type { Held, PickInfo, RunState, TraitInfo, UnitInfo } from '@/types/gauntlet';
 import { starText } from '@/lib/gauntlet';
 const props = defineProps<{
@@ -35,7 +35,11 @@ const traitBonus = (id: string, reached: number, next: number | null) => {
             <p class="mt-2 text-slate-300">
                 {{ units[selectedUnit.unit].stats.hp }} health, {{ units[selectedUnit.unit].stats.attack }} attack, range
                 {{ units[selectedUnit.unit].stats.range }}.
+                <span v-if="defenceText(units[selectedUnit.unit].stats)">{{ defenceText(units[selectedUnit.unit].stats) }}.</span>
                 <span class="text-slate-400">(Stars multiply health and attack: ×1.8 and ×3.2.)</span>
+            </p>
+            <p v-if="units[selectedUnit.unit].attack" class="mt-2 text-slate-300">
+                <strong class="text-slate-100">Attack:</strong> {{ units[selectedUnit.unit].attack?.text }}
             </p>
             <p v-if="units[selectedUnit.unit].role" class="mt-2 text-slate-300">
                 <strong class="text-slate-100">{{ ROLE_LABEL[units[selectedUnit.unit].role!] ?? units[selectedUnit.unit].role }}.</strong>

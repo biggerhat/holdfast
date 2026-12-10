@@ -696,7 +696,8 @@ final class RunEngine implements GameEngine
         $weaken = $this->effect('enemy_weaken');
         $enemy = $weaken === 0 ? $opponent['units'] : array_map(fn (array $u) => [...$u, 'bonus' => ['hp_pct' => -$weaken, 'attack_pct' => -$weaken]], $opponent['units']);
 
-        return Battle::run($map, $mine, $enemy, $this->registry);
+        // crits are rolled from the seed: the same one for a rehearsal as for the fight it rehearses
+        return Battle::run($map, $mine, $enemy, $this->registry, ($this->seed & 0x7FFFFFFF) + $this->round * 7919);
     }
 
     /** A fresh shop and the round's opponent, whose units come out of the pool while it faces you. */

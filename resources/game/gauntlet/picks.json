@@ -14,9 +14,9 @@
         {
             "id": "marksman",
             "name": "Bounty Hunter",
-            "text": "Bounty Hunter units hit 20% harder; everyone 5% harder.",
+            "text": "Bounty Hunter units hit 16% harder; everyone 5% harder.",
             "theme": {
-                "attack_pct": 20
+                "attack_pct": 16
             },
             "all": {
                 "attack_pct": 5
@@ -48,23 +48,26 @@
         {
             "id": "revenant",
             "name": "Revenant",
-            "text": "Revenant units get 30% more health and 20% more attack.",
+            "text": "Revenant units get 35% more health and 25% more attack; everyone 5% more health.",
             "theme": {
-                "hp_pct": 30,
-                "attack_pct": 20
+                "hp_pct": 35,
+                "attack_pct": 25
             },
-            "all": {}
+            "all": {
+                "hp_pct": 5
+            }
         },
         {
             "id": "rootwarden",
             "name": "Rootwarden",
-            "text": "Rootwarden units get 20% more health and attack; everyone hits 5% harder.",
+            "text": "Rootwarden units get 25% more health and attack; everyone hits 5% harder and has 3% more health.",
             "theme": {
-                "hp_pct": 20,
-                "attack_pct": 20
+                "hp_pct": 25,
+                "attack_pct": 25
             },
             "all": {
-                "attack_pct": 5
+                "attack_pct": 5,
+                "hp_pct": 3
             }
         },
         {
@@ -81,10 +84,10 @@
         {
             "id": "aeronaut",
             "name": "Aeronaut",
-            "text": "Aeronaut units hit 10% harder and attack 6% faster.",
+            "text": "Aeronaut units hit 8% harder and attack 5% faster.",
             "theme": {
-                "attack_pct": 10,
-                "attack_speed_pct": 6
+                "attack_pct": 8,
+                "attack_speed_pct": 5
             },
             "all": {}
         }

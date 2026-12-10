@@ -28,7 +28,14 @@ final class UnitRegistry
 
     public const TARGETS = ['target', 'self', 'ally_lowest', 'all_allies', 'enemies_near_target', 'enemies_chain'];
 
-    public const BUFFS = ['hp_pct', 'attack_pct', 'attack_speed_pct'];
+    /** What a trait, a Commander or (later) equipment may add: percentages of health, attack and speed, and flat armor and crit. */
+    public const BUFFS = ['hp_pct', 'attack_pct', 'attack_speed_pct', 'armor', 'crit_pct', 'crit_dmg_pct'];
+
+    /** How a unit's basic attack works, and the whole-number parameters each kind needs. */
+    public const ATTACKS = [
+        'normal' => [], 'heavy' => ['every', 'pct'], 'chain' => ['jumps', 'falloff_pct'], 'volley' => ['shots', 'pct'],
+        'heal_ally' => ['pct'], 'ward_ally' => ['pct'], 'charge_ally' => ['amount'], 'mark' => ['pct', 'ticks'],
+    ];
 
     private static ?self $default = null;
 
@@ -138,6 +145,28 @@ final class UnitRegistry
             $value = $unit['stats'][$stat] ?? null;
             if (! is_int($value) || $value < ($stat === 'attack' ? 0 : 1)) {
                 throw new InvalidArgumentException("Unit {$id}: stat {$stat} must be a whole number.");
+            }
+        }
+        foreach (['armor', 'crit_pct', 'crit_dmg_pct'] as $stat) {
+            if (isset($unit['stats'][$stat]) && (! is_int($unit['stats'][$stat]) || $unit['stats'][$stat] < 0)) {
+                throw new InvalidArgumentException("Unit {$id}: stat {$stat} must be a whole number.");
+            }
+        }
+        if (isset($unit['attack'])) {
+            $kind = $unit['attack']['kind'] ?? null;
+            if (! isset(self::ATTACKS[$kind])) {
+                throw new InvalidArgumentException("Unit {$id}: unknown attack {$kind}.");
+            }
+            foreach (self::ATTACKS[$kind] as $param) {
+                if (! is_int($unit['attack'][$param] ?? null) || $unit['attack'][$param] < 0) {
+                    throw new InvalidArgumentException("Unit {$id}: attack {$kind} needs a whole number {$param}.");
+                }
+            }
+            if ($kind === 'mark' && ! in_array($unit['attack']['status'] ?? null, ['sunder', 'wound'], true)) {
+                throw new InvalidArgumentException("Unit {$id}: a mark is sunder or wound.");
+            }
+            if ($kind !== 'normal' && ! is_string($unit['attack']['text'] ?? null)) {
+                throw new InvalidArgumentException("Unit {$id}: an attack needs text.");
             }
         }
         foreach ($unit['traits'] ?? [] as $trait) {

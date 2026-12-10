@@ -196,3 +196,93 @@ it('aims an area ultimate where it catches the most enemies', function () {
     $cast = ruleEvents($r->events, 'cast')[0];
     expect($cast['target'])->toBeIn([3, 4]);
 });
+
+it('takes less damage from armor: 100 armor halves it, and damage over time ignores it', function () {
+    $first = function (int $armor) {
+        $reg = UnitRegistry::fromArray([ruleDummy('t', ['stats' => ['hp' => 1000, 'armor' => $armor]]), ruled('b', [], ['stats' => ['attack' => 100]])]);
+        $r = Battle::run(Arena::standard(), [['unit' => 't', 'hex' => '0,1', 'star' => 1]], [['unit' => 'b', 'hex' => '1,0', 'star' => 1]], $reg);
+
+        return array_values(array_filter(ruleEvents($r->events, 'damage'), fn ($e) => $e['id'] === 1 && $e['amount'] > 0))[0]['amount'];
+    };
+    expect($first(0))->toBe(100)->and($first(100))->toBe(50)->and($first(300))->toBe(25);
+});
+
+it('rolls crits from the seed: always at 100%, never at 0%, about the right share between, and the same every time', function () {
+    $hits = function (int $crit, int $seed = 0) {
+        $a = ruled('a', [], ['stats' => ['attack' => 10, 'crit_pct' => $crit, 'crit_dmg_pct' => 200]]);
+        unset($a['passive']);
+        $reg = UnitRegistry::fromArray([$a, ruleDummy('b', ['stats' => ['hp' => 100000]])]);
+        $r = Battle::run(Arena::standard(), [['unit' => 'a', 'hex' => '0,1', 'star' => 1]], [['unit' => 'b', 'hex' => '1,0', 'star' => 1]], $reg, $seed);
+        $dmg = array_values(array_filter(ruleEvents($r->events, 'damage'), fn ($e) => $e['from'] === 1 && $e['amount'] > 0));
+
+        return [count($dmg), count(array_filter($dmg, fn ($e) => ! empty($e['crit']))), array_unique(array_column(array_filter($dmg, fn ($e) => ! empty($e['crit'])), 'amount'))];
+    };
+    [$n, $crits, $amounts] = $hits(100);
+    expect($crits)->toBe($n)->and($amounts)->toBe([20]);
+    expect($hits(0)[1])->toBe(0);
+    [$n, $crits] = $hits(50);
+    expect($crits / $n)->toBeGreaterThan(0.35)->toBeLessThan(0.65);
+    expect($hits(50, 7))->toBe($hits(50, 7));
+    expect($hits(50, 7)[1])->not->toBe($hits(50, 8)[1]);
+});
+
+it('plays a heavy attack every Nth hit', function () {
+    $a = ruled('a', [], ['stats' => ['attack' => 10], 'attack' => ['kind' => 'heavy', 'every' => 3, 'pct' => 300, 'text' => 'x']]);
+    unset($a['passive']);
+    $events = ruleDuel($a, ruleDummy('b', ['stats' => ['hp' => 5000]]));
+    $dmg = array_values(array_filter(ruleEvents($events, 'damage'), fn ($e) => $e['from'] === 1));
+    expect(array_slice(array_column($dmg, 'amount'), 0, 6))->toBe([10, 10, 30, 10, 10, 30]);
+});
+
+it('chains to a second enemy, or hits several in range at once, for a share of the damage', function () {
+    $board = [['unit' => 'x', 'hex' => '0,-1', 'star' => 1], ['unit' => 'y', 'hex' => '1,-2', 'star' => 1], ['unit' => 'z', 'hex' => '-3,2', 'star' => 1]];
+    $hitsOf = function (array $attack) use ($board) {
+        $a = ruled('a', [], ['stats' => ['range' => 3, 'attack' => 100], 'attack' => $attack]);
+        unset($a['passive']);
+        $reg = UnitRegistry::fromArray([$a, ruleDummy('x', ['stats' => ['hp' => 9000]]), ruleDummy('y', ['stats' => ['hp' => 9000]]), ruleDummy('z', ['stats' => ['hp' => 9000]])]);
+        $r = Battle::run(Arena::standard(), [['unit' => 'a', 'hex' => '0,1', 'star' => 1]], $board, $reg);
+        $t = ruleEvents($r->events, 'attack')[0]['t'];
+
+        return array_column(array_filter(ruleEvents($r->events, 'damage'), fn ($e) => $e['t'] === $t && $e['from'] === 1), 'amount', 'id');
+    };
+    expect($hitsOf(['kind' => 'chain', 'jumps' => 1, 'falloff_pct' => 40, 'text' => 'x']))->toBe([2 => 100, 3 => 60]);
+    $volley = $hitsOf(['kind' => 'volley', 'shots' => 2, 'pct' => 70, 'text' => 'x']);
+    expect($volley)->toHaveCount(2)->toHaveKey(2)->and(array_unique($volley))->toBe([2 => 70]);
+});
+
+it('heals, shields or charges an ally instead of attacking, and attacks when nobody needs it', function () {
+    $run = function (array $attack, array $allyOver = []) {
+        $s = ruled('s', [], ['stats' => ['range' => 3, 'attack' => 40], 'attack' => $attack]);
+        unset($s['passive']);
+        $reg = UnitRegistry::fromArray([$s, ruleDummy('ally', ['stats' => ['hp' => 1000]] + $allyOver), ruled('e', [], ['stats' => ['attack' => 30, 'hp' => 5000]])]);
+        $r = Battle::run(Arena::standard(), [['unit' => 's', 'hex' => '0,1', 'star' => 1], ['unit' => 'ally', 'hex' => '1,0', 'star' => 1]], [['unit' => 'e', 'hex' => '1,-1', 'star' => 1]], $reg);
+
+        return $r->events;
+    };
+    $heal = $run(['kind' => 'heal_ally', 'pct' => 100, 'text' => 'x']);
+    $firstSupport = array_values(array_filter(ruleEvents($heal, 'attack'), fn ($e) => $e['id'] === 1 && ($e['kind'] ?? '') === 'heal_ally' && $e['target'] === 2));
+    expect($firstSupport)->not->toBeEmpty();
+    expect(array_filter(ruleEvents($heal, 'heal'), fn ($e) => $e['id'] === 2 && $e['amount'] === 40))->not->toBeEmpty();
+
+    $ward = $run(['kind' => 'ward_ally', 'pct' => 200, 'text' => 'x']);
+    expect(array_filter(ruleEvents($ward, 'ward'), fn ($e) => $e['id'] === 2 && $e['amount'] === 80))->not->toBeEmpty();
+
+    $charge = $run(['kind' => 'charge_ally', 'amount' => 8, 'text' => 'x'], ['energy' => ['max' => 100, 'start' => 0, 'per_attack' => 0], 'ability' => ['name' => 'x', 'text' => 'x', 'effects' => [['type' => 'damage', 'to' => 'target', 'amount' => 1]]]]);
+    expect(array_filter(ruleEvents($charge, 'energy'), fn ($e) => $e['id'] === 2 && $e['energy'] === 8))->not->toBeEmpty();
+    // nobody to charge (the ally has no Energy): it attacks the enemy instead
+    $none = $run(['kind' => 'charge_ally', 'amount' => 8, 'text' => 'x']);
+    expect(array_filter(ruleEvents($none, 'damage'), fn ($e) => $e['from'] === 1 && $e['amount'] > 0))->not->toBeEmpty();
+});
+
+it('marks the target of a hit with a status', function () {
+    $a = ruled('a', [], ['attack' => ['kind' => 'mark', 'status' => 'sunder', 'pct' => 20, 'ticks' => 30, 'text' => 'x']]);
+    unset($a['passive']);
+    $s = ruleEvents(ruleDuel($a, ruleDummy('b')), 'status');
+    expect($s[0]['kind'])->toBe('sunder')->and($s[0]['pct'])->toBe(20);
+});
+
+it('rejects a bad attack kind, a missing parameter or a bad stat', function () {
+    expect(fn () => UnitRegistry::fromArray([ruled('a', [], ['attack' => ['kind' => 'laser', 'text' => 'x']])]))->toThrow(InvalidArgumentException::class);
+    expect(fn () => UnitRegistry::fromArray([ruled('a', [], ['attack' => ['kind' => 'heavy', 'every' => 3, 'text' => 'x']])]))->toThrow(InvalidArgumentException::class);
+    expect(fn () => UnitRegistry::fromArray([ruled('a', [], ['stats' => ['armor' => -5]])]))->toThrow(InvalidArgumentException::class);
+});
