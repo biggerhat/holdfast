@@ -68,6 +68,9 @@ final class Combatant
     /** Basic attacks made so far (for every Nth attack and for the crit roll). */
     public int $attacks = 0;
 
+    /** Attacks aimed at it so far (for its evade rolls). */
+    public int $faced = 0;
+
     /** What its crit rolls are named after: the same for a unit and its mirror image. */
     public string $critKey = '';
 

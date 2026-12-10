@@ -321,7 +321,7 @@ final class Battle
             $c->energy = min($c->maxEnergy, $c->energy + $c->energyPerAttack);
             $this->events[$attackAt]['energy'] = $c->energy;
         }
-        $c->nextAct = $t + $c->interval($c->attackInterval, $t, $this->swarmBonus($c));
+        $c->nextAct = $t + $c->interval($c->attackInterval, $t, $this->swarmBonus($c) - $this->slowAura($c));
     }
 
     /**
@@ -505,10 +505,11 @@ final class Battle
 
     private function cast(Combatant $c, Combatant $target, int $t): void
     {
-        $c->energy = 0;
+        // an ultimate empties the Energy, bar what a unit with a refund keeps
+        $c->energy = min($c->maxEnergy, $c->rules['cast_refund'] ?? 0);
         $ability = $c->ability;
         $target = $this->castTarget($c, $target, $ability);
-        $this->events[] = ['t' => $t, 'type' => 'cast', 'id' => $c->id, 'ability' => $ability['name'], 'target' => $target->id, 'energy' => 0];
+        $this->events[] = ['t' => $t, 'type' => 'cast', 'id' => $c->id, 'ability' => $ability['name'], 'target' => $target->id, 'energy' => $c->energy];
         foreach ($ability['effects'] as $effect) {
             $type = $effect['type'];
             if ($type === 'dash') {
@@ -728,6 +729,13 @@ final class Battle
     {
         $c->attacks++;
         $kind = $c->attackKind;
+        // an attack can miss a unit that evades: rolled from the seed like a crit
+        $evade = $target->rules['evade_pct'] ?? 0;
+        if ($evade > 0 && crc32($this->seed.'|evade|'.$target->critKey.'|'.$target->faced++) % 100 < $evade) {
+            $this->events[] = ['t' => $t, 'type' => 'damage', 'from' => $c->id, 'id' => $target->id, 'amount' => 0, 'absorbed' => 0, 'hp' => $target->hp, 'ward' => $target->ward, 'evade' => true];
+
+            return;
+        }
         $amount = $c->attackAt($t);
         if ($kind['kind'] === 'heavy' && $c->attacks % max(1, $kind['every']) === 0) {
             $amount = intdiv($amount * $kind['pct'], 100);
@@ -740,7 +748,7 @@ final class Battle
         if ($guard > 0 && $c->range === 1) {
             $amount = intdiv($amount * (100 - min(80, $guard)), 100);
         }
-        $crit = $c->critPct > 0 && $this->roll($c) < $c->critPct;
+        $crit = ($c->attacks === 1 && ($c->rules['opening_crit'] ?? 0) > 0) || ($c->critPct > 0 && $this->roll($c) < $c->critPct);
         if ($crit) {
             $amount = intdiv($amount * $c->critDmgPct, 100);
             $this->events[$this->attackEvent]['crit'] = true;
@@ -862,6 +870,20 @@ final class Battle
         };
     }
 
+    /** How much a unit is slowed by enemies near it that slow what is around them (the biggest, not the sum). */
+    private function slowAura(Combatant $c): int
+    {
+        $best = 0;
+        foreach ($this->units as $u) {
+            $pct = $u->rules['slow_aura_pct'] ?? 0;
+            if ($pct > $best && $u->side !== $c->side && $u->alive() && $u->hex->distanceTo($c->hex) <= 2) {
+                $best = $pct;
+            }
+        }
+
+        return min(60, $best);
+    }
+
     /** Attack speed from a crowd of friends, for units whose rules ask for it. */
     private function swarmBonus(Combatant $c): int
     {
@@ -932,6 +954,12 @@ final class Battle
                 $this->ward($c, intdiv($c->maxHp * $ward, 100), 0);
             }
         }
+        foreach ($this->units as $c) {
+            $haste = $c->rules['opening_haste'] ?? 0;
+            if ($haste > 0) {
+                $this->status($c, 'haste', 50, 0, $haste);
+            }
+        }
         $leapers = array_values(array_filter($this->units, fn (Combatant $c) => ($c->rules['leap'] ?? 0) > 0));
         usort($leapers, fn (Combatant $x, Combatant $y) => [self::relative($x->side, $x->hex), $x->side] <=> [self::relative($y->side, $y->hex), $y->side]);
         foreach ($leapers as $c) {
@@ -956,6 +984,16 @@ final class Battle
     /** Once a second, every unit gains the Energy its definition trickles in. */
     private function trickleEnergy(int $t): void
     {
+        foreach ($this->units as $c) {
+            $aura = $c->rules['aura_energy'] ?? 0;
+            if ($aura > 0 && $c->alive()) {
+                foreach ($this->units as $ally) {
+                    if ($ally !== $c && $ally->side === $c->side && $ally->alive() && $ally->hex->distanceTo($c->hex) <= 1 && $ally->energy < $ally->maxEnergy) {
+                        $this->giveEnergy($ally, $aura, $t);
+                    }
+                }
+            }
+        }
         foreach ($this->units as $c) {
             if ($c->alive() && $c->energyPerSecond > 0 && $c->maxEnergy > 0 && $c->energy < $c->maxEnergy) {
                 $c->energy = min($c->maxEnergy, $c->energy + $c->energyPerSecond);
