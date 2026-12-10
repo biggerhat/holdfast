@@ -7,13 +7,23 @@ use InvalidArgumentException;
 /** The auto-battler's units and traits, read from `resources/game/gauntlet/*.json` and checked as they load. */
 final class UnitRegistry
 {
-    public const EFFECTS = ['damage', 'heal', 'ward', 'push', 'pull', 'stun', 'slow', 'haste', 'taunt', 'immune', 'vamp', 'buff', 'dot', 'energy', 'dash'];
+    public const EFFECTS = ['damage', 'heal', 'ward', 'push', 'pull', 'stun', 'slow', 'haste', 'taunt', 'immune', 'vamp', 'buff', 'dot', 'energy', 'dash', 'wound', 'sunder'];
+
+    /** What a trait tier, a unit's passive or a star perk may do, by name. Every value is a whole number (see Battle). */
+    public const RULES = [
+        'revive_pct', 'leap', 'swarm_pct', 'cast_stun', 'melee_guard', 'regen_pm', 'thorns_pct', 'opening_ward_pct', 'splash_pct',
+        'pierce_pct', 'wounded_bonus_pct', 'wound_on_hit', 'kill_attack_pct', 'ramp_pct', 'lifesteal_pct', 'low_ward_pct',
+        'aura_guard_pct', 'opening_energy',
+    ];
+
+    public const ROLES = ['tank', 'bruiser', 'assassin', 'marksman', 'caster', 'support'];
 
     /** The whole-number parameters each effect needs, besides its target. */
     public const PARAMS = [
         'damage' => ['amount'], 'heal' => ['amount'], 'ward' => ['amount'], 'push' => ['amount'], 'pull' => ['amount'],
         'stun' => ['ticks'], 'slow' => ['pct', 'ticks'], 'haste' => ['pct', 'ticks'], 'taunt' => ['ticks'], 'immune' => ['ticks'],
         'vamp' => ['pct', 'ticks'], 'buff' => ['pct', 'ticks'], 'dot' => ['amount', 'ticks'], 'energy' => ['amount'], 'dash' => [],
+        'wound' => ['ticks'], 'sunder' => ['pct', 'ticks'],
     ];
 
     public const TARGETS = ['target', 'self', 'ally_lowest', 'all_allies', 'enemies_near_target', 'enemies_chain'];
@@ -56,7 +66,7 @@ final class UnitRegistry
      * @param  list<array<string, mixed>>  $units
      * @param  list<array<string, mixed>>  $traits
      */
-    public static function fromArray(array $units, array $traits): self
+    public static function fromArray(array $units, array $traits = []): self
     {
         return new self($units, $traits);
     }
@@ -101,6 +111,7 @@ final class UnitRegistry
                 throw new InvalidArgumentException("Trait {$id}: tier counts must rise.");
             }
             $last = $tier['count'];
+            $this->checkRules($tier['rules'] ?? [], "Trait {$id}");
             foreach ($tier['buffs'] ?? [] as $buff => $amount) {
                 if (! in_array($buff, self::BUFFS, true) || ! is_int($amount)) {
                     throw new InvalidArgumentException("Trait {$id}: unknown buff {$buff}.");
@@ -161,6 +172,31 @@ final class UnitRegistry
                 }
             }
         }
+        if (isset($unit['role']) && ! in_array($unit['role'], self::ROLES, true)) {
+            throw new InvalidArgumentException("Unit {$id}: unknown role {$unit['role']}.");
+        }
+        if (isset($unit['passive'])) {
+            $this->checkRules($unit['passive']['rules'] ?? [], "Unit {$id}");
+            if (! is_string($unit['passive']['name'] ?? null) || ! is_string($unit['passive']['text'] ?? null)) {
+                throw new InvalidArgumentException("Unit {$id}: a passive needs a name and text.");
+            }
+        }
+        foreach ($unit['star_perks'] ?? [] as $star => $perk) {
+            if (! in_array((int) $star, [2, 3], true)) {
+                throw new InvalidArgumentException("Unit {$id}: star perks are for 2 and 3 stars.");
+            }
+            $this->checkRules($perk['rules'] ?? [], "Unit {$id}");
+        }
         $this->units[$id] = $unit;
+    }
+
+    /** @param  array<string, mixed>  $rules */
+    private function checkRules(array $rules, string $who): void
+    {
+        foreach ($rules as $rule => $amount) {
+            if (! in_array($rule, self::RULES, true) || ! is_int($amount) || $amount < 0) {
+                throw new InvalidArgumentException("{$who}: bad rule {$rule}.");
+            }
+        }
     }
 }

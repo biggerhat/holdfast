@@ -99,6 +99,10 @@
             {
                 "tag": "Balance",
                 "text": "The computer player that fills in when your turn clock runs out now rates units by their stats and forms up its team before every fight (tanks in front, shooters behind), and wins far more fights."
+            },
+            {
+                "tag": "Units",
+                "text": "Every unit has a role, and every unit above tier 1 a passive. Traits now change how units fight (reviving, reflecting damage, splash and pierce, leaps, lifesteal and more), two-star and three-star units gain extra perks, and some ultimates wound (halve healing) or sunder (extra damage taken)."
             }
         ]
     },

@@ -24,4 +24,44 @@ export const buffText = (buffs: Record<string, number>): string =>
         .map(([k, v]) => `+${v}% ${BUFF_LABELS[k] ?? k}`)
         .join(', ');
 
+const RULE_TEXT: Record<string, (n: number) => string> = {
+    revive_pct: (n) => `rises once with ${n}% health`,
+    leap: () => 'leaps to the enemy back line at the start',
+    swarm_pct: (n) => `+${n}% attack speed per other living ally`,
+    cast_stun: (n) => `its ultimate also stuns for ${n / 10}s`,
+    melee_guard: (n) => `takes ${n}% less damage from melee`,
+    regen_pm: (n) => `heals ${n / 10}% of its health every second`,
+    thorns_pct: (n) => `reflects ${n}% of melee damage taken`,
+    opening_ward_pct: (n) => `starts with a shield of ${n}% health`,
+    splash_pct: (n) => `attacks hit enemies beside the target for ${n}%`,
+    pierce_pct: (n) => `attacks hit the enemy behind the target for ${n}%`,
+    wounded_bonus_pct: (n) => `+${n}% damage to targets below half health`,
+    wound_on_hit: (n) => `hits halve the target's healing for ${n / 10}s`,
+    kill_attack_pct: (n) => `+${n}% attack per kill`,
+    ramp_pct: (n) => `+${n}% attack every second (up to double)`,
+    lifesteal_pct: (n) => `heals ${n}% of damage dealt`,
+    low_ward_pct: (n) => `once below half health, a shield of ${n}% health`,
+    aura_guard_pct: (n) => `adjacent allies take ${n}% less damage`,
+    opening_energy: (n) => `starts with +${n} Energy`,
+};
+
+/** "rises once with 25% health, reflects 10% of melee damage taken" */
+export const ruleText = (rules: Record<string, number>): string =>
+    Object.entries(rules)
+        .map(([k, v]) => RULE_TEXT[k]?.(v) ?? k)
+        .join(', ');
+
+/** A trait tier in words: its stat buffs, then its rules. */
+export const tierText = (tier: { buffs: Record<string, number>; rules?: Record<string, number> }): string =>
+    [buffText(tier.buffs), ruleText(tier.rules ?? {})].filter(Boolean).join('; ');
+
+export const ROLE_LABEL: Record<string, string> = {
+    tank: 'Tank',
+    bruiser: 'Bruiser',
+    assassin: 'Assassin',
+    marksman: 'Marksman',
+    caster: 'Caster',
+    support: 'Support',
+};
+
 export const starText = (n: number): string => '★'.repeat(n);

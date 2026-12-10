@@ -96,7 +96,7 @@ final class RunView
     {
         $out = [];
         foreach ($this->registry->units() as $id => $u) {
-            $out[$id] = ['id' => $id, 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits'], 'stats' => $u['stats'], 'energy' => $u['energy'] ?? null, 'ability' => isset($u['ability']) ? ['name' => $u['ability']['name'], 'text' => $u['ability']['text']] : null];
+            $out[$id] = ['id' => $id, 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits'], 'stats' => $u['stats'], 'role' => $u['role'] ?? null, 'passive' => isset($u['passive']) ? ['name' => $u['passive']['name'], 'text' => $u['passive']['text']] : null, 'star_perks' => array_map(fn (array $p) => $p['rules'] ?? [], $u['star_perks'] ?? []), 'energy' => $u['energy'] ?? null, 'ability' => isset($u['ability']) ? ['name' => $u['ability']['name'], 'text' => $u['ability']['text']] : null];
         }
 
         return $out;
@@ -105,7 +105,7 @@ final class RunView
     /** @return array<string, array{id: string, name: string, kind: string}> */
     public function traitNames(): array
     {
-        return array_map(fn (array $t) => ['id' => $t['id'], 'name' => $t['name'], 'kind' => $t['kind'], 'tiers' => array_map(fn (array $tier) => ['count' => $tier['count'], 'buffs' => $tier['buffs']], $t['tiers'])], $this->registry->traits());
+        return array_map(fn (array $t) => ['id' => $t['id'], 'name' => $t['name'], 'kind' => $t['kind'], 'tiers' => array_map(fn (array $tier) => ['count' => $tier['count'], 'buffs' => $tier['buffs'], 'rules' => $tier['rules'] ?? []], $t['tiers'])], $this->registry->traits());
     }
 
     /**
