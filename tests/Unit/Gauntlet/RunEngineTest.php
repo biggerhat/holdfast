@@ -489,3 +489,32 @@ it('has the oracle bot rearrange a board it would lose with, and never do worse 
 
     expect($wins('oracle'))->toBeGreaterThanOrEqual($wins('basic'));
 });
+
+it('lets the Commander grow into a veteran: buffs at 150% from round 10 and 200% from round 20', function () {
+    expect(Rules::commanderPercent(9))->toBe(100)->and(Rules::commanderPercent(10))->toBe(150)->and(Rules::commanderPercent(19))->toBe(150)->and(Rules::commanderPercent(20))->toBe(200)
+        ->and(Rules::commanderRank(1))->toBe(0)->and(Rules::commanderRank(10))->toBe(1)->and(Rules::commanderRank(25))->toBe(2);
+
+    $hp = function (int $round) {
+        $state = picked('warden')->toArray();
+        $state['round'] = $round;
+        $state['board'] = ['0,1' => ['unit' => 'ram-frame', 'star' => 1]];
+        $run = RunEngine::fromArray($state);
+
+        return collect($run->rehearse()->setup)->firstWhere('side', 'a')['max_hp'];
+    };
+
+    // Juggernaut: +20% for its theme and +5% for everyone is 25% on a warden unit, then 37%, then 50%
+    expect($hp(1))->toBe(intdiv(750 * 125, 100))->and($hp(10))->toBe(intdiv(750 * 137, 100))->and($hp(20))->toBe(intdiv(750 * 150, 100));
+});
+
+it('says so when a Commander rises, and only a run with picks has one', function () {
+    $round = fn (?array $picks) => (function () use ($picks) {
+        $state = RunEngine::start(5, null, $picks)->toArray();
+        $state['round'] = 9;
+
+        return collect(RunEngine::fromArray($state)->act(1, ['type' => 'ready']))->pluck('type')->all();
+    })();
+
+    expect($round(['commander' => 'warden', 'coach' => 'commander', 'sponsor' => 'helix-dynamics']))->toContain('commander_rank')
+        ->and($round(null))->not->toContain('commander_rank');
+});

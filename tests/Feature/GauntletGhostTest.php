@@ -150,3 +150,30 @@ it('plays a whole run against ghosts without losing a copy of any unit', functio
 
     expect($copies)->toBe(array_sum(array_map(fn ($u) => Rules::POOL_COPIES[$u['tier']], $registry->units())));
 });
+
+it('counts how a board did against the runs that met it', function () {
+    $ghost = ghostRow(['round' => 2]);
+    $meet = function (int $seed, string $verdict) use ($ghost) {
+        [$game, $seat] = app(GameService::class)->startRun('Bo', null, $seed, TEAM);
+        $state = $game->state;
+        $state['round'] = 2;
+        $state['board'] = ['0,1' => ['unit' => 'ram-frame', 'star' => 1]];
+        $state['opponent'] = [...$state['opponent'], 'ghost' => $ghost->id, 'label' => 'Ada'];
+        // the run meets the ghost board as its opponent
+        $state['opponent']['units'] = $verdict === 'lose'
+            ? [['unit' => 'ram-frame', 'hex' => '0,-1', 'star' => 3]]
+            : [['unit' => 'husk', 'hex' => '0,-1', 'star' => 1]];
+        $game->update(['state' => $state]);
+        app(GameService::class)->act($game, $seat, ['type' => 'ready']);
+
+        return $game->fresh();
+    };
+
+    $beaten = $meet(1, 'lose');
+    $meet(2, 'win');
+
+    $ghost->refresh();
+    expect($ghost->fights)->toBe(2)->and($ghost->wins)->toBe(1);
+    expect(app(GhostBook::class)->record(Game::query()->find($ghost->game_id)))->toBe([['round' => 2, 'fights' => 2, 'wins' => 1]])
+        ->and($beaten->state['history'])->toHaveCount(1);
+});

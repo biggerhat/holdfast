@@ -12,6 +12,7 @@ use App\Models\Game;
 use App\Models\Seat;
 use App\Services\Game\GameService;
 use App\Services\Game\SeatResolver;
+use App\Services\Gauntlet\GhostBook;
 use App\Services\Gauntlet\RunView;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,6 +53,7 @@ class RunController extends Controller
             'uuid' => $game->uuid,
             'deadline' => $game->turn_deadline?->toIso8601String(),
             'run' => $this->views->for($run),
+            'ghostRecord' => app(GhostBook::class)->record($game),
             'units' => $this->views->catalogue(),
             'traitInfo' => $this->views->traitNames(),
             'picks' => $this->views->picks(app(Picks::class)),

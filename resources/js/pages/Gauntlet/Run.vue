@@ -37,6 +37,8 @@ interface RunState {
     costs: (number | null)[];
     scouted: { unit: string; star: number }[] | null;
     picks: { commander: string; coach: string; sponsor: string } | null;
+    commanderPercent: number;
+    commanderRank: number;
     bench: (Held | null)[];
     board: Record<string, Held>;
     boardSize: number;
@@ -67,6 +69,8 @@ const props = defineProps<{
     uuid: string;
     /** when the round's clock runs out, for a paced run */
     deadline: string | null;
+    /** how the boards you fought with did when other runs met them */
+    ghostRecord: { round: number; fights: number; wins: number }[];
     run: RunState;
     units: Record<string, UnitInfo>;
     traitInfo: Record<string, { id: string; name: string; kind: string; tiers: { count: number; buffs: Record<string, number> }[] }>;
@@ -447,8 +451,27 @@ const starText = (n: number) => '★'.repeat(n);
                         <ul class="mt-1 space-y-1 text-sm" data-testid="team">
                             <li v-for="t in team" :key="t.title" class="rounded-sm border border-slate-700 px-2 py-1">
                                 <span class="text-xs uppercase text-slate-500">{{ t.title }}</span>
-                                <span class="block font-bold text-slate-100">{{ t.pick?.name }}</span>
+                                <span class="block font-bold text-slate-100">
+                                    {{ t.pick?.name }}
+                                    <span
+                                        v-if="t.title === 'Commander' && run.commanderRank > 0"
+                                        class="text-xs font-normal text-amber-300"
+                                        data-testid="rank"
+                                        >veteran {{ '★'.repeat(run.commanderRank) }} · buffs at {{ run.commanderPercent }}%</span
+                                    >
+                                </span>
                                 <span class="block text-slate-400">{{ t.pick?.text }}</span>
+                                <span v-if="t.title === 'Commander' && run.commanderRank < 2" class="block text-xs text-slate-500"
+                                    >Buffs grow by half at round 10 and double at round 20.</span
+                                >
+                            </li>
+                        </ul>
+                    </section>
+                    <section v-if="ghostRecord.length" aria-label="Your boards against others">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Your boards against other runs</h2>
+                        <ul class="mt-1 space-y-0.5 text-sm text-slate-300" data-testid="ghost-record">
+                            <li v-for="g in ghostRecord" :key="g.round">
+                                Round {{ g.round }}: met {{ g.fights }} {{ g.fights === 1 ? 'time' : 'times' }}, won {{ g.wins }}
                             </li>
                         </ul>
                     </section>

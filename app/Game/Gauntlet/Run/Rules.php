@@ -56,6 +56,26 @@ final class Rules
         9 => [10, 20, 25, 35, 10],
     ];
 
+    /** From this round on, a Commander's buffs are this many percent of what the card says: the veterans of Holdfast. */
+    public const COMMANDER_UPGRADES = [10 => 150, 20 => 200];
+
+    /** How far a Commander has risen by this round: 0, 1 or 2. */
+    public static function commanderRank(int $round): int
+    {
+        return count(array_filter(array_keys(self::COMMANDER_UPGRADES), fn (int $from) => $round >= $from));
+    }
+
+    /** The share of its buffs, in percent, a Commander gives in this round. */
+    public static function commanderPercent(int $round): int
+    {
+        $percent = 100;
+        foreach (self::COMMANDER_UPGRADES as $from => $pct) {
+            $percent = $round >= $from ? $pct : $percent;
+        }
+
+        return $percent;
+    }
+
     /** Barricade segments a player may keep standing: none at first, one from round 3, two from round 10. */
     public static function wallsAllowed(int $round): int
     {

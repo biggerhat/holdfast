@@ -142,8 +142,9 @@ final class RunEngine implements GameEngine
                 $bonus[$key] = ($bonus[$key] ?? 0) + $amount;
             }
         }
+        $percent = Rules::commanderPercent($this->round);
 
-        return $bonus;
+        return array_map(fn (int $amount) => intdiv($amount * $percent, 100), $bonus);
     }
 
     /** How strong the board is now, as ghosts are matched on it. */
@@ -608,7 +609,7 @@ final class RunEngine implements GameEngine
         $this->history[] = ['round' => $this->round, 'winner' => $result->winner, 'damage' => $damage, 'hp' => $this->hp, 'opponent' => $opponent['label'], 'units' => array_values(array_unique(array_column($this->board, 'unit'))),
             'power' => $this->power(), 'starred' => count(array_filter($this->board, fn (array $u) => $u['star'] >= 2)), 'enemy_power' => Rules::power($opponent['units'], fn (string $unit) => $this->registry->unit($unit)['tier'])];
         $events = [$snapshot, new Event('fight', [
-            'round' => $this->round, 'opponent' => $opponent['label'], 'winner' => $result->winner, 'damage' => $damage, 'hp' => $this->hp,
+            'round' => $this->round, 'opponent' => $opponent['label'], 'ghost' => $opponent['ghost'] ?? null, 'winner' => $result->winner, 'damage' => $damage, 'hp' => $this->hp,
             'walls' => array_values(array_unique([...$this->walls, ...$opponent['walls']])), 'setup' => $result->setup, 'events' => $result->events,
         ])];
 
@@ -629,6 +630,9 @@ final class RunEngine implements GameEngine
         $this->gold += $income;
         $this->round++;
         $events[] = new Event('round', ['round' => $this->round, 'income' => $income, 'gold' => $this->gold]);
+        if ($this->picks !== null && Rules::commanderRank($this->round) > Rules::commanderRank($this->round - 1)) {
+            $events[] = new Event('commander_rank', ['rank' => Rules::commanderRank($this->round), 'percent' => Rules::commanderPercent($this->round)]);
+        }
         array_push($events, ...$this->gainXp(Rules::XP_PER_ROUND + $this->effect('xp_round')));
         $this->beginRound();
 

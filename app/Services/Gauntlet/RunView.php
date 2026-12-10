@@ -37,6 +37,8 @@ final class RunView
             // a Coach that scouts shows what the opponent fields
             'scouted' => $run->effect('scout') > 0 ? array_map(fn (array $u) => ['unit' => $u['unit'], 'star' => $u['star']], $run->opponent['units'] ?? []) : null,
             'picks' => $run->picks,
+            'commanderPercent' => Rules::commanderPercent($run->round),
+            'commanderRank' => Rules::commanderRank($run->round),
             'history' => array_map(fn (array $h) => ['round' => $h['round'], 'winner' => $h['winner'], 'damage' => $h['damage']], $run->history),
             'traits' => $this->traits($run),
             'rules' => [

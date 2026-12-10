@@ -11,6 +11,7 @@ use App\Game\Hex\Hex;
 use App\Models\Game;
 use App\Models\GauntletGhost;
 use App\Models\GauntletResult;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
@@ -52,6 +53,17 @@ final class GhostBook implements OpponentSource
         ];
     }
 
+    /**
+     * How the boards this run fought with did against other runs, by round.
+     *
+     * @return list<array{round: int, fights: int, wins: int}>
+     */
+    public function record(Game $game): array
+    {
+        return GauntletGhost::query()->where('game_id', $game->id)->where('fights', '>', 0)->orderBy('round')->get(['round', 'fights', 'wins'])
+            ->map(fn (GauntletGhost $g) => ['round' => $g->round, 'fights' => $g->fights, 'wins' => $g->wins])->all();
+    }
+
     /** React to what a run just did: keep the board it fought with, and the result when it ended. @param  list<\App\Game\Engine\Event>  $events */
     public function observe(Game $game, array $events): void
     {
@@ -63,6 +75,9 @@ final class GhostBook implements OpponentSource
         foreach ($events as $event) {
             if ($event->type === 'snapshot' && $event->data['units'] !== []) {
                 $this->keep($game, $name, $seat?->user_id, $event->data);
+            } elseif ($event->type === 'fight' && ($event->data['ghost'] ?? null) !== null) {
+                // the board that was met: it won if the run lost, and a draw is neither
+                GauntletGhost::query()->whereKey($event->data['ghost'])->increment('fights', 1, $event->data['winner'] === 'b' ? ['wins' => DB::raw('wins + 1')] : []);
             } elseif ($event->type === 'run_end') {
                 GauntletResult::query()->updateOrCreate(['game_id' => $game->id], [
                     'user_id' => $seat?->user_id, 'name' => $name, 'rounds' => $event->data['round'], 'won' => $event->data['status'] === 'won',
