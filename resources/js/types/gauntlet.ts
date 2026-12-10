@@ -12,7 +12,7 @@ export interface UnitInfo {
     theme: string;
     traits: string[];
     stats: { hp: number; attack: number; range: number; attack_interval: number; move_interval: number };
-    mana: { max: number; start: number; per_attack: number } | null;
+    energy: { max: number; start: number; per_attack: number; per_hit?: number } | null;
     ability: { name: string; text: string } | null;
 }
 export interface RunState {

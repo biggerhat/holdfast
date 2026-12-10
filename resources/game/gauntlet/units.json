@@ -12,19 +12,29 @@
             "attack_interval": 10,
             "move_interval": 7
         },
-        "mana": {
+        "energy": {
             "max": 60,
             "start": 20,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_hit": 5
         },
         "ability": {
             "name": "Shoulder Charge",
-            "text": "Slams its target for heavy damage.",
+            "text": "Charges its target, slams it for heavy damage and knocks it back.",
             "effects": [
+                {
+                    "type": "dash",
+                    "to": "self"
+                },
                 {
                     "type": "damage",
                     "to": "target",
-                    "amount": 150
+                    "amount": 170
+                },
+                {
+                    "type": "push",
+                    "to": "target",
+                    "amount": 1
                 }
             ]
         }
@@ -42,19 +52,25 @@
             "attack_interval": 12,
             "move_interval": 8
         },
-        "mana": {
+        "energy": {
             "max": 80,
             "start": 0,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_hit": 6
         },
         "ability": {
             "name": "Hardpoint",
-            "text": "Raises a shield around itself.",
+            "text": "Raises a big shield and draws every enemy to it.",
             "effects": [
                 {
                     "type": "ward",
                     "to": "self",
-                    "amount": 220
+                    "amount": 260
+                },
+                {
+                    "type": "taunt",
+                    "to": "self",
+                    "ticks": 40
                 }
             ]
         }
@@ -72,19 +88,23 @@
             "attack_interval": 10,
             "move_interval": 6
         },
-        "mana": {
+        "energy": {
             "max": 70,
             "start": 0,
             "per_attack": 10
         },
         "ability": {
             "name": "Called Shot",
-            "text": "A single heavy round at its target.",
+            "text": "A heavy round at its target, far heavier on a wounded one.",
             "effects": [
                 {
                     "type": "damage",
                     "to": "target",
-                    "amount": 180
+                    "amount": 170,
+                    "execute": {
+                        "below": 35,
+                        "amount": 320
+                    }
                 }
             ]
         }
@@ -102,7 +122,7 @@
             "attack_interval": 14,
             "move_interval": 7
         },
-        "mana": {
+        "energy": {
             "max": 90,
             "start": 10,
             "per_attack": 10
@@ -114,7 +134,11 @@
                 {
                     "type": "damage",
                     "to": "target",
-                    "amount": 320
+                    "amount": 220,
+                    "execute": {
+                        "below": 40,
+                        "amount": 520
+                    }
                 }
             ]
         }
@@ -132,19 +156,25 @@
             "attack_interval": 8,
             "move_interval": 5
         },
-        "mana": {
+        "energy": {
             "max": 60,
             "start": 0,
             "per_attack": 10
         },
         "ability": {
             "name": "Gut Stab",
-            "text": "Fast, painful strike.",
+            "text": "A painful strike that keeps bleeding.",
             "effects": [
                 {
                     "type": "damage",
                     "to": "target",
                     "amount": 120
+                },
+                {
+                    "type": "dot",
+                    "to": "target",
+                    "amount": 35,
+                    "ticks": 40
                 }
             ]
         }
@@ -162,14 +192,14 @@
             "attack_interval": 12,
             "move_interval": 7
         },
-        "mana": {
+        "energy": {
             "max": 70,
             "start": 10,
             "per_attack": 10
         },
         "ability": {
             "name": "Undertow",
-            "text": "Drags its target two tiles toward it and hurts it.",
+            "text": "Drags its target two tiles toward it, hurts and slows it.",
             "effects": [
                 {
                     "type": "pull",
@@ -179,7 +209,13 @@
                 {
                     "type": "damage",
                     "to": "target",
-                    "amount": 80
+                    "amount": 90
+                },
+                {
+                    "type": "slow",
+                    "to": "target",
+                    "pct": 40,
+                    "ticks": 30
                 }
             ]
         }
@@ -197,19 +233,25 @@
             "attack_interval": 10,
             "move_interval": 7
         },
-        "mana": {
+        "energy": {
             "max": 60,
             "start": 0,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_hit": 4
         },
         "ability": {
             "name": "Mend",
-            "text": "Heals the most wounded ally.",
+            "text": "Heals the most wounded ally a lot, and shields it.",
             "effects": [
                 {
                     "type": "heal",
                     "to": "ally_lowest",
-                    "amount": 160
+                    "amount": 300
+                },
+                {
+                    "type": "ward",
+                    "to": "ally_lowest",
+                    "amount": 80
                 }
             ]
         }
@@ -227,20 +269,27 @@
             "attack_interval": 8,
             "move_interval": 7
         },
-        "mana": {
+        "energy": {
             "max": 70,
             "start": 0,
             "per_attack": 10
         },
         "ability": {
             "name": "Swarm Strike",
-            "text": "Drones hit everything near the target.",
+            "text": "Drones hit everything near the target and slow it.",
             "effects": [
                 {
                     "type": "damage",
                     "to": "enemies_near_target",
+                    "amount": 85,
+                    "radius": 1
+                },
+                {
+                    "type": "slow",
+                    "to": "enemies_near_target",
                     "radius": 1,
-                    "amount": 75
+                    "pct": 25,
+                    "ticks": 30
                 }
             ]
         }
@@ -258,19 +307,25 @@
             "attack_interval": 10,
             "move_interval": 7
         },
-        "mana": {
+        "energy": {
             "max": 60,
             "start": 0,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_hit": 6
         },
         "ability": {
             "name": "Reknit",
-            "text": "Restores some of its own health.",
+            "text": "Restores a lot of its own health and draws every enemy to it.",
             "effects": [
                 {
                     "type": "heal",
                     "to": "self",
-                    "amount": 130
+                    "amount": 260
+                },
+                {
+                    "type": "taunt",
+                    "to": "self",
+                    "ticks": 30
                 }
             ]
         }
@@ -288,19 +343,20 @@
             "attack_interval": 10,
             "move_interval": 4
         },
-        "mana": {
+        "energy": {
             "max": 70,
             "start": 0,
             "per_attack": 10
         },
         "ability": {
             "name": "Strafing Run",
-            "text": "A pass that hits its target hard.",
+            "text": "A pass that hits its target and the two enemies after it in a row.",
             "effects": [
                 {
                     "type": "damage",
-                    "to": "target",
-                    "amount": 150
+                    "to": "enemies_chain",
+                    "amount": 120,
+                    "jumps": 2
                 }
             ]
         }
@@ -318,20 +374,27 @@
             "attack_interval": 11,
             "move_interval": 8
         },
-        "mana": {
+        "energy": {
             "max": 70,
             "start": 10,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_hit": 5
         },
         "ability": {
             "name": "Quake",
-            "text": "Shakes the ground under everything near its target.",
+            "text": "Shakes the ground under everything near its target and stuns it.",
             "effects": [
                 {
                     "type": "damage",
                     "to": "enemies_near_target",
-                    "amount": 110,
+                    "amount": 120,
                     "radius": 1
+                },
+                {
+                    "type": "stun",
+                    "to": "enemies_near_target",
+                    "radius": 1,
+                    "ticks": 10
                 }
             ]
         }
@@ -349,19 +412,19 @@
             "attack_interval": 14,
             "move_interval": 9
         },
-        "mana": {
+        "energy": {
             "max": 90,
             "start": 20,
             "per_attack": 10
         },
         "ability": {
             "name": "Bombardment",
-            "text": "A shell that hits everything around its target.",
+            "text": "A shell that hits everything around its target, hard.",
             "effects": [
                 {
                     "type": "damage",
                     "to": "enemies_near_target",
-                    "amount": 200,
+                    "amount": 260,
                     "radius": 1
                 }
             ]
@@ -380,14 +443,14 @@
             "attack_interval": 10,
             "move_interval": 6
         },
-        "mana": {
+        "energy": {
             "max": 70,
             "start": 0,
             "per_attack": 10
         },
         "ability": {
             "name": "Mark Target",
-            "text": "Calls a shot on its target and shields the whole line.",
+            "text": "Calls a shot on its target, shields the whole line and charges their Energy.",
             "effects": [
                 {
                     "type": "damage",
@@ -397,7 +460,12 @@
                 {
                     "type": "ward",
                     "to": "all_allies",
-                    "amount": 70
+                    "amount": 60
+                },
+                {
+                    "type": "energy",
+                    "to": "all_allies",
+                    "amount": 15
                 }
             ]
         }
@@ -415,19 +483,23 @@
             "attack_interval": 16,
             "move_interval": 7
         },
-        "mana": {
+        "energy": {
             "max": 100,
             "start": 20,
             "per_attack": 10
         },
         "ability": {
             "name": "Dead Eye",
-            "text": "One shot from far away, aimed to kill.",
+            "text": "One shot from far away, aimed to kill: lethal on a wounded target.",
             "effects": [
                 {
                     "type": "damage",
                     "to": "target",
-                    "amount": 450
+                    "amount": 380,
+                    "execute": {
+                        "below": 30,
+                        "amount": 700
+                    }
                 }
             ]
         }
@@ -445,19 +517,23 @@
             "attack_interval": 8,
             "move_interval": 4
         },
-        "mana": {
+        "energy": {
             "max": 60,
             "start": 0,
             "per_attack": 10
         },
         "ability": {
             "name": "Twist the Knife",
-            "text": "Quick, vicious strike.",
+            "text": "Slips beside its target and drives the blade in.",
             "effects": [
+                {
+                    "type": "dash",
+                    "to": "self"
+                },
                 {
                     "type": "damage",
                     "to": "target",
-                    "amount": 160
+                    "amount": 220
                 }
             ]
         }
@@ -475,25 +551,32 @@
             "attack_interval": 9,
             "move_interval": 5
         },
-        "mana": {
+        "energy": {
             "max": 70,
             "start": 10,
             "per_attack": 10
         },
         "ability": {
             "name": "Smoke Screen",
-            "text": "Hides behind a shield and cuts down everything next to its target.",
+            "text": "Hides behind a shield and chokes everything next to its target, slowing it.",
             "effects": [
                 {
                     "type": "ward",
                     "to": "self",
-                    "amount": 250
+                    "amount": 220
                 },
                 {
                     "type": "damage",
                     "to": "enemies_near_target",
-                    "amount": 70,
+                    "amount": 80,
                     "radius": 1
+                },
+                {
+                    "type": "slow",
+                    "to": "enemies_near_target",
+                    "radius": 1,
+                    "pct": 40,
+                    "ticks": 30
                 }
             ]
         }
@@ -511,19 +594,27 @@
             "attack_interval": 7,
             "move_interval": 4
         },
-        "mana": {
+        "energy": {
             "max": 80,
             "start": 20,
             "per_attack": 10
         },
         "ability": {
             "name": "Assassinate",
-            "text": "A killing blow on its target.",
+            "text": "Leaps to its target for a killing blow, deadly to the wounded.",
             "effects": [
+                {
+                    "type": "dash",
+                    "to": "self"
+                },
                 {
                     "type": "damage",
                     "to": "target",
-                    "amount": 380
+                    "amount": 320,
+                    "execute": {
+                        "below": 40,
+                        "amount": 650
+                    }
                 }
             ]
         }
@@ -541,14 +632,14 @@
             "attack_interval": 10,
             "move_interval": 6
         },
-        "mana": {
+        "energy": {
             "max": 60,
             "start": 0,
             "per_attack": 10
         },
         "ability": {
             "name": "Tug",
-            "text": "Hauls its target a tile closer and stings it.",
+            "text": "Hauls its target a tile closer, stings and stuns it.",
             "effects": [
                 {
                     "type": "pull",
@@ -558,7 +649,12 @@
                 {
                     "type": "damage",
                     "to": "target",
-                    "amount": 60
+                    "amount": 70
+                },
+                {
+                    "type": "stun",
+                    "to": "target",
+                    "ticks": 10
                 }
             ]
         }
@@ -576,26 +672,32 @@
             "attack_interval": 12,
             "move_interval": 7
         },
-        "mana": {
+        "energy": {
             "max": 80,
             "start": 10,
             "per_attack": 10
         },
         "ability": {
             "name": "Collapse",
-            "text": "Drags everything near its target together and hurts it.",
+            "text": "Drags everything near its target together, hurts and stuns it.",
             "effects": [
                 {
                     "type": "pull",
                     "to": "enemies_near_target",
-                    "amount": 2,
-                    "radius": 1
+                    "radius": 1,
+                    "amount": 2
                 },
                 {
                     "type": "damage",
                     "to": "enemies_near_target",
-                    "amount": 100,
+                    "amount": 110,
                     "radius": 1
+                },
+                {
+                    "type": "stun",
+                    "to": "enemies_near_target",
+                    "radius": 1,
+                    "ticks": 12
                 }
             ]
         }
@@ -613,26 +715,32 @@
             "attack_interval": 12,
             "move_interval": 8
         },
-        "mana": {
+        "energy": {
             "max": 100,
             "start": 30,
             "per_attack": 10
         },
         "ability": {
             "name": "Event Horizon",
-            "text": "Pulls a wide ring of enemies in and crushes them.",
+            "text": "Pulls a wide ring of enemies in, crushes and stuns them.",
             "effects": [
                 {
                     "type": "pull",
                     "to": "enemies_near_target",
-                    "amount": 3,
-                    "radius": 2
+                    "radius": 2,
+                    "amount": 3
                 },
                 {
                     "type": "damage",
                     "to": "enemies_near_target",
-                    "amount": 250,
+                    "amount": 260,
                     "radius": 2
+                },
+                {
+                    "type": "stun",
+                    "to": "enemies_near_target",
+                    "radius": 2,
+                    "ticks": 20
                 }
             ]
         }
@@ -650,19 +758,25 @@
             "attack_interval": 10,
             "move_interval": 7
         },
-        "mana": {
+        "energy": {
             "max": 70,
             "start": 0,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_hit": 6
         },
         "ability": {
             "name": "Bark Skin",
-            "text": "Wraps the whole line in bark.",
+            "text": "Wraps the whole line in bark and draws every enemy to itself.",
             "effects": [
                 {
                     "type": "ward",
                     "to": "all_allies",
-                    "amount": 100
+                    "amount": 110
+                },
+                {
+                    "type": "taunt",
+                    "to": "self",
+                    "ticks": 30
                 }
             ]
         }
@@ -680,25 +794,32 @@
             "attack_interval": 11,
             "move_interval": 7
         },
-        "mana": {
+        "energy": {
             "max": 80,
             "start": 10,
             "per_attack": 10
         },
         "ability": {
             "name": "Entangle",
-            "text": "Roots grab everything near its target while the most wounded ally recovers.",
+            "text": "Roots grab everything near its target, hurting and slowing it, while the most wounded ally recovers.",
             "effects": [
                 {
                     "type": "damage",
                     "to": "enemies_near_target",
-                    "amount": 90,
+                    "amount": 100,
                     "radius": 1
+                },
+                {
+                    "type": "slow",
+                    "to": "enemies_near_target",
+                    "radius": 1,
+                    "pct": 50,
+                    "ticks": 40
                 },
                 {
                     "type": "heal",
                     "to": "ally_lowest",
-                    "amount": 120
+                    "amount": 150
                 }
             ]
         }
@@ -716,24 +837,31 @@
             "attack_interval": 11,
             "move_interval": 8
         },
-        "mana": {
+        "energy": {
             "max": 90,
             "start": 20,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_hit": 5
         },
         "ability": {
             "name": "Overgrowth",
-            "text": "The whole line heals and it shields itself.",
+            "text": "The whole line heals and hits harder for a while, and it shields itself.",
             "effects": [
                 {
                     "type": "heal",
                     "to": "all_allies",
-                    "amount": 150
+                    "amount": 180
+                },
+                {
+                    "type": "buff",
+                    "to": "all_allies",
+                    "pct": 25,
+                    "ticks": 50
                 },
                 {
                     "type": "ward",
                     "to": "self",
-                    "amount": 200
+                    "amount": 250
                 }
             ]
         }
@@ -751,20 +879,27 @@
             "attack_interval": 6,
             "move_interval": 5
         },
-        "mana": {
+        "energy": {
             "max": 50,
             "start": 0,
             "per_attack": 10
         },
         "ability": {
             "name": "Cloud",
-            "text": "A cloud over its target and the ones beside it.",
+            "text": "A stinging cloud over its target and the ones beside it, which keeps stinging.",
             "effects": [
                 {
                     "type": "damage",
                     "to": "enemies_near_target",
-                    "amount": 50,
+                    "amount": 55,
                     "radius": 1
+                },
+                {
+                    "type": "dot",
+                    "to": "enemies_near_target",
+                    "radius": 1,
+                    "amount": 20,
+                    "ticks": 40
                 }
             ]
         }
@@ -782,19 +917,24 @@
             "attack_interval": 8,
             "move_interval": 7
         },
-        "mana": {
+        "energy": {
             "max": 70,
             "start": 10,
             "per_attack": 10
         },
         "ability": {
             "name": "Reboot",
-            "text": "Shields every unit in the line.",
+            "text": "Shields every unit in the line and charges their Energy.",
             "effects": [
                 {
                     "type": "ward",
                     "to": "all_allies",
-                    "amount": 90
+                    "amount": 100
+                },
+                {
+                    "type": "energy",
+                    "to": "all_allies",
+                    "amount": 20
                 }
             ]
         }
@@ -812,20 +952,27 @@
             "attack_interval": 7,
             "move_interval": 8
         },
-        "mana": {
+        "energy": {
             "max": 80,
             "start": 20,
             "per_attack": 10
         },
         "ability": {
             "name": "Locust Storm",
-            "text": "A storm over a wide patch around its target.",
+            "text": "A storm over a wide patch that keeps eating at it.",
             "effects": [
                 {
                     "type": "damage",
                     "to": "enemies_near_target",
                     "amount": 140,
                     "radius": 2
+                },
+                {
+                    "type": "dot",
+                    "to": "enemies_near_target",
+                    "radius": 2,
+                    "amount": 30,
+                    "ticks": 50
                 }
             ]
         }
@@ -843,24 +990,26 @@
             "attack_interval": 10,
             "move_interval": 7
         },
-        "mana": {
+        "energy": {
             "max": 70,
             "start": 0,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_hit": 5
         },
         "ability": {
             "name": "Drain",
-            "text": "Hurts its target and takes a little of it.",
+            "text": "Hurts its target, then heals on every hit it lands for a while.",
             "effects": [
                 {
                     "type": "damage",
                     "to": "target",
-                    "amount": 100
+                    "amount": 110
                 },
                 {
-                    "type": "heal",
+                    "type": "vamp",
                     "to": "self",
-                    "amount": 100
+                    "pct": 60,
+                    "ticks": 50
                 }
             ]
         }
@@ -878,24 +1027,33 @@
             "attack_interval": 9,
             "move_interval": 5
         },
-        "mana": {
+        "energy": {
             "max": 80,
             "start": 10,
             "per_attack": 10
         },
         "ability": {
             "name": "Soul Rip",
-            "text": "Tears at its target and heals from it.",
+            "text": "Slips beside its target, tears at it, drains its Energy and heals.",
             "effects": [
+                {
+                    "type": "dash",
+                    "to": "self"
+                },
                 {
                     "type": "damage",
                     "to": "target",
-                    "amount": 220
+                    "amount": 200
+                },
+                {
+                    "type": "energy",
+                    "to": "target",
+                    "amount": -50
                 },
                 {
                     "type": "heal",
                     "to": "self",
-                    "amount": 150
+                    "amount": 100
                 }
             ]
         }
@@ -913,24 +1071,30 @@
             "attack_interval": 10,
             "move_interval": 8
         },
-        "mana": {
+        "energy": {
             "max": 100,
             "start": 40,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_hit": 5
         },
         "ability": {
             "name": "Rise Again",
-            "text": "Knits itself back together and strikes out around it.",
+            "text": "Cannot be hurt for a moment as it knits itself together and strikes out around it.",
             "effects": [
+                {
+                    "type": "immune",
+                    "to": "self",
+                    "ticks": 30
+                },
                 {
                     "type": "heal",
                     "to": "self",
-                    "amount": 600
+                    "amount": 500
                 },
                 {
                     "type": "damage",
                     "to": "enemies_near_target",
-                    "amount": 200,
+                    "amount": 220,
                     "radius": 1
                 }
             ]
@@ -949,19 +1113,23 @@
             "attack_interval": 9,
             "move_interval": 4
         },
-        "mana": {
+        "energy": {
             "max": 60,
             "start": 0,
             "per_attack": 10
         },
         "ability": {
             "name": "Dive",
-            "text": "A quick dive at its target.",
+            "text": "Dives onto its target and strikes hard.",
             "effects": [
+                {
+                    "type": "dash",
+                    "to": "self"
+                },
                 {
                     "type": "damage",
                     "to": "target",
-                    "amount": 110
+                    "amount": 130
                 }
             ]
         }
@@ -979,20 +1147,27 @@
             "attack_interval": 10,
             "move_interval": 5
         },
-        "mana": {
+        "energy": {
             "max": 80,
             "start": 10,
             "per_attack": 10
         },
         "ability": {
             "name": "Missile Salvo",
-            "text": "Missiles on everything near its target.",
+            "text": "Missiles on everything near its target, slowing them.",
             "effects": [
                 {
                     "type": "damage",
                     "to": "enemies_near_target",
                     "amount": 130,
                     "radius": 1
+                },
+                {
+                    "type": "slow",
+                    "to": "enemies_near_target",
+                    "radius": 1,
+                    "pct": 35,
+                    "ticks": 30
                 }
             ]
         }
@@ -1010,24 +1185,30 @@
             "attack_interval": 8,
             "move_interval": 4
         },
-        "mana": {
+        "energy": {
             "max": 80,
             "start": 20,
             "per_attack": 10
         },
         "ability": {
             "name": "Barrel Roll",
-            "text": "A fast, hard pass that shields it after.",
+            "text": "A hard strike, then a roll that makes it untouchable and quick for a moment.",
             "effects": [
                 {
                     "type": "damage",
                     "to": "target",
-                    "amount": 300
+                    "amount": 280
                 },
                 {
-                    "type": "ward",
+                    "type": "immune",
                     "to": "self",
-                    "amount": 150
+                    "ticks": 20
+                },
+                {
+                    "type": "haste",
+                    "to": "self",
+                    "pct": 50,
+                    "ticks": 40
                 }
             ]
         }

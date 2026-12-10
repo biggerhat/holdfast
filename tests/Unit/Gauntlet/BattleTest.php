@@ -111,9 +111,9 @@ it('buffs trait carriers once enough distinct units are on the board', function 
         ->and($hp([put('a1', '0,1'), put('a1', '1,1')])['a1'])->toBe(100);
 });
 
-it('casts its ability at full mana instead of attacking', function () {
+it('casts its ability at full energy instead of attacking', function () {
     $caster = unitDef('caster', [
-        'mana' => ['max' => 10, 'start' => 10, 'per_attack' => 10],
+        'energy' => ['max' => 10, 'start' => 10, 'per_attack' => 10],
         'ability' => ['name' => 'Blast', 'text' => '', 'effects' => [['type' => 'damage', 'to' => 'target', 'amount' => 40]]],
     ]);
     $reg = registryOf([$caster, unitDef('dummy', ['stats' => ['hp' => 200, 'attack' => 0]])]);
@@ -127,7 +127,7 @@ it('casts its ability at full mana instead of attacking', function () {
 it('absorbs damage with a ward before health', function () {
     $tank = unitDef('tank', [
         'stats' => ['hp' => 100, 'attack' => 0],
-        'mana' => ['max' => 10, 'start' => 10, 'per_attack' => 0],
+        'energy' => ['max' => 10, 'start' => 10, 'per_attack' => 0],
         'ability' => ['name' => 'Shield', 'text' => '', 'effects' => [['type' => 'ward', 'to' => 'self', 'amount' => 25]]],
     ]);
     $reg = registryOf([$tank, unitDef('grunt')]);
@@ -141,7 +141,7 @@ it('absorbs damage with a ward before health', function () {
 it('pulls and pushes a unit along the line to the caster', function () {
     $mover = fn (string $type) => unitDef('mover', [
         'stats' => ['range' => 5, 'attack' => 0],
-        'mana' => ['max' => 10, 'start' => 10, 'per_attack' => 0],
+        'energy' => ['max' => 10, 'start' => 10, 'per_attack' => 0],
         'ability' => ['name' => 'Shove', 'text' => '', 'effects' => [['type' => $type, 'to' => 'target', 'amount' => 2]]],
     ]);
     $run = fn (string $type) => ofType(Battle::run(Arena::standard(), [put('mover', '0,3')], [put('dummy', '0,-1')], registryOf([$mover($type), unitDef('dummy', ['stats' => ['attack' => 0, 'hp' => 999]])]))->events, 'displace')[0];
@@ -172,14 +172,14 @@ it('ends a stalemate with sudden death', function () {
 it('charges a unit standing on the Reactor Core', function () {
     $caster = unitDef('caster', [
         'stats' => ['range' => 1, 'attack' => 0, 'attack_interval' => 100],
-        'mana' => ['max' => 10, 'start' => 0, 'per_attack' => 0],
+        'energy' => ['max' => 10, 'start' => 0, 'per_attack' => 0],
         'ability' => ['name' => 'Pulse', 'text' => '', 'effects' => [['type' => 'damage', 'to' => 'target', 'amount' => 1]]],
     ]);
     $reg = registryOf([$caster, unitDef('dummy', ['stats' => ['hp' => 500, 'attack' => 0]])]);
 
     $r = Battle::run(Arena::standard(), [put('caster', '0,0')], [put('dummy', '0,-1')], $reg);
 
-    // 5 mana every 10 ticks: full (10) by tick 10, so it casts on its next action after that
+    // 5 energy every 10 ticks: full (10) by tick 10, so it casts on its next action after that
     expect(ofType($r->events, 'cast'))->not->toBeEmpty();
 });
 
@@ -201,7 +201,8 @@ it('gives each side the same room, mirrored through the centre', function () {
 });
 
 it('treats both sides alike: ranged units facing their own reflection always draw', function () {
-    $ranged = ['bulwark-turret', 'scout-rifle', 'contract-killer', 'gravity-tech', 'drone-handler', 'skiff-pilot'];
+    // no forced movement here: two units pulling each other in one tick move in cast order
+    $ranged = ['bulwark-turret', 'scout-rifle', 'contract-killer', 'spotter', 'drone-handler', 'skiff-pilot'];
 
     foreach (Arena::zone('a') as $i => $hex) {
         $unit = $ranged[$i % count($ranged)];

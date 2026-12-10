@@ -47,14 +47,14 @@ it('refuses a board spec that is absurdly long', function () {
     $this->get(route('gauntlet.replay', ['a' => str_repeat('husk,', 100)]))->assertSessionHasErrors('a');
 });
 
-it('logs mana and remaining ward so a replay can show them', function () {
+it('logs energy and remaining ward so a replay can show them', function () {
     $page = $this->get(route('gauntlet.replay', ['a' => 'ram-frame,bulwark-turret', 'b' => 'husk,husk']))->viewData('page')['props'];
     $types = array_unique(array_column($page['events'], 'type'));
     $attack = collect($page['events'])->firstWhere('type', 'attack');
     $damage = collect($page['events'])->firstWhere('type', 'damage');
 
     expect($types)->toContain('move', 'attack', 'damage', 'death', 'end')
-        ->and($attack)->toHaveKey('mana')
+        ->and($attack)->toHaveKey('energy')
         ->and($damage)->toHaveKey('ward')
-        ->and($page['setup'][0])->toHaveKeys(['id', 'side', 'unit', 'star', 'hex', 'max_hp', 'max_mana', 'mana']);
+        ->and($page['setup'][0])->toHaveKeys(['id', 'side', 'unit', 'star', 'hex', 'max_hp', 'max_energy', 'energy']);
 });

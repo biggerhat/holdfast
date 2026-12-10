@@ -187,8 +187,8 @@ const verdict = computed(() => {
                                 <div class="mt-0.5 h-1.5 bg-slate-800">
                                     <div class="h-full" :style="{ width: `${u.alive ? (100 * u.hp) / u.maxHp : 0}%`, background: sideColour(s) }" />
                                 </div>
-                                <div v-if="u.maxMana" class="mt-0.5 h-1 bg-slate-800">
-                                    <div class="h-full bg-blue-400" :style="{ width: `${(100 * u.mana) / u.maxMana}%` }" />
+                                <div v-if="u.maxEnergy" class="mt-0.5 h-1 bg-slate-800">
+                                    <div class="h-full bg-blue-400" :style="{ width: `${(100 * u.energy) / u.maxEnergy}%` }" />
                                 </div>
                             </li>
                         </ul>

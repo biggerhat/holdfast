@@ -7,9 +7,16 @@ use InvalidArgumentException;
 /** The auto-battler's units and traits, read from `resources/game/gauntlet/*.json` and checked as they load. */
 final class UnitRegistry
 {
-    public const EFFECTS = ['damage', 'heal', 'ward', 'push', 'pull'];
+    public const EFFECTS = ['damage', 'heal', 'ward', 'push', 'pull', 'stun', 'slow', 'haste', 'taunt', 'immune', 'vamp', 'buff', 'dot', 'energy', 'dash'];
 
-    public const TARGETS = ['target', 'self', 'ally_lowest', 'all_allies', 'enemies_near_target'];
+    /** The whole-number parameters each effect needs, besides its target. */
+    public const PARAMS = [
+        'damage' => ['amount'], 'heal' => ['amount'], 'ward' => ['amount'], 'push' => ['amount'], 'pull' => ['amount'],
+        'stun' => ['ticks'], 'slow' => ['pct', 'ticks'], 'haste' => ['pct', 'ticks'], 'taunt' => ['ticks'], 'immune' => ['ticks'],
+        'vamp' => ['pct', 'ticks'], 'buff' => ['pct', 'ticks'], 'dot' => ['amount', 'ticks'], 'energy' => ['amount'], 'dash' => [],
+    ];
+
+    public const TARGETS = ['target', 'self', 'ally_lowest', 'all_allies', 'enemies_near_target', 'enemies_chain'];
 
     public const BUFFS = ['hp_pct', 'attack_pct', 'attack_speed_pct'];
 
@@ -127,18 +134,30 @@ final class UnitRegistry
                 throw new InvalidArgumentException("Unit {$id}: unknown trait {$trait}.");
             }
         }
-        if (isset($unit['mana']) !== isset($unit['ability'])) {
-            throw new InvalidArgumentException("Unit {$id}: mana and ability go together.");
+        if (isset($unit['energy']) !== isset($unit['ability'])) {
+            throw new InvalidArgumentException("Unit {$id}: energy and ability go together.");
         }
-        if (isset($unit['mana'])) {
-            foreach (['max', 'start', 'per_attack'] as $key) {
-                if (! is_int($unit['mana'][$key] ?? null) || $unit['mana'][$key] < 0) {
-                    throw new InvalidArgumentException("Unit {$id}: mana.{$key} must be a whole number.");
+        if (isset($unit['energy'])) {
+            foreach (['max', 'start', 'per_attack', 'per_hit'] as $key) {
+                if (! is_int($unit['energy'][$key] ?? ($key === 'per_hit' ? 0 : null)) || ($unit['energy'][$key] ?? 0) < 0) {
+                    throw new InvalidArgumentException("Unit {$id}: energy.{$key} must be a whole number.");
                 }
             }
             foreach ($unit['ability']['effects'] ?? [] as $effect) {
-                if (! in_array($effect['type'] ?? null, self::EFFECTS, true) || ! in_array($effect['to'] ?? null, self::TARGETS, true) || ! is_int($effect['amount'] ?? null)) {
+                $type = $effect['type'] ?? null;
+                if (! in_array($type, self::EFFECTS, true) || ! in_array($effect['to'] ?? null, self::TARGETS, true)) {
                     throw new InvalidArgumentException("Unit {$id}: bad ability effect.");
+                }
+                foreach (self::PARAMS[$type] as $param) {
+                    if (! is_int($effect[$param] ?? null) || ($param !== 'amount' || $type !== 'energy') && $effect[$param] < 0) {
+                        throw new InvalidArgumentException("Unit {$id}: {$type} needs a whole number {$param}.");
+                    }
+                }
+                if (($effect['to'] === 'enemies_chain') && ! is_int($effect['jumps'] ?? null)) {
+                    throw new InvalidArgumentException("Unit {$id}: a chain needs jumps.");
+                }
+                if (isset($effect['execute']) && (! is_int($effect['execute']['below'] ?? null) || ! is_int($effect['execute']['amount'] ?? null) || $type !== 'damage')) {
+                    throw new InvalidArgumentException("Unit {$id}: execute is a damage option with below and amount.");
                 }
             }
         }

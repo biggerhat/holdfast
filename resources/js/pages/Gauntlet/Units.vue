@@ -83,7 +83,7 @@ const themes = computed(() => props.traits.filter((t) => t.kind === 'theme'));
                         </p>
                         <p class="hud-num mt-2 text-sm text-slate-300">HP {{ u.stats.hp }} · ATK {{ u.stats.attack }} · RNG {{ u.stats.range }}</p>
                         <p v-if="u.ability" class="mt-2 text-sm text-slate-300">
-                            <strong class="text-slate-100">{{ u.ability.name }}.</strong> {{ u.ability.text }}
+                            <strong class="text-slate-100">Ultimate: {{ u.ability.name }}.</strong> {{ u.ability.text }}
                         </p>
                     </li>
                 </ul>

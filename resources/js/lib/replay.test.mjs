@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { effectsAt, lastTick, stateAt } from './replay.ts';
 
 const setup = [
-    { id: 1, side: 'a', unit: 'x', star: 1, hex: '0,1', max_hp: 100, max_mana: 20, mana: 5 },
-    { id: 2, side: 'b', unit: 'y', star: 2, hex: '0,-1', max_hp: 80, max_mana: 0, mana: 0 },
+    { id: 1, side: 'a', unit: 'x', star: 1, hex: '0,1', max_hp: 100, max_energy: 20, energy: 5 },
+    { id: 2, side: 'b', unit: 'y', star: 2, hex: '0,-1', max_hp: 80, max_energy: 0, energy: 0 },
 ];
 const events = [
     { t: 0, type: 'move', id: 1, from: '0,1', to: '0,0' },
-    { t: 5, type: 'attack', id: 1, target: 2, mana: 15 },
+    { t: 5, type: 'attack', id: 1, target: 2, energy: 15 },
     { t: 5, type: 'damage', from: 1, id: 2, amount: 30, absorbed: 0, hp: 50, ward: 0 },
     { t: 8, type: 'ward', id: 2, amount: 10, ward: 10 },
     { t: 9, type: 'damage', from: 1, id: 2, amount: 40, absorbed: 10, hp: 10, ward: 0 },
@@ -21,14 +21,14 @@ const events = [
 let s = stateAt(setup, events, -1);
 assert.equal(s[1].hex, '0,1');
 assert.equal(s[1].hp, 100);
-assert.equal(s[1].mana, 5);
+assert.equal(s[1].energy, 5);
 
 // events at a tick count once that tick is reached
 s = stateAt(setup, events, 0);
 assert.equal(s[1].hex, '0,0');
 s = stateAt(setup, events, 5);
 assert.equal(s[2].hp, 50);
-assert.equal(s[1].mana, 15);
+assert.equal(s[1].energy, 15);
 s = stateAt(setup, events, 8);
 assert.equal(s[2].ward, 10);
 s = stateAt(setup, events, 9);

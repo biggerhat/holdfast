@@ -10,13 +10,13 @@ export interface SetupUnit {
     star: number;
     hex: string;
     max_hp: number;
-    max_mana: number;
-    mana: number;
+    max_energy: number;
+    energy: number;
 }
 
 export interface BattleEvent {
     t: number;
-    type: 'move' | 'attack' | 'cast' | 'damage' | 'heal' | 'ward' | 'displace' | 'mana' | 'death' | 'end';
+    type: 'move' | 'attack' | 'cast' | 'damage' | 'heal' | 'ward' | 'displace' | 'status' | 'energy' | 'death' | 'end';
     id?: number;
     from?: number | string | null;
     to?: string;
@@ -25,8 +25,9 @@ export interface BattleEvent {
     absorbed?: number;
     hp?: number;
     ward?: number;
-    mana?: number;
+    energy?: number;
     ability?: string;
+    kind?: string;
     winner?: string;
 }
 
@@ -39,8 +40,8 @@ export interface UnitState {
     hp: number;
     maxHp: number;
     ward: number;
-    mana: number;
-    maxMana: number;
+    energy: number;
+    maxEnergy: number;
     alive: boolean;
 }
 
@@ -64,8 +65,8 @@ export function stateAt(setup: SetupUnit[], events: BattleEvent[], tick: number)
             hp: u.max_hp,
             maxHp: u.max_hp,
             ward: 0,
-            mana: u.mana,
-            maxMana: u.max_mana,
+            energy: u.energy,
+            maxEnergy: u.max_energy,
             alive: true,
         };
     }
@@ -88,12 +89,12 @@ export function stateAt(setup: SetupUnit[], events: BattleEvent[], tick: number)
             case 'ward':
                 u.ward = e.ward as number;
                 break;
-            case 'mana':
-                u.mana = e.mana as number;
+            case 'energy':
+                u.energy = e.energy as number;
                 break;
             case 'attack':
             case 'cast':
-                u.mana = e.mana ?? u.mana;
+                u.energy = e.energy ?? u.energy;
                 break;
             case 'death':
                 u.alive = false;

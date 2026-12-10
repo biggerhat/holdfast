@@ -33,7 +33,8 @@ final class GhostBook implements OpponentSource
         $rows = GauntletGhost::query()
             ->where('round', $round)
             ->where('seed', '!=', $seed)
-            ->orderByRaw('abs(power - ?)', [$power])
+            // power is an unsigned column: subtracting a bigger number from it overflows on MySQL, so never go below zero
+            ->orderByRaw('case when power >= ? then power - ? else ? - power end', [$power, $power, $power])
             ->orderBy('id')
             ->limit(self::CANDIDATES * 3)
             ->get()
