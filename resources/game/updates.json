@@ -115,6 +115,10 @@
             {
                 "tag": "Balance",
                 "text": "Traits and units were rebalanced (Control and Support are stronger; Flight, Undying, Ace and The Returned were cut). Six units got new passives (evade, opening haste, Energy aura, opening crit, Energy refund, slowing aura) and four got new ultimates, so fewer units share the same tricks."
+            },
+            {
+                "tag": "Champions",
+                "text": "Commanders now use the new stats: Juggernaut gives armor, Bounty Hunter crits, Shade dodges, Graviton units start with Energy, Revenant heals, Rootwarden shields once when low, Swarmkeeper speeds up with allies, Aeronaut opens fast."
             }
         ]
     },

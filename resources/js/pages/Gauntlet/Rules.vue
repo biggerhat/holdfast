@@ -40,8 +40,9 @@ defineProps<{
                 <ul class="list-disc space-y-1 pl-5 text-slate-300">
                     <li>
                         A <strong>Commander</strong> is one of the eight Champions. It does not fight: it sets your theme (its units turn up more in
-                        your shop, and you start with its cheapest) and buffs your team. From round 10 its buffs are {{ rules.upgrades[10] }}% of what
-                        its card says, and from round 20 {{ rules.upgrades[20] }}%.
+                        your shop, and you start with its cheapest) and buffs your team: more health, attack or speed, and sometimes armor, crits or a
+                        trick such as dodging or opening with Energy. From round 10 its buffs are {{ rules.upgrades[10] }}% of what its card says, and
+                        from round 20 {{ rules.upgrades[20] }}%.
                     </li>
                     <li>
                         A <strong>Coach</strong> changes how you decide: free rerolls, scouting the next opponent, test fights, extra board slots.

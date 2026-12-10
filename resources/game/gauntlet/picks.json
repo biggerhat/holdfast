@@ -3,9 +3,10 @@
         {
             "id": "warden",
             "name": "Juggernaut",
-            "text": "Juggernaut units get 15% more health; everyone gets 5%.",
+            "text": "Juggernaut units get 10% more health and 8 armor; everyone gets 5% more health.",
             "theme": {
-                "hp_pct": 15
+                "hp_pct": 10,
+                "armor": 8
             },
             "all": {
                 "hp_pct": 5
@@ -14,9 +15,10 @@
         {
             "id": "marksman",
             "name": "Bounty Hunter",
-            "text": "Bounty Hunter units hit 16% harder; everyone 5% harder.",
+            "text": "Bounty Hunter units hit 10% harder and crit 10% more often; everyone hits 5% harder.",
             "theme": {
-                "attack_pct": 16
+                "attack_pct": 10,
+                "crit_pct": 10
             },
             "all": {
                 "attack_pct": 5
@@ -25,9 +27,10 @@
         {
             "id": "shade",
             "name": "Shade",
-            "text": "Shade units attack 20% faster; everyone 5% faster.",
+            "text": "Shade units attack 12% faster and dodge 10% of attacks; everyone attacks 5% faster.",
             "theme": {
-                "attack_speed_pct": 20
+                "attack_speed_pct": 12,
+                "evade_pct": 10
             },
             "all": {
                 "attack_speed_pct": 5
@@ -36,10 +39,11 @@
         {
             "id": "graviton",
             "name": "Graviton",
-            "text": "Graviton units get 30% more health and attack; everyone 5% more health.",
+            "text": "Graviton units get 30% more health and attack and start with 20 Energy; everyone gets 5% more health.",
             "theme": {
                 "hp_pct": 30,
-                "attack_pct": 30
+                "attack_pct": 30,
+                "opening_energy": 20
             },
             "all": {
                 "hp_pct": 5
@@ -48,10 +52,11 @@
         {
             "id": "revenant",
             "name": "Revenant",
-            "text": "Revenant units get 35% more health and 25% more attack; everyone 5% more health.",
+            "text": "Revenant units get 25% more health and attack and heal 1% of their health a second; everyone gets 5% more health.",
             "theme": {
-                "hp_pct": 35,
-                "attack_pct": 25
+                "hp_pct": 25,
+                "attack_pct": 25,
+                "regen_pm": 10
             },
             "all": {
                 "hp_pct": 5
@@ -60,10 +65,11 @@
         {
             "id": "rootwarden",
             "name": "Rootwarden",
-            "text": "Rootwarden units get 25% more health and attack; everyone hits 5% harder and has 3% more health.",
+            "text": "Rootwarden units get 20% more health and 25% more attack, and shield 15% of their health once when low; everyone hits 5% harder and has 3% more health.",
             "theme": {
-                "hp_pct": 25,
-                "attack_pct": 25
+                "hp_pct": 20,
+                "attack_pct": 25,
+                "low_ward_pct": 15
             },
             "all": {
                 "attack_pct": 5,
@@ -73,9 +79,10 @@
         {
             "id": "swarmkeeper",
             "name": "Swarmkeeper",
-            "text": "Swarmkeeper units attack 10% faster; everyone gets 3% more health.",
+            "text": "Swarmkeeper units attack 10% faster, and 1% faster for every other living ally; everyone gets 3% more health.",
             "theme": {
-                "attack_speed_pct": 10
+                "attack_speed_pct": 10,
+                "swarm_pct": 1
             },
             "all": {
                 "hp_pct": 3
@@ -84,10 +91,11 @@
         {
             "id": "aeronaut",
             "name": "Aeronaut",
-            "text": "Aeronaut units hit 8% harder and attack 5% faster.",
+            "text": "Aeronaut units hit 6% harder, attack 3% faster, and open the fight 8% faster for five seconds.",
             "theme": {
-                "attack_pct": 8,
-                "attack_speed_pct": 5
+                "attack_pct": 6,
+                "attack_speed_pct": 3,
+                "opening_haste": 8
             },
             "all": {}
         }

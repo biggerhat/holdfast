@@ -2,6 +2,7 @@
 
 use App\Game\Gauntlet\Battle\Arena;
 use App\Game\Gauntlet\Battle\Battle;
+use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Hex\Hex;
 
@@ -327,4 +328,23 @@ it('charges adjacent allies and slows enemies near a slowing aura', function () 
         return count(array_filter(ruleEvents($r->events, 'attack'), fn ($e) => $e['id'] === 2 && $e['t'] < 100));
     };
     expect($swings(['slow_aura_pct' => 50]))->toBeLessThan($swings([]));
+});
+
+it('lets a Commander grant rules and flat armor through the unit bonus', function () {
+    $reg = UnitRegistry::fromArray([ruled('a', [], ['stats' => ['hp' => 100000, 'attack' => 0]]), ruled('b', [], ['stats' => ['attack' => 10]])]);
+    $hits = function (array $bonus) use ($reg) {
+        $r = Battle::run(Arena::standard(), [['unit' => 'a', 'hex' => '0,1', 'star' => 1, 'bonus' => $bonus]], [['unit' => 'b', 'hex' => '1,0', 'star' => 1]], $reg, 3);
+
+        return array_values(array_filter(ruleEvents($r->events, 'damage'), fn ($e) => $e['id'] === 1 && $e['from'] === 2));
+    };
+    // a rule: 100% evade means every attack misses
+    expect(array_filter($hits(['evade_pct' => 100]), fn ($e) => empty($e['evade'])))->toBe([]);
+    // a stat: 100 armor halves the damage
+    expect($hits([])[0]['amount'])->toBe(10)->and($hits(['armor' => 100])[0]['amount'])->toBe(5);
+});
+
+it('rejects a Commander that grants something that is neither a buff nor a rule', function () {
+    $data = json_decode(file_get_contents(dirname(__DIR__, 3).'/resources/game/gauntlet/picks.json'), true);
+    $data['commanders'][0]['theme']['gold'] = 5;
+    expect(fn () => new Picks($data))->toThrow(InvalidArgumentException::class);
 });

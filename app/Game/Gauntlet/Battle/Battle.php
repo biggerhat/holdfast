@@ -81,8 +81,13 @@ final class Battle
             }
             $carried = array_fill_keys(UnitRegistry::BUFFS, 0);
             // buffs from outside the board's traits, such as a Commander's
+            $bonusRules = [];
             foreach ($placed['bonus'] ?? [] as $key => $amount) {
-                $carried[$key] += $amount;
+                if (isset($carried[$key])) {
+                    $carried[$key] += $amount;
+                } else {
+                    $bonusRules[$key] = $amount; // a rule (evade, opening haste...) the Commander grants
+                }
             }
             foreach ($def['traits'] as $trait) {
                 foreach ($buffs[$trait] ?? [] as $key => $amount) {
@@ -112,6 +117,9 @@ final class Battle
             );
             $this->occupied[$hex->key()] = $id;
             $unit = $this->units[$id];
+            foreach ($bonusRules as $key => $amount) {
+                $rules[$key] = ($rules[$key] ?? 0) + $amount;
+            }
             $unit->rules = $rules;
             $unit->role = $def['role'] ?? '';
             $unit->attackKind = $def['attack'] ?? ['kind' => 'normal'];
