@@ -6,9 +6,11 @@ use App\Game\Gauntlet\Run\BotBoard;
 use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\Run\Rand;
 use App\Game\Gauntlet\Run\Rules;
+use App\Game\Gauntlet\Run\RunBot;
 use App\Game\Gauntlet\Run\RunBotDriver;
 use App\Game\Gauntlet\Run\RunEngine;
 use App\Game\Gauntlet\UnitRegistry;
+use App\Game\Hex\Hex;
 
 /** Every copy of every unit, wherever it is: in the pool, in the shop, on the bench or board, or with this round's opponent. */
 function copiesAccountedFor(RunEngine $run): int
@@ -584,4 +586,38 @@ it('draws the same from a seed as from its low 31 bits, and never overflows on t
     // a whole run on the biggest possible seed plays without a float sneaking in
     $run = RunEngine::start($biggest, UnitRegistry::default());
     expect($run->toArray())->toBeArray();
+});
+
+it('has the shop bot put its melee units in front of its long-ranged ones before a fight', function () {
+    $registry = UnitRegistry::default();
+    foreach ([3, 4, 5] as $seed) {
+        $run = RunEngine::start($seed, $registry);
+        $driver = new RunBotDriver($registry);
+        for ($i = 0; $i < 6; $i++) {
+            $driver->act($run);
+        }
+        $bot = new RunBot($registry);
+        for ($guard = 0; $guard < 80; $guard++) {
+            $action = $bot->nextAction($run);
+            if ($action['type'] === 'ready') {
+                break;
+            }
+            $run->act(RunEngine::SEAT, $action);
+        }
+        $row = fn (string $hex) => Hex::fromKey($hex)->r;
+        $melee = [];
+        $ranged = [];
+        foreach ($run->board as $hex => $held) {
+            $range = $registry->unit($held['unit'])['stats']['range'];
+            if ($range === 1) {
+                $melee[] = $row($hex);
+            } elseif ($range >= 3) {
+                $ranged[] = $row($hex);
+            }
+        }
+        if ($melee !== [] && $ranged !== []) {
+            expect(max($melee))->toBeLessThanOrEqual(max($ranged));
+            expect(min($melee))->toBeLessThanOrEqual(min($ranged));
+        }
+    }
 });

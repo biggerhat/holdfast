@@ -162,6 +162,13 @@ First numbers (240 runs, seed 500): with picks the bot won 75% of runs (41% with
     - A lost fight costs the tier of each surviving unit once (a three-star unit counted three times over, so one loss at round 15 cost 41 health): median 16 → 17.
     - The bot now builds around a theme (its Commander, or the theme it holds most of), buys a new single unit only if it has a place or beats the weakest on the board, and so on: 17 → 18, p90 24, with one run in 150 winning.
 - **With picks** (480 runs, seed 2000): the bot's median is round 24 and 20% of runs win (`--picks` cycles every pick). By Coach, Celebrity General (an extra board slot, 32% won) and Gravimetrist (36%) are well ahead of Commander (10%), Ghost Operator (8%, scouting is no use to a bot) and Saboteur (11%). The Commanders run from 8% (Graviton) to 35% (Aeronaut), but at 60 runs each anything under about 10 points is noise. The bot is a weak player, so all these figures say "what helps a player who never makes a two-star", not "what is balanced".
+- **Smarter shop bot** (`RunBot`; 1024 runs with picks, `average_round_reached` from `gauntlet:simulate`): placement and unit choice mattered, shopping policy did not.
+  - Baseline: average round 23.7, 43.9% of runs won.
+  - Rating units by stats (square root of health times damage a second) on top of tier: 25.4, 53.5% won. Weighting it double changed nothing.
+  - A compact formation before every fight (`arrange`: sturdy melee up front, long-ranged and supports behind them in the next places of the same block): 28.0, 79% won.
+  - Spreading by row instead (melee in one row, ranged in the back row): 25.7. Compact wins, because the back row is out of reach of its own side's fight.
+  - No effect within noise: reserve of 0, 10 or 20 gold or starting it earlier or later, a heavier weight on completing merges. Three rerolls and no spare gold was worse (27.4).
+  - Opponent boards from `BotBoard` still put the ranged units in the back row, so the bot now beats them far more often than before; the balance numbers above are for the old bot.
 - **Left for later:** per-unit tuning (a unit's win rate in these runs mostly shows how early it is bought, not how strong it is); Commander upgrades partway through a run; and any balance check against a player who aims for two- and three-star units, which needs a better bot.
 
 ### Bot training (after phase 6)

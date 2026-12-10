@@ -95,6 +95,10 @@
             {
                 "tag": "Units",
                 "text": "Gauntlet units now build Energy and fire an ultimate when it is full: stuns, slows, taunts, damage over time, executes, dashes, chain hits and more, instead of just bigger damage."
+            },
+            {
+                "tag": "Balance",
+                "text": "The computer player that fills in when your turn clock runs out now rates units by their stats and forms up its team before every fight (tanks in front, shooters behind), and wins far more fights."
             }
         ]
     },

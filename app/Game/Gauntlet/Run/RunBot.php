@@ -9,8 +9,9 @@ use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Hex\Hex;
 
 /**
- * A plain shop player: fills the board, buys what completes a merge or shares traits with what it has, spends spare gold
- * on levels once the board is full, keeps a little gold for interest from the middle of the run, and fights.
+ * A plain shop player: fills the board, buys what completes a merge or shares traits with what it has (preferring units
+ * with better stats within a tier), spends spare gold on levels once the board is full, keeps a little gold for interest
+ * from the middle of the run, forms its team up compactly (sturdy melee in front, long-ranged behind) and fights.
  * It is the opponent for balance runs and what plays on for someone whose clock ran out.
  */
 final class RunBot
@@ -35,6 +36,8 @@ final class RunBot
 
     private bool $planned = false;
 
+    private bool $arranged = false;
+
     /**
      * 'basic' shops sensibly. 'oracle' shops the same and then, knowing who it will fight, rehearses the fight and
      * rearranges its board and walls until it wins: a ceiling for what perfect placement is worth, not a fair player.
@@ -52,6 +55,14 @@ final class RunBot
         return $run->round >= 5 ? 10 : 0;
     }
 
+    /** How good a unit is on its own, beyond its tier: the square root of its health times its damage a second. */
+    private function rating(string $unit): int
+    {
+        $s = $this->registry->unit($unit)['stats'];
+
+        return (int) sqrt($s['hp'] * $s['attack'] * 10 / $s['attack_interval']);
+    }
+
     /** @return array<string, mixed> the next action to take this round */
     public function nextAction(RunEngine $run): array
     {
@@ -59,6 +70,7 @@ final class RunBot
             $this->roundSeen = $run->round;
             $this->rerolls = 0;
             $this->planned = false;
+            $this->arranged = false;
             $this->queue = [];
         }
         if ($this->queue !== []) {
@@ -97,7 +109,7 @@ final class RunBot
             if (! $fits || ($owned === 0 && ! $onPlan && count($run->board) >= $run->boardSize()) || ($owned === 0 && $room <= 0 && ! $better) || $run->gold < $run->unitCost($def['id']) || ($run->gold - $run->unitCost($def['id']) < $reserve && $owned === 0 && count($run->board) >= $run->boardSize())) {
                 continue;
             }
-            $score = $owned * 10 + $this->sharedTraits($run, $def) * 2 + ($def['theme'] === $focus ? self::FOCUS_BONUS : 0) + $def['tier'] * 2 + (count($run->board) < $run->boardSize() ? 5 : 0);
+            $score = $owned * 10 + $this->sharedTraits($run, $def) * 2 + ($def['theme'] === $focus ? self::FOCUS_BONUS : 0) + $def['tier'] * 2 + intdiv($this->rating($unit), 40) + (count($run->board) < $run->boardSize() ? 5 : 0);
             if ($best === null || $score > $best[0]) {
                 $best = [$score, $slot];
             }
@@ -114,6 +126,14 @@ final class RunBot
             $this->rerolls++;
 
             return ['type' => 'reroll'];
+        }
+
+        if (! $this->arranged) {
+            $this->arranged = true;
+            $this->queue = $this->arrange($run);
+            if ($this->queue !== []) {
+                return array_shift($this->queue);
+            }
         }
 
         if (($this->oracle() || $run->effect('rehearsals') > 0) && ! $this->planned) {
@@ -172,6 +192,59 @@ final class RunBot
         }
 
         return $actions;
+    }
+
+    /**
+     * Swaps that put the sturdy melee units in front, the long-ranged and the supports behind, in a tight block.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function arrange(RunEngine $run): array
+    {
+        $board = $run->board;
+        if (count($board) < 2) {
+            return [];
+        }
+        $tiles = array_values(Arena::zone('a'));
+        usort($tiles, fn (Hex $x, Hex $y) => [$x->r, abs($x->q + intdiv($x->r, 2)), $x->q] <=> [$y->r, abs($y->q + intdiv($y->r, 2)), $y->q]);
+        $slots = array_map(fn (Hex $h) => $h->key(), array_slice($tiles, 0, count($board)));
+        $keys = array_keys($board);
+        $rank = function (string $hex) use ($board): array {
+            $def = $this->registry->unit($board[$hex]['unit']);
+
+            return [$this->backliner($board[$hex]['unit']), -$def['stats']['hp']];
+        };
+        usort($keys, fn (string $x, string $y) => $rank($x) <=> $rank($y));
+        // $keys[i] is the unit (named by where it stands now) that belongs on $slots[i]
+        $pos = array_combine($keys, $keys);
+        $at = array_combine($keys, $keys);
+        $actions = [];
+        foreach ($slots as $i => $slot) {
+            $unit = $keys[$i];
+            $cur = $pos[$unit];
+            if ($cur === $slot) {
+                continue;
+            }
+            $actions[] = ['type' => 'move', 'from' => ['zone' => 'board', 'ref' => $cur], 'to' => ['zone' => 'board', 'ref' => $slot]];
+            $other = $at[$slot] ?? null;
+            $at[$slot] = $unit;
+            $pos[$unit] = $slot;
+            unset($at[$cur]);
+            if ($other !== null) {
+                $at[$cur] = $other;
+                $pos[$other] = $cur;
+            }
+        }
+
+        return $actions;
+    }
+
+    /** 0 for a unit that fights up front; more the further back it belongs. */
+    private function backliner(string $unit): int
+    {
+        $def = $this->registry->unit($unit);
+
+        return min($def['stats']['range'] + (in_array('support', $def['traits'], true) ? 1 : 0), 4) - 1 + (int) ($def['stats']['range'] > 1);
     }
 
     /** A fight won is worth more than any amount of health left in a lost one. */
@@ -252,7 +325,9 @@ final class RunBot
     /** @param  array{unit: string, star: int}  $held */
     private function power(array $held): int
     {
-        return $this->registry->unit($held['unit'])['tier'] * Rules::copies($held['star']) * 10 + (int) ($this->registry->unit($held['unit'])['stats']['hp'] / 100);
+        $def = $this->registry->unit($held['unit']);
+
+        return (int) (($def['tier'] * 10 + intdiv($this->rating($held['unit']), 20)) * Rules::copies($held['star']));
     }
 
     /** @param  array<string, array{unit: string, star: int}>  $board */
