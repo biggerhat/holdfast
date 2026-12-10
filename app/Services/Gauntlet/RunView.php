@@ -44,6 +44,8 @@ final class RunView
             'rules' => [
                 'rerollCost' => $run->rerollCost(),
                 'freeRerolls' => $run->freeRerolls,
+                'rehearsals' => $run->effect('rehearsals'),
+                'rehearsalsLeft' => $run->rehearsalsLeft,
                 'xpCost' => $run->xpCost(),
                 'xpBought' => Rules::XP_BOUGHT,
                 'interest' => Rules::interest($run->gold, $run->maxInterest()),

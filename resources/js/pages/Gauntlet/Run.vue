@@ -47,7 +47,17 @@ interface RunState {
     opponent: string | null;
     history: { round: number; winner: 'a' | 'b' | 'draw'; damage: number }[];
     traits: { id: string; count: number; reached: number; next: number | null }[];
-    rules: { freeRerolls: number; rerollCost: number; xpCost: number; xpBought: number; interest: number; maxInterest: number; benchSize: number };
+    rules: {
+        rehearsals: number;
+        rehearsalsLeft: number;
+        freeRerolls: number;
+        rerollCost: number;
+        xpCost: number;
+        xpBought: number;
+        interest: number;
+        maxInterest: number;
+        benchSize: number;
+    };
 }
 interface PickInfo {
     id: string;
@@ -58,8 +68,10 @@ interface Fight {
     round: number;
     opponent: string;
     winner: 'a' | 'b' | 'draw';
-    damage: number;
-    hp: number;
+    damage?: number;
+    hp?: number;
+    /** a test fight: nothing was at stake */
+    rehearsal?: boolean;
     walls: string[];
     setup: SetupUnit[];
     events: BattleEvent[];
@@ -181,11 +193,13 @@ const replay = useReplay(fightSetup, fightEvents);
 const watch = () => {
     watching.value = true;
 };
+const testFight = () => send({ type: 'rehearse' }, { only: ['run', 'lastFight'], after: () => ((watching.value = true), clear()) });
 const ready = () => send({ type: 'ready' }, { only: ['run', 'lastFight'], after: () => ((watching.value = true), clear()) });
 const watchAgain = () => router.reload({ only: ['lastFight'], onSuccess: watch });
 const verdict = computed(() => {
     const f = props.lastFight;
     if (!f) return '';
+    if (f.rehearsal) return f.winner === 'a' ? 'Would win' : f.winner === 'b' ? 'Would lose' : 'Would draw';
     if (f.winner === 'a') return 'Won';
     return f.winner === 'b' ? `Lost: ${f.damage} damage` : 'Drawn';
 });
@@ -409,6 +423,16 @@ const starText = (n: number) => '★'.repeat(n);
                             Sell{{ selectedUnit ? ` · ${sellValue}` : '' }}
                         </button>
                         <button
+                            v-if="run.rules.rehearsals > 0"
+                            type="button"
+                            class="rounded-sm border border-slate-600 px-3 py-2 text-sm uppercase hover:bg-slate-800 disabled:opacity-40"
+                            :disabled="over || busy || run.rules.rehearsalsLeft === 0 || placed === 0"
+                            data-testid="test-fight"
+                            @click="testFight"
+                        >
+                            Test fight · {{ run.rules.rehearsalsLeft }} left
+                        </button>
+                        <button
                             type="button"
                             class="rounded-sm border px-3 py-2 text-sm uppercase hover:bg-slate-800 disabled:opacity-40"
                             :class="wallMode ? 'border-amber-300 text-amber-300' : 'border-slate-600'"
@@ -511,7 +535,9 @@ const starText = (n: number) => '★'.repeat(n);
         >
             <div class="w-full max-w-3xl space-y-3 rounded-lg border border-slate-600 bg-slate-950 p-4">
                 <div class="flex items-baseline justify-between">
-                    <h2 class="text-xl font-bold">Round {{ lastFight.round }}: {{ lastFight.opponent }}</h2>
+                    <h2 class="text-xl font-bold">
+                        {{ lastFight.rehearsal ? 'Test fight, round' : 'Round' }} {{ lastFight.round }}: {{ lastFight.opponent }}
+                    </h2>
                     <span
                         class="font-bold"
                         :class="lastFight.winner === 'a' ? 'text-emerald-300' : lastFight.winner === 'b' ? 'text-rose-300' : 'text-slate-300'"

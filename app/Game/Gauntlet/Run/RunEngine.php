@@ -61,6 +61,9 @@ final class RunEngine implements GameEngine
     /** Rerolls the Coach still gives this round. */
     public int $freeRerolls = 0;
 
+    /** Test fights the Coach still allows this round. */
+    public int $rehearsalsLeft = 0;
+
     private static ?Picks $catalogue = null;
 
     /** Events for the site's own records (a snapshot for the ghosts): sent to no player and kept out of the log. */
@@ -167,7 +170,7 @@ final class RunEngine implements GameEngine
     {
         $tier = $this->registry->unit($unit)['tier'];
 
-        return $tier >= 3 ? max(1, $tier - $this->effect('tier_discount')) : $tier;
+        return $tier >= 4 ? max(1, $tier - $this->effect('tier_discount')) : $tier;
     }
 
     public function boardSize(): int
@@ -239,6 +242,7 @@ final class RunEngine implements GameEngine
             'sell' => $this->sell($this->spot($action['from'] ?? null)),
             'move' => $this->move($this->spot($action['from'] ?? null), $this->spot($action['to'] ?? null)),
             'reroll' => $this->reroll(),
+            'rehearse' => $this->testFight(),
             'buy_xp' => $this->buyXp(),
             'place_wall' => $this->placeWall($this->edge($action)),
             'remove_wall' => $this->removeWall($this->edge($action)),
@@ -585,6 +589,28 @@ final class RunEngine implements GameEngine
 
     // --- the round -----------------------------------------------------------------------------------------------
 
+    /**
+     * A test fight: the coming fight played out and shown, changing nothing but the number of tests left this round.
+     *
+     * @return list<Event>
+     */
+    private function testFight(): array
+    {
+        if ($this->effect('rehearsals') === 0) {
+            throw new RuleViolation('Your Coach does not offer test fights.');
+        }
+        if ($this->rehearsalsLeft <= 0) {
+            throw new RuleViolation('No test fights left this round.');
+        }
+        $this->rehearsalsLeft--;
+        $result = $this->rehearse();
+
+        return [new Event('rehearsal', [
+            'round' => $this->round, 'opponent' => $this->opponent['label'], 'winner' => $result->winner, 'rehearsal' => true, 'left' => $this->rehearsalsLeft,
+            'walls' => array_values(array_unique([...$this->walls, ...$this->opponent['walls']])), 'setup' => $result->setup, 'events' => $result->events,
+        ])];
+    }
+
     /** Fight this round's opponent, take or deal the damage, and start the next round (or end the run). @return list<Event> */
     private function ready(): array
     {
@@ -656,13 +682,18 @@ final class RunEngine implements GameEngine
         }
         $mine = array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'hex' => $hex, 'star' => $u['star'], 'bonus' => $this->commanderBonus($u['unit'])], array_keys($board ?? $this->board), array_values($board ?? $this->board));
 
-        return Battle::run($map, $mine, $opponent['units'], $this->registry);
+        // a Coach that weakens the enemy takes that much health and attack off every unit it fights
+        $weaken = $this->effect('enemy_weaken');
+        $enemy = $weaken === 0 ? $opponent['units'] : array_map(fn (array $u) => [...$u, 'bonus' => ['hp_pct' => -$weaken, 'attack_pct' => -$weaken]], $opponent['units']);
+
+        return Battle::run($map, $mine, $enemy, $this->registry);
     }
 
     /** A fresh shop and the round's opponent, whose units come out of the pool while it faces you. */
     private function beginRound(): void
     {
         $this->freeRerolls = $this->effect('free_reroll');
+        $this->rehearsalsLeft = $this->effect('rehearsals');
         $this->refreshShop();
         $opponent = $this->source?->ghost($this->round, $this->power(), $this->seed) ?? BotBoard::build($this->seed, $this->round, $this->registry);
         $taken = [];
@@ -715,7 +746,7 @@ final class RunEngine implements GameEngine
             'seed' => $this->seed, 'draws' => $this->draws, 'round' => $this->round, 'hp' => $this->hp, 'gold' => $this->gold, 'level' => $this->level,
             'xp' => $this->xp, 'streak' => $this->streak, 'shop' => $this->shop, 'bench' => $this->bench, 'board' => $this->board, 'walls' => $this->walls,
             'pool' => $this->pool->toArray(), 'opponent' => $this->opponent, 'status' => $this->status, 'history' => $this->history,
-            'picks' => $this->picks, 'free_rerolls' => $this->freeRerolls,
+            'picks' => $this->picks, 'free_rerolls' => $this->freeRerolls, 'rehearsals_left' => $this->rehearsalsLeft,
         ];
     }
 
@@ -730,6 +761,7 @@ final class RunEngine implements GameEngine
         }
         $run->picks = $d['picks'] ?? null;
         $run->freeRerolls = $d['free_rerolls'] ?? 0;
+        $run->rehearsalsLeft = $d['rehearsals_left'] ?? 0;
 
         return $run;
     }

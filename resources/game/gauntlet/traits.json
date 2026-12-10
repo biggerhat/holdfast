@@ -142,13 +142,15 @@
             {
                 "count": 2,
                 "buffs": {
-                    "hp_pct": 20
+                    "hp_pct": 30,
+                    "attack_pct": 10
                 }
             },
             {
                 "count": 4,
                 "buffs": {
-                    "hp_pct": 40
+                    "hp_pct": 60,
+                    "attack_pct": 25
                 }
             }
         ]

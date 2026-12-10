@@ -18,6 +18,9 @@ final class RunBot
     /** What a unit of the theme the bot is building is worth in its buying score, about one copy already held. */
     private const FOCUS_BONUS = 6;
 
+    /** Gold above the reserve and the price that a paid reroll needs. */
+    private const REROLL_SPARE = 4;
+
     /** Changes the oracle makes to a board it rehearsed losing, and the score of a won fight. */
     private const MAX_CHANGES = 3;
 
@@ -106,13 +109,14 @@ final class RunBot
         if ($run->level < Rules::MAX_LEVEL && $run->gold >= $run->xpCost() + $reserve && count($run->board) >= $run->boardSize()) {
             return ['type' => 'buy_xp'];
         }
-        if ($this->rerolls < $this->maxRerolls && $run->gold >= $run->rerollCost() + $reserve + 4) {
+        // a reroll that costs nothing is always worth a look; a paid one only with gold to spare
+        if ($run->rerollCost() === 0 || ($this->rerolls < $this->maxRerolls && $run->gold >= $run->rerollCost() + $reserve + self::REROLL_SPARE)) {
             $this->rerolls++;
 
             return ['type' => 'reroll'];
         }
 
-        if ($this->oracle() && ! $this->planned) {
+        if (($this->oracle() || $run->effect('rehearsals') > 0) && ! $this->planned) {
             // the shop is done: rehearse the fight, and if it would be lost try walls and other places for the units
             $this->planned = true;
             $this->queue = $this->plan($run);
@@ -137,11 +141,23 @@ final class RunBot
         }
         $board = $run->board;
         $walls = $run->walls;
+        // the oracle may try anything; a Coach's test fights allow only so many tries, spent on changes picked at random
+        $tests = $this->oracle() ? PHP_INT_MAX : $run->effect('rehearsals');
         $best = $this->score($run->rehearse($board, $walls));
+        $tests--;
         $actions = [];
-        for ($change = 0; $change < self::MAX_CHANGES && $best < self::WON; $change++) {
+        for ($change = 0; $change < self::MAX_CHANGES && $best < self::WON && $tests > 0; $change++) {
             $pick = null;
-            foreach ($this->candidates($run, $board, $walls) as [$action, $nextBoard, $nextWalls]) {
+            $candidates = [...$this->candidates($run, $board, $walls)];
+            if ($tests < count($candidates)) {
+                $sample = [];
+                for ($i = 0; $i < $tests; $i++) {
+                    $sample[] = $candidates[Rand::draw($run->seed, $run->round * 1000 + $change * 100 + $i, count($candidates))];
+                }
+                $candidates = $sample;
+            }
+            foreach ($candidates as [$action, $nextBoard, $nextWalls]) {
+                $tests--;
                 $score = $this->score($run->rehearse($nextBoard, $nextWalls));
                 if ($score > $best) {
                     $best = $score;

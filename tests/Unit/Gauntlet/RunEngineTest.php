@@ -318,7 +318,7 @@ it('pays what the Sponsor says at the end of a round', function (string $sponsor
 it('discounts the dear units for Ironclad and keeps the cheap ones the same', function () {
     $run = picked(sponsor: 'ironclad-industries');
 
-    expect($run->unitCost('ram-frame'))->toBe(1)->and($run->unitCost('contract-killer'))->toBe(2)->and(RunEngine::start(1)->unitCost('contract-killer'))->toBe(3);
+    expect($run->unitCost('ram-frame'))->toBe(1)->and($run->unitCost('contract-killer'))->toBe(3)->and($run->unitCost('citadel-cannon'))->toBe(3)->and(RunEngine::start(1)->unitCost('citadel-cannon'))->toBe(4);
 });
 
 it('gives the Commander coach one free reroll a round that does not cost gold', function () {
@@ -337,7 +337,7 @@ it('gives the Commander coach one free reroll a round that does not cost gold', 
 });
 
 it('makes rerolls cheaper, the board bigger and walls more plentiful as the Coach says', function () {
-    expect(picked(coach: 'saboteur')->rerollCost())->toBe(Rules::REROLL_COST - 1)
+    expect(picked(coach: 'machine-oracle')->rerollCost())->toBe(Rules::REROLL_COST - 1)
         ->and(picked(coach: 'celebrity-general')->boardSize())->toBe(Rules::START_LEVEL + 1)
         ->and(picked(coach: 'machine-oracle')->wallsAllowed())->toBe(0)
         ->and(RunEngine::start(1)->boardSize())->toBe(Rules::START_LEVEL);
@@ -375,8 +375,10 @@ it('buffs the Commander\'s theme in the fight', function () {
     $juggernaut = collect($fightOf(['commander' => 'warden', 'coach' => 'commander', 'sponsor' => 'helix-dynamics']))->firstWhere('side', 'a');
     $other = collect($fightOf(['commander' => 'marksman', 'coach' => 'commander', 'sponsor' => 'helix-dynamics']))->firstWhere('side', 'a');
 
-    // warden theme: +20% health +5% for everyone; marksman does nothing to a warden unit but +5% attack
-    expect($juggernaut['max_hp'])->toBe(intdiv($plain['max_hp'] * 125, 100))->and($other['max_hp'])->toBe($plain['max_hp']);
+    // the warden's own theme and everyone buffs a warden unit; the marksman buffs only attack
+    $warden = Picks::default()->find('commanders', 'warden');
+    $percent = 100 + ($warden['theme']['hp_pct'] ?? 0) + ($warden['all']['hp_pct'] ?? 0);
+    expect($juggernaut['max_hp'])->toBe(intdiv($plain['max_hp'] * $percent, 100))->and($other['max_hp'])->toBe($plain['max_hp']);
 });
 
 it('draws the Commander\'s theme more often', function () {
@@ -503,8 +505,11 @@ it('lets the Commander grow into a veteran: buffs at 150% from round 10 and 200%
         return collect($run->rehearse()->setup)->firstWhere('side', 'a')['max_hp'];
     };
 
-    // Juggernaut: +20% for its theme and +5% for everyone is 25% on a warden unit, then 37%, then 50%
-    expect($hp(1))->toBe(intdiv(750 * 125, 100))->and($hp(10))->toBe(intdiv(750 * 137, 100))->and($hp(20))->toBe(intdiv(750 * 150, 100));
+    // the Juggernaut's health buff on a warden unit (its theme's and everyone's), then half as much again, then twice
+    $warden = Picks::default()->find('commanders', 'warden');
+    $buff = ($warden['theme']['hp_pct'] ?? 0) + ($warden['all']['hp_pct'] ?? 0);
+    $ram = UnitRegistry::default()->unit('ram-frame')['stats']['hp'];
+    expect($hp(1))->toBe(intdiv($ram * (100 + $buff), 100))->and($hp(10))->toBe(intdiv($ram * (100 + intdiv($buff * 150, 100)), 100))->and($hp(20))->toBe(intdiv($ram * (100 + $buff * 2), 100));
 });
 
 it('says so when a Commander rises, and only a run with picks has one', function () {
@@ -517,4 +522,42 @@ it('says so when a Commander rises, and only a run with picks has one', function
 
     expect($round(['commander' => 'warden', 'coach' => 'commander', 'sponsor' => 'helix-dynamics']))->toContain('commander_rank')
         ->and($round(null))->not->toContain('commander_rank');
+});
+
+// --- test fights and a weakened enemy ---------------------------------------------------------------------------------
+
+it('lets only the Ghost Operator test the coming fight, a few times a round, and shows the same fight', function () {
+    expect(fn () => picked()->act(1, ['type' => 'rehearse']))->toThrow(RuleViolation::class, 'does not offer');
+
+    $run = picked(coach: 'ghost-operator');
+    $state = $run->toArray();
+    $state['board'] = ['-3,1' => ['unit' => 'ram-frame', 'star' => 1]];
+    $run = RunEngine::fromArray($state);
+    $before = $run->toArray();
+
+    $tests = $run->effect('rehearsals');
+    $first = $run->act(1, ['type' => 'rehearse'])[0];
+
+    expect($tests)->toBeGreaterThanOrEqual(2)->and($first->type)->toBe('rehearsal')->and($first->data['left'])->toBe($tests - 1)->and($first->data['rehearsal'])->toBeTrue();
+    // nothing but the count of tests changed
+    $after = $run->toArray();
+    expect([...$after, 'rehearsals_left' => $tests])->toBe($before);
+    foreach (range(2, $tests) as $_) {
+        $run->act(1, ['type' => 'rehearse']);
+    }
+    expect(fn () => $run->act(1, ['type' => 'rehearse']))->toThrow(RuleViolation::class, 'No test fights left');
+
+    $fight = collect($run->act(1, ['type' => 'ready']))->firstWhere('type', 'fight')->data;
+    expect($fight['events'])->toBe($first->data['events'])->and($run->rehearsalsLeft)->toBe($tests);
+});
+
+it('has the Saboteur weaken every enemy unit in the fight', function () {
+    $hp = function (string $coach) {
+        $state = picked(coach: $coach)->toArray();
+        $state['board'] = ['0,1' => ['unit' => 'ram-frame', 'star' => 1]];
+
+        return collect(RunEngine::fromArray($state)->rehearse()->setup)->firstWhere('side', 'b');
+    };
+
+    expect($hp('saboteur')['max_hp'])->toBeLessThan($hp('commander')['max_hp'])->and($hp('saboteur')['max_hp'])->toBe(intdiv($hp('commander')['max_hp'] * (100 - Picks::default()->find('coaches', 'saboteur')['effects']['enemy_weaken']), 100));
 });

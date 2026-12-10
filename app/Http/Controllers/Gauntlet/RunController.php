@@ -86,7 +86,7 @@ class RunController extends Controller
     /** @return ?array<string, mixed> */
     private function lastFight(Game $game): ?array
     {
-        $event = $game->events()->where('type', 'fight')->orderByDesc('id')->first();
+        $event = $game->events()->whereIn('type', ['fight', 'rehearsal'])->orderByDesc('id')->first();
 
         return $event?->data;
     }

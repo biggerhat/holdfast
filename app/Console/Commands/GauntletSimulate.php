@@ -15,6 +15,7 @@ class GauntletSimulate extends Command
         {--runs=200 : Runs to play with the shop bot}
         {--seed=1 : The first run seed; run n uses seed + n}
         {--bot=basic : How well the shop bot plays: basic or oracle (rehearses each fight and rearranges: slow)}
+        {--only= : With --picks, give every run this one pick (like commander:graviton) and cycle the other two kinds, so picks are compared on the same seeds}
         {--picks : Give each run a Commander, Coach and Sponsor (cycling through them all) and report how each does}';
 
     protected $description = 'Play full auto-battler runs with the shop bot and report how far it gets and how each unit and trait does (JSON)';
@@ -39,6 +40,10 @@ class GauntletSimulate extends Command
                 'coach' => $catalogue->ids('coaches')[intdiv($n, 8) % 6],
                 'sponsor' => $catalogue->ids('sponsors')[(intdiv($n, 3) + $n) % 6],
             ] : null;
+            if ($picks !== null && $this->option('only')) {
+                [$kind, $id] = explode(':', (string) $this->option('only'));
+                $picks[$kind] = $id;
+            }
             $run = RunEngine::start($first + $n, $registry, $picks);
             $bot = new RunBotDriver($registry, (string) $this->option('bot'));
             for ($guard = 0; ! $run->isFinished() && $guard < Rules::MAX_ROUNDS + 5; $guard++) {

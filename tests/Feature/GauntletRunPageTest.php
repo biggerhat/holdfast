@@ -1,5 +1,6 @@
 <?php
 
+use App\Game\Gauntlet\Run\Picks;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Game;
 use App\Models\User;
@@ -184,4 +185,23 @@ it('tells a signed-in player by email that the next round is open', function () 
 
         return str_contains($mail->subject, 'Gauntlet') && str_contains($mail->actionUrl, '/gauntlet/runs/');
     });
+});
+
+it('lets a Ghost Operator run test fights and sends the latest one when asked', function () {
+    $this->post(route('gauntlet.runs.start'), ['commander' => 'warden', 'coach' => 'ghost-operator', 'sponsor' => 'helix-dynamics']);
+    $game = Game::query()->latest('id')->first();
+    $seat = $game->seats()->first();
+    $headers = ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()), 'X-Inertia-Partial-Component' => 'Gauntlet/Run', 'X-Inertia-Partial-Data' => 'run,lastFight'];
+
+    holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'rehearse'])->assertSessionHasNoErrors();
+
+    $page = holding($game, $seat->token)->withHeaders($headers)->get(route('gauntlet.runs.show', $game))->json('props');
+    expect($page['lastFight']['rehearsal'])->toBeTrue()->and($page['run']['rules']['rehearsalsLeft'])->toBe(Picks::default()->find('coaches', 'ghost-operator')['effects']['rehearsals'] - 1)->and($page['run']['history'])->toBe([])
+        ->and($page['run']['scouted'])->not->toBeNull();
+});
+
+it('refuses a test fight to any other Coach', function () {
+    [$game, $seat] = newRun();
+
+    holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'rehearse'])->assertSessionHasErrors(['action' => 'Your Coach does not offer test fights.']);
 });
