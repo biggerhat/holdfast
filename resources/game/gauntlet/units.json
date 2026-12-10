@@ -4,10 +4,7 @@
         "name": "Ram Frame",
         "theme": "warden",
         "tier": 1,
-        "traits": [
-            "siege",
-            "frontline"
-        ],
+        "traits": ["siege", "frontline"],
         "stats": {
             "hp": 750,
             "attack": 50,
@@ -37,10 +34,7 @@
         "name": "Bulwark Turret",
         "theme": "warden",
         "tier": 2,
-        "traits": [
-            "siege",
-            "ranged"
-        ],
+        "traits": ["siege", "ranged"],
         "stats": {
             "hp": 520,
             "attack": 60,
@@ -70,10 +64,7 @@
         "name": "Scout Rifle",
         "theme": "marksman",
         "tier": 1,
-        "traits": [
-            "hunter",
-            "ranged"
-        ],
+        "traits": ["hunter", "ranged"],
         "stats": {
             "hp": 450,
             "attack": 55,
@@ -103,10 +94,7 @@
         "name": "Contract Killer",
         "theme": "marksman",
         "tier": 3,
-        "traits": [
-            "hunter",
-            "ranged"
-        ],
+        "traits": ["hunter", "ranged"],
         "stats": {
             "hp": 560,
             "attack": 90,
@@ -136,10 +124,7 @@
         "name": "Cutpurse",
         "theme": "shade",
         "tier": 1,
-        "traits": [
-            "shade",
-            "skirmisher"
-        ],
+        "traits": ["shade", "skirmisher"],
         "stats": {
             "hp": 500,
             "attack": 65,
@@ -169,10 +154,7 @@
         "name": "Gravity Tech",
         "theme": "graviton",
         "tier": 2,
-        "traits": [
-            "control",
-            "support"
-        ],
+        "traits": ["control", "support"],
         "stats": {
             "hp": 500,
             "attack": 40,
@@ -207,10 +189,7 @@
         "name": "Thornkeeper",
         "theme": "rootwarden",
         "tier": 1,
-        "traits": [
-            "roots",
-            "frontline"
-        ],
+        "traits": ["roots", "frontline"],
         "stats": {
             "hp": 650,
             "attack": 45,
@@ -240,10 +219,7 @@
         "name": "Drone Handler",
         "theme": "swarmkeeper",
         "tier": 2,
-        "traits": [
-            "swarm",
-            "ranged"
-        ],
+        "traits": ["swarm", "ranged"],
         "stats": {
             "hp": 480,
             "attack": 35,
@@ -274,10 +250,7 @@
         "name": "Husk",
         "theme": "revenant",
         "tier": 1,
-        "traits": [
-            "undying",
-            "frontline"
-        ],
+        "traits": ["undying", "frontline"],
         "stats": {
             "hp": 600,
             "attack": 50,
@@ -307,10 +280,7 @@
         "name": "Skiff Pilot",
         "theme": "aeronaut",
         "tier": 2,
-        "traits": [
-            "flight",
-            "skirmisher"
-        ],
+        "traits": ["flight", "skirmisher"],
         "stats": {
             "hp": 520,
             "attack": 70,
@@ -340,10 +310,7 @@
         "name": "Siege Crawler",
         "theme": "warden",
         "tier": 3,
-        "traits": [
-            "siege",
-            "frontline"
-        ],
+        "traits": ["siege", "frontline"],
         "stats": {
             "hp": 1000,
             "attack": 60,
@@ -374,10 +341,7 @@
         "name": "Citadel Cannon",
         "theme": "warden",
         "tier": 4,
-        "traits": [
-            "siege",
-            "ranged"
-        ],
+        "traits": ["siege", "ranged"],
         "stats": {
             "hp": 900,
             "attack": 120,
@@ -408,10 +372,7 @@
         "name": "Spotter",
         "theme": "marksman",
         "tier": 2,
-        "traits": [
-            "hunter",
-            "support"
-        ],
+        "traits": ["hunter", "support"],
         "stats": {
             "hp": 520,
             "attack": 55,
@@ -446,10 +407,7 @@
         "name": "Long Rifle",
         "theme": "marksman",
         "tier": 4,
-        "traits": [
-            "hunter",
-            "ranged"
-        ],
+        "traits": ["hunter", "ranged"],
         "stats": {
             "hp": 600,
             "attack": 130,
@@ -479,10 +437,7 @@
         "name": "Backstabber",
         "theme": "shade",
         "tier": 2,
-        "traits": [
-            "shade",
-            "skirmisher"
-        ],
+        "traits": ["shade", "skirmisher"],
         "stats": {
             "hp": 540,
             "attack": 75,
@@ -512,10 +467,7 @@
         "name": "Smoke Dancer",
         "theme": "shade",
         "tier": 3,
-        "traits": [
-            "shade",
-            "support"
-        ],
+        "traits": ["shade", "support"],
         "stats": {
             "hp": 700,
             "attack": 70,
@@ -551,10 +503,7 @@
         "name": "Nightblade",
         "theme": "shade",
         "tier": 4,
-        "traits": [
-            "shade",
-            "skirmisher"
-        ],
+        "traits": ["shade", "skirmisher"],
         "stats": {
             "hp": 800,
             "attack": 100,
@@ -584,10 +533,7 @@
         "name": "Pull Drone",
         "theme": "graviton",
         "tier": 1,
-        "traits": [
-            "control",
-            "ranged"
-        ],
+        "traits": ["control", "ranged"],
         "stats": {
             "hp": 440,
             "attack": 45,
@@ -622,10 +568,7 @@
         "name": "Singularity Engine",
         "theme": "graviton",
         "tier": 3,
-        "traits": [
-            "control",
-            "support"
-        ],
+        "traits": ["control", "support"],
         "stats": {
             "hp": 750,
             "attack": 55,
@@ -662,10 +605,7 @@
         "name": "Event Horizon",
         "theme": "graviton",
         "tier": 5,
-        "traits": [
-            "control",
-            "ranged"
-        ],
+        "traits": ["control", "ranged"],
         "stats": {
             "hp": 1000,
             "attack": 90,
@@ -702,10 +642,7 @@
         "name": "Grove Guard",
         "theme": "rootwarden",
         "tier": 2,
-        "traits": [
-            "roots",
-            "support"
-        ],
+        "traits": ["roots", "support"],
         "stats": {
             "hp": 700,
             "attack": 50,
@@ -735,10 +672,7 @@
         "name": "Rootbinder",
         "theme": "rootwarden",
         "tier": 3,
-        "traits": [
-            "roots",
-            "ranged"
-        ],
+        "traits": ["roots", "ranged"],
         "stats": {
             "hp": 700,
             "attack": 65,
@@ -774,10 +708,7 @@
         "name": "Elder Warden",
         "theme": "rootwarden",
         "tier": 4,
-        "traits": [
-            "roots",
-            "frontline"
-        ],
+        "traits": ["roots", "frontline"],
         "stats": {
             "hp": 1300,
             "attack": 80,
@@ -812,10 +743,7 @@
         "name": "Gnat Swarm",
         "theme": "swarmkeeper",
         "tier": 1,
-        "traits": [
-            "swarm",
-            "skirmisher"
-        ],
+        "traits": ["swarm", "skirmisher"],
         "stats": {
             "hp": 400,
             "attack": 35,
@@ -846,10 +774,7 @@
         "name": "Hive Node",
         "theme": "swarmkeeper",
         "tier": 3,
-        "traits": [
-            "swarm",
-            "support"
-        ],
+        "traits": ["swarm", "support"],
         "stats": {
             "hp": 650,
             "attack": 45,
@@ -879,10 +804,7 @@
         "name": "Swarm Queen",
         "theme": "swarmkeeper",
         "tier": 4,
-        "traits": [
-            "swarm",
-            "ranged"
-        ],
+        "traits": ["swarm", "ranged"],
         "stats": {
             "hp": 800,
             "attack": 60,
@@ -913,10 +835,7 @@
         "name": "Grave Walker",
         "theme": "revenant",
         "tier": 2,
-        "traits": [
-            "undying",
-            "frontline"
-        ],
+        "traits": ["undying", "frontline"],
         "stats": {
             "hp": 800,
             "attack": 55,
@@ -951,10 +870,7 @@
         "name": "Wraith",
         "theme": "revenant",
         "tier": 3,
-        "traits": [
-            "undying",
-            "skirmisher"
-        ],
+        "traits": ["undying", "skirmisher"],
         "stats": {
             "hp": 650,
             "attack": 80,
@@ -989,10 +905,7 @@
         "name": "The Returned",
         "theme": "revenant",
         "tier": 5,
-        "traits": [
-            "undying",
-            "frontline"
-        ],
+        "traits": ["undying", "frontline"],
         "stats": {
             "hp": 1600,
             "attack": 110,
@@ -1028,10 +941,7 @@
         "name": "Glider",
         "theme": "aeronaut",
         "tier": 1,
-        "traits": [
-            "flight",
-            "ranged"
-        ],
+        "traits": ["flight", "ranged"],
         "stats": {
             "hp": 430,
             "attack": 50,
@@ -1061,10 +971,7 @@
         "name": "Gunship",
         "theme": "aeronaut",
         "tier": 3,
-        "traits": [
-            "flight",
-            "ranged"
-        ],
+        "traits": ["flight", "ranged"],
         "stats": {
             "hp": 700,
             "attack": 85,
@@ -1095,10 +1002,7 @@
         "name": "Ace",
         "theme": "aeronaut",
         "tier": 4,
-        "traits": [
-            "flight",
-            "skirmisher"
-        ],
+        "traits": ["flight", "skirmisher"],
         "stats": {
             "hp": 750,
             "attack": 110,

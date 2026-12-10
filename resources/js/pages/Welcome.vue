@@ -13,10 +13,10 @@ defineProps<{
 <template>
     <Head title="Holdfast" />
     <SiteLayout>
-        <section class="border-b border-slate-800">
+        <section class="overflow-hidden border-b border-slate-800">
             <div class="mx-auto max-w-6xl px-4 py-16">
                 <p class="text-sm uppercase tracking-[0.3em] text-cyan-300">Two games · one cast of eight Champions</p>
-                <h1 class="mt-3 text-6xl font-bold uppercase tracking-[0.12em] md:text-7xl">Holdfast</h1>
+                <h1 class="mt-3 text-5xl font-bold uppercase tracking-[0.12em] sm:text-6xl md:text-7xl">Holdfast</h1>
                 <p class="mt-5 max-w-2xl text-xl text-slate-300">
                     Duel friends for territory with cards, or take on the Gauntlet alone: build a team, set it on the board and watch it fight.
                 </p>
