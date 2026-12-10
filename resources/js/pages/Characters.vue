@@ -19,7 +19,13 @@ interface Pack {
     signature?: { action: string | null; reaction: string | null; passive?: { name: string; text: string } | null };
     cards: { id: string; count: number }[];
 }
-const props = defineProps<{ champions: Pack[]; coaches: Pack[]; sponsors: Pack[]; cards: Record<string, CardDef> }>();
+const props = defineProps<{
+    champions: Pack[];
+    coaches: Pack[];
+    sponsors: Pack[];
+    cards: Record<string, CardDef>;
+    commanderRoles: Record<string, { text: string; units: { name: string; tier: number }[] }>;
+}>();
 
 const tabs = [
     {
@@ -62,7 +68,7 @@ const bar = (n: number, max: number) => `${Math.min(100, (n / max) * 100)}%`;
         <div class="mx-auto max-w-6xl px-4 py-10">
             <h1 class="text-4xl font-bold uppercase tracking-wider">Characters</h1>
             <p class="mt-3 max-w-2xl text-lg text-slate-300">
-                Each player brings a Champion, a Coach and a Sponsor. Each adds 20 cards to your deck. Any combination is legal, and the
+                In Holdfast each player brings a Champion, a Coach and a Sponsor, each adding 20 cards to your deck. Any combination is legal, and the
                 <Link :href="route('rules')" class="text-cyan-300 underline">rules</Link> explain how it all fits together.
             </p>
 
@@ -138,6 +144,19 @@ const bar = (n: number, max: number) => `${Math.min(100, (n / max) * 100)}%`;
                             </div>
                         </div>
                     </dl>
+
+                    <div
+                        v-if="tab === 'champions' && commanderRoles[p.id]"
+                        class="rounded-sm border border-fuchsia-400/30 bg-fuchsia-400/5 p-3"
+                        data-testid="commander-role"
+                    >
+                        <p class="text-xs uppercase tracking-widest text-fuchsia-300">In the Gauntlet: Commander</p>
+                        <p class="text-sm text-slate-200">{{ commanderRoles[p.id].text }}</p>
+                        <p class="mt-1 text-xs text-slate-400">
+                            Units: {{ commanderRoles[p.id].units.map((u) => `${u.name} (tier ${u.tier})`).join(', ') }}.
+                            <Link :href="route('gauntlet.units')" class="text-fuchsia-300 underline">All units</Link>
+                        </p>
+                    </div>
 
                     <div v-if="p.signature?.passive" class="rounded-sm border border-cyan-400/30 bg-cyan-400/5 p-3">
                         <p class="text-xs uppercase tracking-widest text-cyan-300">Passive: {{ p.signature.passive.name }}</p>

@@ -9,6 +9,7 @@ use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\ReferenceController;
 use App\Http\Controllers\StatsController;
 use App\Models\Game;
+use App\Models\GauntletResult;
 use App\Models\Seat;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', [ReferenceController::class, 'home'])->name('home');
+Route::get('/holdfast', [ReferenceController::class, 'holdfast'])->name('holdfast.index');
 
 // Public reference pages
 Route::get('/rules', [ReferenceController::class, 'rules'])->name('rules');
@@ -34,6 +36,8 @@ Route::get('/health', function () {
 })->name('health');
 Route::get('/stats', StatsController::class)->name('stats');
 Route::get('/gauntlet', [GauntletController::class, 'index'])->name('gauntlet.index');
+Route::get('/gauntlet/rules', [GauntletController::class, 'rules'])->name('gauntlet.rules');
+Route::get('/gauntlet/units', [GauntletController::class, 'units'])->name('gauntlet.units');
 Route::get('/gauntlet/leaderboard', [GauntletController::class, 'leaderboard'])->name('gauntlet.leaderboard');
 Route::get('/gauntlet/replay', [GauntletController::class, 'replay'])->name('gauntlet.replay');
 Route::post('/gauntlet/runs', [GauntletRunController::class, 'start'])->name('gauntlet.runs.start')->middleware('throttle:20,1,gauntlet-start');
@@ -70,7 +74,7 @@ Route::prefix('/games/{game:uuid}')->name('games.')->group(function () {
 });
 
 Route::get('dashboard', function (Request $request) {
-    $matches = Seat::query()->where('user_id', $request->user()->id)->with('game')->latest('id')->limit(30)->get()
+    $matches = Seat::query()->where('user_id', $request->user()->id)->whereHas('game', fn ($q) => $q->where('game_type', Game::TYPE_HOLDFAST))->with('game')->latest('id')->limit(30)->get()
         ->map(fn (Seat $s) => [
             'uuid' => $s->game->uuid,
             'status' => $s->game->status,
@@ -85,7 +89,7 @@ Route::get('dashboard', function (Request $request) {
 
     // how this player has done with each Champion, from finished matches against people
     $record = [];
-    Seat::query()->where('user_id', $request->user()->id)->with('game')->get()
+    Seat::query()->where('user_id', $request->user()->id)->whereHas('game', fn ($q) => $q->where('game_type', Game::TYPE_HOLDFAST))->with('game')->get()
         ->filter(fn (Seat $s) => $s->game->status === Game::FINISHED && ! $s->game->practice)
         ->each(function (Seat $s) use (&$record) {
             $record[$s->champion] ??= ['champion' => $s->champion, 'games' => 0, 'wins' => 0];
@@ -95,7 +99,7 @@ Route::get('dashboard', function (Request $request) {
     usort($record, fn ($a, $b) => $b['games'] <=> $a['games']);
     $u = $request->user();
 
-    return Inertia::render('Dashboard', ['matches' => $matches, 'record' => array_values($record), 'names' => collect(CardRegistry::default()->componentSummaries('champions'))->pluck('name', 'id'), 'rating' => ['value' => $u->rating, 'games' => $u->rated_games, 'wins' => $u->rated_wins]]);
+    return Inertia::render('Dashboard', ['matches' => $matches, 'record' => array_values($record), 'names' => collect(CardRegistry::default()->componentSummaries('champions'))->pluck('name', 'id'), 'rating' => ['value' => $u->rating, 'games' => $u->rated_games, 'wins' => $u->rated_wins], 'gauntlet' => GauntletResult::summary($u->id, 5, true)]);
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 require __DIR__.'/settings.php';

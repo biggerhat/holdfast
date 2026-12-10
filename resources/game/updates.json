@@ -51,6 +51,18 @@
             {
                 "tag": "Screen",
                 "text": "Fixed: Barricades (and capturing or dismantling enemy structures) could not be started, because the board never learned which tiles you own outside a respawn."
+            },
+            {
+                "tag": "Screen",
+                "text": "The front door now shows both games: the Holdfast card duel and the new solo Gauntlet auto-battler. The header has a switch between them, and the Holdfast page lives at /holdfast."
+            },
+            {
+                "tag": "Champions",
+                "text": "In the Gauntlet each Champion is a Commander. The Characters page shows both roles, and a new Units page lists every Gauntlet unit and trait."
+            },
+            {
+                "tag": "Screen",
+                "text": "Your dashboard and profile now have a Gauntlet record (finished runs, best run, a run in progress) kept apart from your Holdfast rating."
             }
         ]
     },

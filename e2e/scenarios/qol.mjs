@@ -13,7 +13,7 @@ export default async function ({ a, base, OUT }) {
     ok('the site pages fit a phone screen');
     await a.setViewportSize({ width: 1280, height: 860 });
 
-    await a.goto(base);
+    await a.goto(base + '/holdfast');
     await a.click('text=Practice vs a bot');
     await a.waitForSelector('[data-testid="scoreboard"]');
     expect((await a.locator('[data-testid="scoreboard"] li').count()) === 2, 'the scoreboard lists both players');

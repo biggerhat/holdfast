@@ -7,6 +7,7 @@ use App\Game\Gauntlet\Battle\Arena;
 use App\Game\Gauntlet\Battle\Battle;
 use App\Game\Gauntlet\Battle\BoardSpec;
 use App\Game\Gauntlet\Run\Picks;
+use App\Game\Gauntlet\Run\Rules;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Models\GauntletResult;
 use App\Services\Gauntlet\RunView;
@@ -29,6 +30,25 @@ class GauntletController extends Controller
                 'commander' => $name('commanders', $r->picks['commander'] ?? null), 'coach' => $name('coaches', $r->picks['coach'] ?? null), 'sponsor' => $name('sponsors', $r->picks['sponsor'] ?? null),
             ])->all(),
         ]);
+    }
+
+    /** How a run works, from the same numbers the engine uses. */
+    public function rules(Picks $picks): Response
+    {
+        return Inertia::render('Gauntlet/Rules', ['rules' => [
+            'startHp' => Rules::START_HP, 'startGold' => Rules::START_GOLD, 'startLevel' => Rules::START_LEVEL, 'maxLevel' => Rules::MAX_LEVEL, 'rounds' => Rules::MAX_ROUNDS,
+            'shopSize' => Rules::SHOP_SIZE, 'bench' => Rules::BENCH_SIZE, 'rerollCost' => Rules::REROLL_COST, 'xpCost' => Rules::XP_COST, 'xpBought' => Rules::XP_BOUGHT,
+            'income' => Rules::BASE_INCOME, 'interestPer' => Rules::INTEREST_PER, 'maxInterest' => Rules::MAX_INTEREST,
+            'odds' => Rules::SHOP_ODDS, 'upgrades' => Rules::COMMANDER_UPGRADES,
+        ]]);
+    }
+
+    /** Every unit and trait. */
+    public function units(RunView $views, Picks $picks): Response
+    {
+        $commanders = collect($picks->all('commanders'))->map(fn (array $c) => ['id' => $c['id'], 'name' => $c['name']])->all();
+
+        return Inertia::render('Gauntlet/Units', ['units' => array_values($views->catalogue()), 'traits' => array_values($views->traitNames()), 'commanders' => $commanders]);
     }
 
     public function index(Request $request, Picks $picks, RunView $views): Response

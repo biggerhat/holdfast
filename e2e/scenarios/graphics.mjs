@@ -9,7 +9,7 @@ export default async function ({ a, base, OUT }) {
     expect(portraits >= 8, `a portrait for every Champion (found ${portraits})`);
     ok('every Champion has a portrait');
     await a.screenshot({ path: OUT + '/gfx-characters.png' });
-    await a.goto(base);
+    await a.goto(base + '/holdfast');
     await a.click('text=Practice vs a bot');
     await a.waitForSelector('[data-sprite="mountain"], [data-sprite="forest"], [data-testid="terrain-art"]');
     ok('the board draws terrain (sprites or tile art)');

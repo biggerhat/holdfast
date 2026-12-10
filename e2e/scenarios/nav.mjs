@@ -15,14 +15,14 @@ export default async function ({ a, base, OUT }) {
         .newContext({ viewport: { width: 360, height: 700 } });
     const p = await phone.newPage();
     p.on('pageerror', (e) => console.log('    PAGEERROR', e.message));
-    for (const path of ['/', '/rules', '/cards', '/stats']) {
+    for (const path of ['/', '/holdfast', '/rules', '/cards', '/stats', '/gauntlet', '/gauntlet/rules', '/gauntlet/units']) {
         await p.goto(base + path);
         const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(overflow <= 0, `${path} must not scroll sideways on a phone (by ${overflow}px)`);
     }
     ok('the header and pages fit a 360px phone');
 
-    await p.goto(base);
+    await p.goto(base + '/holdfast');
     expect(!(await p.locator('[data-testid="nav-menu"]').count()), 'the menu starts closed');
     await p.click('[data-testid="nav-toggle"]');
     await p.waitForSelector('[data-testid="nav-menu"]');
