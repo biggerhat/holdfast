@@ -28,6 +28,7 @@ export interface BattleEvent {
     energy?: number;
     ability?: string;
     kind?: string;
+    ticks?: number;
     winner?: string;
 }
 
@@ -43,6 +44,8 @@ export interface UnitState {
     energy: number;
     maxEnergy: number;
     alive: boolean;
+    /** timed effects on the unit at this tick: stun, slow, haste, taunt, immune, vamp, buff, wound, sunder, burn */
+    statuses: string[];
 }
 
 /** Ticks per second at 1x speed. */
@@ -68,8 +71,10 @@ export function stateAt(setup: SetupUnit[], events: BattleEvent[], tick: number)
             energy: u.energy,
             maxEnergy: u.max_energy,
             alive: true,
+            statuses: [],
         };
     }
+    const until: Record<number, Record<string, number>> = {};
     for (const e of events) {
         if (e.t > tick) break;
         const u = e.id === undefined ? undefined : units[e.id];
@@ -96,10 +101,16 @@ export function stateAt(setup: SetupUnit[], events: BattleEvent[], tick: number)
             case 'cast':
                 u.energy = e.energy ?? u.energy;
                 break;
+            case 'status':
+                (until[u.id] ??= {})[e.kind as string] = e.t + (e.ticks ?? 0);
+                break;
             case 'death':
                 u.alive = false;
                 break;
         }
+    }
+    for (const [id, kinds] of Object.entries(until)) {
+        units[Number(id)].statuses = Object.keys(kinds).filter((k) => kinds[k] > tick);
     }
     return units;
 }

@@ -67,4 +67,10 @@ assert.ok(fx.floaters.some((f) => f.text === '+20' && f.kind === 'heal'));
 fx = effectsAt([{ t: 1, type: 'damage', from: 1, id: 2, amount: 0, absorbed: 12, hp: 50, ward: 3 }], 2);
 assert.equal(fx.floaters[0].kind, 'ward');
 
+// timed effects show while they last, and only then
+const withStatus = [events[0], { t: 3, type: 'status', id: 1, kind: 'stun', ticks: 10, pct: 0 }, ...events.slice(1)];
+assert.deepEqual(stateAt(setup, withStatus, 2)[1].statuses, []);
+assert.deepEqual(stateAt(setup, withStatus, 12)[1].statuses, ['stun']);
+assert.deepEqual(stateAt(setup, withStatus, 13)[1].statuses, []);
+
 console.log('replay: ok');

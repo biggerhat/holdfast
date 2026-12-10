@@ -173,7 +173,20 @@ onMounted(() => {
 const boardUnits = computed<UnitState[]>(() =>
     Object.entries(props.run.board).map(([hex, held], i) => {
         const hp = Math.round(props.units[held.unit].stats.hp * [1, 1.8, 3.2][held.star - 1]);
-        return { id: i + 1, side: 'a', unit: held.unit, star: held.star, hex, hp, maxHp: hp, ward: 0, energy: 0, maxEnergy: 0, alive: true };
+        return {
+            id: i + 1,
+            side: 'a',
+            unit: held.unit,
+            star: held.star,
+            hex,
+            hp,
+            maxHp: hp,
+            ward: 0,
+            energy: 0,
+            maxEnergy: 0,
+            alive: true,
+            statuses: [],
+        };
     }),
 );
 /** The tiles that take a click: in wall mode, once a tile is picked, only it and its neighbours. */
