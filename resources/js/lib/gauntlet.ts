@@ -65,6 +65,17 @@ export const tierText = (tier: { buffs: Record<string, number>; rules?: Record<s
 export const defenceText = (s: { armor?: number; crit_pct?: number; crit_dmg_pct?: number }): string =>
     [s.armor ? `armor ${s.armor}` : '', s.crit_pct ? `crit ${s.crit_pct}% for ${s.crit_dmg_pct ?? 150}%` : ''].filter(Boolean).join(' · ');
 
+/** A basic attack in two or three words, for the short card. */
+export const ATTACK_LABEL: Record<string, string> = {
+    heavy: 'Heavy hits',
+    chain: 'Chain shots',
+    volley: 'Volley',
+    heal_ally: 'Heals allies',
+    ward_ally: 'Shields allies',
+    charge_ally: 'Charges allies',
+    mark: 'Marks targets',
+};
+
 export const ROLE_LABEL: Record<string, string> = {
     tank: 'Tank',
     bruiser: 'Bruiser',
