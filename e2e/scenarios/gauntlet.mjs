@@ -15,6 +15,17 @@ export default async function ({ a, base, OUT }) {
     ok('a run starts from the start page');
 
     expect((await a.locator('[data-testid="guide"]').count()) === 1, 'the first-round guide is shown');
+    // every card in the shop is the same size, and the "i" opens the whole card
+    const heights = await a
+        .locator('[data-testid="shop"] [data-unit-card]')
+        .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+    expect(heights.length > 0 && Math.max(...heights) - Math.min(...heights) <= 1, `the shop cards share one height (${heights.join(', ')})`);
+    await a.click('[data-info="0"]');
+    await a.waitForSelector('[data-testid="unit-dialog"]');
+    expect((await a.locator('[data-testid="unit-dialog"] [data-testid="star-perks"]').count()) === 1, 'the dialog shows the whole card');
+    await a.keyboard.press('Escape');
+    await a.waitForFunction(() => !document.querySelector('[data-testid="unit-dialog"]'));
+    ok('shop cards are uniform and the info button opens the whole card');
     const gold = async () => Number((await a.textContent('[data-testid="gold"]')).trim());
     const before = await gold();
     await a.click('[data-shop="0"]');
@@ -23,7 +34,10 @@ export default async function ({ a, base, OUT }) {
     ok('buying from the shop spends gold');
 
     // drag the first bench unit onto a tile of ours with the mouse
+    // the shop is taller now, so buying scrolls the page down: put the board at the top so the board and the bench share the screen
+    await a.locator('[data-testid="arena"]').evaluate((el) => el.scrollIntoView({ block: 'start' }));
     const unit = await a.locator('[data-bench="0"]').boundingBox();
+    expect(unit.y + unit.height <= 860, `the bench is on screen while dragging (bottom at ${Math.round(unit.y + unit.height)})`);
     const tile = await a.locator('[data-testid="arena"] [data-hex$=",2"]').first().boundingBox();
     await a.mouse.move(unit.x + unit.width / 2, unit.y + unit.height / 2);
     await a.mouse.down();
@@ -46,6 +60,7 @@ export default async function ({ a, base, OUT }) {
     await a.waitForSelector('[data-testid="fight"]');
     await a.screenshot({ path: `${OUT}/gauntlet-fight.png` });
     expect((await a.locator('[data-testid="fight-tally"]').count()) === 1, 'the fight shows who is left standing');
+    expect((await a.locator('[data-testid="fight"] [data-testid="unit-bars"]').count()) > 0, 'the fight shows health and energy bars on the units');
     await a.keyboard.press('Escape');
     await a.waitForFunction(() => !document.querySelector('[data-testid="fight"]'));
     expect((await a.textContent('[data-testid="round"]')).trim().startsWith('2'), 'the next round has begun');

@@ -11,13 +11,29 @@ export interface UnitInfo {
     tier: number;
     theme: string;
     traits: string[];
-    stats: { hp: number; attack: number; range: number; attack_interval: number; move_interval: number };
-    energy: { max: number; start: number; per_attack: number; per_hit?: number } | null;
+    stats: {
+        hp: number;
+        attack: number;
+        range: number;
+        attack_interval: number;
+        move_interval: number;
+        armor?: number;
+        crit_pct?: number;
+        crit_dmg_pct?: number;
+    };
+    /** a basic attack that is not the plain hit */
+    attack: { kind: string; text: string } | null;
+    energy: { max: number; start: number; per_attack: number; per_hit?: number; per_second?: number } | null;
     role: string | null;
     passive: { name: string; text: string } | null;
     /** the rules each extra star adds, by star (2 and 3) */
     star_perks: Record<string, Record<string, number>>;
     ability: { name: string; text: string } | null;
+}
+export interface Relic {
+    id: string;
+    name: string;
+    text: string;
 }
 export interface RunState {
     status: 'shop' | 'won' | 'lost';
@@ -32,7 +48,7 @@ export interface RunState {
     streak: number;
     shop: (string | null)[];
     costs: (number | null)[];
-    scouted: { unit: string; star: number }[] | null;
+    scouted: { unit: string; star: number; role: string | null }[] | null;
     picks: { commander: string; coach: string; sponsor: string } | null;
     commanderPercent: number;
     commanderRank: number;
@@ -42,6 +58,13 @@ export interface RunState {
     walls: string[];
     wallsAllowed: number;
     opponent: string | null;
+    /** this round's opponent is a boss: a fixed strong board that pays a relic */
+    boss: { id: string; name: string; text: string } | null;
+    bossEvery: number;
+    relics: Relic[];
+    /** the relics on offer after a boss, until one is taken */
+    offer: Relic[] | null;
+    skipGold: number;
     /** the waiting opponent against your board: a rough read by unit tiers */
     matchup: string | null;
     history: { round: number; winner: 'a' | 'b' | 'draw'; damage: number }[];

@@ -29,6 +29,8 @@ export interface BattleEvent {
     ability?: string;
     kind?: string;
     ticks?: number;
+    crit?: boolean;
+    evade?: boolean;
     winner?: string;
 }
 
@@ -120,6 +122,8 @@ export interface Floater {
     id: number;
     text: string;
     kind: 'hurt' | 'heal' | 'ward';
+    /** a critical hit: drawn bigger */
+    crit?: boolean;
     /** 0 when it appears, 1 when it is gone */
     age: number;
 }
@@ -145,13 +149,16 @@ export function effectsAt(events: BattleEvent[], tick: number): { floaters: Floa
         const age = tick - e.t;
         if (e.id === undefined) continue;
         if (age <= FLOATER_TICKS) {
-            if (e.type === 'damage' && ((e.amount ?? 0) > 0 || (e.absorbed ?? 0) > 0)) {
+            if (e.type === 'damage' && e.evade) {
+                floaters.push({ key: `f${i}`, id: e.id, text: 'miss', kind: 'ward', age: age / FLOATER_TICKS });
+            } else if (e.type === 'damage' && ((e.amount ?? 0) > 0 || (e.absorbed ?? 0) > 0)) {
                 const hurt = (e.amount ?? 0) > 0;
                 floaters.push({
                     key: `f${i}`,
                     id: e.id,
-                    text: hurt ? `-${e.amount}` : `${e.absorbed}`,
+                    text: hurt ? `-${e.amount}${e.crit ? '!' : ''}` : `${e.absorbed}`,
                     kind: hurt ? 'hurt' : 'ward',
+                    crit: e.crit === true,
                     age: age / FLOATER_TICKS,
                 });
             } else if (e.type === 'heal' && (e.amount ?? 0) > 0) {

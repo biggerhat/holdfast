@@ -103,6 +103,30 @@
             {
                 "tag": "Units",
                 "text": "Every unit has a role, and every unit above tier 1 a passive. Traits now change how units fight (reviving, reflecting damage, splash and pierce, leaps, lifesteal and more), two-star and three-star units gain extra perks, and some ultimates wound (halve healing) or sunder (extra damage taken)."
+            },
+            {
+                "tag": "Units",
+                "text": "Energy now builds on its own as well as from attacks, so slow and fragile units reach their ultimates. Assassins and marksmen go for weaker enemies, and area ultimates aim where they catch the most enemies. Opponents scale a little slower to compensate."
+            },
+            {
+                "tag": "Units",
+                "text": "Units have armor and critical hits (rolled from the fight, so a replay is always the same). Fourteen units attack in their own way: heavy slams, chaining or volley shots, or healing, shielding and charging allies instead of hitting; Spotter marks its targets. Opponents scale a little slower, and the Revenant and Rootwarden Commanders were strengthened."
+            },
+            {
+                "tag": "Balance",
+                "text": "Traits and units were rebalanced (Control and Support are stronger; Flight, Undying, Ace and The Returned were cut). Six units got new passives (evade, opening haste, Energy aura, opening crit, Energy refund, slowing aura) and four got new ultimates, so fewer units share the same tricks."
+            },
+            {
+                "tag": "Champions",
+                "text": "Commanders now use the new stats: Juggernaut gives armor, Bounty Hunter crits, Shade dodges, Graviton units start with Energy, Revenant heals, Rootwarden shields once when low, Swarmkeeper speeds up with allies, Aeronaut opens fast."
+            },
+            {
+                "tag": "Balance",
+                "text": "Coaches and Sponsors use the new stats too: Commander's units start with Energy, Saboteur cuts enemy armor, Ironclad gives armor, Frontier Extraction heals, Prometheus gives crits, and Ghost Operator shows the opponent's roles. Opponents are a little tougher each round to match."
+            },
+            {
+                "tag": "Rules",
+                "text": "Boss rounds: every fifth round the opponent is a boss with its own strengths (it is shown above the board). Beat one and choose one of three relics, which stay for the run, or take 5 gold instead."
             }
         ]
     },

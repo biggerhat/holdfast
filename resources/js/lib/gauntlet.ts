@@ -43,6 +43,12 @@ const RULE_TEXT: Record<string, (n: number) => string> = {
     low_ward_pct: (n) => `once below half health, a shield of ${n}% health`,
     aura_guard_pct: (n) => `adjacent allies take ${n}% less damage`,
     opening_energy: (n) => `starts with +${n} Energy`,
+    evade_pct: (n) => `${n}% of attacks against it miss`,
+    opening_haste: (n) => `+${n}% attack speed for the first 5 seconds`,
+    aura_energy: (n) => `adjacent allies gain ${n} Energy every second`,
+    opening_crit: () => 'its first attack always crits',
+    cast_refund: (n) => `keeps ${n} Energy after casting`,
+    slow_aura_pct: (n) => `enemies within 2 tiles attack ${n}% slower`,
 };
 
 /** "rises once with 25% health, reflects 10% of melee damage taken" */
@@ -54,6 +60,21 @@ export const ruleText = (rules: Record<string, number>): string =>
 /** A trait tier in words: its stat buffs, then its rules. */
 export const tierText = (tier: { buffs: Record<string, number>; rules?: Record<string, number> }): string =>
     [buffText(tier.buffs), ruleText(tier.rules ?? {})].filter(Boolean).join('; ');
+
+/** "armor 22 · crit 10% for 150%" (only what the unit has) */
+export const defenceText = (s: { armor?: number; crit_pct?: number; crit_dmg_pct?: number }): string =>
+    [s.armor ? `armor ${s.armor}` : '', s.crit_pct ? `crit ${s.crit_pct}% for ${s.crit_dmg_pct ?? 150}%` : ''].filter(Boolean).join(' · ');
+
+/** A basic attack in two or three words, for the short card. */
+export const ATTACK_LABEL: Record<string, string> = {
+    heavy: 'Heavy hits',
+    chain: 'Chain shots',
+    volley: 'Volley',
+    heal_ally: 'Heals allies',
+    ward_ally: 'Shields allies',
+    charge_ally: 'Charges allies',
+    mark: 'Marks targets',
+};
 
 export const ROLE_LABEL: Record<string, string> = {
     tank: 'Tank',

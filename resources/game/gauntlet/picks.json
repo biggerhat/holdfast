@@ -3,9 +3,10 @@
         {
             "id": "warden",
             "name": "Juggernaut",
-            "text": "Juggernaut units get 15% more health; everyone gets 5%.",
+            "text": "Juggernaut units get 10% more health and 8 armor; everyone gets 5% more health.",
             "theme": {
-                "hp_pct": 15
+                "hp_pct": 10,
+                "armor": 8
             },
             "all": {
                 "hp_pct": 5
@@ -14,9 +15,10 @@
         {
             "id": "marksman",
             "name": "Bounty Hunter",
-            "text": "Bounty Hunter units hit 20% harder; everyone 5% harder.",
+            "text": "Bounty Hunter units hit 10% harder and crit 10% more often; everyone hits 5% harder.",
             "theme": {
-                "attack_pct": 20
+                "attack_pct": 10,
+                "crit_pct": 10
             },
             "all": {
                 "attack_pct": 5
@@ -25,9 +27,10 @@
         {
             "id": "shade",
             "name": "Shade",
-            "text": "Shade units attack 20% faster; everyone 5% faster.",
+            "text": "Shade units attack 12% faster and dodge 10% of attacks; everyone attacks 5% faster.",
             "theme": {
-                "attack_speed_pct": 20
+                "attack_speed_pct": 12,
+                "evade_pct": 10
             },
             "all": {
                 "attack_speed_pct": 5
@@ -36,10 +39,11 @@
         {
             "id": "graviton",
             "name": "Graviton",
-            "text": "Graviton units get 30% more health and attack; everyone 5% more health.",
+            "text": "Graviton units get 30% more health and attack and start with 20 Energy; everyone gets 5% more health.",
             "theme": {
                 "hp_pct": 30,
-                "attack_pct": 30
+                "attack_pct": 30,
+                "opening_energy": 20
             },
             "all": {
                 "hp_pct": 5
@@ -48,31 +52,37 @@
         {
             "id": "revenant",
             "name": "Revenant",
-            "text": "Revenant units get 30% more health and 20% more attack.",
+            "text": "Revenant units get 25% more health and attack and heal 1% of their health a second; everyone gets 5% more health.",
             "theme": {
-                "hp_pct": 30,
-                "attack_pct": 20
+                "hp_pct": 25,
+                "attack_pct": 25,
+                "regen_pm": 10
             },
-            "all": {}
+            "all": {
+                "hp_pct": 5
+            }
         },
         {
             "id": "rootwarden",
             "name": "Rootwarden",
-            "text": "Rootwarden units get 20% more health and attack; everyone hits 5% harder.",
+            "text": "Rootwarden units get 20% more health and 25% more attack, and shield 15% of their health once when low; everyone hits 5% harder and has 3% more health.",
             "theme": {
                 "hp_pct": 20,
-                "attack_pct": 20
+                "attack_pct": 25,
+                "low_ward_pct": 15
             },
             "all": {
-                "attack_pct": 5
+                "attack_pct": 5,
+                "hp_pct": 3
             }
         },
         {
             "id": "swarmkeeper",
             "name": "Swarmkeeper",
-            "text": "Swarmkeeper units attack 10% faster; everyone gets 3% more health.",
+            "text": "Swarmkeeper units attack 10% faster, and 1% faster for every other living ally; everyone gets 3% more health.",
             "theme": {
-                "attack_speed_pct": 10
+                "attack_speed_pct": 10,
+                "swarm_pct": 1
             },
             "all": {
                 "hp_pct": 3
@@ -81,10 +91,11 @@
         {
             "id": "aeronaut",
             "name": "Aeronaut",
-            "text": "Aeronaut units hit 10% harder and attack 6% faster.",
+            "text": "Aeronaut units hit 6% harder, attack 3% faster, and open the fight 8% faster for five seconds.",
             "theme": {
-                "attack_pct": 10,
-                "attack_speed_pct": 6
+                "attack_pct": 6,
+                "attack_speed_pct": 3,
+                "opening_haste": 8
             },
             "all": {}
         }
@@ -93,17 +104,23 @@
         {
             "id": "commander",
             "name": "Commander",
-            "text": "One free reroll every round.",
+            "text": "One free reroll every round, and your units start every fight with 10 Energy.",
             "effects": {
                 "free_reroll": 1
+            },
+            "bonus": {
+                "opening_energy": 10
             }
         },
         {
             "id": "saboteur",
             "name": "Saboteur",
-            "text": "Enemy units fight 7% weaker in health and attack.",
-            "effects": {
-                "enemy_weaken": 7
+            "text": "Enemy units fight 4% weaker in health and attack and have 6 less armor.",
+            "effects": {},
+            "enemy": {
+                "hp_pct": -4,
+                "attack_pct": -4,
+                "armor": -6
             }
         },
         {
@@ -117,7 +134,7 @@
         {
             "id": "ghost-operator",
             "name": "Ghost Operator",
-            "text": "See the units of the opponent you face, and test the fight up to 4 times a round before you commit.",
+            "text": "See the units (and roles) of the opponent you face, and test the fight up to 4 times a round before you commit.",
             "effects": {
                 "scout": 1,
                 "rehearsals": 4
@@ -154,18 +171,24 @@
         {
             "id": "ironclad-industries",
             "name": "Ironclad Industries",
-            "text": "Units of tier 4 and up cost 1 less.",
+            "text": "Units of tier 4 and up cost 1 less, and every unit has 5 more armor.",
             "effects": {
                 "tier_discount": 1
+            },
+            "bonus": {
+                "armor": 5
             }
         },
         {
             "id": "frontier-extraction",
             "name": "Frontier Extraction Group",
-            "text": "Start with 3 more gold, and interest pays up to 3 more.",
+            "text": "Start with 3 more gold, interest pays up to 3 more, and every unit heals 0.5% of its health a second.",
             "effects": {
                 "start_gold": 3,
                 "max_interest": 3
+            },
+            "bonus": {
+                "regen_pm": 5
             }
         },
         {
@@ -179,9 +202,12 @@
         {
             "id": "prometheus-initiative",
             "name": "Prometheus Initiative",
-            "text": "Start with 6 more gold.",
+            "text": "Start with 6 more gold, and every unit crits 5% more often.",
             "effects": {
                 "start_gold": 6
+            },
+            "bonus": {
+                "crit_pct": 5
             }
         },
         {

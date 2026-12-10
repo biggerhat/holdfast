@@ -19,6 +19,9 @@ defineProps<{
         maxInterest: number;
         odds: Record<string, number[]>;
         upgrades: Record<string, number>;
+        bossEvery: number;
+        relicChoices: number;
+        skipGold: number;
     };
 }>();
 </script>
@@ -40,13 +43,18 @@ defineProps<{
                 <ul class="list-disc space-y-1 pl-5 text-slate-300">
                     <li>
                         A <strong>Commander</strong> is one of the eight Champions. It does not fight: it sets your theme (its units turn up more in
-                        your shop, and you start with its cheapest) and buffs your team. From round 10 its buffs are {{ rules.upgrades[10] }}% of what
-                        its card says, and from round 20 {{ rules.upgrades[20] }}%.
+                        your shop, and you start with its cheapest) and buffs your team: more health, attack or speed, and sometimes armor, crits or a
+                        trick such as dodging or opening with Energy. From round 10 its buffs are {{ rules.upgrades[10] }}% of what its card says, and
+                        from round 20 {{ rules.upgrades[20] }}%.
                     </li>
                     <li>
-                        A <strong>Coach</strong> changes how you decide: free rerolls, scouting the next opponent, test fights, extra board slots.
+                        A <strong>Coach</strong> changes how you decide: free rerolls, scouting the next opponent, test fights, extra board slots, or
+                        weakening what you fight.
                     </li>
-                    <li>A <strong>Sponsor</strong> changes your money: starting gold, interest, win bonuses, discounts.</li>
+                    <li>
+                        A <strong>Sponsor</strong> changes your money (starting gold, interest, win bonuses, discounts) and sometimes gears up your
+                        whole team.
+                    </li>
                 </ul>
             </section>
 
@@ -61,6 +69,11 @@ defineProps<{
                         <strong>Level up.</strong> Pay {{ rules.xpCost }} gold for {{ rules.xpBought }} experience; every round also gives experience
                         by itself. A higher level means a bigger board and better units in the shop (level {{ rules.startLevel }} to
                         {{ rules.maxLevel }}).
+                    </li>
+                    <li>
+                        <strong>Bosses.</strong> Every {{ rules.bossEvery }}th round the opponent is a boss: a strong board with its own strengths,
+                        shown above your board. Beat it and pick one of {{ rules.relicChoices }} relics (a bonus for your whole team that lasts the
+                        run), or take {{ rules.skipGold }} gold instead.
                     </li>
                     <li><strong>Merge.</strong> Three copies of a unit become one ★ unit, three of those a ★★: much stronger.</li>
                     <li>

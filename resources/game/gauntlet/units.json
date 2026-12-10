@@ -10,13 +10,15 @@
             "attack": 50,
             "range": 1,
             "attack_interval": 10,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 22
         },
         "energy": {
             "max": 60,
             "start": 20,
             "per_attack": 10,
-            "per_hit": 5
+            "per_hit": 5,
+            "per_second": 3
         },
         "ability": {
             "name": "Shoulder Charge",
@@ -51,6 +53,12 @@
                     "regen_pm": 15
                 }
             }
+        },
+        "attack": {
+            "kind": "heavy",
+            "every": 3,
+            "pct": 200,
+            "text": "Every third attack is a slam for double damage."
         }
     },
     {
@@ -64,13 +72,15 @@
             "attack": 60,
             "range": 3,
             "attack_interval": 12,
-            "move_interval": 8
+            "move_interval": 8,
+            "armor": 32
         },
         "energy": {
             "max": 80,
             "start": 0,
             "per_attack": 10,
-            "per_hit": 6
+            "per_hit": 6,
+            "per_second": 3
         },
         "ability": {
             "name": "Hardpoint",
@@ -121,12 +131,16 @@
             "attack": 55,
             "range": 3,
             "attack_interval": 10,
-            "move_interval": 6
+            "move_interval": 6,
+            "armor": 1,
+            "crit_pct": 13,
+            "crit_dmg_pct": 165
         },
         "energy": {
             "max": 70,
-            "start": 0,
-            "per_attack": 10
+            "start": 20,
+            "per_attack": 10,
+            "per_second": 7
         },
         "ability": {
             "name": "Called Shot",
@@ -173,12 +187,16 @@
             "attack": 90,
             "range": 4,
             "attack_interval": 14,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 3,
+            "crit_pct": 19,
+            "crit_dmg_pct": 165
         },
         "energy": {
             "max": 90,
-            "start": 10,
-            "per_attack": 10
+            "start": 20,
+            "per_attack": 10,
+            "per_second": 8
         },
         "ability": {
             "name": "Bounty",
@@ -214,6 +232,12 @@
                     "wound_on_hit": 30
                 }
             }
+        },
+        "attack": {
+            "kind": "heavy",
+            "every": 2,
+            "pct": 180,
+            "text": "Every second shot hits for 180%."
         }
     },
     {
@@ -227,12 +251,16 @@
             "attack": 65,
             "range": 1,
             "attack_interval": 8,
-            "move_interval": 5
+            "move_interval": 5,
+            "armor": 2,
+            "crit_pct": 14,
+            "crit_dmg_pct": 175
         },
         "energy": {
             "max": 60,
-            "start": 0,
-            "per_attack": 10
+            "start": 30,
+            "per_attack": 10,
+            "per_second": 6
         },
         "ability": {
             "name": "Gut Stab",
@@ -278,16 +306,18 @@
         "tier": 2,
         "traits": ["control", "support"],
         "stats": {
-            "hp": 500,
-            "attack": 40,
+            "hp": 650,
+            "attack": 54,
             "range": 3,
-            "attack_interval": 12,
-            "move_interval": 7
+            "attack_interval": 11,
+            "move_interval": 7,
+            "armor": 2
         },
         "energy": {
             "max": 70,
             "start": 10,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 5
         },
         "ability": {
             "name": "Undertow",
@@ -343,13 +373,15 @@
             "attack": 45,
             "range": 1,
             "attack_interval": 10,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 5
         },
         "energy": {
             "max": 60,
             "start": 0,
             "per_attack": 10,
-            "per_hit": 4
+            "per_hit": 4,
+            "per_second": 5
         },
         "ability": {
             "name": "Mend",
@@ -379,6 +411,11 @@
                     "aura_guard_pct": 15
                 }
             }
+        },
+        "attack": {
+            "kind": "heal_ally",
+            "pct": 150,
+            "text": "Instead of attacking it heals the most wounded ally in range for 150% of its attack."
         }
     },
     {
@@ -388,20 +425,22 @@
         "tier": 2,
         "traits": ["swarm", "ranged"],
         "stats": {
-            "hp": 480,
-            "attack": 35,
+            "hp": 560,
+            "attack": 46,
             "range": 3,
             "attack_interval": 8,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 2
         },
         "energy": {
             "max": 70,
             "start": 0,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 5
         },
         "ability": {
             "name": "Swarm Strike",
-            "text": "Drones hit everything near the target and slow it.",
+            "text": "Drones hit everything near the target, and keep stinging it for 3 seconds.",
             "effects": [
                 {
                     "type": "damage",
@@ -410,10 +449,10 @@
                     "radius": 1
                 },
                 {
-                    "type": "slow",
+                    "type": "dot",
                     "to": "enemies_near_target",
                     "radius": 1,
-                    "pct": 25,
+                    "amount": 20,
                     "ticks": 30
                 }
             ]
@@ -437,6 +476,12 @@
                     "cast_stun": 10
                 }
             }
+        },
+        "attack": {
+            "kind": "volley",
+            "shots": 3,
+            "pct": 50,
+            "text": "Its drones attack up to three enemies in range at once, for half damage each."
         }
     },
     {
@@ -450,13 +495,15 @@
             "attack": 50,
             "range": 1,
             "attack_interval": 10,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 22
         },
         "energy": {
             "max": 60,
             "start": 0,
             "per_attack": 10,
-            "per_hit": 6
+            "per_hit": 6,
+            "per_second": 3
         },
         "ability": {
             "name": "Reknit",
@@ -500,12 +547,16 @@
             "attack": 70,
             "range": 2,
             "attack_interval": 10,
-            "move_interval": 4
+            "move_interval": 4,
+            "armor": 2,
+            "crit_pct": 16,
+            "crit_dmg_pct": 165
         },
         "energy": {
             "max": 70,
-            "start": 0,
-            "per_attack": 10
+            "start": 20,
+            "per_attack": 10,
+            "per_second": 6
         },
         "ability": {
             "name": "Strafing Run",
@@ -538,6 +589,12 @@
                     "wound_on_hit": 30
                 }
             }
+        },
+        "attack": {
+            "kind": "chain",
+            "jumps": 1,
+            "falloff_pct": 40,
+            "text": "Its shots jump to a second enemy near the target for 60%."
         }
     },
     {
@@ -547,17 +604,19 @@
         "tier": 3,
         "traits": ["siege", "frontline"],
         "stats": {
-            "hp": 1000,
-            "attack": 60,
+            "hp": 1100,
+            "attack": 68,
             "range": 1,
-            "attack_interval": 11,
-            "move_interval": 8
+            "attack_interval": 10,
+            "move_interval": 8,
+            "armor": 42
         },
         "energy": {
             "max": 70,
             "start": 10,
             "per_attack": 10,
-            "per_hit": 5
+            "per_hit": 5,
+            "per_second": 3
         },
         "ability": {
             "name": "Quake",
@@ -597,6 +656,12 @@
                     "regen_pm": 15
                 }
             }
+        },
+        "attack": {
+            "kind": "heavy",
+            "every": 3,
+            "pct": 200,
+            "text": "Every third attack is a slam for double damage."
         }
     },
     {
@@ -610,12 +675,14 @@
             "attack": 120,
             "range": 4,
             "attack_interval": 14,
-            "move_interval": 9
+            "move_interval": 9,
+            "armor": 4
         },
         "energy": {
             "max": 90,
             "start": 20,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 7
         },
         "ability": {
             "name": "Bombardment",
@@ -655,6 +722,12 @@
                     "cast_stun": 10
                 }
             }
+        },
+        "attack": {
+            "kind": "heavy",
+            "every": 3,
+            "pct": 220,
+            "text": "Every third shell hits for 220%."
         }
     },
     {
@@ -668,12 +741,14 @@
             "attack": 55,
             "range": 3,
             "attack_interval": 10,
-            "move_interval": 6
+            "move_interval": 6,
+            "armor": 8
         },
         "energy": {
             "max": 70,
             "start": 0,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 5
         },
         "ability": {
             "name": "Mark Target",
@@ -721,6 +796,13 @@
                     "aura_guard_pct": 15
                 }
             }
+        },
+        "attack": {
+            "kind": "mark",
+            "status": "sunder",
+            "pct": 15,
+            "ticks": 30,
+            "text": "Its hits make the target take 15% more damage for 3 seconds."
         }
     },
     {
@@ -731,19 +813,23 @@
         "traits": ["hunter", "ranged"],
         "stats": {
             "hp": 600,
-            "attack": 130,
+            "attack": 140,
             "range": 5,
             "attack_interval": 16,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 4,
+            "crit_pct": 22,
+            "crit_dmg_pct": 165
         },
         "energy": {
             "max": 100,
-            "start": 20,
-            "per_attack": 10
+            "start": 30,
+            "per_attack": 10,
+            "per_second": 9
         },
         "ability": {
             "name": "Dead Eye",
-            "text": "One shot from far away, aimed to kill: lethal on a wounded target.",
+            "text": "One shot from far away, aimed to kill: lethal on a wounded target. The shot also drains 40 of its Energy.",
             "effects": [
                 {
                     "type": "damage",
@@ -753,15 +839,21 @@
                         "below": 30,
                         "amount": 700
                     }
+                },
+                {
+                    "type": "energy",
+                    "to": "target",
+                    "amount": -40
                 }
             ]
         },
         "role": "marksman",
         "passive": {
-            "name": "Marksman",
-            "text": "Deals 60% more damage to targets below half health.",
+            "name": "Dead Calm",
+            "text": "Its first shot always crits, and it hits wounded targets 30% harder.",
             "rules": {
-                "wounded_bonus_pct": 60
+                "opening_crit": 1,
+                "wounded_bonus_pct": 30
             }
         },
         "star_perks": {
@@ -788,12 +880,16 @@
             "attack": 75,
             "range": 1,
             "attack_interval": 8,
-            "move_interval": 4
+            "move_interval": 4,
+            "armor": 4,
+            "crit_pct": 18,
+            "crit_dmg_pct": 175
         },
         "energy": {
             "max": 60,
-            "start": 0,
-            "per_attack": 10
+            "start": 30,
+            "per_attack": 10,
+            "per_second": 6
         },
         "ability": {
             "name": "Twist the Knife",
@@ -843,12 +939,16 @@
             "attack": 70,
             "range": 1,
             "attack_interval": 9,
-            "move_interval": 5
+            "move_interval": 5,
+            "armor": 6,
+            "crit_pct": 22,
+            "crit_dmg_pct": 175
         },
         "energy": {
             "max": 70,
-            "start": 10,
-            "per_attack": 10
+            "start": 40,
+            "per_attack": 10,
+            "per_second": 6
         },
         "ability": {
             "name": "Smoke Screen",
@@ -907,12 +1007,16 @@
             "attack": 100,
             "range": 1,
             "attack_interval": 7,
-            "move_interval": 4
+            "move_interval": 4,
+            "armor": 8,
+            "crit_pct": 26,
+            "crit_dmg_pct": 175
         },
         "energy": {
             "max": 80,
-            "start": 20,
-            "per_attack": 10
+            "start": 40,
+            "per_attack": 10,
+            "per_second": 6
         },
         "ability": {
             "name": "Assassinate",
@@ -967,12 +1071,14 @@
             "attack": 45,
             "range": 3,
             "attack_interval": 10,
-            "move_interval": 6
+            "move_interval": 6,
+            "armor": 1
         },
         "energy": {
             "max": 60,
             "start": 0,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 5
         },
         "ability": {
             "name": "Tug",
@@ -1016,20 +1122,22 @@
         "tier": 3,
         "traits": ["control", "support"],
         "stats": {
-            "hp": 750,
-            "attack": 55,
+            "hp": 850,
+            "attack": 66,
             "range": 3,
-            "attack_interval": 12,
-            "move_interval": 7
+            "attack_interval": 11,
+            "move_interval": 7,
+            "armor": 3
         },
         "energy": {
             "max": 80,
             "start": 10,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 5
         },
         "ability": {
             "name": "Collapse",
-            "text": "Drags everything near its target together, hurts and stuns it.",
+            "text": "Drags everything near its target together, hurts and slows it.",
             "effects": [
                 {
                     "type": "pull",
@@ -1044,19 +1152,20 @@
                     "radius": 1
                 },
                 {
-                    "type": "stun",
+                    "type": "slow",
                     "to": "enemies_near_target",
                     "radius": 1,
-                    "ticks": 12
+                    "pct": 45,
+                    "ticks": 40
                 }
             ]
         },
         "role": "caster",
         "passive": {
             "name": "Overcharge",
-            "text": "Starts the fight with 40 Energy.",
+            "text": "Keeps 40 Energy after casting, so it casts again sooner.",
             "rules": {
-                "opening_energy": 40
+                "cast_refund": 40
             }
         },
         "star_perks": {
@@ -1070,6 +1179,12 @@
                     "cast_stun": 10
                 }
             }
+        },
+        "attack": {
+            "kind": "chain",
+            "jumps": 1,
+            "falloff_pct": 50,
+            "text": "Its attacks jump to a second enemy near the target for half damage."
         }
     },
     {
@@ -1083,12 +1198,14 @@
             "attack": 90,
             "range": 4,
             "attack_interval": 12,
-            "move_interval": 8
+            "move_interval": 8,
+            "armor": 5
         },
         "energy": {
             "max": 100,
             "start": 30,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 6
         },
         "ability": {
             "name": "Event Horizon",
@@ -1117,10 +1234,9 @@
         "role": "caster",
         "passive": {
             "name": "Gravity Well",
-            "text": "Gains 5% attack every second, up to double, and its ultimate stuns for a second longer.",
+            "text": "Enemies within 2 tiles attack 20% slower.",
             "rules": {
-                "ramp_pct": 5,
-                "cast_stun": 10
+                "slow_aura_pct": 20
             }
         },
         "star_perks": {
@@ -1147,13 +1263,15 @@
             "attack": 50,
             "range": 1,
             "attack_interval": 10,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 8
         },
         "energy": {
             "max": 70,
             "start": 0,
             "per_attack": 10,
-            "per_hit": 6
+            "per_hit": 6,
+            "per_second": 5
         },
         "ability": {
             "name": "Bark Skin",
@@ -1190,6 +1308,11 @@
                     "aura_guard_pct": 15
                 }
             }
+        },
+        "attack": {
+            "kind": "ward_ally",
+            "pct": 150,
+            "text": "Instead of attacking it shields an ally in range without a shield for 150% of its attack."
         }
     },
     {
@@ -1199,16 +1322,18 @@
         "tier": 3,
         "traits": ["roots", "ranged"],
         "stats": {
-            "hp": 700,
+            "hp": 760,
             "attack": 65,
             "range": 3,
             "attack_interval": 11,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 3
         },
         "energy": {
             "max": 80,
             "start": 10,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 5
         },
         "ability": {
             "name": "Entangle",
@@ -1268,17 +1393,19 @@
         "tier": 4,
         "traits": ["roots", "frontline"],
         "stats": {
-            "hp": 1300,
+            "hp": 1250,
             "attack": 80,
             "range": 1,
             "attack_interval": 11,
-            "move_interval": 8
+            "move_interval": 8,
+            "armor": 52
         },
         "energy": {
             "max": 90,
             "start": 20,
             "per_attack": 10,
-            "per_hit": 5
+            "per_hit": 5,
+            "per_second": 3
         },
         "ability": {
             "name": "Overgrowth",
@@ -1305,9 +1432,9 @@
         "role": "tank",
         "passive": {
             "name": "Ancient Roots",
-            "text": "Heals 2% of its health every second, and allies next to it take 10% less damage.",
+            "text": "Heals 1.5% of its health every second, and allies next to it take 10% less damage.",
             "rules": {
-                "regen_pm": 20,
+                "regen_pm": 15,
                 "aura_guard_pct": 10
             }
         },
@@ -1336,12 +1463,15 @@
             "attack": 35,
             "range": 1,
             "attack_interval": 6,
-            "move_interval": 5
+            "move_interval": 5,
+            "armor": 14,
+            "crit_pct": 5
         },
         "energy": {
             "max": 50,
             "start": 0,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 4
         },
         "ability": {
             "name": "Cloud",
@@ -1374,6 +1504,12 @@
                     "kill_attack_pct": 12
                 }
             }
+        },
+        "attack": {
+            "kind": "volley",
+            "shots": 2,
+            "pct": 60,
+            "text": "Attacks two enemies in range at once, for 60% each."
         }
     },
     {
@@ -1383,16 +1519,18 @@
         "tier": 3,
         "traits": ["swarm", "support"],
         "stats": {
-            "hp": 650,
-            "attack": 45,
+            "hp": 700,
+            "attack": 50,
             "range": 3,
             "attack_interval": 8,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 11
         },
         "energy": {
             "max": 70,
             "start": 10,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 5
         },
         "ability": {
             "name": "Reboot",
@@ -1412,10 +1550,10 @@
         },
         "role": "support",
         "passive": {
-            "name": "Mesh Network",
-            "text": "Attacks 4% faster for every other living ally.",
+            "name": "Backup Power",
+            "text": "Adjacent allies gain 3 Energy every second.",
             "rules": {
-                "swarm_pct": 4
+                "aura_energy": 3
             }
         },
         "star_perks": {
@@ -1429,6 +1567,11 @@
                     "aura_guard_pct": 15
                 }
             }
+        },
+        "attack": {
+            "kind": "charge_ally",
+            "amount": 8,
+            "text": "Instead of attacking it gives the ally in range closest to its ultimate 8 Energy."
         }
     },
     {
@@ -1439,15 +1582,17 @@
         "traits": ["swarm", "ranged"],
         "stats": {
             "hp": 800,
-            "attack": 60,
+            "attack": 56,
             "range": 4,
             "attack_interval": 7,
-            "move_interval": 8
+            "move_interval": 8,
+            "armor": 4
         },
         "energy": {
             "max": 80,
             "start": 20,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 5
         },
         "ability": {
             "name": "Locust Storm",
@@ -1477,9 +1622,9 @@
         "role": "caster",
         "passive": {
             "name": "Brood Mother",
-            "text": "Attacks 4% faster for every other living ally.",
+            "text": "Attacks 3% faster for every other living ally.",
             "rules": {
-                "swarm_pct": 4
+                "swarm_pct": 3
             }
         },
         "star_perks": {
@@ -1493,6 +1638,12 @@
                     "cast_stun": 10
                 }
             }
+        },
+        "attack": {
+            "kind": "chain",
+            "jumps": 2,
+            "falloff_pct": 45,
+            "text": "Its attacks jump twice, to enemies near the last one hit, for 55% then 10%."
         }
     },
     {
@@ -1502,17 +1653,20 @@
         "tier": 2,
         "traits": ["undying", "frontline"],
         "stats": {
-            "hp": 800,
-            "attack": 55,
+            "hp": 850,
+            "attack": 64,
             "range": 1,
             "attack_interval": 10,
-            "move_interval": 7
+            "move_interval": 7,
+            "armor": 20,
+            "crit_pct": 5
         },
         "energy": {
             "max": 70,
             "start": 0,
             "per_attack": 10,
-            "per_hit": 5
+            "per_hit": 5,
+            "per_second": 4
         },
         "ability": {
             "name": "Drain",
@@ -1559,16 +1713,19 @@
         "tier": 3,
         "traits": ["undying", "skirmisher"],
         "stats": {
-            "hp": 650,
-            "attack": 80,
+            "hp": 720,
+            "attack": 88,
             "range": 1,
             "attack_interval": 9,
-            "move_interval": 5
+            "move_interval": 5,
+            "armor": 26,
+            "crit_pct": 5
         },
         "energy": {
             "max": 80,
             "start": 10,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 4
         },
         "ability": {
             "name": "Soul Rip",
@@ -1597,10 +1754,10 @@
         },
         "role": "bruiser",
         "passive": {
-            "name": "Soul Siphon",
-            "text": "Heals for 25% of the damage it deals.",
+            "name": "Phase",
+            "text": "A quarter of the attacks against it miss.",
             "rules": {
-                "lifesteal_pct": 25
+                "evade_pct": 25
             }
         },
         "star_perks": {
@@ -1623,17 +1780,20 @@
         "tier": 5,
         "traits": ["undying", "frontline"],
         "stats": {
-            "hp": 1600,
+            "hp": 1350,
             "attack": 110,
             "range": 1,
             "attack_interval": 10,
-            "move_interval": 8
+            "move_interval": 8,
+            "armor": 38,
+            "crit_pct": 5
         },
         "energy": {
             "max": 100,
             "start": 40,
             "per_attack": 10,
-            "per_hit": 5
+            "per_hit": 5,
+            "per_second": 4
         },
         "ability": {
             "name": "Rise Again",
@@ -1642,12 +1802,12 @@
                 {
                     "type": "immune",
                     "to": "self",
-                    "ticks": 30
+                    "ticks": 20
                 },
                 {
                     "type": "heal",
                     "to": "self",
-                    "amount": 500
+                    "amount": 400
                 },
                 {
                     "type": "damage",
@@ -1689,25 +1849,31 @@
             "attack": 50,
             "range": 2,
             "attack_interval": 9,
-            "move_interval": 4
+            "move_interval": 4,
+            "armor": 1,
+            "crit_pct": 13,
+            "crit_dmg_pct": 165
         },
         "energy": {
             "max": 60,
-            "start": 0,
-            "per_attack": 10
+            "start": 10,
+            "per_attack": 10,
+            "per_second": 6
         },
         "ability": {
-            "name": "Dive",
-            "text": "Dives onto its target and strikes hard.",
+            "name": "Strafing Dive",
+            "text": "A hard pass over its target, then it flies 40% faster for 3 seconds.",
             "effects": [
-                {
-                    "type": "dash",
-                    "to": "self"
-                },
                 {
                     "type": "damage",
                     "to": "target",
                     "amount": 130
+                },
+                {
+                    "type": "haste",
+                    "to": "self",
+                    "pct": 40,
+                    "ticks": 30
                 }
             ]
         },
@@ -1736,12 +1902,16 @@
             "attack": 85,
             "range": 3,
             "attack_interval": 10,
-            "move_interval": 5
+            "move_interval": 5,
+            "armor": 3,
+            "crit_pct": 19,
+            "crit_dmg_pct": 165
         },
         "energy": {
             "max": 80,
-            "start": 10,
-            "per_attack": 10
+            "start": 20,
+            "per_attack": 10,
+            "per_second": 6
         },
         "ability": {
             "name": "Missile Salvo",
@@ -1781,6 +1951,12 @@
                     "wound_on_hit": 30
                 }
             }
+        },
+        "attack": {
+            "kind": "volley",
+            "shots": 2,
+            "pct": 70,
+            "text": "Attacks two enemies in range at once, for 70% each."
         }
     },
     {
@@ -1790,16 +1966,20 @@
         "tier": 4,
         "traits": ["flight", "skirmisher"],
         "stats": {
-            "hp": 750,
-            "attack": 110,
+            "hp": 700,
+            "attack": 78,
             "range": 2,
             "attack_interval": 8,
-            "move_interval": 4
+            "move_interval": 4,
+            "armor": 4,
+            "crit_pct": 18,
+            "crit_dmg_pct": 165
         },
         "energy": {
             "max": 80,
             "start": 20,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 6
         },
         "ability": {
             "name": "Barrel Roll",
@@ -1825,10 +2005,10 @@
         },
         "role": "marksman",
         "passive": {
-            "name": "Evasive",
-            "text": "Takes 35% less damage from melee attackers.",
+            "name": "Afterburner",
+            "text": "Attacks 40% faster for the first 5 seconds.",
             "rules": {
-                "melee_guard": 35
+                "opening_haste": 40
             }
         },
         "star_perks": {

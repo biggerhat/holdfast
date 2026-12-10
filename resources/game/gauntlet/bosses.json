@@ -1,0 +1,35 @@
+{
+    "bosses": [
+        { "id": "ironhide", "name": "Ironhide", "text": "A wall of metal: far more health and armor.", "bonus": { "hp_pct": 30, "armor": 10 } },
+        {
+            "id": "swarm-mother",
+            "name": "The Swarm Mother",
+            "text": "Attacks much faster, and faster still with every ally beside it.",
+            "bonus": { "attack_speed_pct": 25, "swarm_pct": 2 }
+        },
+        {
+            "id": "dread-marksman",
+            "name": "The Dread Marksman",
+            "text": "Hits harder, crits often, and its crits hurt.",
+            "bonus": { "attack_pct": 25, "crit_pct": 20, "crit_dmg_pct": 50 }
+        },
+        {
+            "id": "phantom-regent",
+            "name": "The Phantom Regent",
+            "text": "Dodges attacks and opens the fight fast.",
+            "bonus": { "evade_pct": 20, "opening_haste": 40, "attack_speed_pct": 10 }
+        },
+        {
+            "id": "siege-titan",
+            "name": "The Siege Titan",
+            "text": "Huge health, thorns that return damage, and slow regeneration.",
+            "bonus": { "hp_pct": 40, "thorns_pct": 15, "regen_pm": 5 }
+        },
+        {
+            "id": "overmind",
+            "name": "The Overmind",
+            "text": "Starts with Energy, steals life, and is stronger all round.",
+            "bonus": { "opening_energy": 40, "lifesteal_pct": 10, "hp_pct": 15, "attack_pct": 15 }
+        }
+    ]
+}

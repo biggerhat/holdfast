@@ -59,6 +59,21 @@ final class Combatant
     /** Permanent attack percent earned by kills. */
     public int $killPct = 0;
 
+    /** The unit's role (it decides who the unit goes for). */
+    public string $role = '';
+
+    /** How its basic attack works: `['kind' => 'normal']` or one of UnitRegistry::ATTACKS with its parameters. @var array<string, mixed> */
+    public array $attackKind = ['kind' => 'normal'];
+
+    /** Basic attacks made so far (for every Nth attack and for the crit roll). */
+    public int $attacks = 0;
+
+    /** Attacks aimed at it so far (for its evade rolls). */
+    public int $faced = 0;
+
+    /** What its crit rolls are named after: the same for a unit and its mirror image. */
+    public string $critKey = '';
+
     public bool $revived = false;
 
     public bool $lowWardUsed = false;
@@ -84,6 +99,10 @@ final class Combatant
         public readonly int $starPct,
         int $startEnergy,
         public readonly int $energyPerHit = 0,
+        public readonly int $energyPerSecond = 0,
+        public readonly int $armor = 0,
+        public readonly int $critPct = 0,
+        public readonly int $critDmgPct = 150,
     ) {
         $this->hp = $maxHp;
         $this->energy = $startEnergy;

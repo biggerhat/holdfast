@@ -1,31 +1,20 @@
 <script setup lang="ts">
-import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
+import UnitCard from '@/components/gauntlet/UnitCard.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
-import { ROLE_LABEL, ruleText, tierText } from '@/lib/gauntlet';
+import { tierText } from '@/lib/gauntlet';
+import type { UnitInfo } from '@/types/gauntlet';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
-interface Unit {
-    id: string;
-    name: string;
-    tier: number;
-    theme: string;
-    traits: string[];
-    stats: { hp: number; attack: number; range: number };
-    role: string | null;
-    passive: { name: string; text: string } | null;
-    star_perks: Record<string, Record<string, number>>;
-    ability: { name: string; text: string } | null;
-}
 interface Trait {
     id: string;
     name: string;
     kind: string;
     tiers: { count: number; buffs: Record<string, number>; rules: Record<string, number> }[];
 }
-const props = defineProps<{ units: Unit[]; traits: Trait[]; commanders: { id: string; name: string }[] }>();
+const props = defineProps<{ units: UnitInfo[]; traits: Trait[]; commanders: { id: string; name: string }[] }>();
 
-const traitName = (id: string) => props.traits.find((t) => t.id === id)?.name ?? id;
+const traitNames = computed(() => Object.fromEntries(props.traits.map((t) => [t.id, t.name])));
 const commanderName = (id: string) => props.commanders.find((c) => c.id === id)?.name ?? id;
 
 const theme = ref<string>('');
@@ -71,28 +60,8 @@ const themes = computed(() => props.traits.filter((t) => t.kind === 'theme'));
                     </button>
                 </div>
                 <ul class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="unit-list">
-                    <li v-for="u in shown" :key="u.id" class="rounded-sm border border-slate-800 bg-slate-900/60 p-4">
-                        <div class="flex items-center gap-3">
-                            <UnitIcon :id="u.id" :size="36" class="shrink-0 text-cyan-300" />
-                            <h3 class="min-w-0 flex-1 text-lg font-bold">{{ u.name }}</h3>
-                            <span class="hud-num text-sm text-amber-300">Tier {{ u.tier }}</span>
-                        </div>
-                        <p class="text-xs uppercase tracking-widest text-slate-400">
-                            {{ commanderName(u.theme) }} · {{ u.traits.map(traitName).join(' · ') }}
-                        </p>
-                        <p class="hud-num mt-2 text-sm text-slate-300">HP {{ u.stats.hp }} · ATK {{ u.stats.attack }} · RNG {{ u.stats.range }}</p>
-                        <p v-if="u.role" class="mt-2 text-sm text-slate-300">
-                            <strong class="text-slate-100">{{ ROLE_LABEL[u.role] ?? u.role }}.</strong>
-                            <template v-if="u.passive">
-                                <strong class="text-slate-100">{{ u.passive.name }}:</strong> {{ u.passive.text }}</template
-                            >
-                        </p>
-                        <p v-if="u.ability" class="mt-2 text-sm text-slate-300">
-                            <strong class="text-slate-100">Ultimate: {{ u.ability.name }}.</strong> {{ u.ability.text }}
-                        </p>
-                        <ul class="mt-2 space-y-0.5 text-xs text-amber-200">
-                            <li v-for="(rules, star) in u.star_perks" :key="star">{{ '★'.repeat(Number(star)) }} {{ ruleText(rules) }}</li>
-                        </ul>
+                    <li v-for="u in shown" :key="u.id" class="h-full">
+                        <UnitCard :unit="u" :trait-names="traitNames" :badge="`Tier ${u.tier}`" :commander="commanderName(u.theme)" roomy perks />
                     </li>
                 </ul>
             </section>

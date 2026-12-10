@@ -3,6 +3,7 @@
 namespace App\Services\Gauntlet;
 
 use App\Game\Gauntlet\Run\Picks;
+use App\Game\Gauntlet\Run\Relics;
 use App\Game\Gauntlet\Run\Rules;
 use App\Game\Gauntlet\Run\RunEngine;
 use App\Game\Gauntlet\UnitRegistry;
@@ -34,9 +35,14 @@ final class RunView
             'walls' => $run->walls,
             'wallsAllowed' => $run->wallsAllowed(),
             'opponent' => $run->opponent['label'] ?? null,
+            'boss' => $run->opponent['boss'] ?? null,
+            'bossEvery' => Rules::BOSS_EVERY,
+            'relics' => array_map(fn (string $id) => $this->relicView($id), $run->relics),
+            'offer' => $run->offer === null ? null : array_map(fn (string $id) => $this->relicView($id), $run->offer),
+            'skipGold' => Rules::RELIC_SKIP_GOLD,
             // a Coach that scouts shows what the opponent fields
             'matchup' => $this->matchup($run),
-            'scouted' => $run->effect('scout') > 0 ? array_map(fn (array $u) => ['unit' => $u['unit'], 'star' => $u['star']], $run->opponent['units'] ?? []) : null,
+            'scouted' => $run->effect('scout') > 0 ? array_map(fn (array $u) => ['unit' => $u['unit'], 'star' => $u['star'], 'role' => $this->registry->unit($u['unit'])['role'] ?? null], $run->opponent['units'] ?? []) : null,
             'picks' => $run->picks,
             'commanderPercent' => Rules::commanderPercent($run->round),
             'commanderRank' => Rules::commanderRank($run->round),
@@ -91,12 +97,20 @@ final class RunView
         };
     }
 
+    /** @return array{id: string, name: string, text: string} */
+    private function relicView(string $id): array
+    {
+        $r = Relics::default()->relic($id);
+
+        return ['id' => $r['id'], 'name' => $r['name'], 'text' => $r['text']];
+    }
+
     /** @return array<string, array<string, mixed>> every unit, for names, costs, stats and abilities */
     public function catalogue(): array
     {
         $out = [];
         foreach ($this->registry->units() as $id => $u) {
-            $out[$id] = ['id' => $id, 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits'], 'stats' => $u['stats'], 'role' => $u['role'] ?? null, 'passive' => isset($u['passive']) ? ['name' => $u['passive']['name'], 'text' => $u['passive']['text']] : null, 'star_perks' => array_map(fn (array $p) => $p['rules'] ?? [], $u['star_perks'] ?? []), 'energy' => $u['energy'] ?? null, 'ability' => isset($u['ability']) ? ['name' => $u['ability']['name'], 'text' => $u['ability']['text']] : null];
+            $out[$id] = ['id' => $id, 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits'], 'stats' => $u['stats'], 'role' => $u['role'] ?? null, 'attack' => isset($u['attack']) && $u['attack']['kind'] !== 'normal' ? ['kind' => $u['attack']['kind'], 'text' => $u['attack']['text']] : null, 'passive' => isset($u['passive']) ? ['name' => $u['passive']['name'], 'text' => $u['passive']['text']] : null, 'star_perks' => array_map(fn (array $p) => $p['rules'] ?? [], $u['star_perks'] ?? []), 'energy' => $u['energy'] ?? null, 'ability' => isset($u['ability']) ? ['name' => $u['ability']['name'], 'text' => $u['ability']['text']] : null];
         }
 
         return $out;

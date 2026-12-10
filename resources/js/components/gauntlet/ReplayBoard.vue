@@ -11,23 +11,27 @@ interface ArenaCell extends HexCell {
     terrain: string;
 }
 
-const props = defineProps<{
-    cells: ArenaCell[];
-    walls: string[];
-    units: UnitState[];
-    floaters: Floater[];
-    strikes: Strike[];
-    /** unit id => the Commander whose emblem it wears */
-    themes: Record<string, string>;
-    /** how long a glide takes, in ms (0 while scrubbing) */
-    glideMs: number;
-    /** tiles that can be chosen: they are lit, join the Tab order and send `hex` when chosen */
-    highlight?: Set<string>;
-    /** the tile that is picked up, ringed */
-    selected?: string | null;
-    /** health, shield and energy bars on the units (off while arranging a board) */
-    bars?: boolean;
-}>();
+// (an optional boolean prop that is left out reads as false in Vue, so the default has to be said)
+const props = withDefaults(
+    defineProps<{
+        cells: ArenaCell[];
+        walls: string[];
+        units: UnitState[];
+        floaters: Floater[];
+        strikes: Strike[];
+        /** unit id => the Commander whose emblem it wears */
+        themes: Record<string, string>;
+        /** how long a glide takes, in ms (0 while scrubbing) */
+        glideMs: number;
+        /** tiles that can be chosen: they are lit, join the Tab order and send `hex` when chosen */
+        highlight?: Set<string>;
+        /** the tile that is picked up, ringed */
+        selected?: string | null;
+        /** health, shield and energy bars on the units (off while arranging a board) */
+        bars?: boolean;
+    }>(),
+    { bars: true, highlight: undefined, selected: null },
+);
 const emit = defineEmits<{ hex: [key: string] }>();
 
 const SIZE = 34;
@@ -184,7 +188,7 @@ const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 
                     u.unit[0].toUpperCase()
                 }}</text>
                 <text y="-19" text-anchor="middle" class="fill-amber-300 text-[9px]">{{ '★'.repeat(u.star) }}</text>
-                <template v-if="bars !== false">
+                <g v-if="bars" data-testid="unit-bars">
                     <rect x="-18.5" y="19.5" width="37" height="7" rx="1" fill="#05080f" stroke="#334155" stroke-width="0.8" />
                     <rect x="-17.5" y="20.5" :width="35 * Math.max(0, u.hp / u.maxHp)" height="5" :fill="healthColour(u.hp / u.maxHp)" />
                     <rect v-if="u.ward > 0" x="-17.5" y="20.5" :width="Math.min(35, (35 * u.ward) / u.maxHp)" height="2.2" fill="#7dd3fc" />
@@ -203,7 +207,7 @@ const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 
                         <circle r="4.6" :fill="b.fill" stroke="#05080f" stroke-width="0.8" />
                         <text y="2.2" text-anchor="middle" class="text-[6.5px] font-bold" fill="#05080f">{{ b.letter }}</text>
                     </g>
-                </template>
+                </g>
             </g>
             <g class="pointer-events-none">
                 <text
@@ -216,7 +220,7 @@ const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 
                     :opacity="1 - f.age * f.age"
                     :style="{
                         fill: FLOATER_FILL[f.kind],
-                        fontSize: '15px',
+                        fontSize: f.crit ? '21px' : '15px',
                         fontWeight: 700,
                         paintOrder: 'stroke',
                         stroke: '#05080f',

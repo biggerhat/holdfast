@@ -59,8 +59,11 @@ final class RunBot
     private function rating(string $unit): int
     {
         $s = $this->registry->unit($unit)['stats'];
+        // armor makes health go further; crits make the attack hit harder on average
+        $health = $s['hp'] * (100 + ($s['armor'] ?? 0)) / 100;
+        $attack = $s['attack'] * (1 + ($s['crit_pct'] ?? 0) * (($s['crit_dmg_pct'] ?? 150) - 100) / 10000);
 
-        return (int) sqrt($s['hp'] * $s['attack'] * 10 / $s['attack_interval']);
+        return (int) sqrt($health * $attack * 10 / $s['attack_interval']);
     }
 
     /** @return array<string, mixed> the next action to take this round */
@@ -72,6 +75,13 @@ final class RunBot
             $this->planned = false;
             $this->arranged = false;
             $this->queue = [];
+        }
+        if ($run->offer !== null) {
+            // the best of the relics on offer, by the score each carries in relics.json
+            $scores = array_map(fn (string $id) => Relics::default()->relic($id)['score'] ?? 0, $run->offer);
+            arsort($scores);
+
+            return ['type' => 'relic', 'index' => array_key_first($scores)];
         }
         if ($this->queue !== []) {
             return array_shift($this->queue);
@@ -243,8 +253,10 @@ final class RunBot
     private function backliner(string $unit): int
     {
         $def = $this->registry->unit($unit);
+        $base = min($def['stats']['range'] + (in_array('support', $def['traits'], true) ? 1 : 0), 4) - 1 + (int) ($def['stats']['range'] > 1);
 
-        return min($def['stats']['range'] + (in_array('support', $def['traits'], true) ? 1 : 0), 4) - 1 + (int) ($def['stats']['range'] > 1);
+        // a unit whose attack looks after allies belongs behind the ones that fight
+        return in_array($def['attack']['kind'] ?? 'normal', ['heal_ally', 'ward_ally', 'charge_ally'], true) ? max($base, 2) : $base;
     }
 
     /** A fight won is worth more than any amount of health left in a lost one. */

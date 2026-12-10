@@ -13,7 +13,7 @@ final class UnitRegistry
     public const RULES = [
         'revive_pct', 'leap', 'swarm_pct', 'cast_stun', 'melee_guard', 'regen_pm', 'thorns_pct', 'opening_ward_pct', 'splash_pct',
         'pierce_pct', 'wounded_bonus_pct', 'wound_on_hit', 'kill_attack_pct', 'ramp_pct', 'lifesteal_pct', 'low_ward_pct',
-        'aura_guard_pct', 'opening_energy',
+        'aura_guard_pct', 'opening_energy', 'evade_pct', 'opening_haste', 'aura_energy', 'opening_crit', 'cast_refund', 'slow_aura_pct',
     ];
 
     public const ROLES = ['tank', 'bruiser', 'assassin', 'marksman', 'caster', 'support'];
@@ -28,7 +28,14 @@ final class UnitRegistry
 
     public const TARGETS = ['target', 'self', 'ally_lowest', 'all_allies', 'enemies_near_target', 'enemies_chain'];
 
-    public const BUFFS = ['hp_pct', 'attack_pct', 'attack_speed_pct'];
+    /** What a trait, a Commander or (later) equipment may add: percentages of health, attack and speed, and flat armor and crit. */
+    public const BUFFS = ['hp_pct', 'attack_pct', 'attack_speed_pct', 'armor', 'crit_pct', 'crit_dmg_pct'];
+
+    /** How a unit's basic attack works, and the whole-number parameters each kind needs. */
+    public const ATTACKS = [
+        'normal' => [], 'heavy' => ['every', 'pct'], 'chain' => ['jumps', 'falloff_pct'], 'volley' => ['shots', 'pct'],
+        'heal_ally' => ['pct'], 'ward_ally' => ['pct'], 'charge_ally' => ['amount'], 'mark' => ['pct', 'ticks'],
+    ];
 
     private static ?self $default = null;
 
@@ -140,6 +147,28 @@ final class UnitRegistry
                 throw new InvalidArgumentException("Unit {$id}: stat {$stat} must be a whole number.");
             }
         }
+        foreach (['armor', 'crit_pct', 'crit_dmg_pct'] as $stat) {
+            if (isset($unit['stats'][$stat]) && (! is_int($unit['stats'][$stat]) || $unit['stats'][$stat] < 0)) {
+                throw new InvalidArgumentException("Unit {$id}: stat {$stat} must be a whole number.");
+            }
+        }
+        if (isset($unit['attack'])) {
+            $kind = $unit['attack']['kind'] ?? null;
+            if (! isset(self::ATTACKS[$kind])) {
+                throw new InvalidArgumentException("Unit {$id}: unknown attack {$kind}.");
+            }
+            foreach (self::ATTACKS[$kind] as $param) {
+                if (! is_int($unit['attack'][$param] ?? null) || $unit['attack'][$param] < 0) {
+                    throw new InvalidArgumentException("Unit {$id}: attack {$kind} needs a whole number {$param}.");
+                }
+            }
+            if ($kind === 'mark' && ! in_array($unit['attack']['status'] ?? null, ['sunder', 'wound'], true)) {
+                throw new InvalidArgumentException("Unit {$id}: a mark is sunder or wound.");
+            }
+            if ($kind !== 'normal' && ! is_string($unit['attack']['text'] ?? null)) {
+                throw new InvalidArgumentException("Unit {$id}: an attack needs text.");
+            }
+        }
         foreach ($unit['traits'] ?? [] as $trait) {
             if (! isset($this->traits[$trait])) {
                 throw new InvalidArgumentException("Unit {$id}: unknown trait {$trait}.");
@@ -149,8 +178,8 @@ final class UnitRegistry
             throw new InvalidArgumentException("Unit {$id}: energy and ability go together.");
         }
         if (isset($unit['energy'])) {
-            foreach (['max', 'start', 'per_attack', 'per_hit'] as $key) {
-                if (! is_int($unit['energy'][$key] ?? ($key === 'per_hit' ? 0 : null)) || ($unit['energy'][$key] ?? 0) < 0) {
+            foreach (['max', 'start', 'per_attack', 'per_hit', 'per_second'] as $key) {
+                if (! is_int($unit['energy'][$key] ?? (in_array($key, ['per_hit', 'per_second'], true) ? 0 : null)) || ($unit['energy'][$key] ?? 0) < 0) {
                     throw new InvalidArgumentException("Unit {$id}: energy.{$key} must be a whole number.");
                 }
             }

@@ -1,0 +1,61 @@
+{
+    "relics": [
+        { "id": "plated-core", "name": "Plated Core", "text": "Every unit has 6 more armor.", "bonus": { "armor": 6 }, "score": 8 },
+        { "id": "overclock-coil", "name": "Overclock Coil", "text": "Every unit attacks 8% faster.", "bonus": { "attack_speed_pct": 8 }, "score": 9 },
+        { "id": "hardened-alloys", "name": "Hardened Alloys", "text": "Every unit has 10% more health.", "bonus": { "hp_pct": 10 }, "score": 9 },
+        { "id": "weapons-cache", "name": "Weapons Cache", "text": "Every unit hits 8% harder.", "bonus": { "attack_pct": 8 }, "score": 9 },
+        { "id": "targeting-lens", "name": "Targeting Lens", "text": "Every unit crits 8% more often.", "bonus": { "crit_pct": 8 }, "score": 7 },
+        {
+            "id": "capacitor",
+            "name": "Capacitor",
+            "text": "Every unit starts the fight with 20 Energy.",
+            "bonus": { "opening_energy": 20 },
+            "score": 8
+        },
+        { "id": "phase-cloak", "name": "Phase Cloak", "text": "Every unit dodges 8% of attacks.", "bonus": { "evade_pct": 8 }, "score": 7 },
+        {
+            "id": "regen-lattice",
+            "name": "Regen Lattice",
+            "text": "Every unit heals 0.6% of its health a second.",
+            "bonus": { "regen_pm": 6 },
+            "score": 6
+        },
+        { "id": "jammer", "name": "Jammer", "text": "Enemy units have 8 less armor.", "enemy": { "armor": -8 }, "score": 7 },
+        {
+            "id": "siege-charges",
+            "name": "Siege Charges",
+            "text": "Every unit hits wounded enemies (under half health) 15% harder.",
+            "bonus": { "wounded_bonus_pct": 15 },
+            "score": 6
+        },
+        {
+            "id": "thorn-mesh",
+            "name": "Thorn Mesh",
+            "text": "Every unit returns 10% of the damage it takes to the attacker.",
+            "bonus": { "thorns_pct": 10 },
+            "score": 6
+        },
+        {
+            "id": "safeguard-field",
+            "name": "Safeguard Field",
+            "text": "Every unit shields 15% of its health once when it drops below half.",
+            "bonus": { "low_ward_pct": 15 },
+            "score": 7
+        },
+        { "id": "siphon", "name": "Siphon", "text": "Every unit heals for 6% of the damage it deals.", "bonus": { "lifesteal_pct": 6 }, "score": 6 },
+        {
+            "id": "opening-salvo",
+            "name": "Opening Salvo",
+            "text": "Every unit attacks 20% faster for the first five seconds.",
+            "bonus": { "opening_haste": 20 },
+            "score": 5
+        },
+        {
+            "id": "weakening-field",
+            "name": "Weakening Field",
+            "text": "Enemy units have 5% less health and attack.",
+            "enemy": { "hp_pct": -5, "attack_pct": -5 },
+            "score": 8
+        }
+    ]
+}

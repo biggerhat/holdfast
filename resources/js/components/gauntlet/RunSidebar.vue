@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ROLE_LABEL, ruleText, tierText } from '@/lib/gauntlet';
+import UnitCard from '@/components/gauntlet/UnitCard.vue';
+import { ROLE_LABEL, starText, tierText } from '@/lib/gauntlet';
 import type { Held, PickInfo, RunState, TraitInfo, UnitInfo } from '@/types/gauntlet';
-import { starText } from '@/lib/gauntlet';
+import { computed } from 'vue';
 const props = defineProps<{
     selectedUnit: Held | null;
     run: RunState;
@@ -12,6 +13,7 @@ const props = defineProps<{
     ghostRecord: { round: number; fights: number; wins: number }[];
     over: boolean;
 }>();
+const traitNames = computed(() => Object.fromEntries(Object.entries(props.traitInfo).map(([id, t]) => [id, t.name])));
 const name = (id: string) => props.units[id]?.name ?? id;
 /** A unit's theme is its Commander's id; players see the Commander's name. */
 const commanderName = (theme: string) => props.picks.commanders.find((c) => c.id === theme)?.name ?? theme;
@@ -27,34 +29,18 @@ const traitBonus = (id: string, reached: number, next: number | null) => {
 
 <template>
     <aside class="space-y-4" aria-label="Details">
-        <section v-if="selectedUnit" class="rounded-lg border border-slate-600 bg-slate-900/70 p-3 text-sm" data-testid="unit-card">
-            <h2 class="text-lg font-bold text-slate-100">
-                {{ name(selectedUnit.unit) }} <span class="text-amber-300">{{ starText(selectedUnit.star) }}</span>
-            </h2>
-            <p class="text-xs text-slate-400">Tier {{ units[selectedUnit.unit].tier }} · {{ commanderName(units[selectedUnit.unit].theme) }}</p>
-            <p class="mt-2 text-slate-300">
-                {{ units[selectedUnit.unit].stats.hp }} health, {{ units[selectedUnit.unit].stats.attack }} attack, range
-                {{ units[selectedUnit.unit].stats.range }}.
-                <span class="text-slate-400">(Stars multiply health and attack: ×1.8 and ×3.2.)</span>
-            </p>
-            <p v-if="units[selectedUnit.unit].role" class="mt-2 text-slate-300">
-                <strong class="text-slate-100">{{ ROLE_LABEL[units[selectedUnit.unit].role!] ?? units[selectedUnit.unit].role }}.</strong>
-                <template v-if="units[selectedUnit.unit].passive">
-                    <strong class="text-slate-100"> {{ units[selectedUnit.unit].passive?.name }}:</strong>
-                    {{ units[selectedUnit.unit].passive?.text }}
-                </template>
-            </p>
-            <p v-if="units[selectedUnit.unit].ability" class="mt-2 text-slate-300">
-                <strong class="text-slate-100">Ultimate: {{ units[selectedUnit.unit].ability?.name }}</strong
-                >:
-                {{ units[selectedUnit.unit].ability?.text }}
-            </p>
-            <ul class="mt-2 space-y-0.5 text-xs text-amber-200" data-testid="star-perks">
-                <li v-for="(rules, star) in units[selectedUnit.unit].star_perks" :key="star">
-                    <span :class="selectedUnit.star >= Number(star) ? 'font-bold' : 'text-slate-400'">{{ '★'.repeat(Number(star)) }}</span>
-                    <span :class="selectedUnit.star >= Number(star) ? '' : 'text-slate-400'"> {{ ruleText(rules) }}</span>
-                </li>
-            </ul>
+        <section v-if="selectedUnit" aria-label="Selected unit" data-testid="unit-card">
+            <UnitCard
+                :unit="units[selectedUnit.unit]"
+                :trait-names="traitNames"
+                :badge="`Tier ${units[selectedUnit.unit].tier}`"
+                :commander="commanderName(units[selectedUnit.unit].theme)"
+                :star="selectedUnit.star"
+                roomy
+                perks
+            >
+                <p class="text-xs text-slate-300">Each star multiplies health and attack: ×1.8 at two, ×3.2 at three.</p>
+            </UnitCard>
         </section>
         <section v-if="team.length" aria-label="Your team">
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Your team</h2>
@@ -85,8 +71,16 @@ const traitBonus = (id: string, reached: number, next: number | null) => {
         <section v-if="run.scouted && !over" aria-label="The opponent">
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Scouted: {{ run.opponent }}</h2>
             <p class="mt-1 text-sm text-slate-300" data-testid="scouted">
-                {{ run.scouted.map((u) => `${name(u.unit)} ${starText(u.star)}`).join(', ') }}
+                {{ run.scouted.map((u) => `${name(u.unit)} ${starText(u.star)}${u.role ? ` (${ROLE_LABEL[u.role] ?? u.role})` : ''}`).join(', ') }}
             </p>
+        </section>
+        <section v-if="run.relics.length" aria-label="Relics">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Relics</h2>
+            <ul class="mt-1 space-y-1 text-sm" data-testid="relics">
+                <li v-for="r in run.relics" :key="r.id" class="rounded-sm border border-fuchsia-400/40 px-2 py-1">
+                    <span class="font-bold text-slate-100">{{ r.name }}.</span> <span class="text-slate-300">{{ r.text }}</span>
+                </li>
+            </ul>
         </section>
         <section>
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Traits on your board</h2>

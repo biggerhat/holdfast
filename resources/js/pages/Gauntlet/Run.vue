@@ -5,6 +5,8 @@ import RunHud from '@/components/gauntlet/RunHud.vue';
 import RunOver from '@/components/gauntlet/RunOver.vue';
 import RunSidebar from '@/components/gauntlet/RunSidebar.vue';
 import ShopBench from '@/components/gauntlet/ShopBench.vue';
+import RelicDialog from '@/components/gauntlet/RelicDialog.vue';
+import UnitDialog from '@/components/gauntlet/UnitDialog.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { useReplay } from '@/composables/useReplay';
 import { starText } from '@/lib/gauntlet';
@@ -43,6 +45,12 @@ const team = computed(() => {
         { title: 'Sponsor', pick: find(props.picks.sponsors, p.sponsor) },
     ].filter((t) => t.pick);
 });
+
+/** The unit whose whole card is open in a dialog. */
+const inspecting = ref<string | null>(null);
+/** A unit's theme is its Commander's id; players see the Commander's name. */
+const commanderName = (theme: string) => props.picks.commanders.find((c) => c.id === theme)?.name ?? theme;
+const traitNames = computed(() => Object.fromEntries(Object.entries(props.traitInfo).map(([id, t]) => [id, t.name])));
 
 // --- sending actions -----------------------------------------------------------------------------------------
 const busy = ref(false);
@@ -212,8 +220,9 @@ const replay = useReplay(fightSetup, fightEvents);
 const showFight = () => {
     watching.value = true;
 };
-const testFight = () => send({ type: 'rehearse' }, { only: ['run', 'lastFight'], after: () => ((watching.value = true), clear()) });
-const ready = () => send({ type: 'ready' }, { only: ['run', 'lastFight'], after: () => ((watching.value = true), clear()) });
+const testFight = () =>
+    !props.run.offer && send({ type: 'rehearse' }, { only: ['run', 'lastFight'], after: () => ((watching.value = true), clear()) });
+const ready = () => !props.run.offer && send({ type: 'ready' }, { only: ['run', 'lastFight'], after: () => ((watching.value = true), clear()) });
 const watchAgain = () => router.reload({ only: ['lastFight'], onSuccess: showFight });
 const verdict = computed(() => {
     const f = props.lastFight;
@@ -273,7 +282,8 @@ const readyWarnings = computed(() => {
 const watchingFight = computed(() => watching.value && !!props.lastFight);
 function onKey(e: KeyboardEvent) {
     const el = e.target as HTMLElement | null;
-    if (watchingFight.value || e.ctrlKey || e.metaKey || e.altKey || (el && ['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName))) return;
+    if (watchingFight.value || inspecting.value || e.ctrlKey || e.metaKey || e.altKey || (el && ['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName)))
+        return;
     if (e.key === 'Escape') return clear();
     if (over.value) return;
     const k = e.key.toLowerCase();
@@ -359,6 +369,16 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
 
             <div class="grid gap-4 lg:grid-cols-[1fr_17rem]">
                 <section class="space-y-3">
+                    <p
+                        v-if="run.boss && !over"
+                        class="rounded-sm border border-fuchsia-400/60 bg-fuchsia-400/10 px-3 py-2 text-sm text-fuchsia-100"
+                        data-testid="boss-banner"
+                    >
+                        <strong>{{ run.opponent }}.</strong> {{ run.boss.text }} Beat it for a relic.
+                    </p>
+                    <p v-else-if="!over && run.round < run.maxRounds" class="text-xs text-slate-300" data-testid="boss-hint">
+                        Next boss in round {{ Math.ceil(run.round / run.bossEvery) * run.bossEvery }}.
+                    </p>
                     <div class="mx-auto aspect-[4/3] max-h-[32rem] w-full rounded-lg border border-slate-800 bg-slate-950" data-testid="arena">
                         <ReplayBoard
                             :cells="cells"
@@ -402,6 +422,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                         :over="over"
                         :selected="selected"
                         data-sell-zone
+                        @inspect="(unit) => (inspecting = unit)"
                         @bench="onBench"
                         @quick="quickPlace"
                         @buy="(slot) => send({ type: 'buy', slot })"
@@ -413,7 +434,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                         <button
                             type="button"
                             class="rounded-sm bg-fuchsia-400 px-6 py-2 font-bold uppercase tracking-wide text-slate-950 hover:bg-fuchsia-300 disabled:opacity-40"
-                            :disabled="over || busy"
+                            :disabled="over || busy || !!run.offer"
                             data-testid="ready"
                             @click="ready"
                         >
@@ -478,6 +499,24 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                 />
             </div>
         </div>
+
+        <RelicDialog
+            v-if="run.offer && !over && !watchingFight"
+            :offer="run.offer"
+            :skip-gold="run.skipGold"
+            :busy="busy"
+            @take="(index) => send({ type: 'relic', index })"
+            @skip="send({ type: 'skip_relic' })"
+        />
+
+        <UnitDialog
+            v-if="inspecting && units[inspecting]"
+            :unit="units[inspecting]"
+            :trait-names="traitNames"
+            :badge="`Tier ${units[inspecting].tier}`"
+            :commander="commanderName(units[inspecting].theme)"
+            @close="inspecting = null"
+        />
 
         <!-- a fight, played back -->
         <FightDialog
