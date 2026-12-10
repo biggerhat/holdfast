@@ -1,0 +1,132 @@
+{
+    "icons": {
+        "glider": {
+            "icon": "glider",
+            "author": "skoll"
+        },
+        "skiff-pilot": {
+            "icon": "light-fighter",
+            "author": "lord-berandas"
+        },
+        "gunship": {
+            "icon": "heavy-fighter",
+            "author": "lord-berandas"
+        },
+        "ace": {
+            "icon": "jet-fighter",
+            "author": "delapouite"
+        },
+        "pull-drone": {
+            "icon": "magnet",
+            "author": "lorc"
+        },
+        "gravity-tech": {
+            "icon": "orbital",
+            "author": "lorc"
+        },
+        "singularity-engine": {
+            "icon": "vortex",
+            "author": "lorc"
+        },
+        "event-horizon": {
+            "icon": "black-hole-bolas",
+            "author": "lorc"
+        },
+        "scout-rifle": {
+            "icon": "rifle",
+            "author": "sbed"
+        },
+        "spotter": {
+            "icon": "binoculars",
+            "author": "delapouite"
+        },
+        "contract-killer": {
+            "icon": "crosshair",
+            "author": "delapouite"
+        },
+        "long-rifle": {
+            "icon": "winchester-rifle",
+            "author": "skoll"
+        },
+        "husk": {
+            "icon": "shambling-zombie",
+            "author": "delapouite"
+        },
+        "grave-walker": {
+            "icon": "raise-zombie",
+            "author": "skoll"
+        },
+        "wraith": {
+            "icon": "floating-ghost",
+            "author": "delapouite"
+        },
+        "the-returned": {
+            "icon": "raise-skeleton",
+            "author": "skoll"
+        },
+        "thornkeeper": {
+            "icon": "thorny-vine",
+            "author": "lorc"
+        },
+        "grove-guard": {
+            "icon": "oak-leaf",
+            "author": "delapouite"
+        },
+        "rootbinder": {
+            "icon": "tree-roots",
+            "author": "delapouite"
+        },
+        "elder-warden": {
+            "icon": "deku-tree",
+            "author": "delapouite"
+        },
+        "cutpurse": {
+            "icon": "robber-mask",
+            "author": "delapouite"
+        },
+        "backstabber": {
+            "icon": "backstab",
+            "author": "lorc"
+        },
+        "smoke-dancer": {
+            "icon": "smoke-bomb",
+            "author": "darkzaitzev"
+        },
+        "nightblade": {
+            "icon": "hooded-assassin",
+            "author": "darkzaitzev"
+        },
+        "gnat-swarm": {
+            "icon": "fly",
+            "author": "delapouite"
+        },
+        "drone-handler": {
+            "icon": "delivery-drone",
+            "author": "delapouite"
+        },
+        "hive-node": {
+            "icon": "hive",
+            "author": "sbed"
+        },
+        "swarm-queen": {
+            "icon": "long-antennae-bug",
+            "author": "lorc"
+        },
+        "ram-frame": {
+            "icon": "siege-ram",
+            "author": "skoll"
+        },
+        "bulwark-turret": {
+            "icon": "turret",
+            "author": "sbed"
+        },
+        "siege-crawler": {
+            "icon": "tracked-robot",
+            "author": "delapouite"
+        },
+        "citadel-cannon": {
+            "icon": "cannon",
+            "author": "lorc"
+        }
+    }
+}

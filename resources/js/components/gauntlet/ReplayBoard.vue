@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { unitIcon } from '@/lib/art';
 import { EMBLEMS, FILLED } from '@/lib/emblems';
 import { hexCenter, hexPoints, parseKey, type HexCell } from '@/lib/hex';
 import type { Floater, Strike, UnitState } from '@/lib/replay';
@@ -138,8 +139,14 @@ const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 
             >
                 <title>{{ u.unit }} ★{{ u.star }}: {{ u.hp }}/{{ u.maxHp }} health</title>
                 <circle r="16" fill="#05080f" :stroke="sideColour(u.side)" stroke-width="2.4" />
+                <template v-if="unitIcon(u.unit)">
+                    <mask :id="`ui-${u.id}`" maskUnits="userSpaceOnUse" x="-12" y="-12" width="24" height="24">
+                        <image :href="unitIcon(u.unit)" x="-12" y="-12" width="24" height="24" />
+                    </mask>
+                    <rect x="-12" y="-12" width="24" height="24" :fill="sideColour(u.side)" :mask="`url(#ui-${u.id})`" />
+                </template>
                 <path
-                    v-if="themes[u.unit] && EMBLEMS[themes[u.unit]]"
+                    v-else-if="themes[u.unit] && EMBLEMS[themes[u.unit]]"
                     :d="EMBLEMS[themes[u.unit]]"
                     transform="scale(0.78)"
                     :fill="FILLED.has(themes[u.unit]) ? sideColour(u.side) : 'none'"

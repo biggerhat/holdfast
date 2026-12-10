@@ -6,6 +6,7 @@ defineProps<{
     source: string;
     license: string;
     cardCount: number;
+    unitCount: number;
     authors: { id: string; name: string; url: string; license: string; icons: number }[];
 }>();
 </script>
@@ -20,11 +21,11 @@ defineProps<{
             </header>
 
             <section class="space-y-3">
-                <h2 class="text-2xl font-bold text-cyan-300">Card icons</h2>
+                <h2 class="text-2xl font-bold text-cyan-300">Card and unit icons</h2>
                 <p class="leading-relaxed text-slate-300">
-                    The picture on each of the {{ cardCount }} cards is an icon from
-                    <a :href="source" class="text-cyan-300 underline" rel="noopener" target="_blank">game-icons.net</a>, shown in the card's colour.
-                    They are released under the
+                    The picture on each of the {{ cardCount }} cards and each of the {{ unitCount }} Gauntlet units is an icon from
+                    <a :href="source" class="text-cyan-300 underline" rel="noopener" target="_blank">game-icons.net</a>, shown in the card's or the
+                    team's colour. They are released under the
                     <a :href="license" class="text-cyan-300 underline" rel="noopener" target="_blank">Creative Commons Attribution 3.0</a>
                     licence (a few under CC0), and we have only recoloured them. Icons made by:
                 </p>

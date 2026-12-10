@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ReplayBoard from '@/components/gauntlet/ReplayBoard.vue';
+import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { useReplay } from '@/composables/useReplay';
 import { distance, edgeKey } from '@/lib/hex';
@@ -333,7 +334,7 @@ const starText = (n: number) => '★'.repeat(n);
                                 v-for="(held, i) in run.bench"
                                 :key="i"
                                 type="button"
-                                class="flex h-14 flex-col items-center justify-center rounded-sm border px-1 text-center text-[11px] leading-tight"
+                                class="flex h-16 flex-col items-center justify-center rounded-sm border px-1 text-center text-[11px] leading-tight"
                                 :class="[
                                     selected?.zone === 'bench' && selected.ref === i
                                         ? 'border-white bg-slate-800'
@@ -346,6 +347,7 @@ const starText = (n: number) => '★'.repeat(n);
                                 @click="onBench(i)"
                             >
                                 <template v-if="held">
+                                    <UnitIcon :id="held.unit" :size="20" class="text-cyan-300" />
                                     <span class="text-slate-100">{{ name(held.unit) }}</span>
                                     <span class="text-amber-300">{{ starText(held.star) }}</span>
                                 </template>
@@ -388,10 +390,12 @@ const starText = (n: number) => '★'.repeat(n);
                                     :data-shop="slot"
                                     @click="send({ type: 'buy', slot })"
                                 >
-                                    <div class="flex justify-between text-sm">
-                                        <span class="font-bold text-slate-100">{{ name(id) }}</span><span class="hud-num text-amber-300">{{
-                                            run.costs[slot] ?? units[id].tier
-                                        }}</span>
+                                    <div class="flex items-center gap-2 text-sm">
+                                        <UnitIcon :id="id" :size="28" class="shrink-0 text-cyan-300" />
+                                        <span class="min-w-0 flex-1 font-bold text-slate-100">{{ name(id) }}</span><span
+                                            class="hud-num text-amber-300"
+                                            >{{ run.costs[slot] ?? units[id].tier }}</span
+                                        >
                                     </div>
                                     <div class="mt-0.5 text-[11px] text-slate-400">
                                         {{ units[id].traits.map((t) => traitInfo[t]?.name ?? t).join(' · ') }}

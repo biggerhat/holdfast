@@ -105,7 +105,8 @@ class ReferenceController extends Controller
         $data = json_decode((string) file_get_contents(resource_path('game/card_icon_credits.json')), true);
         $cards = $this->cardMap();
         $count = [];
-        foreach ($data['icons'] as $icon) {
+        $unitIcons = json_decode((string) file_get_contents(resource_path('game/unit_icon_credits.json')), true)['icons'];
+        foreach ([...$data['icons'], ...$unitIcons] as $icon) {
             $count[$icon['author']] = ($count[$icon['author']] ?? 0) + 1;
         }
 
@@ -114,6 +115,7 @@ class ReferenceController extends Controller
             'license' => $data['license'],
             'authors' => array_map(fn ($a) => [...$a, 'icons' => $count[$a['id']] ?? 0], $data['authors']),
             'cardCount' => count($cards),
+            'unitCount' => count($unitIcons),
         ]);
     }
 
