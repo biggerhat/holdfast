@@ -30,6 +30,7 @@ export interface BattleEvent {
     kind?: string;
     ticks?: number;
     crit?: boolean;
+    evade?: boolean;
     winner?: string;
 }
 
@@ -148,7 +149,9 @@ export function effectsAt(events: BattleEvent[], tick: number): { floaters: Floa
         const age = tick - e.t;
         if (e.id === undefined) continue;
         if (age <= FLOATER_TICKS) {
-            if (e.type === 'damage' && ((e.amount ?? 0) > 0 || (e.absorbed ?? 0) > 0)) {
+            if (e.type === 'damage' && e.evade) {
+                floaters.push({ key: `f${i}`, id: e.id, text: 'miss', kind: 'ward', age: age / FLOATER_TICKS });
+            } else if (e.type === 'damage' && ((e.amount ?? 0) > 0 || (e.absorbed ?? 0) > 0)) {
                 const hurt = (e.amount ?? 0) > 0;
                 floaters.push({
                     key: `f${i}`,

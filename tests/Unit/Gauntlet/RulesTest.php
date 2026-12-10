@@ -286,3 +286,45 @@ it('rejects a bad attack kind, a missing parameter or a bad stat', function () {
     expect(fn () => UnitRegistry::fromArray([ruled('a', [], ['attack' => ['kind' => 'heavy', 'every' => 3, 'text' => 'x']])]))->toThrow(InvalidArgumentException::class);
     expect(fn () => UnitRegistry::fromArray([ruled('a', [], ['stats' => ['armor' => -5]])]))->toThrow(InvalidArgumentException::class);
 });
+
+it('misses attacks aimed at a unit that evades, from the seed', function () {
+    $misses = function (int $seed) {
+        $a = ruled('a', ['evade_pct' => 50], ['stats' => ['hp' => 100000, 'attack' => 0]]);
+        $reg = UnitRegistry::fromArray([$a, ruled('b', [], ['stats' => ['attack' => 10]])]);
+        $r = Battle::run(Arena::standard(), [['unit' => 'a', 'hex' => '0,1', 'star' => 1]], [['unit' => 'b', 'hex' => '1,0', 'star' => 1]], $reg, $seed);
+        $hits = array_filter(ruleEvents($r->events, 'damage'), fn ($e) => $e['id'] === 1 && $e['from'] === 2);
+
+        return [count($hits), count(array_filter($hits, fn ($e) => ! empty($e['evade'])))];
+    };
+    [$n, $missed] = $misses(3);
+    expect($missed / $n)->toBeGreaterThan(0.35)->toBeLessThan(0.65);
+    expect($misses(3))->toBe($misses(3));
+});
+
+it('attacks faster at the start, crits the first attack, and keeps Energy after casting', function () {
+    $count = fn (array $rules) => count(array_filter(ruleEvents(ruleDuel(ruled('a', $rules), ruleDummy('b', ['stats' => ['hp' => 9000]])), 'attack'), fn ($e) => $e['id'] === 1 && $e['t'] < 50));
+    expect($count(['opening_haste' => 100]))->toBeGreaterThan($count([]));
+
+    $first = ruleEvents(ruleDuel(ruled('a', ['opening_crit' => 1], ['stats' => ['attack' => 10, 'crit_dmg_pct' => 200]]), ruleDummy('b')), 'damage');
+    expect($first[0]['amount'])->toBe(20)->and($first[0]['crit'])->toBeTrue();
+
+    $ult = ['energy' => ['max' => 100, 'start' => 100, 'per_attack' => 0], 'ability' => ['name' => 'x', 'text' => 'x', 'effects' => [['type' => 'damage', 'to' => 'target', 'amount' => 1]]]];
+    $cast = ruleEvents(ruleDuel(ruled('a', ['cast_refund' => 40], $ult), ruleDummy('b')), 'cast')[0];
+    expect($cast['energy'])->toBe(40);
+});
+
+it('charges adjacent allies and slows enemies near a slowing aura', function () {
+    $ult = ['energy' => ['max' => 100, 'start' => 0, 'per_attack' => 0], 'ability' => ['name' => 'x', 'text' => 'x', 'effects' => [['type' => 'damage', 'to' => 'target', 'amount' => 1]]]];
+    $reg = UnitRegistry::fromArray([ruled('h', ['aura_energy' => 5], ['stats' => ['attack' => 0]]), ruleDummy('ally', $ult), ruleDummy('e', ['stats' => ['hp' => 5000]])]);
+    $r = Battle::run(Arena::standard(), [['unit' => 'h', 'hex' => '0,1', 'star' => 1], ['unit' => 'ally', 'hex' => '1,0', 'star' => 1]], [['unit' => 'e', 'hex' => '1,-1', 'star' => 1]], $reg);
+    $gains = array_filter(ruleEvents($r->events, 'energy'), fn ($e) => $e['id'] === 2);
+    expect($gains)->not->toBeEmpty()->and(array_values($gains)[0]['energy'])->toBe(5);
+
+    $swings = function (array $rules) {
+        $reg = UnitRegistry::fromArray([ruled('s', $rules, ['stats' => ['attack' => 0, 'hp' => 100000]]), ruled('e', [], ['stats' => ['attack' => 10]])]);
+        $r = Battle::run(Arena::standard(), [['unit' => 's', 'hex' => '0,1', 'star' => 1]], [['unit' => 'e', 'hex' => '1,0', 'star' => 1]], $reg);
+
+        return count(array_filter(ruleEvents($r->events, 'attack'), fn ($e) => $e['id'] === 2 && $e['t'] < 100));
+    };
+    expect($swings(['slow_aura_pct' => 50]))->toBeLessThan($swings([]));
+});

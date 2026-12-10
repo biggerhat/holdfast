@@ -43,6 +43,12 @@ const RULE_TEXT: Record<string, (n: number) => string> = {
     low_ward_pct: (n) => `once below half health, a shield of ${n}% health`,
     aura_guard_pct: (n) => `adjacent allies take ${n}% less damage`,
     opening_energy: (n) => `starts with +${n} Energy`,
+    evade_pct: (n) => `${n}% of attacks against it miss`,
+    opening_haste: (n) => `+${n}% attack speed for the first 5 seconds`,
+    aura_energy: (n) => `adjacent allies gain ${n} Energy every second`,
+    opening_crit: () => 'its first attack always crits',
+    cast_refund: (n) => `keeps ${n} Energy after casting`,
+    slow_aura_pct: (n) => `enemies within 2 tiles attack ${n}% slower`,
 };
 
 /** "rises once with 25% health, reflects 10% of melee damage taken" */

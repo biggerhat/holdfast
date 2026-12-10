@@ -306,10 +306,10 @@
         "tier": 2,
         "traits": ["control", "support"],
         "stats": {
-            "hp": 500,
-            "attack": 40,
+            "hp": 650,
+            "attack": 54,
             "range": 3,
-            "attack_interval": 12,
+            "attack_interval": 11,
             "move_interval": 7,
             "armor": 2
         },
@@ -425,8 +425,8 @@
         "tier": 2,
         "traits": ["swarm", "ranged"],
         "stats": {
-            "hp": 480,
-            "attack": 35,
+            "hp": 560,
+            "attack": 46,
             "range": 3,
             "attack_interval": 8,
             "move_interval": 7,
@@ -440,7 +440,7 @@
         },
         "ability": {
             "name": "Swarm Strike",
-            "text": "Drones hit everything near the target and slow it.",
+            "text": "Drones hit everything near the target, and keep stinging it for 3 seconds.",
             "effects": [
                 {
                     "type": "damage",
@@ -449,10 +449,10 @@
                     "radius": 1
                 },
                 {
-                    "type": "slow",
+                    "type": "dot",
                     "to": "enemies_near_target",
                     "radius": 1,
-                    "pct": 25,
+                    "amount": 20,
                     "ticks": 30
                 }
             ]
@@ -604,10 +604,10 @@
         "tier": 3,
         "traits": ["siege", "frontline"],
         "stats": {
-            "hp": 1000,
-            "attack": 60,
+            "hp": 1100,
+            "attack": 68,
             "range": 1,
-            "attack_interval": 11,
+            "attack_interval": 10,
             "move_interval": 8,
             "armor": 42
         },
@@ -813,7 +813,7 @@
         "traits": ["hunter", "ranged"],
         "stats": {
             "hp": 600,
-            "attack": 130,
+            "attack": 140,
             "range": 5,
             "attack_interval": 16,
             "move_interval": 7,
@@ -829,7 +829,7 @@
         },
         "ability": {
             "name": "Dead Eye",
-            "text": "One shot from far away, aimed to kill: lethal on a wounded target.",
+            "text": "One shot from far away, aimed to kill: lethal on a wounded target. The shot also drains 40 of its Energy.",
             "effects": [
                 {
                     "type": "damage",
@@ -839,15 +839,21 @@
                         "below": 30,
                         "amount": 700
                     }
+                },
+                {
+                    "type": "energy",
+                    "to": "target",
+                    "amount": -40
                 }
             ]
         },
         "role": "marksman",
         "passive": {
-            "name": "Marksman",
-            "text": "Deals 60% more damage to targets below half health.",
+            "name": "Dead Calm",
+            "text": "Its first shot always crits, and it hits wounded targets 30% harder.",
             "rules": {
-                "wounded_bonus_pct": 60
+                "opening_crit": 1,
+                "wounded_bonus_pct": 30
             }
         },
         "star_perks": {
@@ -1116,10 +1122,10 @@
         "tier": 3,
         "traits": ["control", "support"],
         "stats": {
-            "hp": 750,
-            "attack": 55,
+            "hp": 850,
+            "attack": 66,
             "range": 3,
-            "attack_interval": 12,
+            "attack_interval": 11,
             "move_interval": 7,
             "armor": 3
         },
@@ -1131,7 +1137,7 @@
         },
         "ability": {
             "name": "Collapse",
-            "text": "Drags everything near its target together, hurts and stuns it.",
+            "text": "Drags everything near its target together, hurts and slows it.",
             "effects": [
                 {
                     "type": "pull",
@@ -1146,19 +1152,20 @@
                     "radius": 1
                 },
                 {
-                    "type": "stun",
+                    "type": "slow",
                     "to": "enemies_near_target",
                     "radius": 1,
-                    "ticks": 12
+                    "pct": 45,
+                    "ticks": 40
                 }
             ]
         },
         "role": "caster",
         "passive": {
             "name": "Overcharge",
-            "text": "Starts the fight with 40 Energy.",
+            "text": "Keeps 40 Energy after casting, so it casts again sooner.",
             "rules": {
-                "opening_energy": 40
+                "cast_refund": 40
             }
         },
         "star_perks": {
@@ -1227,10 +1234,9 @@
         "role": "caster",
         "passive": {
             "name": "Gravity Well",
-            "text": "Gains 5% attack every second, up to double, and its ultimate stuns for a second longer.",
+            "text": "Enemies within 2 tiles attack 20% slower.",
             "rules": {
-                "ramp_pct": 5,
-                "cast_stun": 10
+                "slow_aura_pct": 20
             }
         },
         "star_perks": {
@@ -1316,7 +1322,7 @@
         "tier": 3,
         "traits": ["roots", "ranged"],
         "stats": {
-            "hp": 700,
+            "hp": 760,
             "attack": 65,
             "range": 3,
             "attack_interval": 11,
@@ -1387,7 +1393,7 @@
         "tier": 4,
         "traits": ["roots", "frontline"],
         "stats": {
-            "hp": 1300,
+            "hp": 1250,
             "attack": 80,
             "range": 1,
             "attack_interval": 11,
@@ -1426,9 +1432,9 @@
         "role": "tank",
         "passive": {
             "name": "Ancient Roots",
-            "text": "Heals 2% of its health every second, and allies next to it take 10% less damage.",
+            "text": "Heals 1.5% of its health every second, and allies next to it take 10% less damage.",
             "rules": {
-                "regen_pm": 20,
+                "regen_pm": 15,
                 "aura_guard_pct": 10
             }
         },
@@ -1513,8 +1519,8 @@
         "tier": 3,
         "traits": ["swarm", "support"],
         "stats": {
-            "hp": 650,
-            "attack": 45,
+            "hp": 700,
+            "attack": 50,
             "range": 3,
             "attack_interval": 8,
             "move_interval": 7,
@@ -1544,10 +1550,10 @@
         },
         "role": "support",
         "passive": {
-            "name": "Mesh Network",
-            "text": "Attacks 4% faster for every other living ally.",
+            "name": "Backup Power",
+            "text": "Adjacent allies gain 3 Energy every second.",
             "rules": {
-                "swarm_pct": 4
+                "aura_energy": 3
             }
         },
         "star_perks": {
@@ -1576,7 +1582,7 @@
         "traits": ["swarm", "ranged"],
         "stats": {
             "hp": 800,
-            "attack": 60,
+            "attack": 56,
             "range": 4,
             "attack_interval": 7,
             "move_interval": 8,
@@ -1616,9 +1622,9 @@
         "role": "caster",
         "passive": {
             "name": "Brood Mother",
-            "text": "Attacks 4% faster for every other living ally.",
+            "text": "Attacks 3% faster for every other living ally.",
             "rules": {
-                "swarm_pct": 4
+                "swarm_pct": 3
             }
         },
         "star_perks": {
@@ -1636,8 +1642,8 @@
         "attack": {
             "kind": "chain",
             "jumps": 2,
-            "falloff_pct": 35,
-            "text": "Its attacks jump twice, to enemies near the last one hit, for 65% then 30%."
+            "falloff_pct": 45,
+            "text": "Its attacks jump twice, to enemies near the last one hit, for 55% then 10%."
         }
     },
     {
@@ -1647,8 +1653,8 @@
         "tier": 2,
         "traits": ["undying", "frontline"],
         "stats": {
-            "hp": 800,
-            "attack": 55,
+            "hp": 850,
+            "attack": 64,
             "range": 1,
             "attack_interval": 10,
             "move_interval": 7,
@@ -1707,8 +1713,8 @@
         "tier": 3,
         "traits": ["undying", "skirmisher"],
         "stats": {
-            "hp": 650,
-            "attack": 80,
+            "hp": 720,
+            "attack": 88,
             "range": 1,
             "attack_interval": 9,
             "move_interval": 5,
@@ -1748,10 +1754,10 @@
         },
         "role": "bruiser",
         "passive": {
-            "name": "Soul Siphon",
-            "text": "Heals for 25% of the damage it deals.",
+            "name": "Phase",
+            "text": "A quarter of the attacks against it miss.",
             "rules": {
-                "lifesteal_pct": 25
+                "evade_pct": 25
             }
         },
         "star_perks": {
@@ -1774,7 +1780,7 @@
         "tier": 5,
         "traits": ["undying", "frontline"],
         "stats": {
-            "hp": 1600,
+            "hp": 1350,
             "attack": 110,
             "range": 1,
             "attack_interval": 10,
@@ -1796,12 +1802,12 @@
                 {
                     "type": "immune",
                     "to": "self",
-                    "ticks": 30
+                    "ticks": 20
                 },
                 {
                     "type": "heal",
                     "to": "self",
-                    "amount": 500
+                    "amount": 400
                 },
                 {
                     "type": "damage",
@@ -1855,17 +1861,19 @@
             "per_second": 6
         },
         "ability": {
-            "name": "Dive",
-            "text": "Dives onto its target and strikes hard.",
+            "name": "Strafing Dive",
+            "text": "A hard pass over its target, then it flies 40% faster for 3 seconds.",
             "effects": [
-                {
-                    "type": "dash",
-                    "to": "self"
-                },
                 {
                     "type": "damage",
                     "to": "target",
                     "amount": 130
+                },
+                {
+                    "type": "haste",
+                    "to": "self",
+                    "pct": 40,
+                    "ticks": 30
                 }
             ]
         },
@@ -1958,13 +1966,13 @@
         "tier": 4,
         "traits": ["flight", "skirmisher"],
         "stats": {
-            "hp": 750,
-            "attack": 110,
+            "hp": 700,
+            "attack": 78,
             "range": 2,
             "attack_interval": 8,
             "move_interval": 4,
             "armor": 4,
-            "crit_pct": 22,
+            "crit_pct": 18,
             "crit_dmg_pct": 165
         },
         "energy": {
@@ -1997,10 +2005,10 @@
         },
         "role": "marksman",
         "passive": {
-            "name": "Evasive",
-            "text": "Takes 35% less damage from melee attackers.",
+            "name": "Afterburner",
+            "text": "Attacks 40% faster for the first 5 seconds.",
             "rules": {
-                "melee_guard": 35
+                "opening_haste": 40
             }
         },
         "star_perks": {

@@ -111,6 +111,10 @@
             {
                 "tag": "Units",
                 "text": "Units have armor and critical hits (rolled from the fight, so a replay is always the same). Fourteen units attack in their own way: heavy slams, chaining or volley shots, or healing, shielding and charging allies instead of hitting; Spotter marks its targets. Opponents scale a little slower, and the Revenant and Rootwarden Commanders were strengthened."
+            },
+            {
+                "tag": "Balance",
+                "text": "Traits and units were rebalanced (Control and Support are stronger; Flight, Undying, Ace and The Returned were cut). Six units got new passives (evade, opening haste, Energy aura, opening crit, Energy refund, slowing aura) and four got new ultimates, so fewer units share the same tricks."
             }
         ]
     },

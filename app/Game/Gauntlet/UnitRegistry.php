@@ -13,7 +13,7 @@ final class UnitRegistry
     public const RULES = [
         'revive_pct', 'leap', 'swarm_pct', 'cast_stun', 'melee_guard', 'regen_pm', 'thorns_pct', 'opening_ward_pct', 'splash_pct',
         'pierce_pct', 'wounded_bonus_pct', 'wound_on_hit', 'kill_attack_pct', 'ramp_pct', 'lifesteal_pct', 'low_ward_pct',
-        'aura_guard_pct', 'opening_energy',
+        'aura_guard_pct', 'opening_energy', 'evade_pct', 'opening_haste', 'aura_energy', 'opening_crit', 'cast_refund', 'slow_aura_pct',
     ];
 
     public const ROLES = ['tank', 'bruiser', 'assassin', 'marksman', 'caster', 'support'];
