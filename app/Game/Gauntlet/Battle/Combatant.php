@@ -59,6 +59,9 @@ final class Combatant
     /** Permanent attack percent earned by kills. */
     public int $killPct = 0;
 
+    /** The unit's role (it decides who the unit goes for). */
+    public string $role = '';
+
     public bool $revived = false;
 
     public bool $lowWardUsed = false;
@@ -84,6 +87,7 @@ final class Combatant
         public readonly int $starPct,
         int $startEnergy,
         public readonly int $energyPerHit = 0,
+        public readonly int $energyPerSecond = 0,
     ) {
         $this->hp = $maxHp;
         $this->energy = $startEnergy;

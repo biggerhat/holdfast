@@ -25,6 +25,9 @@ final class Battle
 
     public const CORE_ENERGY = 5;
 
+    /** How many tiles farther than the nearest enemy an assassin or marksman looks for a weaker target. */
+    private const PICK_REACH = 1;
+
     private const STAR_PCT = [1 => 100, 2 => 180, 3 => 320];
 
     /** @var array<int, Combatant> */
@@ -99,10 +102,12 @@ final class Battle
                 $starPct,
                 $def['energy']['start'] ?? 0,
                 $def['energy']['per_hit'] ?? 0,
+                $def['energy']['per_second'] ?? 0,
             );
             $this->occupied[$hex->key()] = $id;
             $unit = $this->units[$id];
             $unit->rules = $rules;
+            $unit->role = $def['role'] ?? '';
             if ($unit->maxEnergy > 0 && ($rules['opening_energy'] ?? 0) > 0) {
                 $unit->energy = min($unit->maxEnergy, $unit->energy + $rules['opening_energy']);
             }
@@ -185,6 +190,7 @@ final class Battle
                 $this->coreEnergy($t);
                 $this->tickDots($t);
                 $this->regenerate($t);
+                $this->trickleEnergy($t);
                 if ($t >= self::SUDDEN_DEATH_FROM) {
                     $this->suddenDeath($t);
                 }
@@ -367,6 +373,31 @@ final class Battle
 
             return $best[1];
         }
+        // assassins and marksmen go for the weakest enemy within reach, so they pick off the squishy and finish the wounded
+        if (($c->role === 'assassin' || $c->role === 'marksman')) {
+            $weakest = null;
+            $nearest = null;
+            foreach ($this->units as $other) {
+                if ($other->side !== $c->side && $other->alive()) {
+                    $nearest = min($nearest ?? PHP_INT_MAX, $c->hex->distanceTo($other->hex));
+                }
+            }
+            foreach ($this->units as $other) {
+                $dist = $c->hex->distanceTo($other->hex);
+                if ($other->side === $c->side || ! $other->alive() || $dist > $nearest + self::PICK_REACH) {
+                    continue;
+                }
+                $key = [$other->hp, $dist, ...self::relative($c->side, $other->hex)];
+                if ($weakest === null || $key < $weakest[0]) {
+                    $weakest = [$key, $other];
+                }
+            }
+            if ($weakest !== null) {
+                $c->target = $weakest[1]->id;
+
+                return $weakest[1];
+            }
+        }
         if ($c->target !== null && $this->units[$c->target]->hp > 0 && ! $this->units[$c->target]->removed) {
             return $this->units[$c->target];
         }
@@ -457,6 +488,7 @@ final class Battle
     {
         $c->energy = 0;
         $ability = $c->ability;
+        $target = $this->castTarget($c, $target, $ability);
         $this->events[] = ['t' => $t, 'type' => 'cast', 'id' => $c->id, 'ability' => $ability['name'], 'target' => $target->id, 'energy' => 0];
         foreach ($ability['effects'] as $effect) {
             $type = $effect['type'];
@@ -490,6 +522,44 @@ final class Battle
         if (($c->rules['cast_stun'] ?? 0) > 0 && $target->hp > 0) {
             $this->status($target, 'stun', $c->rules['cast_stun'], $t);
         }
+    }
+
+    /**
+     * Who the ultimate is aimed at. An area effect goes where it catches the most enemies, an execute at the enemy it
+     * would finish; both only among enemies the caster could attack right now. Otherwise at the unit it was fighting.
+     *
+     * @param  array<string, mixed>  $ability
+     */
+    private function castTarget(Combatant $c, Combatant $current, array $ability): Combatant
+    {
+        $radius = 0;
+        $execute = null;
+        foreach ($ability['effects'] as $effect) {
+            if (($effect['to'] ?? '') === 'enemies_near_target') {
+                $radius = max($radius, $effect['radius'] ?? 0);
+            }
+            if (isset($effect['execute'])) {
+                $execute = $effect['execute']['below'];
+            }
+        }
+        if ($radius === 0 && $execute === null) {
+            return $current;
+        }
+        $best = null;
+        foreach ($this->units as $u) {
+            if ($u->side === $c->side || ! $u->alive() || ! $this->canAttack($c, $u)) {
+                continue;
+            }
+            $caught = count(array_filter($this->units, fn (Combatant $v) => $v->side !== $c->side && $v->alive() && $v->hex->distanceTo($u->hex) <= $radius));
+            $finish = $execute !== null && $u->hp * 100 < $u->maxHp * $execute ? 1 : 0;
+            // most caught, then one it would finish, then the one it already fights, then the nearest, then by position
+            $key = [-$caught, -$finish, $u === $current ? 0 : 1, $c->hex->distanceTo($u->hex), ...self::relative($c->side, $u->hex)];
+            if ($best === null || $key < $best[0]) {
+                $best = [$key, $u];
+            }
+        }
+
+        return $best[1] ?? $current;
     }
 
     /** A damage effect, or its bigger "execute" amount when the victim is already low. */
@@ -754,6 +824,17 @@ final class Battle
             if ($back !== null) {
                 $this->dash($c, $back[1], 0);
                 $c->target = $back[1]->id;
+            }
+        }
+    }
+
+    /** Once a second, every unit gains the Energy its definition trickles in. */
+    private function trickleEnergy(int $t): void
+    {
+        foreach ($this->units as $c) {
+            if ($c->alive() && $c->energyPerSecond > 0 && $c->maxEnergy > 0 && $c->energy < $c->maxEnergy) {
+                $c->energy = min($c->maxEnergy, $c->energy + $c->energyPerSecond);
+                $this->events[] = ['t' => $t, 'type' => 'energy', 'id' => $c->id, 'energy' => $c->energy];
             }
         }
     }

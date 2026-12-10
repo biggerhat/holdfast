@@ -16,7 +16,8 @@
             "max": 60,
             "start": 20,
             "per_attack": 10,
-            "per_hit": 5
+            "per_hit": 5,
+            "per_second": 3
         },
         "ability": {
             "name": "Shoulder Charge",
@@ -70,7 +71,8 @@
             "max": 80,
             "start": 0,
             "per_attack": 10,
-            "per_hit": 6
+            "per_hit": 6,
+            "per_second": 3
         },
         "ability": {
             "name": "Hardpoint",
@@ -125,8 +127,9 @@
         },
         "energy": {
             "max": 70,
-            "start": 0,
-            "per_attack": 10
+            "start": 20,
+            "per_attack": 10,
+            "per_second": 7
         },
         "ability": {
             "name": "Called Shot",
@@ -177,8 +180,9 @@
         },
         "energy": {
             "max": 90,
-            "start": 10,
-            "per_attack": 10
+            "start": 20,
+            "per_attack": 10,
+            "per_second": 8
         },
         "ability": {
             "name": "Bounty",
@@ -231,8 +235,9 @@
         },
         "energy": {
             "max": 60,
-            "start": 0,
-            "per_attack": 10
+            "start": 30,
+            "per_attack": 10,
+            "per_second": 6
         },
         "ability": {
             "name": "Gut Stab",
@@ -287,7 +292,8 @@
         "energy": {
             "max": 70,
             "start": 10,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 5
         },
         "ability": {
             "name": "Undertow",
@@ -349,7 +355,8 @@
             "max": 60,
             "start": 0,
             "per_attack": 10,
-            "per_hit": 4
+            "per_hit": 4,
+            "per_second": 5
         },
         "ability": {
             "name": "Mend",
@@ -397,7 +404,8 @@
         "energy": {
             "max": 70,
             "start": 0,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 5
         },
         "ability": {
             "name": "Swarm Strike",
@@ -456,7 +464,8 @@
             "max": 60,
             "start": 0,
             "per_attack": 10,
-            "per_hit": 6
+            "per_hit": 6,
+            "per_second": 3
         },
         "ability": {
             "name": "Reknit",
@@ -504,8 +513,9 @@
         },
         "energy": {
             "max": 70,
-            "start": 0,
-            "per_attack": 10
+            "start": 20,
+            "per_attack": 10,
+            "per_second": 6
         },
         "ability": {
             "name": "Strafing Run",
@@ -557,7 +567,8 @@
             "max": 70,
             "start": 10,
             "per_attack": 10,
-            "per_hit": 5
+            "per_hit": 5,
+            "per_second": 3
         },
         "ability": {
             "name": "Quake",
@@ -615,7 +626,8 @@
         "energy": {
             "max": 90,
             "start": 20,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 7
         },
         "ability": {
             "name": "Bombardment",
@@ -673,7 +685,8 @@
         "energy": {
             "max": 70,
             "start": 0,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 5
         },
         "ability": {
             "name": "Mark Target",
@@ -738,8 +751,9 @@
         },
         "energy": {
             "max": 100,
-            "start": 20,
-            "per_attack": 10
+            "start": 30,
+            "per_attack": 10,
+            "per_second": 9
         },
         "ability": {
             "name": "Dead Eye",
@@ -792,8 +806,9 @@
         },
         "energy": {
             "max": 60,
-            "start": 0,
-            "per_attack": 10
+            "start": 30,
+            "per_attack": 10,
+            "per_second": 6
         },
         "ability": {
             "name": "Twist the Knife",
@@ -847,8 +862,9 @@
         },
         "energy": {
             "max": 70,
-            "start": 10,
-            "per_attack": 10
+            "start": 40,
+            "per_attack": 10,
+            "per_second": 6
         },
         "ability": {
             "name": "Smoke Screen",
@@ -911,8 +927,9 @@
         },
         "energy": {
             "max": 80,
-            "start": 20,
-            "per_attack": 10
+            "start": 40,
+            "per_attack": 10,
+            "per_second": 6
         },
         "ability": {
             "name": "Assassinate",
@@ -972,7 +989,8 @@
         "energy": {
             "max": 60,
             "start": 0,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 5
         },
         "ability": {
             "name": "Tug",
@@ -1025,7 +1043,8 @@
         "energy": {
             "max": 80,
             "start": 10,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 5
         },
         "ability": {
             "name": "Collapse",
@@ -1088,7 +1107,8 @@
         "energy": {
             "max": 100,
             "start": 30,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 6
         },
         "ability": {
             "name": "Event Horizon",
@@ -1153,7 +1173,8 @@
             "max": 70,
             "start": 0,
             "per_attack": 10,
-            "per_hit": 6
+            "per_hit": 6,
+            "per_second": 5
         },
         "ability": {
             "name": "Bark Skin",
@@ -1208,7 +1229,8 @@
         "energy": {
             "max": 80,
             "start": 10,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 5
         },
         "ability": {
             "name": "Entangle",
@@ -1278,7 +1300,8 @@
             "max": 90,
             "start": 20,
             "per_attack": 10,
-            "per_hit": 5
+            "per_hit": 5,
+            "per_second": 3
         },
         "ability": {
             "name": "Overgrowth",
@@ -1341,7 +1364,8 @@
         "energy": {
             "max": 50,
             "start": 0,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 4
         },
         "ability": {
             "name": "Cloud",
@@ -1392,7 +1416,8 @@
         "energy": {
             "max": 70,
             "start": 10,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 5
         },
         "ability": {
             "name": "Reboot",
@@ -1447,7 +1472,8 @@
         "energy": {
             "max": 80,
             "start": 20,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 5
         },
         "ability": {
             "name": "Locust Storm",
@@ -1512,7 +1538,8 @@
             "max": 70,
             "start": 0,
             "per_attack": 10,
-            "per_hit": 5
+            "per_hit": 5,
+            "per_second": 4
         },
         "ability": {
             "name": "Drain",
@@ -1568,7 +1595,8 @@
         "energy": {
             "max": 80,
             "start": 10,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 4
         },
         "ability": {
             "name": "Soul Rip",
@@ -1633,7 +1661,8 @@
             "max": 100,
             "start": 40,
             "per_attack": 10,
-            "per_hit": 5
+            "per_hit": 5,
+            "per_second": 4
         },
         "ability": {
             "name": "Rise Again",
@@ -1693,8 +1722,9 @@
         },
         "energy": {
             "max": 60,
-            "start": 0,
-            "per_attack": 10
+            "start": 10,
+            "per_attack": 10,
+            "per_second": 6
         },
         "ability": {
             "name": "Dive",
@@ -1740,8 +1770,9 @@
         },
         "energy": {
             "max": 80,
-            "start": 10,
-            "per_attack": 10
+            "start": 20,
+            "per_attack": 10,
+            "per_second": 6
         },
         "ability": {
             "name": "Missile Salvo",
@@ -1799,7 +1830,8 @@
         "energy": {
             "max": 80,
             "start": 20,
-            "per_attack": 10
+            "per_attack": 10,
+            "per_second": 6
         },
         "ability": {
             "name": "Barrel Roll",

@@ -12,7 +12,7 @@ export interface UnitInfo {
     theme: string;
     traits: string[];
     stats: { hp: number; attack: number; range: number; attack_interval: number; move_interval: number };
-    energy: { max: number; start: number; per_attack: number; per_hit?: number } | null;
+    energy: { max: number; start: number; per_attack: number; per_hit?: number; per_second?: number } | null;
     role: string | null;
     passive: { name: string; text: string } | null;
     /** the rules each extra star adds, by star (2 and 3) */
