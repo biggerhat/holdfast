@@ -1,6 +1,7 @@
 <?php
 
 use App\Game\Gauntlet\Run\Picks;
+use App\Game\Gauntlet\Run\Rules;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Game;
 use App\Models\User;
@@ -204,4 +205,17 @@ it('refuses a test fight to any other Coach', function () {
     [$game, $seat] = newRun();
 
     holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'rehearse'])->assertSessionHasErrors(['action' => 'Your Coach does not offer test fights.']);
+});
+
+it('gives the start page each Commander\'s units, cheapest first, with the names to show them', function () {
+    $this->get(route('gauntlet.index'))->assertInertia(fn (Assert $p) => $p
+        ->has('themeUnits', 8)->has('themeUnits.warden', 4)->where('themeUnits.warden.0', 'ram-frame')
+        ->has('units', 32)->where('units.ram-frame.tier', 1));
+});
+
+it('tells the run page what the next round pays, before interest and wins are known', function () {
+    [$game, $seat] = newRun();
+
+    holding($game, $seat->token)->get(route('gauntlet.runs.show', $game))->assertInertia(fn (Assert $p) => $p
+        ->where('run.rules.income', Rules::BASE_INCOME + (Picks::default()->find('sponsors', PICKS['sponsor'])['effects']['income'] ?? 0))->where('run.rules.winBonus', 1));
 });

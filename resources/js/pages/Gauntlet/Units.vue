@@ -45,7 +45,8 @@ const themes = computed(() => props.traits.filter((t) => t.kind === 'theme'));
                 <h1 class="text-4xl font-bold uppercase tracking-wider">Units and traits</h1>
                 <p class="mt-3 max-w-2xl text-lg text-slate-300">
                     {{ units.length }} units, four for each Commander. A unit costs its tier in gold. Field different units that share a trait and all
-                    of them get stronger. <Link :href="route('gauntlet.rules')" class="text-cyan-300 underline">How a run works</Link>.
+                    of them get stronger. <Link :href="route('gauntlet.rules')" class="text-cyan-300 underline">How a run works</Link>. To try boards
+                    against each other, use the <Link :href="route('gauntlet.replay')" class="text-cyan-300 underline">fight test bench</Link>.
                 </p>
             </header>
 

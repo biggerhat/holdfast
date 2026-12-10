@@ -50,6 +50,8 @@ final class RunView
                 'xpBought' => Rules::XP_BOUGHT,
                 'interest' => Rules::interest($run->gold, $run->maxInterest()),
                 'maxInterest' => $run->maxInterest(),
+                'income' => Rules::BASE_INCOME + $run->effect('income'),
+                'winBonus' => 1 + $run->effect('win_bonus'),
                 'benchSize' => Rules::BENCH_SIZE,
             ],
         ];

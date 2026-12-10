@@ -84,7 +84,7 @@ const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 
     >
         <template #tile="{ cell: c }">
             <polygon :points="outline" :fill="TERRAIN[c.terrain]?.fill ?? '#09121f'" stroke="#17485c" stroke-width="1.2" stroke-linejoin="round" />
-            <polygon v-if="zoneTint(c) !== 'none'" :points="outline" :fill="zoneTint(c)" fill-opacity="0.06" class="pointer-events-none" />
+            <polygon v-if="zoneTint(c) !== 'none'" :points="outline" :fill="zoneTint(c)" fill-opacity="0.13" class="pointer-events-none" />
             <title>{{ TERRAIN[c.terrain]?.label ?? c.terrain }}</title>
             <polygon
                 v-if="highlight?.has(c.key)"
@@ -138,6 +138,15 @@ const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 
                 :style="{ transform: `translate(${at(u.hex).x}px, ${at(u.hex).y}px)`, transitionDuration: `${glideMs}ms` }"
             >
                 <title>{{ u.unit }} ★{{ u.star }}: {{ u.hp }}/{{ u.maxHp }} health</title>
+                <circle
+                    v-if="u.star >= 2"
+                    r="19"
+                    fill="none"
+                    stroke="#fbbf24"
+                    :stroke-width="u.star >= 3 ? 2.4 : 1.4"
+                    :opacity="u.star >= 3 ? 1 : 0.8"
+                />
+                <circle v-if="u.star >= 3" r="22.5" fill="none" stroke="#fbbf24" stroke-width="1" opacity="0.5" />
                 <circle r="16" fill="#05080f" :stroke="sideColour(u.side)" stroke-width="2.4" />
                 <template v-if="unitIcon(u.unit)">
                     <mask :id="`ui-${u.id}`" maskUnits="userSpaceOnUse" x="-12" y="-12" width="24" height="24">

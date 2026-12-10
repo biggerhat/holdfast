@@ -103,7 +103,7 @@ defineProps<{
                     <tbody>
                         <tr v-for="(row, level) in rules.odds" :key="level" class="border-t border-slate-800">
                             <td class="hud-num py-1">{{ level }}</td>
-                            <td v-for="(p, i) in row" :key="i" class="hud-num" :class="p ? 'text-slate-200' : 'text-slate-600'">{{ p }}%</td>
+                            <td v-for="(p, i) in row" :key="i" class="hud-num" :class="p ? 'text-slate-200' : 'text-slate-500'">{{ p }}%</td>
                         </tr>
                     </tbody>
                 </table>

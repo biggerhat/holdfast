@@ -53,7 +53,10 @@ class GauntletController extends Controller
 
     public function index(Request $request, Picks $picks, RunView $views): Response
     {
-        return Inertia::render('Gauntlet/Index', ['last' => $request->cookie('gauntlet_run'), 'picks' => $views->picks($picks)]);
+        // each Commander's units, cheapest first, so the start page can show what a theme brings
+        $units = collect(UnitRegistry::default()->units())->sortBy('tier')->groupBy('theme', preserveKeys: true)->map(fn ($list) => $list->keys()->values()->all())->all();
+
+        return Inertia::render('Gauntlet/Index', ['last' => $request->cookie('gauntlet_run'), 'picks' => $views->picks($picks), 'themeUnits' => $units, 'units' => $views->catalogue()]);
     }
 
     /** Watch one fight between two boards written as text (see BoardSpec). Nothing is stored. */
