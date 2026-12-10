@@ -37,6 +37,20 @@
                     "amount": 1
                 }
             ]
+        },
+        "role": "tank",
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "thorns_pct": 15
+                }
+            },
+            "3": {
+                "rules": {
+                    "melee_guard": 20,
+                    "regen_pm": 15
+                }
+            }
         }
     },
     {
@@ -73,6 +87,27 @@
                     "ticks": 40
                 }
             ]
+        },
+        "role": "tank",
+        "passive": {
+            "name": "Fortified",
+            "text": "Allies standing next to it take 15% less damage.",
+            "rules": {
+                "aura_guard_pct": 15
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "thorns_pct": 15
+                }
+            },
+            "3": {
+                "rules": {
+                    "melee_guard": 20,
+                    "regen_pm": 15
+                }
+            }
         }
     },
     {
@@ -95,7 +130,7 @@
         },
         "ability": {
             "name": "Called Shot",
-            "text": "A heavy round at its target, far heavier on a wounded one.",
+            "text": "A heavy round at its target, far heavier on a wounded one. The target heals half as well for 4s.",
             "effects": [
                 {
                     "type": "damage",
@@ -105,8 +140,26 @@
                         "below": 35,
                         "amount": 320
                     }
+                },
+                {
+                    "type": "wound",
+                    "to": "target",
+                    "ticks": 40
                 }
             ]
+        },
+        "role": "marksman",
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "pierce_pct": 30
+                }
+            },
+            "3": {
+                "rules": {
+                    "wound_on_hit": 30
+                }
+            }
         }
     },
     {
@@ -141,6 +194,26 @@
                     }
                 }
             ]
+        },
+        "role": "marksman",
+        "passive": {
+            "name": "Clean Shot",
+            "text": "Deals 50% more damage to targets below half health.",
+            "rules": {
+                "wounded_bonus_pct": 50
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "pierce_pct": 30
+                }
+            },
+            "3": {
+                "rules": {
+                    "wound_on_hit": 30
+                }
+            }
         }
     },
     {
@@ -163,7 +236,7 @@
         },
         "ability": {
             "name": "Gut Stab",
-            "text": "A painful strike that keeps bleeding.",
+            "text": "A painful strike that keeps bleeding. Its target heals half as well for 4s.",
             "effects": [
                 {
                     "type": "damage",
@@ -175,8 +248,27 @@
                     "to": "target",
                     "amount": 35,
                     "ticks": 40
+                },
+                {
+                    "type": "wound",
+                    "to": "target",
+                    "ticks": 40
                 }
             ]
+        },
+        "role": "assassin",
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "wounded_bonus_pct": 30
+                }
+            },
+            "3": {
+                "rules": {
+                    "leap": 1,
+                    "kill_attack_pct": 12
+                }
+            }
         }
     },
     {
@@ -218,6 +310,26 @@
                     "ticks": 30
                 }
             ]
+        },
+        "role": "caster",
+        "passive": {
+            "name": "Static Charge",
+            "text": "Starts the fight with 30 Energy.",
+            "rules": {
+                "opening_energy": 30
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "opening_energy": 25
+                }
+            },
+            "3": {
+                "rules": {
+                    "cast_stun": 10
+                }
+            }
         }
     },
     {
@@ -254,6 +366,19 @@
                     "amount": 80
                 }
             ]
+        },
+        "role": "support",
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "opening_ward_pct": 12
+                }
+            },
+            "3": {
+                "rules": {
+                    "aura_guard_pct": 15
+                }
+            }
         }
     },
     {
@@ -292,6 +417,26 @@
                     "ticks": 30
                 }
             ]
+        },
+        "role": "caster",
+        "passive": {
+            "name": "Drone Cover",
+            "text": "Its attacks also hit the enemy behind the target for 40%.",
+            "rules": {
+                "pierce_pct": 40
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "opening_energy": 25
+                }
+            },
+            "3": {
+                "rules": {
+                    "cast_stun": 10
+                }
+            }
         }
     },
     {
@@ -328,6 +473,20 @@
                     "ticks": 30
                 }
             ]
+        },
+        "role": "tank",
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "thorns_pct": 15
+                }
+            },
+            "3": {
+                "rules": {
+                    "melee_guard": 20,
+                    "regen_pm": 15
+                }
+            }
         }
     },
     {
@@ -359,6 +518,26 @@
                     "jumps": 2
                 }
             ]
+        },
+        "role": "marksman",
+        "passive": {
+            "name": "Hot Pursuit",
+            "text": "Gains 12% attack for every kill.",
+            "rules": {
+                "kill_attack_pct": 12
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "pierce_pct": 30
+                }
+            },
+            "3": {
+                "rules": {
+                    "wound_on_hit": 30
+                }
+            }
         }
     },
     {
@@ -397,6 +576,27 @@
                     "ticks": 10
                 }
             ]
+        },
+        "role": "tank",
+        "passive": {
+            "name": "Armour Plating",
+            "text": "Takes 25% less damage from melee attackers.",
+            "rules": {
+                "melee_guard": 25
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "thorns_pct": 15
+                }
+            },
+            "3": {
+                "rules": {
+                    "melee_guard": 20,
+                    "regen_pm": 15
+                }
+            }
         }
     },
     {
@@ -419,15 +619,42 @@
         },
         "ability": {
             "name": "Bombardment",
-            "text": "A shell that hits everything around its target, hard.",
+            "text": "A shell that hits everything around its target, hard. Everything hit takes 20% more damage for 4s.",
             "effects": [
                 {
                     "type": "damage",
                     "to": "enemies_near_target",
                     "amount": 260,
                     "radius": 1
+                },
+                {
+                    "type": "sunder",
+                    "to": "enemies_near_target",
+                    "radius": 1,
+                    "pct": 20,
+                    "ticks": 40
                 }
             ]
+        },
+        "role": "caster",
+        "passive": {
+            "name": "Siege Mode",
+            "text": "Gains 6% attack every second of the fight, up to double.",
+            "rules": {
+                "ramp_pct": 6
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "opening_energy": 25
+                }
+            },
+            "3": {
+                "rules": {
+                    "cast_stun": 10
+                }
+            }
         }
     },
     {
@@ -450,7 +677,7 @@
         },
         "ability": {
             "name": "Mark Target",
-            "text": "Calls a shot on its target, shields the whole line and charges their Energy.",
+            "text": "Calls a shot on its target, shields the whole line and charges their Energy. The target takes 25% more damage for 4s.",
             "effects": [
                 {
                     "type": "damage",
@@ -466,8 +693,34 @@
                     "type": "energy",
                     "to": "all_allies",
                     "amount": 15
+                },
+                {
+                    "type": "sunder",
+                    "to": "target",
+                    "pct": 25,
+                    "ticks": 40
                 }
             ]
+        },
+        "role": "support",
+        "passive": {
+            "name": "Spotter's Mark",
+            "text": "Its hits cut the target's healing in half for 3 seconds.",
+            "rules": {
+                "wound_on_hit": 30
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "opening_ward_pct": 12
+                }
+            },
+            "3": {
+                "rules": {
+                    "aura_guard_pct": 15
+                }
+            }
         }
     },
     {
@@ -502,6 +755,26 @@
                     }
                 }
             ]
+        },
+        "role": "marksman",
+        "passive": {
+            "name": "Marksman",
+            "text": "Deals 60% more damage to targets below half health.",
+            "rules": {
+                "wounded_bonus_pct": 60
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "pierce_pct": 30
+                }
+            },
+            "3": {
+                "rules": {
+                    "wound_on_hit": 30
+                }
+            }
         }
     },
     {
@@ -536,6 +809,27 @@
                     "amount": 220
                 }
             ]
+        },
+        "role": "assassin",
+        "passive": {
+            "name": "Flanker",
+            "text": "Leaps to the enemy back line as the fight starts.",
+            "rules": {
+                "leap": 1
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "wounded_bonus_pct": 30
+                }
+            },
+            "3": {
+                "rules": {
+                    "leap": 1,
+                    "kill_attack_pct": 12
+                }
+            }
         }
     },
     {
@@ -579,6 +873,27 @@
                     "ticks": 30
                 }
             ]
+        },
+        "role": "assassin",
+        "passive": {
+            "name": "Veil",
+            "text": "The first time it drops below half health it raises a shield of 25% of its health.",
+            "rules": {
+                "low_ward_pct": 25
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "wounded_bonus_pct": 30
+                }
+            },
+            "3": {
+                "rules": {
+                    "leap": 1,
+                    "kill_attack_pct": 12
+                }
+            }
         }
     },
     {
@@ -617,6 +932,28 @@
                     }
                 }
             ]
+        },
+        "role": "assassin",
+        "passive": {
+            "name": "Shadow Step",
+            "text": "Leaps to the enemy back line as the fight starts, and gains 15% attack for every kill.",
+            "rules": {
+                "leap": 1,
+                "kill_attack_pct": 15
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "wounded_bonus_pct": 30
+                }
+            },
+            "3": {
+                "rules": {
+                    "leap": 1,
+                    "kill_attack_pct": 12
+                }
+            }
         }
     },
     {
@@ -657,6 +994,19 @@
                     "ticks": 10
                 }
             ]
+        },
+        "role": "caster",
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "opening_energy": 25
+                }
+            },
+            "3": {
+                "rules": {
+                    "cast_stun": 10
+                }
+            }
         }
     },
     {
@@ -700,6 +1050,26 @@
                     "ticks": 12
                 }
             ]
+        },
+        "role": "caster",
+        "passive": {
+            "name": "Overcharge",
+            "text": "Starts the fight with 40 Energy.",
+            "rules": {
+                "opening_energy": 40
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "opening_energy": 25
+                }
+            },
+            "3": {
+                "rules": {
+                    "cast_stun": 10
+                }
+            }
         }
     },
     {
@@ -743,6 +1113,27 @@
                     "ticks": 20
                 }
             ]
+        },
+        "role": "caster",
+        "passive": {
+            "name": "Gravity Well",
+            "text": "Gains 5% attack every second, up to double, and its ultimate stuns for a second longer.",
+            "rules": {
+                "ramp_pct": 5,
+                "cast_stun": 10
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "opening_energy": 25
+                }
+            },
+            "3": {
+                "rules": {
+                    "cast_stun": 10
+                }
+            }
         }
     },
     {
@@ -779,6 +1170,26 @@
                     "ticks": 30
                 }
             ]
+        },
+        "role": "support",
+        "passive": {
+            "name": "Living Bark",
+            "text": "Heals 2% of its health every second.",
+            "rules": {
+                "regen_pm": 20
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "opening_ward_pct": 12
+                }
+            },
+            "3": {
+                "rules": {
+                    "aura_guard_pct": 15
+                }
+            }
         }
     },
     {
@@ -801,7 +1212,7 @@
         },
         "ability": {
             "name": "Entangle",
-            "text": "Roots grab everything near its target, hurting and slowing it, while the most wounded ally recovers.",
+            "text": "Roots grab everything near its target, hurting and slowing it, while the most wounded ally recovers. Everything hit heals half as well for 4s.",
             "effects": [
                 {
                     "type": "damage",
@@ -820,8 +1231,34 @@
                     "type": "heal",
                     "to": "ally_lowest",
                     "amount": 150
+                },
+                {
+                    "type": "wound",
+                    "to": "enemies_near_target",
+                    "radius": 1,
+                    "ticks": 40
                 }
             ]
+        },
+        "role": "caster",
+        "passive": {
+            "name": "Thorn Snare",
+            "text": "Reflects 25% of the damage taken from melee attackers.",
+            "rules": {
+                "thorns_pct": 25
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "opening_energy": 25
+                }
+            },
+            "3": {
+                "rules": {
+                    "cast_stun": 10
+                }
+            }
         }
     },
     {
@@ -864,6 +1301,28 @@
                     "amount": 250
                 }
             ]
+        },
+        "role": "tank",
+        "passive": {
+            "name": "Ancient Roots",
+            "text": "Heals 2% of its health every second, and allies next to it take 10% less damage.",
+            "rules": {
+                "regen_pm": 20,
+                "aura_guard_pct": 10
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "thorns_pct": 15
+                }
+            },
+            "3": {
+                "rules": {
+                    "melee_guard": 20,
+                    "regen_pm": 15
+                }
+            }
         }
     },
     {
@@ -902,6 +1361,19 @@
                     "ticks": 40
                 }
             ]
+        },
+        "role": "bruiser",
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "lifesteal_pct": 15
+                }
+            },
+            "3": {
+                "rules": {
+                    "kill_attack_pct": 12
+                }
+            }
         }
     },
     {
@@ -937,6 +1409,26 @@
                     "amount": 20
                 }
             ]
+        },
+        "role": "support",
+        "passive": {
+            "name": "Mesh Network",
+            "text": "Attacks 4% faster for every other living ally.",
+            "rules": {
+                "swarm_pct": 4
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "opening_ward_pct": 12
+                }
+            },
+            "3": {
+                "rules": {
+                    "aura_guard_pct": 15
+                }
+            }
         }
     },
     {
@@ -959,7 +1451,7 @@
         },
         "ability": {
             "name": "Locust Storm",
-            "text": "A storm over a wide patch that keeps eating at it.",
+            "text": "A storm over a wide patch that keeps eating at it. Everything hit heals half as well for 5s.",
             "effects": [
                 {
                     "type": "damage",
@@ -973,8 +1465,34 @@
                     "radius": 2,
                     "amount": 30,
                     "ticks": 50
+                },
+                {
+                    "type": "wound",
+                    "to": "enemies_near_target",
+                    "radius": 2,
+                    "ticks": 50
                 }
             ]
+        },
+        "role": "caster",
+        "passive": {
+            "name": "Brood Mother",
+            "text": "Attacks 4% faster for every other living ally.",
+            "rules": {
+                "swarm_pct": 4
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "opening_energy": 25
+                }
+            },
+            "3": {
+                "rules": {
+                    "cast_stun": 10
+                }
+            }
         }
     },
     {
@@ -1012,6 +1530,26 @@
                     "ticks": 50
                 }
             ]
+        },
+        "role": "bruiser",
+        "passive": {
+            "name": "Grave Hunger",
+            "text": "Heals for 20% of the damage it deals.",
+            "rules": {
+                "lifesteal_pct": 20
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "lifesteal_pct": 15
+                }
+            },
+            "3": {
+                "rules": {
+                    "kill_attack_pct": 12
+                }
+            }
         }
     },
     {
@@ -1056,6 +1594,26 @@
                     "amount": 100
                 }
             ]
+        },
+        "role": "bruiser",
+        "passive": {
+            "name": "Soul Siphon",
+            "text": "Heals for 25% of the damage it deals.",
+            "rules": {
+                "lifesteal_pct": 25
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "lifesteal_pct": 15
+                }
+            },
+            "3": {
+                "rules": {
+                    "kill_attack_pct": 12
+                }
+            }
         }
     },
     {
@@ -1098,6 +1656,26 @@
                     "radius": 1
                 }
             ]
+        },
+        "role": "bruiser",
+        "passive": {
+            "name": "Unfinished Business",
+            "text": "Rises once with 40% health when it falls.",
+            "rules": {
+                "revive_pct": 40
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "lifesteal_pct": 15
+                }
+            },
+            "3": {
+                "rules": {
+                    "kill_attack_pct": 12
+                }
+            }
         }
     },
     {
@@ -1132,6 +1710,19 @@
                     "amount": 130
                 }
             ]
+        },
+        "role": "marksman",
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "pierce_pct": 30
+                }
+            },
+            "3": {
+                "rules": {
+                    "wound_on_hit": 30
+                }
+            }
         }
     },
     {
@@ -1170,6 +1761,26 @@
                     "ticks": 30
                 }
             ]
+        },
+        "role": "marksman",
+        "passive": {
+            "name": "Suppressing Fire",
+            "text": "Its attacks hit every enemy next to the target for 30%.",
+            "rules": {
+                "splash_pct": 30
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "pierce_pct": 30
+                }
+            },
+            "3": {
+                "rules": {
+                    "wound_on_hit": 30
+                }
+            }
         }
     },
     {
@@ -1211,6 +1822,26 @@
                     "ticks": 40
                 }
             ]
+        },
+        "role": "marksman",
+        "passive": {
+            "name": "Evasive",
+            "text": "Takes 35% less damage from melee attackers.",
+            "rules": {
+                "melee_guard": 35
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "pierce_pct": 30
+                }
+            },
+            "3": {
+                "rules": {
+                    "wound_on_hit": 30
+                }
+            }
         }
     }
 ]

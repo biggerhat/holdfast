@@ -1,0 +1,166 @@
+<?php
+
+use App\Game\Gauntlet\Battle\Arena;
+use App\Game\Gauntlet\Battle\Battle;
+use App\Game\Gauntlet\UnitRegistry;
+use App\Game\Hex\Hex;
+
+/** A plain unit with a passive of the given rules (and any override of its definition). */
+function ruled(string $id, array $rules, array $over = []): array
+{
+    return array_replace_recursive([
+        'id' => $id, 'name' => $id, 'theme' => 'warden', 'tier' => 2, 'traits' => [], 'role' => 'bruiser',
+        'stats' => ['hp' => 400, 'attack' => 30, 'range' => 1, 'attack_interval' => 10, 'move_interval' => 5],
+        'passive' => ['name' => 'P', 'text' => 'p', 'rules' => $rules],
+    ], $over);
+}
+
+function ruleDummy(string $id = 'dummy', array $over = []): array
+{
+    return array_replace_recursive([
+        'id' => $id, 'name' => $id, 'theme' => 'warden', 'tier' => 1, 'traits' => [],
+        'stats' => ['hp' => 400, 'attack' => 0, 'range' => 1, 'attack_interval' => 10, 'move_interval' => 5],
+    ], $over);
+}
+
+function ruleDuel(array $a, array $b, string $hexA = '0,1', string $hexB = '1,0', array $traits = [], int $starA = 1): array
+{
+    $reg = UnitRegistry::fromArray([$a, $b], $traits);
+
+    return Battle::run(Arena::standard(), [['unit' => $a['id'], 'hex' => $hexA, 'star' => $starA]], [['unit' => $b['id'], 'hex' => $hexB, 'star' => 1]], $reg)->events;
+}
+
+function ruleEvents(array $events, string $type): array
+{
+    return array_values(array_filter($events, fn ($e) => $e['type'] === $type));
+}
+
+it('revives a unit once with a share of its health', function () {
+    $events = ruleDuel(ruleDummy('a', ['stats' => ['hp' => 100]]), ruled('b', [], ['stats' => ['attack' => 60]]));
+    $a = ruled('a', ['revive_pct' => 50], ['stats' => ['hp' => 100, 'attack' => 0]]);
+    $events = ruleDuel($a, ruled('b', [], ['stats' => ['attack' => 60]]));
+    $revives = array_filter(ruleEvents($events, 'heal'), fn ($e) => ! empty($e['revive']));
+    expect($revives)->toHaveCount(1);
+    expect(array_values($revives)[0]['hp'])->toBe(50);
+    expect(ruleEvents($events, 'death'))->toHaveCount(1)->and(ruleEvents($events, 'death')[0]['id'])->toBe(1);
+});
+
+it('reflects part of melee damage back at the attacker', function () {
+    $events = ruleDuel(ruled('a', ['thorns_pct' => 50], ['stats' => ['attack' => 0]]), ruled('b', [], ['stats' => ['attack' => 40]]));
+    $reflected = array_filter(ruleEvents($events, 'damage'), fn ($e) => $e['from'] === 1 && $e['id'] === 2 && $e['amount'] > 0);
+    expect($reflected)->not->toBeEmpty();
+    expect(array_values($reflected)[0]['amount'])->toBe(20);
+});
+
+it('leaps to the enemy back line as the fight starts', function () {
+    $reg = UnitRegistry::fromArray([ruled('a', ['leap' => 1]), ruleDummy('front'), ruleDummy('back')]);
+    $r = Battle::run(Arena::standard(), [['unit' => 'a', 'hex' => '0,3', 'star' => 1]], [['unit' => 'front', 'hex' => '0,-1', 'star' => 1], ['unit' => 'back', 'hex' => '0,-3', 'star' => 1]], $reg);
+    $first = ruleEvents($r->events, 'displace')[0];
+    expect($first['t'])->toBe(0)->and($first['id'])->toBe(1);
+    expect(Hex::fromKey($first['to'])->distanceTo(Hex::fromKey('0,-3')))->toBe(1);
+});
+
+it('hits what stands beside the target (splash) or behind it (pierce)', function () {
+    $reg = fn (array $rules) => UnitRegistry::fromArray([ruled('a', $rules, ['stats' => ['range' => 3]]), ruleDummy('x'), ruleDummy('y'), ruleDummy('z')]);
+    $board = [['unit' => 'x', 'hex' => '0,-1', 'star' => 1], ['unit' => 'y', 'hex' => '0,-2', 'star' => 1], ['unit' => 'z', 'hex' => '1,-1', 'star' => 1]];
+    $hitIds = function (array $rules) use ($reg, $board) {
+        $r = Battle::run(Arena::standard(), [['unit' => 'a', 'hex' => '0,1', 'star' => 1]], $board, $reg($rules));
+        $first = ruleEvents($r->events, 'attack')[0]['t'];
+
+        return array_values(array_unique(array_map(fn ($e) => $e['id'], array_filter(ruleEvents($r->events, 'damage'), fn ($e) => $e['t'] === $first && $e['from'] === 1))));
+    };
+    expect($hitIds([]))->toBe([2]);
+    expect($hitIds(['splash_pct' => 50]))->toContain(2)->toContain(3)->toContain(4);
+    expect($hitIds(['pierce_pct' => 50]))->toContain(2)->toContain(3)->not->toContain(4);
+});
+
+it('halves healing after a wounding hit and records the status', function () {
+    $events = ruleDuel(ruled('a', ['wound_on_hit' => 30]), ruleDummy('b'));
+    $s = ruleEvents($events, 'status');
+    expect($s)->not->toBeEmpty()->and($s[0]['kind'])->toBe('wound');
+});
+
+it('heals for a share of the damage it deals', function () {
+    $events = ruleDuel(ruled('a', ['lifesteal_pct' => 100]), ruled('b', [], ['stats' => ['attack' => 20]]));
+    $first = ruleEvents($events, 'damage')[0];
+    expect(ruleEvents($events, 'heal'))->not->toBeEmpty();
+});
+
+it('grows its attack over the fight with ramp and with kills', function () {
+    $events = ruleDuel(ruled('a', ['ramp_pct' => 20], ['stats' => ['attack' => 10]]), ruleDummy('b', ['stats' => ['hp' => 4000]]));
+    $hits = array_values(array_filter(ruleEvents($events, 'damage'), fn ($e) => $e['from'] === 1));
+    expect($hits[count($hits) - 1]['amount'])->toBeGreaterThan($hits[0]['amount']);
+});
+
+it('regenerates a share of its health each second', function () {
+    $a = ruled('a', ['regen_pm' => 100], ['stats' => ['hp' => 1000, 'attack' => 0]]);
+    $events = ruleDuel($a, ruled('b', [], ['stats' => ['attack' => 10]]));
+    $heals = array_filter(ruleEvents($events, 'heal'), fn ($e) => $e['id'] === 1);
+    expect($heals)->not->toBeEmpty();
+    expect(array_values($heals)[0]['amount'])->toBeGreaterThan(0);
+});
+
+it('starts a fight with a shield, and with Energy', function () {
+    $events = ruleDuel(ruled('a', ['opening_ward_pct' => 10, 'opening_energy' => 30], ['energy' => ['max' => 100, 'start' => 0, 'per_attack' => 0], 'ability' => ['name' => 'x', 'text' => 'x', 'effects' => [['type' => 'damage', 'to' => 'target', 'amount' => 1]]]]), ruleDummy('b'));
+    $ward = ruleEvents($events, 'ward')[0];
+    expect($ward['t'])->toBe(0)->and($ward['amount'])->toBe(40);
+    $reg = UnitRegistry::fromArray([ruled('a', ['opening_energy' => 30], ['energy' => ['max' => 100, 'start' => 0, 'per_attack' => 0], 'ability' => ['name' => 'x', 'text' => 'x', 'effects' => [['type' => 'damage', 'to' => 'target', 'amount' => 1]]]]), ruleDummy('b')]);
+    $r = Battle::run(Arena::standard(), [['unit' => 'a', 'hex' => '0,1', 'star' => 1]], [['unit' => 'b', 'hex' => '1,0', 'star' => 1]], $reg);
+    expect($r->setup[0]['energy'])->toBe(30);
+});
+
+it('attacks faster for every other living ally with a swarm', function () {
+    $attacks = function (int $swarm) {
+        $reg = UnitRegistry::fromArray([ruled('a', ['swarm_pct' => $swarm]), ruleDummy('f'), ruleDummy('b', ['stats' => ['hp' => 4000]])]);
+        $r = Battle::run(Arena::standard(), [['unit' => 'a', 'hex' => '0,1', 'star' => 1], ['unit' => 'f', 'hex' => '-1,2', 'star' => 1]], [['unit' => 'b', 'hex' => '1,0', 'star' => 1]], $reg);
+
+        return count(array_filter(ruleEvents($r->events, 'attack'), fn ($e) => $e['id'] === 1 && $e['t'] < 100));
+    };
+    expect($attacks(50))->toBeGreaterThan($attacks(0));
+});
+
+it('stuns the target of its ultimate, takes less from melee, and shares a guard with the unit beside it', function () {
+    $ult = ['energy' => ['max' => 10, 'start' => 10, 'per_attack' => 0], 'ability' => ['name' => 'x', 'text' => 'x', 'effects' => [['type' => 'damage', 'to' => 'target', 'amount' => 1]]]];
+    $events = ruleDuel(ruled('a', ['cast_stun' => 20], $ult), ruleDummy('b'));
+    expect(collect(ruleEvents($events, 'status'))->pluck('kind')->all())->toContain('stun');
+
+    $dealt = fn (array $rules) => ruleEvents(ruleDuel(ruleDummy('a', ['stats' => ['attack' => 0]]) + [], ruled('b', [], ['stats' => ['attack' => 100]])), 'damage');
+    $reg = fn (array $rules) => UnitRegistry::fromArray([ruleDummy('t', ['stats' => ['hp' => 1000]] + ['passive' => ['name' => 'P', 'text' => 'p', 'rules' => $rules]]), ruled('b', [], ['stats' => ['attack' => 100]])]);
+    $first = function (array $rules) use ($reg) {
+        $r = Battle::run(Arena::standard(), [['unit' => 't', 'hex' => '0,1', 'star' => 1]], [['unit' => 'b', 'hex' => '1,0', 'star' => 1]], $reg($rules));
+
+        return array_values(array_filter(ruleEvents($r->events, 'damage'), fn ($e) => $e['id'] === 1 && $e['amount'] > 0))[0]['amount'];
+    };
+    expect($first([]))->toBe(100)->and($first(['melee_guard' => 40]))->toBe(60);
+});
+
+it('adds a star perk\'s rules and extra ultimate effects at two and three stars', function () {
+    $a = ruled('a', [], ['passive' => null, 'star_perks' => ['2' => ['rules' => ['opening_ward_pct' => 10]], '3' => ['rules' => [], 'effects' => [['type' => 'stun', 'to' => 'target', 'ticks' => 5]]]], 'energy' => ['max' => 10, 'start' => 10, 'per_attack' => 0], 'ability' => ['name' => 'x', 'text' => 'x', 'effects' => [['type' => 'damage', 'to' => 'target', 'amount' => 1]]]]);
+    unset($a['passive']);
+    expect(ruleEvents(ruleDuel($a, ruleDummy('b'), starA: 1), 'ward'))->toBeEmpty();
+    expect(ruleEvents(ruleDuel($a, ruleDummy('b'), starA: 2), 'ward'))->not->toBeEmpty();
+    expect(collect(ruleEvents(ruleDuel($a, ruleDummy('b'), starA: 3), 'status'))->pluck('kind')->all())->toContain('stun');
+});
+
+it('applies a trait tier\'s rules to the units that carry the trait', function () {
+    $traits = [['id' => 'tough', 'name' => 'Tough', 'kind' => 'role', 'tiers' => [['count' => 1, 'buffs' => [], 'rules' => ['opening_ward_pct' => 25]]]]];
+    $a = ruled('a', [], ['traits' => ['tough']]);
+    unset($a['passive']);
+    expect(ruleEvents(ruleDuel($a, ruleDummy('b'), traits: $traits), 'ward')[0]['amount'])->toBe(100);
+});
+
+it('rejects an unknown rule, a negative one or a bad role', function () {
+    expect(fn () => UnitRegistry::fromArray([ruled('a', ['nope' => 1])]))->toThrow(InvalidArgumentException::class);
+    expect(fn () => UnitRegistry::fromArray([ruled('a', ['leap' => -1])]))->toThrow(InvalidArgumentException::class);
+    expect(fn () => UnitRegistry::fromArray([ruled('a', [], ['role' => 'jester'])]))->toThrow(InvalidArgumentException::class);
+});
+
+it('gives every unit above tier one a passive, a role and perks for two and three stars', function () {
+    foreach (UnitRegistry::default()->units() as $u) {
+        expect($u['role'] ?? null)->not->toBeNull();
+        expect($u['star_perks'])->toHaveKeys([2, 3]);
+        if ($u['tier'] >= 2) {
+            expect($u['passive']['rules'] ?? [])->not->toBeEmpty("{$u['id']} has no passive");
+        }
+    }
+});

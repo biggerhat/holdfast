@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
+import { ROLE_LABEL, ruleText, tierText } from '@/lib/gauntlet';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
@@ -11,23 +12,21 @@ interface Unit {
     theme: string;
     traits: string[];
     stats: { hp: number; attack: number; range: number };
+    role: string | null;
+    passive: { name: string; text: string } | null;
+    star_perks: Record<string, Record<string, number>>;
     ability: { name: string; text: string } | null;
 }
 interface Trait {
     id: string;
     name: string;
     kind: string;
-    tiers: { count: number; buffs: Record<string, number> }[];
+    tiers: { count: number; buffs: Record<string, number>; rules: Record<string, number> }[];
 }
 const props = defineProps<{ units: Unit[]; traits: Trait[]; commanders: { id: string; name: string }[] }>();
 
 const traitName = (id: string) => props.traits.find((t) => t.id === id)?.name ?? id;
 const commanderName = (id: string) => props.commanders.find((c) => c.id === id)?.name ?? id;
-const BUFFS: Record<string, string> = { hp_pct: 'health', attack_pct: 'attack', attack_speed_pct: 'attack speed' };
-const buffText = (b: Record<string, number>) =>
-    Object.entries(b)
-        .map(([k, v]) => `+${v}% ${BUFFS[k] ?? k}`)
-        .join(', ');
 
 const theme = ref<string>('');
 const shown = computed(() =>
@@ -82,9 +81,18 @@ const themes = computed(() => props.traits.filter((t) => t.kind === 'theme'));
                             {{ commanderName(u.theme) }} · {{ u.traits.map(traitName).join(' · ') }}
                         </p>
                         <p class="hud-num mt-2 text-sm text-slate-300">HP {{ u.stats.hp }} · ATK {{ u.stats.attack }} · RNG {{ u.stats.range }}</p>
+                        <p v-if="u.role" class="mt-2 text-sm text-slate-300">
+                            <strong class="text-slate-100">{{ ROLE_LABEL[u.role] ?? u.role }}.</strong>
+                            <template v-if="u.passive">
+                                <strong class="text-slate-100">{{ u.passive.name }}:</strong> {{ u.passive.text }}</template
+                            >
+                        </p>
                         <p v-if="u.ability" class="mt-2 text-sm text-slate-300">
                             <strong class="text-slate-100">Ultimate: {{ u.ability.name }}.</strong> {{ u.ability.text }}
                         </p>
+                        <ul class="mt-2 space-y-0.5 text-xs text-amber-200">
+                            <li v-for="(rules, star) in u.star_perks" :key="star">{{ '★'.repeat(Number(star)) }} {{ ruleText(rules) }}</li>
+                        </ul>
                     </li>
                 </ul>
             </section>
@@ -101,7 +109,7 @@ const themes = computed(() => props.traits.filter((t) => t.kind === 'theme'));
                     <li v-for="t in group.list" :key="t.id" class="rounded-sm border border-slate-800 bg-slate-900/60 p-4">
                         <h3 class="font-bold">{{ t.name }}</h3>
                         <p v-for="tier in t.tiers" :key="tier.count" class="mt-1 text-sm text-slate-300">
-                            <span class="hud-num text-cyan-300">{{ tier.count }}</span> units: {{ buffText(tier.buffs) }}
+                            <span class="hud-num text-cyan-300">{{ tier.count }}</span> units: {{ tierText(tier) }}
                         </p>
                     </li>
                 </ul>

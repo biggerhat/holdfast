@@ -45,6 +45,24 @@ final class Combatant
 
     public int $buffUntil = 0;
 
+    /** Healing received is halved until this tick. */
+    public int $woundUntil = 0;
+
+    /** Takes this percent more damage until a tick. */
+    public int $sunderPct = 0;
+
+    public int $sunderUntil = 0;
+
+    /** Rules from traits, the unit's passive and its star perks, summed by name. @var array<string, int> */
+    public array $rules = [];
+
+    /** Permanent attack percent earned by kills. */
+    public int $killPct = 0;
+
+    public bool $revived = false;
+
+    public bool $lowWardUsed = false;
+
     /** @var list<array{amount: int, next: int, until: int, from: int}> damage over time: a hit every second */
     public array $dots = [];
 
@@ -72,18 +90,18 @@ final class Combatant
     }
 
     /** An action interval as it is now: sped up or slowed down while a status lasts. */
-    public function interval(int $base, int $t): int
+    public function interval(int $base, int $t, int $extraPct = 0): int
     {
-        if ($this->speedUntil > $t && $this->speedPct !== 0) {
-            return max(1, intdiv($base * 100, 100 + $this->speedPct));
-        }
+        $pct = ($this->speedUntil > $t ? $this->speedPct : 0) + $extraPct;
 
-        return $base;
+        return $pct === 0 ? $base : max(1, intdiv($base * 100, max(25, 100 + $pct)));
     }
 
     public function attackAt(int $t): int
     {
-        return $this->buffUntil > $t ? intdiv($this->attack * (100 + $this->buffPct), 100) : $this->attack;
+        $pct = ($this->buffUntil > $t ? $this->buffPct : 0) + $this->killPct + min(100, ($this->rules['ramp_pct'] ?? 0) * intdiv($t, 10));
+
+        return $pct === 0 ? $this->attack : intdiv($this->attack * (100 + $pct), 100);
     }
 
     public function alive(): bool

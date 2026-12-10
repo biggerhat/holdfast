@@ -68,6 +68,21 @@ const floaterPoints = computed(() =>
     }),
 );
 const FLOATER_FILL = { hurt: '#fb7185', heal: '#4ade80', ward: '#7dd3fc' } as const;
+/** A badge for each timed effect: a letter, a colour and what it means. */
+const STATUS: Record<string, { letter: string; fill: string; label: string }> = {
+    stun: { letter: 'Z', fill: '#fde047', label: 'stunned' },
+    slow: { letter: 'S', fill: '#7dd3fc', label: 'slowed' },
+    haste: { letter: 'H', fill: '#86efac', label: 'hasted' },
+    taunt: { letter: '!', fill: '#f87171', label: 'taunting' },
+    immune: { letter: 'I', fill: '#f8fafc', label: 'untouchable' },
+    vamp: { letter: 'V', fill: '#f472b6', label: 'draining' },
+    buff: { letter: '+', fill: '#fb923c', label: 'empowered' },
+    wound: { letter: 'W', fill: '#fb7185', label: 'wounded: heals half as much' },
+    sunder: { letter: 'U', fill: '#c084fc', label: 'sundered: takes more damage' },
+    burn: { letter: 'B', fill: '#f97316', label: 'burning' },
+};
+const badges = (u: UnitState) => u.statuses.filter((k) => STATUS[k]).map((k, i, all) => ({ k, ...STATUS[k], x: (i - (all.length - 1) / 2) * 10 }));
+const statusLabel = (u: UnitState) => (u.statuses.length ? `, ${u.statuses.map((k) => STATUS[k]?.label ?? k).join(', ')}` : '');
 const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 ? '#fbbf24' : '#fb7185');
 </script>
 
@@ -137,7 +152,7 @@ const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 
                 class="champion-token pointer-events-none"
                 :style="{ transform: `translate(${at(u.hex).x}px, ${at(u.hex).y}px)`, transitionDuration: `${glideMs}ms` }"
             >
-                <title>{{ u.unit }} ★{{ u.star }}: {{ u.hp }}/{{ u.maxHp }} health</title>
+                <title>{{ u.unit }} ★{{ u.star }}: {{ u.hp }}/{{ u.maxHp }} health{{ statusLabel(u) }}</title>
                 <circle
                     v-if="u.star >= 2"
                     r="19"
@@ -170,11 +185,24 @@ const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 
                 }}</text>
                 <text y="-19" text-anchor="middle" class="fill-amber-300 text-[9px]">{{ '★'.repeat(u.star) }}</text>
                 <template v-if="bars !== false">
-                    <rect x="-14" y="19" width="28" height="3.5" fill="#10263a" />
-                    <rect x="-14" y="19" :width="28 * Math.max(0, u.hp / u.maxHp)" height="3.5" :fill="healthColour(u.hp / u.maxHp)" />
-                    <rect v-if="u.ward > 0" x="-14" y="17" :width="Math.min(28, (28 * u.ward) / u.maxHp)" height="2" fill="#7dd3fc" />
-                    <rect v-if="u.maxEnergy > 0" x="-14" y="23" width="28" height="2.5" fill="#10263a" />
-                    <rect v-if="u.maxEnergy > 0" x="-14" y="23" :width="28 * Math.min(1, u.energy / u.maxEnergy)" height="2.5" fill="#60a5fa" />
+                    <rect x="-18.5" y="19.5" width="37" height="7" rx="1" fill="#05080f" stroke="#334155" stroke-width="0.8" />
+                    <rect x="-17.5" y="20.5" :width="35 * Math.max(0, u.hp / u.maxHp)" height="5" :fill="healthColour(u.hp / u.maxHp)" />
+                    <rect v-if="u.ward > 0" x="-17.5" y="20.5" :width="Math.min(35, (35 * u.ward) / u.maxHp)" height="2.2" fill="#7dd3fc" />
+                    <template v-if="u.maxEnergy > 0">
+                        <rect x="-18.5" y="27.5" width="37" height="5" rx="1" fill="#05080f" stroke="#334155" stroke-width="0.8" />
+                        <rect
+                            x="-17.5"
+                            y="28.5"
+                            :width="35 * Math.min(1, u.energy / u.maxEnergy)"
+                            height="3"
+                            :fill="u.energy >= u.maxEnergy ? '#fbbf24' : '#60a5fa'"
+                            :data-ready="u.energy >= u.maxEnergy"
+                        />
+                    </template>
+                    <g v-for="b in badges(u)" :key="b.k" :transform="`translate(${b.x}, -29)`" :data-status="b.k">
+                        <circle r="4.6" :fill="b.fill" stroke="#05080f" stroke-width="0.8" />
+                        <text y="2.2" text-anchor="middle" class="text-[6.5px] font-bold" fill="#05080f">{{ b.letter }}</text>
+                    </g>
                 </template>
             </g>
             <g class="pointer-events-none">

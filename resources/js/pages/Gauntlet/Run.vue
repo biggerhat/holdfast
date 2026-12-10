@@ -8,7 +8,7 @@ import ShopBench from '@/components/gauntlet/ShopBench.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { useReplay } from '@/composables/useReplay';
 import { starText } from '@/lib/gauntlet';
-import { distance, edgeKey } from '@/lib/hex';
+import { distance, edgeKey, parseKey } from '@/lib/hex';
 import type { UnitState } from '@/lib/replay';
 import type { Fight, Held, PickInfo, RunState, Spot, TraitInfo, UnitInfo } from '@/types/gauntlet';
 import { Head, router, usePage } from '@inertiajs/vue3';
@@ -171,9 +171,26 @@ onMounted(() => {
 
 // --- what the board shows ----------------------------------------------------------------------------------------
 const boardUnits = computed<UnitState[]>(() =>
-    Object.entries(props.run.board).map(([hex, held], i) => {
+    Object.entries(props.run.board).map(([hex, held]) => {
         const hp = Math.round(props.units[held.unit].stats.hp * [1, 1.8, 3.2][held.star - 1]);
-        return { id: i + 1, side: 'a', unit: held.unit, star: held.star, hex, hp, maxHp: hp, ward: 0, energy: 0, maxEnergy: 0, alive: true };
+        const { q, r } = parseKey(hex);
+
+        return {
+            // named by its tile, never by its place in the list: placing or moving one unit must not renumber the others
+            // (a renumbered token is a different element and glides across the board)
+            id: (q + 10) * 100 + (r + 10),
+            side: 'a',
+            unit: held.unit,
+            star: held.star,
+            hex,
+            hp,
+            maxHp: hp,
+            ward: 0,
+            energy: 0,
+            maxEnergy: 0,
+            alive: true,
+            statuses: [],
+        };
     }),
 );
 /** The tiles that take a click: in wall mode, once a tile is picked, only it and its neighbours. */

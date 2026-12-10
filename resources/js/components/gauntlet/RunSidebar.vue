@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { buffText } from '@/lib/gauntlet';
+import { ROLE_LABEL, ruleText, tierText } from '@/lib/gauntlet';
 import type { Held, PickInfo, RunState, TraitInfo, UnitInfo } from '@/types/gauntlet';
 import { starText } from '@/lib/gauntlet';
 const props = defineProps<{
@@ -19,8 +19,8 @@ const commanderName = (theme: string) => props.picks.commanders.find((c) => c.id
 const traitBonus = (id: string, reached: number, next: number | null) => {
     const tiers = props.traitInfo[id]?.tiers ?? [];
     return {
-        now: reached > 0 ? buffText(tiers[reached - 1].buffs) : null,
-        soon: next !== null ? `${next}: ${buffText(tiers.find((t) => t.count === next)?.buffs ?? {})}` : null,
+        now: reached > 0 ? tierText(tiers[reached - 1]) : null,
+        soon: next !== null ? `${next}: ${tierText(tiers.find((t) => t.count === next) ?? { buffs: {} })}` : null,
     };
 };
 </script>
@@ -37,11 +37,24 @@ const traitBonus = (id: string, reached: number, next: number | null) => {
                 {{ units[selectedUnit.unit].stats.range }}.
                 <span class="text-slate-400">(Stars multiply health and attack: ×1.8 and ×3.2.)</span>
             </p>
+            <p v-if="units[selectedUnit.unit].role" class="mt-2 text-slate-300">
+                <strong class="text-slate-100">{{ ROLE_LABEL[units[selectedUnit.unit].role!] ?? units[selectedUnit.unit].role }}.</strong>
+                <template v-if="units[selectedUnit.unit].passive">
+                    <strong class="text-slate-100"> {{ units[selectedUnit.unit].passive?.name }}:</strong>
+                    {{ units[selectedUnit.unit].passive?.text }}
+                </template>
+            </p>
             <p v-if="units[selectedUnit.unit].ability" class="mt-2 text-slate-300">
                 <strong class="text-slate-100">Ultimate: {{ units[selectedUnit.unit].ability?.name }}</strong
                 >:
                 {{ units[selectedUnit.unit].ability?.text }}
             </p>
+            <ul class="mt-2 space-y-0.5 text-xs text-amber-200" data-testid="star-perks">
+                <li v-for="(rules, star) in units[selectedUnit.unit].star_perks" :key="star">
+                    <span :class="selectedUnit.star >= Number(star) ? 'font-bold' : 'text-slate-400'">{{ '★'.repeat(Number(star)) }}</span>
+                    <span :class="selectedUnit.star >= Number(star) ? '' : 'text-slate-400'"> {{ ruleText(rules) }}</span>
+                </li>
+            </ul>
         </section>
         <section v-if="team.length" aria-label="Your team">
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Your team</h2>

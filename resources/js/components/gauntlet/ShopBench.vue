@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
-import { starText, TIER_BORDER, TIER_TEXT } from '@/lib/gauntlet';
+import { ROLE_LABEL, starText, TIER_BORDER, TIER_TEXT } from '@/lib/gauntlet';
 import type { Held, RunState, Spot, TraitInfo, UnitInfo } from '@/types/gauntlet';
 import { computed } from 'vue';
 const props = defineProps<{
@@ -107,6 +107,12 @@ const traitHints = (unit: string): string[] => {
                         </div>
                         <div class="mt-0.5 text-[11px] text-slate-400">
                             {{ units[id].stats.hp }} hp · {{ units[id].stats.attack }} atk · range {{ units[id].stats.range }}
+                        </div>
+                        <div v-if="units[id].role" class="mt-0.5 text-[11px] text-slate-400">
+                            <span class="text-slate-200">{{ ROLE_LABEL[units[id].role!] ?? units[id].role }}.</span>
+                            <template v-if="units[id].passive">
+                                <span class="text-slate-200">{{ units[id].passive?.name }}:</span> {{ units[id].passive?.text }}
+                            </template>
                         </div>
                         <div v-if="units[id].ability" class="mt-0.5 text-[11px] text-slate-400">
                             <span class="text-slate-200">{{ units[id].ability?.name }}.</span> {{ units[id].ability?.text }}

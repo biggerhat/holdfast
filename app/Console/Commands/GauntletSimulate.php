@@ -86,6 +86,7 @@ class GauntletSimulate extends Command
         $this->line(json_encode([
             'runs' => $runs,
             'won' => $won,
+            'average_round_reached' => round(array_sum($ended) / $runs, 2),
             'median_round_reached' => $ended[intdiv(count($ended), 2)],
             'p10_round_reached' => $ended[intdiv(count($ended), 10)],
             'p90_round_reached' => $ended[min(count($ended) - 1, intdiv(count($ended) * 9, 10))],

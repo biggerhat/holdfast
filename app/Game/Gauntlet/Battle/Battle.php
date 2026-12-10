@@ -60,7 +60,8 @@ final class Battle
     /** @param  list<array{unit: string, hex: string, star?: int, bonus?: array<string, int>}>  $board */
     private function setup(string $side, array $board): void
     {
-        $buffs = $this->traitBuffs($board);
+        $reached = $this->reachedTiers($board);
+        $buffs = array_map(fn (array $tier) => $tier['buffs'] ?? [], $reached);
         foreach ($board as $placed) {
             $def = $this->registry->unit($placed['unit']);
             $star = $placed['star'] ?? 1;
@@ -84,6 +85,7 @@ final class Battle
             }
             $s = $def['stats'];
             $id = count($this->units) + 1;
+            [$rules, $ability] = $this->rulesAndAbility($def, $star, $reached);
             $this->units[$id] = new Combatant(
                 $id, $side, $def['id'], $star, $hex,
                 intdiv($s['hp'] * $starPct * (100 + $carried['hp_pct']), 10000),
@@ -93,24 +95,28 @@ final class Battle
                 $s['move_interval'],
                 $def['energy']['max'] ?? 0,
                 $def['energy']['per_attack'] ?? 0,
-                $def['ability'] ?? null,
+                $ability,
                 $starPct,
                 $def['energy']['start'] ?? 0,
                 $def['energy']['per_hit'] ?? 0,
             );
             $this->occupied[$hex->key()] = $id;
             $unit = $this->units[$id];
+            $unit->rules = $rules;
+            if ($unit->maxEnergy > 0 && ($rules['opening_energy'] ?? 0) > 0) {
+                $unit->energy = min($unit->maxEnergy, $unit->energy + $rules['opening_energy']);
+            }
             $this->initial[] = ['id' => $id, 'side' => $side, 'unit' => $unit->unit, 'star' => $star, 'hex' => $hex->key(), 'max_hp' => $unit->maxHp, 'max_energy' => $unit->maxEnergy, 'energy' => $unit->energy];
         }
     }
 
     /**
-     * The buffs each trait gives the units that carry it: its best tier reached by distinct unit ids on the board.
+     * The tier each trait has reached on this board (by distinct unit ids), whole: its buffs and its rules.
      *
      * @param  list<array{unit: string, hex: string, star?: int}>  $board
-     * @return array<string, array<string, int>>
+     * @return array<string, array<string, mixed>>
      */
-    private function traitBuffs(array $board): array
+    private function reachedTiers(array $board): array
     {
         $distinct = [];
         foreach ($board as $placed) {
@@ -120,13 +126,13 @@ final class Battle
         }
         $out = [];
         foreach ($distinct as $trait => $ids) {
-            $reached = [];
+            $reached = null;
             foreach ($this->registry->trait($trait)['tiers'] as $tier) {
                 if (count($ids) >= $tier['count']) {
-                    $reached = $tier['buffs'];
+                    $reached = $tier;
                 }
             }
-            if ($reached !== []) {
+            if ($reached !== null) {
                 $out[$trait] = $reached;
             }
         }
@@ -134,15 +140,51 @@ final class Battle
         return $out;
     }
 
+    /**
+     * What a unit carries into the fight: its rules (its traits' reached tiers, its passive and the perks of its stars,
+     * summed by name) and its ultimate with any extra effects a perk adds.
+     *
+     * @param  array<string, mixed>  $def
+     * @param  array<string, array<string, mixed>>  $reached
+     * @return array{0: array<string, int>, 1: ?array<string, mixed>}
+     */
+    private function rulesAndAbility(array $def, int $star, array $reached): array
+    {
+        $rules = [];
+        $add = function (array $more) use (&$rules) {
+            foreach ($more as $rule => $amount) {
+                $rules[$rule] = ($rules[$rule] ?? 0) + $amount;
+            }
+        };
+        foreach ($def['traits'] as $trait) {
+            $add($reached[$trait]['rules'] ?? []);
+        }
+        $add($def['passive']['rules'] ?? []);
+        $ability = $def['ability'] ?? null;
+        foreach ([2, 3] as $at) {
+            if ($star >= $at && isset($def['star_perks'][$at])) {
+                $perk = $def['star_perks'][$at];
+                $add($perk['rules'] ?? []);
+                if ($ability !== null && ($perk['effects'] ?? []) !== []) {
+                    $ability['effects'] = [...$ability['effects'], ...$perk['effects']];
+                }
+            }
+        }
+
+        return [$rules, $ability];
+    }
+
     private function fight(): BattleResult
     {
         $ticks = 0;
+        $this->opening();
         for ($t = 0; $t < self::MAX_TICKS; $t++) {
             $ticks = $t;
             $this->tick($t);
             if ($t % 10 === 0) {
                 $this->coreEnergy($t);
                 $this->tickDots($t);
+                $this->regenerate($t);
                 if ($t >= self::SUDDEN_DEATH_FROM) {
                     $this->suddenDeath($t);
                 }
@@ -250,11 +292,11 @@ final class Battle
         } else {
             $this->events[] = ['t' => $t, 'type' => 'attack', 'id' => $c->id, 'target' => $target->id];
             $attackAt = array_key_last($this->events);
-            $this->hit($c, $target, $c->attackAt($t), $t);
+            $this->strike($c, $target, $t);
             $c->energy = min($c->maxEnergy, $c->energy + $c->energyPerAttack);
             $this->events[$attackAt]['energy'] = $c->energy;
         }
-        $c->nextAct = $t + $c->interval($c->attackInterval, $t);
+        $c->nextAct = $t + $c->interval($c->attackInterval, $t, $this->swarmBonus($c));
     }
 
     /**
@@ -440,8 +482,13 @@ final class Battle
                     'buff' => $this->status($victim, 'buff', $effect['ticks'], $t, $effect['pct']),
                     'dot' => $this->burn($c, $victim, $amount, $effect['ticks'], $t),
                     'energy' => $this->giveEnergy($victim, $effect['amount'], $t),
+                    'wound' => $this->status($victim, 'wound', $effect['ticks'], $t),
+                    'sunder' => $this->status($victim, 'sunder', $effect['ticks'], $t, $effect['pct']),
                 };
             }
+        }
+        if (($c->rules['cast_stun'] ?? 0) > 0 && $target->hp > 0) {
+            $this->status($target, 'stun', $c->rules['cast_stun'], $t);
         }
     }
 
@@ -525,10 +572,18 @@ final class Battle
         return $best === null ? [] : [$best];
     }
 
-    private function hit(?Combatant $source, Combatant $victim, int $amount, int $t): void
+    /** @return int the health actually taken off the victim */
+    private function hit(?Combatant $source, Combatant $victim, int $amount, int $t): int
     {
         if ($victim->immuneUntil > $t) {
             $amount = 0;
+        }
+        if ($victim->sunderUntil > $t) {
+            $amount += intdiv($amount * $victim->sunderPct, 100);
+        }
+        $guard = $this->auraGuard($victim);
+        if ($guard > 0) {
+            $amount = intdiv($amount * (100 - $guard), 100);
         }
         $absorbed = min($victim->ward, $amount);
         $victim->ward -= $absorbed;
@@ -544,10 +599,91 @@ final class Battle
         if ($source !== null && $dealt > 0 && $source->vampUntil > $t && $source->hp > 0) {
             $this->heal($source, intdiv($dealt * $source->vampPct, 100), $t);
         }
+        // a unit with a last-ditch shield raises it the first time it drops below half health
+        $low = $victim->rules['low_ward_pct'] ?? 0;
+        if ($low > 0 && ! $victim->lowWardUsed && $victim->hp > 0 && $victim->hp * 2 <= $victim->maxHp) {
+            $victim->lowWardUsed = true;
+            $this->ward($victim, intdiv($victim->maxHp * $low, 100), $t);
+        }
+
+        return $dealt;
+    }
+
+    /** The biggest "adjacent allies take less damage" among the living allies standing next to a unit. */
+    private function auraGuard(Combatant $victim): int
+    {
+        $best = 0;
+        foreach ($this->units as $u) {
+            if ($u !== $victim && $u->side === $victim->side && $u->alive() && ($u->rules['aura_guard_pct'] ?? 0) > $best && $u->hex->distanceTo($victim->hex) <= 1) {
+                $best = $u->rules['aura_guard_pct'];
+            }
+        }
+
+        return min(60, $best);
+    }
+
+    /** One basic attack: the hit and everything the attacker's rules hang on it. */
+    private function strike(Combatant $c, Combatant $target, int $t): void
+    {
+        $amount = $c->attackAt($t);
+        $bonus = $c->rules['wounded_bonus_pct'] ?? 0;
+        if ($bonus > 0 && $target->hp * 2 < $target->maxHp) {
+            $amount += intdiv($amount * $bonus, 100);
+        }
+        $guard = $target->rules['melee_guard'] ?? 0;
+        if ($guard > 0 && $c->range === 1) {
+            $amount = intdiv($amount * (100 - min(80, $guard)), 100);
+        }
+        $dealt = $this->hit($c, $target, $amount, $t);
+        $splash = $c->rules['splash_pct'] ?? 0;
+        $pierce = $c->rules['pierce_pct'] ?? 0;
+        if ($splash > 0 || $pierce > 0) {
+            foreach ($this->units as $other) {
+                if ($other === $target || $other->side === $c->side || ! $other->alive() || $other->hex->distanceTo($target->hex) !== 1) {
+                    continue;
+                }
+                // splash hits everything beside the target; a pierce only what stands behind it (farther from the attacker)
+                $behind = $other->hex->distanceTo($c->hex) > $target->hex->distanceTo($c->hex);
+                $pct = max($splash, $behind ? $pierce : 0);
+                if ($pct > 0) {
+                    $this->hit($c, $other, intdiv($amount * $pct, 100), $t);
+                }
+            }
+        }
+        $wound = $c->rules['wound_on_hit'] ?? 0;
+        if ($wound > 0 && $target->hp > 0) {
+            $this->status($target, 'wound', $wound, $t);
+        }
+        $steal = $c->rules['lifesteal_pct'] ?? 0;
+        if ($steal > 0 && $dealt > 0 && $c->hp > 0) {
+            $this->heal($c, intdiv($dealt * $steal, 100), $t);
+        }
+        $thorns = $target->rules['thorns_pct'] ?? 0;
+        if ($thorns > 0 && $c->range === 1 && $dealt > 0 && $c->hp > 0) {
+            $this->hit($target, $c, intdiv($dealt * $thorns, 100), $t);
+        }
+        if ($target->hp <= 0) {
+            $c->killPct += $c->rules['kill_attack_pct'] ?? 0;
+        }
+    }
+
+    /** Attack speed from a crowd of friends, for units whose rules ask for it. */
+    private function swarmBonus(Combatant $c): int
+    {
+        $per = $c->rules['swarm_pct'] ?? 0;
+        if ($per === 0) {
+            return 0;
+        }
+        $friends = count(array_filter($this->units, fn (Combatant $u) => $u !== $c && $u->side === $c->side && $u->alive()));
+
+        return $per * $friends;
     }
 
     private function heal(Combatant $victim, int $amount, int $t): void
     {
+        if ($victim->woundUntil > $t) {
+            $amount = intdiv($amount, 2);
+        }
         $healed = min($amount, $victim->maxHp - $victim->hp);
         $victim->hp += $healed;
         $this->events[] = ['t' => $t, 'type' => 'heal', 'id' => $victim->id, 'amount' => $healed, 'hp' => $victim->hp];
@@ -592,6 +728,47 @@ final class Battle
         }
     }
 
+    /** Before the first tick: shields and leaps that the rules promise. Leapers go in order of their place on their own side, so mirrored boards leap alike. */
+    private function opening(): void
+    {
+        foreach ($this->units as $c) {
+            $ward = $c->rules['opening_ward_pct'] ?? 0;
+            if ($ward > 0) {
+                $this->ward($c, intdiv($c->maxHp * $ward, 100), 0);
+            }
+        }
+        $leapers = array_values(array_filter($this->units, fn (Combatant $c) => ($c->rules['leap'] ?? 0) > 0));
+        usort($leapers, fn (Combatant $x, Combatant $y) => [self::relative($x->side, $x->hex), $x->side] <=> [self::relative($y->side, $y->hex), $y->side]);
+        foreach ($leapers as $c) {
+            $back = null;
+            foreach ($this->units as $other) {
+                if ($other->side === $c->side || ! $other->alive()) {
+                    continue;
+                }
+                $rel = self::relative($c->side, $other->hex);
+                $key = [$rel[1], $rel[0]];
+                if ($back === null || $key < $back[0]) {
+                    $back = [$key, $other];
+                }
+            }
+            if ($back !== null) {
+                $this->dash($c, $back[1], 0);
+                $c->target = $back[1]->id;
+            }
+        }
+    }
+
+    /** Once a second, units that heal themselves over time do. */
+    private function regenerate(int $t): void
+    {
+        foreach ($this->units as $c) {
+            $pm = $c->rules['regen_pm'] ?? 0;
+            if ($pm > 0 && $c->alive() && $c->hp < $c->maxHp) {
+                $this->heal($c, intdiv($c->maxHp * $pm, 1000), $t);
+            }
+        }
+    }
+
     /** A timed effect on a unit. Timed effects last a number of ticks (ten to a second); a newer one of the same kind replaces an older one. */
     private function status(Combatant $victim, string $kind, int $ticks, int $t, int $pct = 0): void
     {
@@ -604,6 +781,8 @@ final class Battle
             'immune' => $victim->immuneUntil = max($victim->immuneUntil, $until),
             'vamp' => [$victim->vampPct, $victim->vampUntil] = [$pct, $until],
             'buff' => [$victim->buffPct, $victim->buffUntil] = [$pct, $until],
+            'wound' => $victim->woundUntil = max($victim->woundUntil, $until),
+            'sunder' => [$victim->sunderPct, $victim->sunderUntil] = [$pct, $until],
         };
         $this->events[] = ['t' => $t, 'type' => 'status', 'id' => $victim->id, 'kind' => $kind, 'ticks' => $ticks, 'pct' => $pct];
     }
@@ -694,6 +873,16 @@ final class Battle
     private function removeDead(int $t): void
     {
         foreach ($this->units as $c) {
+            if ($c->hp <= 0 && ! $c->removed && ! $c->revived && ($c->rules['revive_pct'] ?? 0) > 0) {
+                // rises once, with a share of its health, and keeps fighting
+                $c->revived = true;
+                $c->hp = max(1, intdiv($c->maxHp * min(100, $c->rules['revive_pct']), 100));
+                $c->ward = 0;
+                $c->dots = [];
+                $this->events[] = ['t' => $t, 'type' => 'heal', 'id' => $c->id, 'amount' => $c->hp, 'hp' => $c->hp, 'revive' => true];
+
+                continue;
+            }
             if ($c->hp <= 0 && ! $c->removed) {
                 $c->removed = true;
                 unset($this->occupied[$c->hex->key()]);
