@@ -62,6 +62,7 @@ export default async function ({ a, base, OUT }) {
     await a.waitForSelector('[data-testid="run-over"]');
     expect((await a.locator('[data-testid="new-run"]').getAttribute('href')).endsWith('/gauntlet'), 'New run goes to the team picker');
     await a.click('[data-testid="same-team"]');
+    await a.waitForSelector('[data-testid="run-over"]', { state: 'detached' });
     await a.waitForSelector('[data-testid="hud"]');
     expect((await a.textContent('[data-testid="round"]')).trim().startsWith('1'), 'the same team starts a fresh run at round 1');
     ok('a lost run offers a new team or the same team, and the same team starts a new run');
