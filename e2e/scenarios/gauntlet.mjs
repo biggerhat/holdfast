@@ -15,6 +15,17 @@ export default async function ({ a, base, OUT }) {
     ok('a run starts from the start page');
 
     expect((await a.locator('[data-testid="guide"]').count()) === 1, 'the first-round guide is shown');
+    // every card in the shop is the same size, and the "i" opens the whole card
+    const heights = await a
+        .locator('[data-testid="shop"] [data-unit-card]')
+        .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+    expect(heights.length > 0 && Math.max(...heights) - Math.min(...heights) <= 1, `the shop cards share one height (${heights.join(', ')})`);
+    await a.click('[data-info="0"]');
+    await a.waitForSelector('[data-testid="unit-dialog"]');
+    expect((await a.locator('[data-testid="unit-dialog"] [data-testid="star-perks"]').count()) === 1, 'the dialog shows the whole card');
+    await a.keyboard.press('Escape');
+    await a.waitForFunction(() => !document.querySelector('[data-testid="unit-dialog"]'));
+    ok('shop cards are uniform and the info button opens the whole card');
     const gold = async () => Number((await a.textContent('[data-testid="gold"]')).trim());
     const before = await gold();
     await a.click('[data-shop="0"]');
