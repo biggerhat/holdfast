@@ -110,7 +110,7 @@ A pure function of the two boards and the map: **no randomness**, so the same in
 
 ### Known gaps
 
-- **Slow-paced (Daily/Relaxed) runs do not work yet.** The clock and the stand-in bot decide a "turn" by whose move it is, and in a solo run that never changes. The contract needs a turn counter before runs can be paced. Runs started in phase 4 will be unpaced.
+- **Slow-paced (Daily/Relaxed) runs: done after phase 6, see below.** (Was: they did not work.) The clock and the stand-in bot decide a "turn" by whose move it is, and in a solo run that never changes. The contract needs a turn counter before runs can be paced. Runs started in phase 4 will be unpaced.
 - **Balance cliff at round 15 (fixed in phase 6, see below).** First simulation (100 runs, seed 1): 41 runs lasted all 30 rounds, the median ended in round 17, and 10% were out by round 15. Round 15 is where opponents first get a three-star unit. The curve wants smoothing before content grows (phase 6).
 - Opponents are made-up boards only; ghosts of real runs are phase 5.
 
@@ -160,3 +160,7 @@ First numbers (240 runs, seed 500): with picks the bot won 75% of runs (41% with
 - **`--bot=oracle`** plays the same shop but, before it fights, rehearses the fight against the real opponent (`RunEngine::rehearse`) and tries every wall, swap and move of a unit, three changes at most, until it wins. It won 30 of 30 runs (about 10 seconds a run). Splitting it up (12 runs each): placement alone won 11, walls alone 3, the basic bot 3. **Where units stand decides fights far more than which units they are**, and a wall is a modest edge. Two things follow: a Coach that shows the opponent (Ghost Operator) is worth a lot to someone who can use it, and a fair strong bot needs a real placement rule, not more shopping.
 - **Tried and dropped:** saving for interest (a reserve of 10 to 40 gold) made the bot worse (27-30 wins in 100 against 36): in this economy tempo beats interest, so the interest curve may be too weak; a "middle of the board first" placement rule lost far more fights (17 wins in 150 against 48), because the plain zone-order fill mirrors how opponents are laid out and the fight between equal boards comes out even.
 - Noise: about 5 points at 100 runs.
+
+### Paced runs
+
+A run can be started Live, Daily (24 hours a round) or Relaxed (72). The clock and stand-in bot are the ones Holdfast uses: `GameEngine::turnNumber()` (new; 0 for Holdfast, the round for a run) lets the generic service tell that a new turn began in a game that always awaits the same seat. The clock restarts each round (`deadline_actor` = round x 4 + seat x 2 + answering), `holdfast:async-tick` plays one round with the shop bot for an absent player and stops, and a signed-in player gets the `YourTurn` email (worded for the Gauntlet, linking to the run). The run page says when the clock runs out.

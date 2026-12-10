@@ -203,6 +203,12 @@ final class RunEngine implements GameEngine
         return $this->status !== 'shop';
     }
 
+    /** Every round is a turn of the same player, with a clock of its own when the run is paced. */
+    public function turnNumber(): int
+    {
+        return $this->round;
+    }
+
     public function winnerSeat(): ?int
     {
         return $this->status === 'won' ? self::SEAT : null;

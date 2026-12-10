@@ -15,6 +15,7 @@ use App\Services\Game\SeatResolver;
 use App\Services\Gauntlet\RunView;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -31,8 +32,9 @@ class RunController extends Controller
             'commander' => ['required', Rule::in($picks->ids('commanders'))],
             'coach' => ['required', Rule::in($picks->ids('coaches'))],
             'sponsor' => ['required', Rule::in($picks->ids('sponsors'))],
+            'turn_hours' => ['nullable', Rule::in([0, 24, 72])],
         ]);
-        [$game, $seat] = $this->games->startRun($request->user()?->name ?? 'You', $request->user(), picks: $chosen);
+        [$game, $seat] = $this->games->startRun($request->user()?->name ?? 'You', $request->user(), picks: Arr::only($chosen, ['commander', 'coach', 'sponsor']), turnHours: (int) ($chosen['turn_hours'] ?? 0));
         $this->seats->remember($game, $seat);
         Cookie::queue('gauntlet_run', $game->uuid, SeatResolver::COOKIE_DAYS * 24 * 60);
 
@@ -48,6 +50,7 @@ class RunController extends Controller
 
         return Inertia::render('Gauntlet/Run', [
             'uuid' => $game->uuid,
+            'deadline' => $game->turn_deadline?->toIso8601String(),
             'run' => $this->views->for($run),
             'units' => $this->views->catalogue(),
             'traitInfo' => $this->views->traitNames(),

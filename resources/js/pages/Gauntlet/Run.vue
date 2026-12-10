@@ -65,6 +65,8 @@ interface Fight {
 
 const props = defineProps<{
     uuid: string;
+    /** when the round's clock runs out, for a paced run */
+    deadline: string | null;
     run: RunState;
     units: Record<string, UnitInfo>;
     traitInfo: Record<string, { id: string; name: string; kind: string; tiers: { count: number; buffs: Record<string, number> }[] }>;
@@ -223,6 +225,9 @@ const starText = (n: number) => '★'.repeat(n);
                     <div v-if="run.xpToNext" class="text-xs text-slate-400">{{ run.xp }} / {{ run.xpToNext }} experience</div>
                 </div>
             </section>
+            <p v-if="deadline && !over" class="text-sm text-amber-300" data-testid="deadline">
+                Paced run: a computer player plays this round for you at {{ new Date(deadline).toLocaleString() }} if you have not.
+            </p>
             <div v-if="run.history.length" class="flex flex-wrap items-center gap-1" aria-label="Results so far">
                 <span
                     v-for="h in run.history"

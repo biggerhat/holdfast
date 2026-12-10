@@ -55,13 +55,15 @@ class GameService
      * Start a solo auto-battler run: one seat, already under way with its first shop dealt.
      *
      * @param  ?array{commander: string, coach: string, sponsor: string}  $picks
+     * @param  int  $turnHours  0 for a run played live; 24 or 72 gives every round that many hours before the game plays it for you
      * @return array{0: Game, 1: Seat}
      */
-    public function startRun(string $name, ?User $user = null, ?int $seed = null, ?array $picks = null): array
+    public function startRun(string $name, ?User $user = null, ?int $seed = null, ?array $picks = null, int $turnHours = 0): array
     {
-        return DB::transaction(function () use ($name, $user, $seed, $picks) {
+        return DB::transaction(function () use ($name, $user, $seed, $picks, $turnHours) {
             $run = RunEngine::start($seed ?? random_int(1, PHP_INT_MAX >> 16), app(UnitRegistry::class), $picks, app(GhostBook::class));
-            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => 1, 'game_type' => Game::TYPE_GAUNTLET, 'state' => $run->toArray(), 'version' => 1]);
+            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => 1, 'game_type' => Game::TYPE_GAUNTLET, 'state' => $run->toArray(), 'version' => 1,
+                'turn_hours' => $turnHours, 'turn_deadline' => $turnHours > 0 ? now()->addHours($turnHours) : null, 'deadline_actor' => $turnHours > 0 ? $run->turnNumber() * 4 + $run->awaitedSeat() * 2 : null]);
 
             return [$game, $this->addSeat($game, 1, $name, $user)];
         });
@@ -553,7 +555,7 @@ class GameService
         }
         $answering = $match->isAnswering();
         $actor = $match->awaitedSeat();
-        $key = $actor * 2 + ($answering ? 1 : 0);
+        $key = $match->turnNumber() * 4 + $actor * 2 + ($answering ? 1 : 0);
         if ($game->deadline_actor === $key) {
             return null;
         }
@@ -587,11 +589,12 @@ class GameService
             }
             $match = $this->engine($locked);
             $actor = $match->awaitedSeat();
+            $turn = $match->turnNumber();
             $events = [new Event('turn_timeout', ['player' => $actor])];
             $bot = $this->types->for($locked)->standIn();
             for ($i = 0; $i < 600 && ! $match->isFinished(); $i++) {
                 $now = $match->awaitedSeat();
-                if ($now !== $actor) {
+                if ($now !== $actor || $match->turnNumber() !== $turn) {
                     break;
                 }
                 $ok = $bot->act($match);

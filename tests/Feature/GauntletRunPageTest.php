@@ -2,8 +2,11 @@
 
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Game;
+use App\Models\User;
+use App\Notifications\YourTurn;
 use App\Services\Game\GameService;
 use App\Services\Game\SeatResolver;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
 const PICKS = ['commander' => 'warden', 'coach' => 'commander', 'sponsor' => 'helix-dynamics'];
@@ -135,4 +138,50 @@ it('keeps the picks on the run and shows them, with the Commander on the bench t
 
     expect($game->state['picks'])->toBe(PICKS)->and($game->state['bench'][0])->toBe(['unit' => 'ram-frame', 'star' => 1])->and($game->state['gold'])->toBe(5);
     holding($game, $seat->token)->get(route('gauntlet.runs.show', $game))->assertInertia(fn (Assert $p) => $p->where('run.picks', PICKS)->has('picks.commanders', 8)->where('run.rules.freeRerolls', 1)->where('run.rules.rerollCost', 0));
+});
+
+it('starts a paced run with a clock, and shows when it runs out', function () {
+    $this->post(route('gauntlet.runs.start'), [...PICKS, 'turn_hours' => 24])->assertSessionHasNoErrors();
+    $game = Game::query()->latest('id')->first();
+    $seat = $game->seats()->first();
+
+    expect($game->turn_hours)->toBe(24)->and($game->turn_deadline->isFuture())->toBeTrue()->and($game->deadline_actor)->toBe(1 * 4 + 1 * 2);
+    holding($game, $seat->token)->get(route('gauntlet.runs.show', $game))->assertInertia(fn (Assert $p) => $p->where('deadline', $game->turn_deadline->toIso8601String()));
+    $this->post(route('gauntlet.runs.start'), [...PICKS, 'turn_hours' => 5])->assertSessionHasErrors('turn_hours');
+});
+
+it('gives a live run no clock', function () {
+    [$game] = newRun();
+
+    expect($game->turn_hours)->toBe(0)->and($game->turn_deadline)->toBeNull()->and($game->deadline_actor)->toBeNull();
+});
+
+it('plays one round for an absent player when the clock runs out, and starts the next round\'s clock', function () {
+    $this->post(route('gauntlet.runs.start'), [...PICKS, 'turn_hours' => 24]);
+    $game = Game::query()->latest('id')->first();
+    $game->update(['turn_deadline' => now()->subMinute()]);
+
+    expect(app(GameService::class)->autopilot($game))->toBeTrue();
+
+    $game->refresh();
+    // one round was played, not the whole run, and the new round has a fresh day on the clock
+    expect($game->state['round'])->toBe(2)->and($game->state['history'])->toHaveCount(1)->and($game->status)->toBe(Game::ACTIVE)
+        ->and($game->turn_deadline->isFuture())->toBeTrue()->and($game->deadline_actor)->toBe(2 * 4 + 1 * 2);
+    expect(app(GameService::class)->autopilot($game))->toBeFalse();
+});
+
+it('tells a signed-in player by email that the next round is open', function () {
+    Notification::fake();
+    $user = User::factory()->create();
+    $this->actingAs($user)->post(route('gauntlet.runs.start'), [...PICKS, 'turn_hours' => 24]);
+    $game = Game::query()->latest('id')->first();
+    $seat = $game->seats()->first();
+
+    app(GameService::class)->act($game, $seat, ['type' => 'ready']);
+
+    Notification::assertSentTo($user, YourTurn::class, function ($n) use ($user) {
+        $mail = $n->toMail($user);
+
+        return str_contains($mail->subject, 'Gauntlet') && str_contains($mail->actionUrl, '/gauntlet/runs/');
+    });
 });

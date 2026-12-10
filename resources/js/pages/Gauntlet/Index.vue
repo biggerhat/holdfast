@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
 
 interface Pick {
     id: string;
@@ -11,6 +11,7 @@ interface Pick {
 const props = defineProps<{ last: string | null; picks: { commanders: Pick[]; coaches: Pick[]; sponsors: Pick[] } }>();
 
 const random = (list: Pick[]) => list[Math.floor(Math.random() * list.length)].id;
+const turnHours = ref(0);
 const chosen = reactive({ commander: random(props.picks.commanders), coach: random(props.picks.coaches), sponsor: random(props.picks.sponsors) });
 const groups = computed(() => [
     {
@@ -27,7 +28,7 @@ const shuffle = () => {
     chosen.coach = random(props.picks.coaches);
     chosen.sponsor = random(props.picks.sponsors);
 };
-const start = () => router.post(route('gauntlet.runs.start'), { ...chosen });
+const start = () => router.post(route('gauntlet.runs.start'), { ...chosen, turn_hours: turnHours.value });
 </script>
 
 <template>
@@ -65,9 +66,19 @@ const start = () => router.post(route('gauntlet.runs.start'), { ...chosen });
                         </label>
                     </div>
                 </fieldset>
-                <button type="button" class="text-sm text-slate-400 underline hover:text-cyan-300" data-testid="shuffle" @click="shuffle">
-                    Pick for me
-                </button>
+                <div class="flex flex-wrap items-center gap-4">
+                    <button type="button" class="text-sm text-slate-400 underline hover:text-cyan-300" data-testid="shuffle" @click="shuffle">
+                        Pick for me
+                    </button>
+                    <label class="text-sm text-slate-300">
+                        Pace
+                        <select v-model.number="turnHours" class="ml-2 rounded-sm border border-slate-600 bg-slate-900 px-2 py-1" data-testid="pace">
+                            <option :value="0">Live</option>
+                            <option :value="24">Daily: a day a round</option>
+                            <option :value="72">Relaxed: three days a round</option>
+                        </select>
+                    </label>
+                </div>
             </section>
             <div class="flex flex-wrap items-center gap-3">
                 <button

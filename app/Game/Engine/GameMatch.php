@@ -214,6 +214,12 @@ final class GameMatch implements GameEngine
         return $this->winner !== null;
     }
 
+    /** Players take turns in turn, so the awaited seat tells the turns apart. */
+    public function turnNumber(): int
+    {
+        return 0;
+    }
+
     public function isAnswering(): bool
     {
         return $this->pending !== null;
