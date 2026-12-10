@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import UnitCard from '@/components/gauntlet/UnitCard.vue';
-import { starText, tierText } from '@/lib/gauntlet';
+import { ROLE_LABEL, starText, tierText } from '@/lib/gauntlet';
 import type { Held, PickInfo, RunState, TraitInfo, UnitInfo } from '@/types/gauntlet';
 import { computed } from 'vue';
 const props = defineProps<{
@@ -71,7 +71,7 @@ const traitBonus = (id: string, reached: number, next: number | null) => {
         <section v-if="run.scouted && !over" aria-label="The opponent">
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Scouted: {{ run.opponent }}</h2>
             <p class="mt-1 text-sm text-slate-300" data-testid="scouted">
-                {{ run.scouted.map((u) => `${name(u.unit)} ${starText(u.star)}`).join(', ') }}
+                {{ run.scouted.map((u) => `${name(u.unit)} ${starText(u.star)}${u.role ? ` (${ROLE_LABEL[u.role] ?? u.role})` : ''}`).join(', ') }}
             </p>
         </section>
         <section>

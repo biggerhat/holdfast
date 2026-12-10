@@ -119,6 +119,10 @@
             {
                 "tag": "Champions",
                 "text": "Commanders now use the new stats: Juggernaut gives armor, Bounty Hunter crits, Shade dodges, Graviton units start with Energy, Revenant heals, Rootwarden shields once when low, Swarmkeeper speeds up with allies, Aeronaut opens fast."
+            },
+            {
+                "tag": "Balance",
+                "text": "Coaches and Sponsors use the new stats too: Commander's units start with Energy, Saboteur cuts enemy armor, Ironclad gives armor, Frontier Extraction heals, Prometheus gives crits, and Ghost Operator shows the opponent's roles. Opponents are a little tougher each round to match."
             }
         ]
     },

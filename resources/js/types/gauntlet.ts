@@ -43,7 +43,7 @@ export interface RunState {
     streak: number;
     shop: (string | null)[];
     costs: (number | null)[];
-    scouted: { unit: string; star: number }[] | null;
+    scouted: { unit: string; star: number; role: string | null }[] | null;
     picks: { commander: string; coach: string; sponsor: string } | null;
     commanderPercent: number;
     commanderRank: number;

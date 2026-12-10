@@ -562,7 +562,7 @@ it('has the Saboteur weaken every enemy unit in the fight', function () {
         return collect(RunEngine::fromArray($state)->rehearse()->setup)->firstWhere('side', 'b');
     };
 
-    expect($hp('saboteur')['max_hp'])->toBeLessThan($hp('commander')['max_hp'])->and($hp('saboteur')['max_hp'])->toBe(intdiv($hp('commander')['max_hp'] * (100 - Picks::default()->find('coaches', 'saboteur')['effects']['enemy_weaken']), 100));
+    expect($hp('saboteur')['max_hp'])->toBeLessThan($hp('commander')['max_hp'])->and($hp('saboteur')['max_hp'])->toBe(intdiv($hp('commander')['max_hp'] * (100 + Picks::default()->find('coaches', 'saboteur')['enemy']['hp_pct']), 100));
 });
 
 it('names the made-up opponent after a Commander as players know it, never by its internal id', function () {
@@ -620,4 +620,19 @@ it('has the shop bot put its melee units in front of its long-ranged ones before
             expect(min($melee))->toBeLessThanOrEqual(min($ranged));
         }
     }
+});
+
+it('lets a Coach or Sponsor give your units a bonus and lowers the enemy by an enemy block', function () {
+    $setup = function (string $coach, string $sponsor) {
+        $state = picked(coach: $coach, sponsor: $sponsor)->toArray();
+        $state['board'] = ['0,1' => ['unit' => 'ram-frame', 'star' => 1]];
+
+        return RunEngine::fromArray($state)->rehearse();
+    };
+    // armor (Ironclad) shows as a smaller first hit on the unit
+    $first = fn ($r) => array_values(array_filter($r->events, fn ($e) => $e['type'] === 'damage' && $e['id'] === 1))[0]['amount'];
+    expect($first($setup('commander', 'ironclad-industries')))->toBeLessThan($first($setup('commander', 'helix-dynamics')));
+    // the Saboteur's armor and health cut: the enemy's armor is lower than with another Coach, so our first hit on it is bigger
+    $hit = fn ($r) => array_values(array_filter($r->events, fn ($e) => $e['type'] === 'damage' && $e['id'] !== 1 && ($e['from'] ?? 0) === 1))[0]['amount'];
+    expect($hit($setup('saboteur', 'helix-dynamics')))->toBeGreaterThanOrEqual($hit($setup('commander', 'helix-dynamics')));
 });

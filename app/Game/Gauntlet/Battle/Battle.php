@@ -111,7 +111,7 @@ final class Battle
                 $def['energy']['start'] ?? 0,
                 $def['energy']['per_hit'] ?? 0,
                 $def['energy']['per_second'] ?? 0,
-                ($s['armor'] ?? 0) + $carried['armor'],
+                max(0, ($s['armor'] ?? 0) + $carried['armor']),
                 min(100, ($s['crit_pct'] ?? 0) + $carried['crit_pct']),
                 ($s['crit_dmg_pct'] ?? 150) + $carried['crit_dmg_pct'],
             );

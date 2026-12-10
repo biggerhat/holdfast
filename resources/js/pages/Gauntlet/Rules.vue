@@ -45,9 +45,13 @@ defineProps<{
                         from round 20 {{ rules.upgrades[20] }}%.
                     </li>
                     <li>
-                        A <strong>Coach</strong> changes how you decide: free rerolls, scouting the next opponent, test fights, extra board slots.
+                        A <strong>Coach</strong> changes how you decide: free rerolls, scouting the next opponent, test fights, extra board slots, or
+                        weakening what you fight.
                     </li>
-                    <li>A <strong>Sponsor</strong> changes your money: starting gold, interest, win bonuses, discounts.</li>
+                    <li>
+                        A <strong>Sponsor</strong> changes your money (starting gold, interest, win bonuses, discounts) and sometimes gears up your
+                        whole team.
+                    </li>
                 </ul>
             </section>
 

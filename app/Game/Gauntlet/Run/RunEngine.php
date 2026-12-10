@@ -146,8 +146,29 @@ final class RunEngine implements GameEngine
             }
         }
         $percent = Rules::commanderPercent($this->round);
+        $bonus = array_map(fn (int $amount) => intdiv($amount * $percent, 100), $bonus);
+        // the Coach and the Sponsor may give every unit something too (not scaled by the Commander's rank)
+        foreach ($this->pickBlock('bonus') as $key => $amount) {
+            $bonus[$key] = ($bonus[$key] ?? 0) + $amount;
+        }
 
-        return array_map(fn (int $amount) => intdiv($amount * $percent, 100), $bonus);
+        return $bonus;
+    }
+
+    /** What the Coach and Sponsor's `bonus` or `enemy` block adds up to. @return array<string, int> */
+    private function pickBlock(string $block): array
+    {
+        if ($this->picks === null) {
+            return [];
+        }
+        $total = [];
+        foreach ([['coaches', 'coach'], ['sponsors', 'sponsor']] as [$kind, $slot]) {
+            foreach ($this->catalogue()->find($kind, $this->picks[$slot])[$block] ?? [] as $key => $amount) {
+                $total[$key] = ($total[$key] ?? 0) + $amount;
+            }
+        }
+
+        return $total;
     }
 
     /** How strong the board is now, as ghosts are matched on it. */
@@ -694,7 +715,12 @@ final class RunEngine implements GameEngine
 
         // a Coach that weakens the enemy takes that much health and attack off every unit it fights
         $weaken = $this->effect('enemy_weaken');
-        $enemy = $weaken === 0 ? $opponent['units'] : array_map(fn (array $u) => [...$u, 'bonus' => ['hp_pct' => -$weaken, 'attack_pct' => -$weaken]], $opponent['units']);
+        $against = $this->pickBlock('enemy');
+        if ($weaken > 0) {
+            $against['hp_pct'] = ($against['hp_pct'] ?? 0) - $weaken;
+            $against['attack_pct'] = ($against['attack_pct'] ?? 0) - $weaken;
+        }
+        $enemy = $against === [] ? $opponent['units'] : array_map(fn (array $u) => [...$u, 'bonus' => $against], $opponent['units']);
 
         // crits are rolled from the seed: the same one for a rehearsal as for the fight it rehearses
         return Battle::run($map, $mine, $enemy, $this->registry, ($this->seed & 0x7FFFFFFF) + $this->round * 7919);

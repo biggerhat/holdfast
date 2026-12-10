@@ -104,17 +104,23 @@
         {
             "id": "commander",
             "name": "Commander",
-            "text": "One free reroll every round.",
+            "text": "One free reroll every round, and your units start every fight with 10 Energy.",
             "effects": {
                 "free_reroll": 1
+            },
+            "bonus": {
+                "opening_energy": 10
             }
         },
         {
             "id": "saboteur",
             "name": "Saboteur",
-            "text": "Enemy units fight 7% weaker in health and attack.",
-            "effects": {
-                "enemy_weaken": 7
+            "text": "Enemy units fight 4% weaker in health and attack and have 6 less armor.",
+            "effects": {},
+            "enemy": {
+                "hp_pct": -4,
+                "attack_pct": -4,
+                "armor": -6
             }
         },
         {
@@ -128,7 +134,7 @@
         {
             "id": "ghost-operator",
             "name": "Ghost Operator",
-            "text": "See the units of the opponent you face, and test the fight up to 4 times a round before you commit.",
+            "text": "See the units (and roles) of the opponent you face, and test the fight up to 4 times a round before you commit.",
             "effects": {
                 "scout": 1,
                 "rehearsals": 4
@@ -165,18 +171,24 @@
         {
             "id": "ironclad-industries",
             "name": "Ironclad Industries",
-            "text": "Units of tier 4 and up cost 1 less.",
+            "text": "Units of tier 4 and up cost 1 less, and every unit has 5 more armor.",
             "effects": {
                 "tier_discount": 1
+            },
+            "bonus": {
+                "armor": 5
             }
         },
         {
             "id": "frontier-extraction",
             "name": "Frontier Extraction Group",
-            "text": "Start with 3 more gold, and interest pays up to 3 more.",
+            "text": "Start with 3 more gold, interest pays up to 3 more, and every unit heals 0.5% of its health a second.",
             "effects": {
                 "start_gold": 3,
                 "max_interest": 3
+            },
+            "bonus": {
+                "regen_pm": 5
             }
         },
         {
@@ -190,9 +202,12 @@
         {
             "id": "prometheus-initiative",
             "name": "Prometheus Initiative",
-            "text": "Start with 6 more gold.",
+            "text": "Start with 6 more gold, and every unit crits 5% more often.",
             "effects": {
                 "start_gold": 6
+            },
+            "bonus": {
+                "crit_pct": 5
             }
         },
         {
