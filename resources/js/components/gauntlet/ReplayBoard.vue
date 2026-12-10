@@ -1,0 +1,186 @@
+<script setup lang="ts">
+import { EMBLEMS, FILLED } from '@/lib/emblems';
+import { hexCenter, hexPoints, parseKey, type HexCell } from '@/lib/hex';
+import type { Floater, Strike, UnitState } from '@/lib/replay';
+import { seatColour } from '@/types/game';
+import { computed } from 'vue';
+import HexCanvas from '../game/HexCanvas.vue';
+
+interface ArenaCell extends HexCell {
+    terrain: string;
+}
+
+const props = defineProps<{
+    cells: ArenaCell[];
+    walls: string[];
+    units: UnitState[];
+    floaters: Floater[];
+    strikes: Strike[];
+    /** unit id => the Commander whose emblem it wears */
+    themes: Record<string, string>;
+    /** how long a glide takes, in ms (0 while scrubbing) */
+    glideMs: number;
+    /** tiles that can be chosen: they are lit, join the Tab order and send `hex` when chosen */
+    highlight?: Set<string>;
+    /** the tile that is picked up, ringed */
+    selected?: string | null;
+    /** health, shield and mana bars on the units (off while arranging a board) */
+    bars?: boolean;
+}>();
+const emit = defineEmits<{ hex: [key: string] }>();
+
+const SIZE = 34;
+const outline = hexPoints(SIZE - 1.5);
+const sideColour = (side: 'a' | 'b') => seatColour(side === 'a' ? 1 : 2);
+const zoneTint = (c: ArenaCell) => (c.r >= 1 ? seatColour(1) : c.r <= -1 ? seatColour(2) : 'none');
+
+const TERRAIN: Record<string, { fill: string; label: string }> = {
+    plain: { fill: '#09121f', label: 'Open ground' },
+    forest: { fill: '#14532d', label: 'Forest: costs double to enter' },
+    mountain: { fill: '#060d17', label: 'Mountain: impassable, blocks sight' },
+    reactor_core: { fill: '#3b2a08', label: 'Reactor Core: units standing here charge faster' },
+};
+
+const at = (key: string) => {
+    const { q, r } = parseKey(key);
+    return hexCenter(q, r, SIZE);
+};
+const byId = computed(() => Object.fromEntries(props.units.map((u) => [u.id, u])));
+const living = computed(() => props.units.filter((u) => u.alive));
+
+const strikeLines = computed(() =>
+    props.strikes.flatMap((s) => {
+        const from = byId.value[s.from];
+        const to = byId.value[s.to];
+        if (!from || !to) return [];
+        const a = at(from.hex);
+        const b = at(to.hex);
+        return [{ key: s.key, x1: a.x, y1: a.y, x2: b.x, y2: b.y, cast: s.kind === 'cast', opacity: 1 - s.age, side: from.side }];
+    }),
+);
+const floaterPoints = computed(() =>
+    props.floaters.flatMap((f) => {
+        const u = byId.value[f.id];
+        if (!u) return [];
+        const p = at(u.hex);
+        return [{ ...f, x: p.x, y: p.y - 16 - f.age * 18 }];
+    }),
+);
+const FLOATER_FILL = { hurt: '#fb7185', heal: '#4ade80', ward: '#7dd3fc' } as const;
+const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 ? '#fbbf24' : '#fb7185');
+</script>
+
+<template>
+    <HexCanvas
+        :cells="cells"
+        :walls="walls"
+        :size="SIZE"
+        label="Fight"
+        class="hud-glow"
+        :is-actionable="(key: string) => highlight?.has(key) ?? false"
+        :cell-label="(c: ArenaCell) => `Tile ${c.key}`"
+        @hex="emit('hex', $event)"
+    >
+        <template #tile="{ cell: c }">
+            <polygon :points="outline" :fill="TERRAIN[c.terrain]?.fill ?? '#09121f'" stroke="#17485c" stroke-width="1.2" stroke-linejoin="round" />
+            <polygon v-if="zoneTint(c) !== 'none'" :points="outline" :fill="zoneTint(c)" fill-opacity="0.06" class="pointer-events-none" />
+            <title>{{ TERRAIN[c.terrain]?.label ?? c.terrain }}</title>
+            <polygon
+                v-if="highlight?.has(c.key)"
+                :points="outline"
+                fill="#38bdf8"
+                fill-opacity="0.14"
+                stroke="#38bdf8"
+                stroke-width="1.2"
+                class="pointer-events-none"
+            />
+            <polygon v-if="selected === c.key" :points="outline" fill="none" stroke="#fff" stroke-width="3" class="pointer-events-none" />
+            <g v-if="c.terrain === 'reactor_core'" fill="none" stroke="#fbbf24" class="pointer-events-none">
+                <circle r="13" stroke-width="1.4" stroke-dasharray="4 3" class="core-spin" />
+                <circle r="7" stroke-width="2" />
+            </g>
+            <g v-else-if="c.terrain === 'forest'" class="pointer-events-none" stroke-linejoin="round">
+                <polygon points="0,-11 8,2 -8,2" fill="#15803d" stroke="#4ade80" stroke-width="1" />
+                <polygon points="0,-5 10,10 -10,10" fill="#166534" stroke="#4ade80" stroke-width="1" />
+            </g>
+            <polygon
+                v-else-if="c.terrain === 'mountain'"
+                points="-14,12 -2,-12 12,12"
+                fill="#16293b"
+                stroke="#8fc0d3"
+                stroke-width="1.4"
+                stroke-linejoin="round"
+            />
+        </template>
+
+        <template #overlay>
+            <g class="pointer-events-none">
+                <line
+                    v-for="l in strikeLines"
+                    :key="l.key"
+                    :x1="l.x1"
+                    :y1="l.y1"
+                    :x2="l.x2"
+                    :y2="l.y2"
+                    :stroke="l.cast ? '#fbbf24' : sideColour(l.side)"
+                    :stroke-width="l.cast ? 4 : 2"
+                    stroke-linecap="round"
+                    :opacity="l.opacity"
+                />
+            </g>
+            <g
+                v-for="u in living"
+                :key="u.id"
+                :data-unit="u.id"
+                :data-side="u.side"
+                class="champion-token pointer-events-none"
+                :style="{ transform: `translate(${at(u.hex).x}px, ${at(u.hex).y}px)`, transitionDuration: `${glideMs}ms` }"
+            >
+                <title>{{ u.unit }} ★{{ u.star }}: {{ u.hp }}/{{ u.maxHp }} health</title>
+                <circle r="16" fill="#05080f" :stroke="sideColour(u.side)" stroke-width="2.4" />
+                <path
+                    v-if="themes[u.unit] && EMBLEMS[themes[u.unit]]"
+                    :d="EMBLEMS[themes[u.unit]]"
+                    transform="scale(0.78)"
+                    :fill="FILLED.has(themes[u.unit]) ? sideColour(u.side) : 'none'"
+                    fill-opacity="0.35"
+                    :stroke="sideColour(u.side)"
+                    stroke-width="1.8"
+                    stroke-linejoin="round"
+                    stroke-linecap="round"
+                />
+                <text v-else y="5" text-anchor="middle" class="text-[13px] font-bold" :style="{ fill: sideColour(u.side) }">{{
+                    u.unit[0].toUpperCase()
+                }}</text>
+                <text y="-19" text-anchor="middle" class="fill-amber-300 text-[9px]">{{ '★'.repeat(u.star) }}</text>
+                <template v-if="bars !== false">
+                    <rect x="-14" y="19" width="28" height="3.5" fill="#10263a" />
+                    <rect x="-14" y="19" :width="28 * Math.max(0, u.hp / u.maxHp)" height="3.5" :fill="healthColour(u.hp / u.maxHp)" />
+                    <rect v-if="u.ward > 0" x="-14" y="17" :width="Math.min(28, (28 * u.ward) / u.maxHp)" height="2" fill="#7dd3fc" />
+                    <rect v-if="u.maxMana > 0" x="-14" y="23" width="28" height="2.5" fill="#10263a" />
+                    <rect v-if="u.maxMana > 0" x="-14" y="23" :width="28 * Math.min(1, u.mana / u.maxMana)" height="2.5" fill="#60a5fa" />
+                </template>
+            </g>
+            <g class="pointer-events-none">
+                <text
+                    v-for="f in floaterPoints"
+                    :key="f.key"
+                    :x="f.x"
+                    :y="f.y"
+                    text-anchor="middle"
+                    class="hud-num"
+                    :opacity="1 - f.age * f.age"
+                    :style="{
+                        fill: FLOATER_FILL[f.kind],
+                        fontSize: '15px',
+                        fontWeight: 700,
+                        paintOrder: 'stroke',
+                        stroke: '#05080f',
+                        strokeWidth: '3px',
+                    }"
+                    >{{ f.text }}</text
+                >
+            </g>
+        </template>
+    </HexCanvas>
+</template>

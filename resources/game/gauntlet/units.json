@@ -1,0 +1,1035 @@
+[
+    {
+        "id": "ram-frame",
+        "name": "Ram Frame",
+        "theme": "warden",
+        "tier": 1,
+        "traits": ["siege", "frontline"],
+        "stats": {
+            "hp": 750,
+            "attack": 50,
+            "range": 1,
+            "attack_interval": 10,
+            "move_interval": 7
+        },
+        "mana": {
+            "max": 60,
+            "start": 20,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Shoulder Charge",
+            "text": "Slams its target for heavy damage.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 150
+                }
+            ]
+        }
+    },
+    {
+        "id": "bulwark-turret",
+        "name": "Bulwark Turret",
+        "theme": "warden",
+        "tier": 2,
+        "traits": ["siege", "ranged"],
+        "stats": {
+            "hp": 520,
+            "attack": 60,
+            "range": 3,
+            "attack_interval": 12,
+            "move_interval": 8
+        },
+        "mana": {
+            "max": 80,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Hardpoint",
+            "text": "Raises a shield around itself.",
+            "effects": [
+                {
+                    "type": "ward",
+                    "to": "self",
+                    "amount": 220
+                }
+            ]
+        }
+    },
+    {
+        "id": "scout-rifle",
+        "name": "Scout Rifle",
+        "theme": "marksman",
+        "tier": 1,
+        "traits": ["hunter", "ranged"],
+        "stats": {
+            "hp": 450,
+            "attack": 55,
+            "range": 3,
+            "attack_interval": 10,
+            "move_interval": 6
+        },
+        "mana": {
+            "max": 70,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Called Shot",
+            "text": "A single heavy round at its target.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 180
+                }
+            ]
+        }
+    },
+    {
+        "id": "contract-killer",
+        "name": "Contract Killer",
+        "theme": "marksman",
+        "tier": 3,
+        "traits": ["hunter", "ranged"],
+        "stats": {
+            "hp": 560,
+            "attack": 90,
+            "range": 4,
+            "attack_interval": 14,
+            "move_interval": 7
+        },
+        "mana": {
+            "max": 90,
+            "start": 10,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Bounty",
+            "text": "Finishes its target with a devastating shot.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 320
+                }
+            ]
+        }
+    },
+    {
+        "id": "cutpurse",
+        "name": "Cutpurse",
+        "theme": "shade",
+        "tier": 1,
+        "traits": ["shade", "skirmisher"],
+        "stats": {
+            "hp": 500,
+            "attack": 65,
+            "range": 1,
+            "attack_interval": 8,
+            "move_interval": 5
+        },
+        "mana": {
+            "max": 60,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Gut Stab",
+            "text": "Fast, painful strike.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 120
+                }
+            ]
+        }
+    },
+    {
+        "id": "gravity-tech",
+        "name": "Gravity Tech",
+        "theme": "graviton",
+        "tier": 2,
+        "traits": ["control", "support"],
+        "stats": {
+            "hp": 500,
+            "attack": 40,
+            "range": 3,
+            "attack_interval": 12,
+            "move_interval": 7
+        },
+        "mana": {
+            "max": 70,
+            "start": 10,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Undertow",
+            "text": "Drags its target two tiles toward it and hurts it.",
+            "effects": [
+                {
+                    "type": "pull",
+                    "to": "target",
+                    "amount": 2
+                },
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 80
+                }
+            ]
+        }
+    },
+    {
+        "id": "thornkeeper",
+        "name": "Thornkeeper",
+        "theme": "rootwarden",
+        "tier": 1,
+        "traits": ["roots", "frontline"],
+        "stats": {
+            "hp": 650,
+            "attack": 45,
+            "range": 1,
+            "attack_interval": 10,
+            "move_interval": 7
+        },
+        "mana": {
+            "max": 60,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Mend",
+            "text": "Heals the most wounded ally.",
+            "effects": [
+                {
+                    "type": "heal",
+                    "to": "ally_lowest",
+                    "amount": 160
+                }
+            ]
+        }
+    },
+    {
+        "id": "drone-handler",
+        "name": "Drone Handler",
+        "theme": "swarmkeeper",
+        "tier": 2,
+        "traits": ["swarm", "ranged"],
+        "stats": {
+            "hp": 480,
+            "attack": 35,
+            "range": 3,
+            "attack_interval": 8,
+            "move_interval": 7
+        },
+        "mana": {
+            "max": 70,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Swarm Strike",
+            "text": "Drones hit everything near the target.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "enemies_near_target",
+                    "radius": 1,
+                    "amount": 75
+                }
+            ]
+        }
+    },
+    {
+        "id": "husk",
+        "name": "Husk",
+        "theme": "revenant",
+        "tier": 1,
+        "traits": ["undying", "frontline"],
+        "stats": {
+            "hp": 600,
+            "attack": 50,
+            "range": 1,
+            "attack_interval": 10,
+            "move_interval": 7
+        },
+        "mana": {
+            "max": 60,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Reknit",
+            "text": "Restores some of its own health.",
+            "effects": [
+                {
+                    "type": "heal",
+                    "to": "self",
+                    "amount": 130
+                }
+            ]
+        }
+    },
+    {
+        "id": "skiff-pilot",
+        "name": "Skiff Pilot",
+        "theme": "aeronaut",
+        "tier": 2,
+        "traits": ["flight", "skirmisher"],
+        "stats": {
+            "hp": 520,
+            "attack": 70,
+            "range": 2,
+            "attack_interval": 10,
+            "move_interval": 4
+        },
+        "mana": {
+            "max": 70,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Strafing Run",
+            "text": "A pass that hits its target hard.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 150
+                }
+            ]
+        }
+    },
+    {
+        "id": "siege-crawler",
+        "name": "Siege Crawler",
+        "theme": "warden",
+        "tier": 3,
+        "traits": ["siege", "frontline"],
+        "stats": {
+            "hp": 1000,
+            "attack": 60,
+            "range": 1,
+            "attack_interval": 11,
+            "move_interval": 8
+        },
+        "mana": {
+            "max": 70,
+            "start": 10,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Quake",
+            "text": "Shakes the ground under everything near its target.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "enemies_near_target",
+                    "amount": 110,
+                    "radius": 1
+                }
+            ]
+        }
+    },
+    {
+        "id": "citadel-cannon",
+        "name": "Citadel Cannon",
+        "theme": "warden",
+        "tier": 4,
+        "traits": ["siege", "ranged"],
+        "stats": {
+            "hp": 900,
+            "attack": 120,
+            "range": 4,
+            "attack_interval": 14,
+            "move_interval": 9
+        },
+        "mana": {
+            "max": 90,
+            "start": 20,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Bombardment",
+            "text": "A shell that hits everything around its target.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "enemies_near_target",
+                    "amount": 200,
+                    "radius": 1
+                }
+            ]
+        }
+    },
+    {
+        "id": "spotter",
+        "name": "Spotter",
+        "theme": "marksman",
+        "tier": 2,
+        "traits": ["hunter", "support"],
+        "stats": {
+            "hp": 520,
+            "attack": 55,
+            "range": 3,
+            "attack_interval": 10,
+            "move_interval": 6
+        },
+        "mana": {
+            "max": 70,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Mark Target",
+            "text": "Calls a shot on its target and shields the whole line.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 100
+                },
+                {
+                    "type": "ward",
+                    "to": "all_allies",
+                    "amount": 70
+                }
+            ]
+        }
+    },
+    {
+        "id": "long-rifle",
+        "name": "Long Rifle",
+        "theme": "marksman",
+        "tier": 4,
+        "traits": ["hunter", "ranged"],
+        "stats": {
+            "hp": 600,
+            "attack": 130,
+            "range": 5,
+            "attack_interval": 16,
+            "move_interval": 7
+        },
+        "mana": {
+            "max": 100,
+            "start": 20,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Dead Eye",
+            "text": "One shot from far away, aimed to kill.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 450
+                }
+            ]
+        }
+    },
+    {
+        "id": "backstabber",
+        "name": "Backstabber",
+        "theme": "shade",
+        "tier": 2,
+        "traits": ["shade", "skirmisher"],
+        "stats": {
+            "hp": 540,
+            "attack": 75,
+            "range": 1,
+            "attack_interval": 8,
+            "move_interval": 4
+        },
+        "mana": {
+            "max": 60,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Twist the Knife",
+            "text": "Quick, vicious strike.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 160
+                }
+            ]
+        }
+    },
+    {
+        "id": "smoke-dancer",
+        "name": "Smoke Dancer",
+        "theme": "shade",
+        "tier": 3,
+        "traits": ["shade", "support"],
+        "stats": {
+            "hp": 700,
+            "attack": 70,
+            "range": 1,
+            "attack_interval": 9,
+            "move_interval": 5
+        },
+        "mana": {
+            "max": 70,
+            "start": 10,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Smoke Screen",
+            "text": "Hides behind a shield and cuts down everything next to its target.",
+            "effects": [
+                {
+                    "type": "ward",
+                    "to": "self",
+                    "amount": 250
+                },
+                {
+                    "type": "damage",
+                    "to": "enemies_near_target",
+                    "amount": 70,
+                    "radius": 1
+                }
+            ]
+        }
+    },
+    {
+        "id": "nightblade",
+        "name": "Nightblade",
+        "theme": "shade",
+        "tier": 4,
+        "traits": ["shade", "skirmisher"],
+        "stats": {
+            "hp": 800,
+            "attack": 100,
+            "range": 1,
+            "attack_interval": 7,
+            "move_interval": 4
+        },
+        "mana": {
+            "max": 80,
+            "start": 20,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Assassinate",
+            "text": "A killing blow on its target.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 380
+                }
+            ]
+        }
+    },
+    {
+        "id": "pull-drone",
+        "name": "Pull Drone",
+        "theme": "graviton",
+        "tier": 1,
+        "traits": ["control", "ranged"],
+        "stats": {
+            "hp": 440,
+            "attack": 45,
+            "range": 3,
+            "attack_interval": 10,
+            "move_interval": 6
+        },
+        "mana": {
+            "max": 60,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Tug",
+            "text": "Hauls its target a tile closer and stings it.",
+            "effects": [
+                {
+                    "type": "pull",
+                    "to": "target",
+                    "amount": 1
+                },
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 60
+                }
+            ]
+        }
+    },
+    {
+        "id": "singularity-engine",
+        "name": "Singularity Engine",
+        "theme": "graviton",
+        "tier": 3,
+        "traits": ["control", "support"],
+        "stats": {
+            "hp": 750,
+            "attack": 55,
+            "range": 3,
+            "attack_interval": 12,
+            "move_interval": 7
+        },
+        "mana": {
+            "max": 80,
+            "start": 10,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Collapse",
+            "text": "Drags everything near its target together and hurts it.",
+            "effects": [
+                {
+                    "type": "pull",
+                    "to": "enemies_near_target",
+                    "amount": 2,
+                    "radius": 1
+                },
+                {
+                    "type": "damage",
+                    "to": "enemies_near_target",
+                    "amount": 100,
+                    "radius": 1
+                }
+            ]
+        }
+    },
+    {
+        "id": "event-horizon",
+        "name": "Event Horizon",
+        "theme": "graviton",
+        "tier": 5,
+        "traits": ["control", "ranged"],
+        "stats": {
+            "hp": 1000,
+            "attack": 90,
+            "range": 4,
+            "attack_interval": 12,
+            "move_interval": 8
+        },
+        "mana": {
+            "max": 100,
+            "start": 30,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Event Horizon",
+            "text": "Pulls a wide ring of enemies in and crushes them.",
+            "effects": [
+                {
+                    "type": "pull",
+                    "to": "enemies_near_target",
+                    "amount": 3,
+                    "radius": 2
+                },
+                {
+                    "type": "damage",
+                    "to": "enemies_near_target",
+                    "amount": 250,
+                    "radius": 2
+                }
+            ]
+        }
+    },
+    {
+        "id": "grove-guard",
+        "name": "Grove Guard",
+        "theme": "rootwarden",
+        "tier": 2,
+        "traits": ["roots", "support"],
+        "stats": {
+            "hp": 700,
+            "attack": 50,
+            "range": 1,
+            "attack_interval": 10,
+            "move_interval": 7
+        },
+        "mana": {
+            "max": 70,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Bark Skin",
+            "text": "Wraps the whole line in bark.",
+            "effects": [
+                {
+                    "type": "ward",
+                    "to": "all_allies",
+                    "amount": 100
+                }
+            ]
+        }
+    },
+    {
+        "id": "rootbinder",
+        "name": "Rootbinder",
+        "theme": "rootwarden",
+        "tier": 3,
+        "traits": ["roots", "ranged"],
+        "stats": {
+            "hp": 700,
+            "attack": 65,
+            "range": 3,
+            "attack_interval": 11,
+            "move_interval": 7
+        },
+        "mana": {
+            "max": 80,
+            "start": 10,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Entangle",
+            "text": "Roots grab everything near its target while the most wounded ally recovers.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "enemies_near_target",
+                    "amount": 90,
+                    "radius": 1
+                },
+                {
+                    "type": "heal",
+                    "to": "ally_lowest",
+                    "amount": 120
+                }
+            ]
+        }
+    },
+    {
+        "id": "elder-warden",
+        "name": "Elder Warden",
+        "theme": "rootwarden",
+        "tier": 4,
+        "traits": ["roots", "frontline"],
+        "stats": {
+            "hp": 1300,
+            "attack": 80,
+            "range": 1,
+            "attack_interval": 11,
+            "move_interval": 8
+        },
+        "mana": {
+            "max": 90,
+            "start": 20,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Overgrowth",
+            "text": "The whole line heals and it shields itself.",
+            "effects": [
+                {
+                    "type": "heal",
+                    "to": "all_allies",
+                    "amount": 150
+                },
+                {
+                    "type": "ward",
+                    "to": "self",
+                    "amount": 200
+                }
+            ]
+        }
+    },
+    {
+        "id": "gnat-swarm",
+        "name": "Gnat Swarm",
+        "theme": "swarmkeeper",
+        "tier": 1,
+        "traits": ["swarm", "skirmisher"],
+        "stats": {
+            "hp": 400,
+            "attack": 35,
+            "range": 1,
+            "attack_interval": 6,
+            "move_interval": 5
+        },
+        "mana": {
+            "max": 50,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Cloud",
+            "text": "A cloud over its target and the ones beside it.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "enemies_near_target",
+                    "amount": 50,
+                    "radius": 1
+                }
+            ]
+        }
+    },
+    {
+        "id": "hive-node",
+        "name": "Hive Node",
+        "theme": "swarmkeeper",
+        "tier": 3,
+        "traits": ["swarm", "support"],
+        "stats": {
+            "hp": 650,
+            "attack": 45,
+            "range": 3,
+            "attack_interval": 8,
+            "move_interval": 7
+        },
+        "mana": {
+            "max": 70,
+            "start": 10,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Reboot",
+            "text": "Shields every unit in the line.",
+            "effects": [
+                {
+                    "type": "ward",
+                    "to": "all_allies",
+                    "amount": 90
+                }
+            ]
+        }
+    },
+    {
+        "id": "swarm-queen",
+        "name": "Swarm Queen",
+        "theme": "swarmkeeper",
+        "tier": 4,
+        "traits": ["swarm", "ranged"],
+        "stats": {
+            "hp": 800,
+            "attack": 60,
+            "range": 4,
+            "attack_interval": 7,
+            "move_interval": 8
+        },
+        "mana": {
+            "max": 80,
+            "start": 20,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Locust Storm",
+            "text": "A storm over a wide patch around its target.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "enemies_near_target",
+                    "amount": 140,
+                    "radius": 2
+                }
+            ]
+        }
+    },
+    {
+        "id": "grave-walker",
+        "name": "Grave Walker",
+        "theme": "revenant",
+        "tier": 2,
+        "traits": ["undying", "frontline"],
+        "stats": {
+            "hp": 800,
+            "attack": 55,
+            "range": 1,
+            "attack_interval": 10,
+            "move_interval": 7
+        },
+        "mana": {
+            "max": 70,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Drain",
+            "text": "Hurts its target and takes a little of it.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 100
+                },
+                {
+                    "type": "heal",
+                    "to": "self",
+                    "amount": 100
+                }
+            ]
+        }
+    },
+    {
+        "id": "wraith",
+        "name": "Wraith",
+        "theme": "revenant",
+        "tier": 3,
+        "traits": ["undying", "skirmisher"],
+        "stats": {
+            "hp": 650,
+            "attack": 80,
+            "range": 1,
+            "attack_interval": 9,
+            "move_interval": 5
+        },
+        "mana": {
+            "max": 80,
+            "start": 10,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Soul Rip",
+            "text": "Tears at its target and heals from it.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 220
+                },
+                {
+                    "type": "heal",
+                    "to": "self",
+                    "amount": 150
+                }
+            ]
+        }
+    },
+    {
+        "id": "the-returned",
+        "name": "The Returned",
+        "theme": "revenant",
+        "tier": 5,
+        "traits": ["undying", "frontline"],
+        "stats": {
+            "hp": 1600,
+            "attack": 110,
+            "range": 1,
+            "attack_interval": 10,
+            "move_interval": 8
+        },
+        "mana": {
+            "max": 100,
+            "start": 40,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Rise Again",
+            "text": "Knits itself back together and strikes out around it.",
+            "effects": [
+                {
+                    "type": "heal",
+                    "to": "self",
+                    "amount": 600
+                },
+                {
+                    "type": "damage",
+                    "to": "enemies_near_target",
+                    "amount": 200,
+                    "radius": 1
+                }
+            ]
+        }
+    },
+    {
+        "id": "glider",
+        "name": "Glider",
+        "theme": "aeronaut",
+        "tier": 1,
+        "traits": ["flight", "ranged"],
+        "stats": {
+            "hp": 430,
+            "attack": 50,
+            "range": 2,
+            "attack_interval": 9,
+            "move_interval": 4
+        },
+        "mana": {
+            "max": 60,
+            "start": 0,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Dive",
+            "text": "A quick dive at its target.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 110
+                }
+            ]
+        }
+    },
+    {
+        "id": "gunship",
+        "name": "Gunship",
+        "theme": "aeronaut",
+        "tier": 3,
+        "traits": ["flight", "ranged"],
+        "stats": {
+            "hp": 700,
+            "attack": 85,
+            "range": 3,
+            "attack_interval": 10,
+            "move_interval": 5
+        },
+        "mana": {
+            "max": 80,
+            "start": 10,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Missile Salvo",
+            "text": "Missiles on everything near its target.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "enemies_near_target",
+                    "amount": 130,
+                    "radius": 1
+                }
+            ]
+        }
+    },
+    {
+        "id": "ace",
+        "name": "Ace",
+        "theme": "aeronaut",
+        "tier": 4,
+        "traits": ["flight", "skirmisher"],
+        "stats": {
+            "hp": 750,
+            "attack": 110,
+            "range": 2,
+            "attack_interval": 8,
+            "move_interval": 4
+        },
+        "mana": {
+            "max": 80,
+            "start": 20,
+            "per_attack": 10
+        },
+        "ability": {
+            "name": "Barrel Roll",
+            "text": "A fast, hard pass that shields it after.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 300
+                },
+                {
+                    "type": "ward",
+                    "to": "self",
+                    "amount": 150
+                }
+            ]
+        }
+    }
+]

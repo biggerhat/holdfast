@@ -3,7 +3,7 @@ import { expect, ok, text } from '../lib.mjs';
 export const solo = true;
 
 export default async function ({ a, base, OUT }) {
-    await a.goto(base);
+    await a.goto(base + '/holdfast');
     await a.click('text=Practice vs a bot');
     await a.waitForSelector('[data-testid="lesson"]');
     ok('a practice match starts in one click, with a lesson beside the board');

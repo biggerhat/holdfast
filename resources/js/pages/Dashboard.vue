@@ -11,6 +11,13 @@ defineProps<{
     names: Record<string, string>;
     record: { champion: string; games: number; wins: number }[];
     rating: { value: number; games: number; wins: number };
+    gauntlet: {
+        runs: number;
+        won: number;
+        best: { rounds: number; won: boolean; hp: number } | null;
+        recent: { rounds: number; won: boolean; hp: number; team: string[] }[];
+        active: string | null;
+    };
     matches: {
         uuid: string;
         your_move: boolean;
@@ -55,6 +62,34 @@ const label = (s: string) =>
                         {{ r.wins }}/{{ r.games }}
                     </li>
                 </ul>
+            </section>
+            <section class="space-y-2" data-testid="my-gauntlet">
+                <h2 class="text-lg font-semibold">Gauntlet</h2>
+                <div class="flex flex-wrap items-center gap-3">
+                    <Link :href="route('gauntlet.index')"><Button variant="secondary">New run</Button></Link>
+                    <Link
+                        v-if="gauntlet.active"
+                        :href="route('gauntlet.runs.show', gauntlet.active)"
+                        class="text-sm underline"
+                        data-testid="resume-run"
+                        >Resume your run</Link
+                    >
+                    <Link :href="route('gauntlet.leaderboard')" class="text-sm underline">Best runs</Link>
+                </div>
+                <p v-if="!gauntlet.runs" class="text-sm text-muted-foreground">No finished run yet.</p>
+                <template v-else>
+                    <p class="text-sm text-muted-foreground">
+                        {{ gauntlet.runs }} finished, {{ gauntlet.won }} won. Best:
+                        <strong class="text-foreground">{{ gauntlet.best?.won ? 'won all rounds' : `out in round ${gauntlet.best?.rounds}` }}</strong>
+                    </p>
+                    <ul class="divide-y rounded-lg border">
+                        <li v-for="(r, i) in gauntlet.recent" :key="i" class="flex flex-wrap gap-x-4 px-4 py-2 text-sm">
+                            <span :class="r.won ? 'text-emerald-700' : ''">{{ r.won ? 'Won' : `Out in round ${r.rounds}` }}</span>
+                            <span class="text-muted-foreground">{{ r.hp }} health left</span>
+                            <span class="text-muted-foreground">{{ r.team.join(' · ') }}</span>
+                        </li>
+                    </ul>
+                </template>
             </section>
             <section class="space-y-2">
                 <h2 class="text-lg font-semibold">Your matches</h2>

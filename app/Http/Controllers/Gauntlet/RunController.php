@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Http\Controllers\Gauntlet;
+
+use App\Game\Engine\RuleViolation;
+use App\Game\Gauntlet\Battle\Arena;
+use App\Game\Gauntlet\Run\Picks;
+use App\Game\Gauntlet\Run\RunEngine;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Gauntlet\GauntletActionRequest;
+use App\Models\Game;
+use App\Models\Seat;
+use App\Services\Game\GameService;
+use App\Services\Game\SeatResolver;
+use App\Services\Gauntlet\GhostBook;
+use App\Services\Gauntlet\RunView;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Solo auto-battler runs. A run is a game row of type gauntlet with one seat, held by a cookie like any Holdfast seat. */
+class RunController extends Controller
+{
+    public function __construct(private readonly GameService $games, private readonly SeatResolver $seats, private readonly RunView $views) {}
+
+    public function start(Request $request, Picks $picks): RedirectResponse
+    {
+        $chosen = $request->validate([
+            'commander' => ['required', Rule::in($picks->ids('commanders'))],
+            'coach' => ['required', Rule::in($picks->ids('coaches'))],
+            'sponsor' => ['required', Rule::in($picks->ids('sponsors'))],
+            'turn_hours' => ['nullable', Rule::in([0, 24, 72])],
+        ]);
+        [$game, $seat] = $this->games->startRun($request->user()?->name ?? 'You', $request->user(), picks: Arr::only($chosen, ['commander', 'coach', 'sponsor']), turnHours: (int) ($chosen['turn_hours'] ?? 0));
+        $this->seats->remember($game, $seat);
+        Cookie::queue('gauntlet_run', $game->uuid, SeatResolver::COOKIE_DAYS * 24 * 60);
+
+        return redirect()->route('gauntlet.runs.show', $game);
+    }
+
+    public function show(Request $request, Game $game): Response|RedirectResponse
+    {
+        $seat = $this->seatOf($request, $game);
+        $this->seats->remember($game, $seat);
+        $run = $this->games->engine($game);
+        assert($run instanceof RunEngine);
+
+        return Inertia::render('Gauntlet/Run', [
+            'uuid' => $game->uuid,
+            'deadline' => $game->turn_deadline?->toIso8601String(),
+            'run' => $this->views->for($run),
+            'ghostRecord' => app(GhostBook::class)->record($game),
+            'units' => $this->views->catalogue(),
+            'traitInfo' => $this->views->traitNames(),
+            'picks' => $this->views->picks(app(Picks::class)),
+            'cells' => $this->cells(),
+            // the last fight is large, so it comes only when asked for (after "ready", or to watch it again)
+            'lastFight' => Inertia::optional(fn () => $this->lastFight($game)),
+        ]);
+    }
+
+    public function act(GauntletActionRequest $request, Game $game): RedirectResponse
+    {
+        $seat = $this->seatOf($request, $game);
+
+        try {
+            $this->games->act($game, $seat, $request->validated());
+        } catch (RuleViolation $e) {
+            return back()->withErrors(['action' => $e->getMessage()]);
+        }
+
+        return back();
+    }
+
+    private function seatOf(Request $request, Game $game): Seat
+    {
+        abort_unless($game->game_type === Game::TYPE_GAUNTLET, 404);
+
+        return $this->seats->resolve($request, $game) ?? abort(403);
+    }
+
+    /** @return ?array<string, mixed> */
+    private function lastFight(Game $game): ?array
+    {
+        $event = $game->events()->whereIn('type', ['fight', 'rehearsal'])->orderByDesc('id')->first();
+
+        return $event?->data;
+    }
+
+    /** @return list<array{key: string, q: int, r: int, terrain: string}> */
+    private function cells(): array
+    {
+        $map = Arena::standard();
+
+        return array_map(fn ($hex) => ['key' => $hex->key(), 'q' => $hex->q, 'r' => $hex->r, 'terrain' => $map->terrainAt($hex)->value], $map->grid->cells());
+    }
+}

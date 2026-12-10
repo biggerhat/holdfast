@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Game\Cards\CardRegistry;
 use App\Models\Game;
+use App\Models\GauntletResult;
 use App\Models\Seat;
 use App\Models\User;
 use Inertia\Inertia;
@@ -15,7 +16,7 @@ class PlayerController extends Controller
     public function show(User $user): Response
     {
         $seats = Seat::query()->where('user_id', $user->id)->with('game')->latest('id')->get()
-            ->filter(fn (Seat $s) => $s->game->status === Game::FINISHED && ! $s->game->practice);
+            ->filter(fn (Seat $s) => $s->game->isHoldfast() && $s->game->status === Game::FINISHED && ! $s->game->practice);
 
         $record = [];
         foreach ($seats as $s) {
@@ -39,6 +40,7 @@ class PlayerController extends Controller
                 'wins' => $seats->filter(fn (Seat $s) => $s->game->seatWon($s->number))->count(),
             ],
             'record' => array_values($record),
+            'gauntlet' => GauntletResult::summary($user->id, 10),
             'matches' => $seats->take(15)->map(fn (Seat $s) => [
                 'uuid' => $s->game->uuid,
                 'result' => $s->game->seatWon($s->number) ? 'won' : 'lost',

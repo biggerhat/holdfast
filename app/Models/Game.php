@@ -34,6 +34,8 @@ class Game extends Model
 
     public const TYPE_HOLDFAST = 'holdfast';
 
+    public const TYPE_GAUNTLET = 'gauntlet';
+
     public const LOBBY = 'lobby';
 
     public const ACTIVE = 'active';
@@ -65,6 +67,12 @@ class Game extends Model
         }
 
         return $this->team_mode ? self::teamOf($seat) === self::teamOf($this->winner_seat) : $seat === $this->winner_seat;
+    }
+
+    /** The card duel only: Gauntlet runs also have a seat, and must not count as matches. */
+    public function isHoldfast(): bool
+    {
+        return $this->game_type === self::TYPE_HOLDFAST;
     }
 
     public function getRouteKeyName(): string

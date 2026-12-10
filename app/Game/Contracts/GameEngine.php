@@ -23,6 +23,13 @@ interface GameEngine
 
     public function isFinished(): bool;
 
+    /**
+     * Which turn of play this is, counting up, for a game where the same seat is awaited turn after turn (a solo run),
+     * so a slow-paced game can tell that a new turn began and start a new clock. A game whose awaited seat changes
+     * between turns may simply return 0.
+     */
+    public function turnNumber(): int;
+
     /** The winning seat once the match is finished (null while it is not, or for a draw). */
     public function winnerSeat(): ?int;
 

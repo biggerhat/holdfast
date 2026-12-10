@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Game\Cards\CardRegistry;
+use App\Game\Gauntlet\Run\Picks;
+use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Rules\RuleSet;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -12,9 +15,25 @@ class ReferenceController extends Controller
 {
     public function __construct(private readonly CardRegistry $registry) {}
 
-    public function home(): Response
+    /** The front door: both games, and the Champions they share. */
+    public function home(Request $request, Picks $picks, UnitRegistry $units): Response
     {
-        return Inertia::render('Welcome', ['champions' => collect($this->registry->componentDetails('champions'))->map(fn (array $c) => [
+        $commanders = collect($picks->all('commanders'))->keyBy('id');
+        $themes = collect($units->units())->groupBy('theme');
+
+        return Inertia::render('Welcome', [
+            'champions' => collect($this->registry->componentDetails('champions'))->map(fn (array $c) => [
+                'id' => $c['id'], 'name' => $c['name'], 'archetype' => $c['archetype'] ?? null,
+                'commander' => $commanders->get($c['id'])['text'] ?? null, 'units' => count($themes->get($c['id'], [])),
+            ])->values(),
+            'lastRun' => $request->cookie('gauntlet_run'),
+        ]);
+    }
+
+    /** The card duel's own landing page. */
+    public function holdfast(): Response
+    {
+        return Inertia::render('Holdfast/Home', ['champions' => collect($this->registry->componentDetails('champions'))->map(fn (array $c) => [
             'id' => $c['id'], 'name' => $c['name'], 'archetype' => $c['archetype'] ?? null, 'blurb' => $c['blurb'] ?? null, 'quote' => $c['quote'] ?? null, 'stats' => $c['stats'] ?? null,
         ])->values()]);
     }
@@ -33,9 +52,18 @@ class ReferenceController extends Controller
         ]]);
     }
 
-    public function characters(): Response
+    public function characters(Picks $picks, UnitRegistry $units): Response
     {
+        // what each Champion is in Gauntlet: a Commander, with a theme of units
+        $commanders = collect($picks->all('commanders'))->keyBy('id');
+        $themes = collect($units->units())->groupBy('theme');
+        $roles = [];
+        foreach ($commanders as $id => $c) {
+            $roles[$id] = ['text' => $c['text'], 'units' => collect($themes->get($id, []))->sortBy('tier')->map(fn (array $u) => ['name' => $u['name'], 'tier' => $u['tier']])->values()->all()];
+        }
+
         return Inertia::render('Characters', [
+            'commanderRoles' => $roles,
             'champions' => $this->registry->componentDetails('champions'),
             'coaches' => $this->registry->componentDetails('coaches'),
             'sponsors' => $this->registry->componentDetails('sponsors'),

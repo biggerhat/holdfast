@@ -1,0 +1,574 @@
+<?php
+
+use App\Game\Engine\RuleViolation;
+use App\Game\Gauntlet\Battle\Arena;
+use App\Game\Gauntlet\Run\BotBoard;
+use App\Game\Gauntlet\Run\Picks;
+use App\Game\Gauntlet\Run\Rules;
+use App\Game\Gauntlet\Run\RunBotDriver;
+use App\Game\Gauntlet\Run\RunEngine;
+use App\Game\Gauntlet\UnitRegistry;
+
+/** Every copy of every unit, wherever it is: in the pool, in the shop, on the bench or board, or with this round's opponent. */
+function copiesAccountedFor(RunEngine $run): int
+{
+    $state = $run->toArray();
+    $total = array_sum($state['pool']) + count(array_filter($state['shop']));
+    foreach ([...$state['bench'], ...array_values($state['board'])] as $held) {
+        $total += $held === null ? 0 : Rules::copies($held['star']);
+    }
+
+    return $total + array_sum($state['opponent']['taken']);
+}
+
+function allCopies(): int
+{
+    return array_sum(array_map(fn ($u) => Rules::POOL_COPIES[$u['tier']], UnitRegistry::default()->units()));
+}
+
+function playRound(RunEngine $run): void
+{
+    (new RunBotDriver(UnitRegistry::default()))->act($run);
+}
+
+it('starts a run in the first round with a shop and an opponent', function () {
+    $run = RunEngine::start(7);
+
+    expect($run->round)->toBe(1)->and($run->gold)->toBe(Rules::START_GOLD)->and($run->level)->toBe(Rules::START_LEVEL)->and($run->hp)->toBe(Rules::START_HP)
+        ->and($run->shop)->toHaveCount(Rules::SHOP_SIZE)->and(array_filter($run->shop))->not->toBeEmpty()
+        ->and($run->opponent['units'])->not->toBeEmpty()
+        ->and($run->awaitedSeat())->toBe(1)->and($run->isFinished())->toBeFalse();
+});
+
+it('never loses or invents a copy of a unit', function () {
+    $run = RunEngine::start(11);
+    expect(copiesAccountedFor($run))->toBe(allCopies());
+
+    $run->gold = 40;
+    $run->act(1, ['type' => 'buy', 'slot' => 0]);
+    $run->act(1, ['type' => 'reroll']);
+    $run->act(1, ['type' => 'sell', 'from' => ['zone' => 'bench', 'ref' => 0]]);
+    expect(copiesAccountedFor($run))->toBe(allCopies());
+
+    foreach (range(1, 4) as $_) {
+        playRound($run);
+        expect(copiesAccountedFor($run))->toBe(allCopies());
+    }
+});
+
+it('buys a unit for its tier onto the bench', function () {
+    $run = RunEngine::start(3);
+    $unit = $run->shop[0];
+    $tier = UnitRegistry::default()->unit($unit)['tier'];
+    $run->gold = 10;
+
+    $events = $run->act(1, ['type' => 'buy', 'slot' => 0]);
+
+    expect($run->gold)->toBe(10 - $tier)->and($run->shop[0])->toBeNull()->and($run->bench[0])->toBe(['unit' => $unit, 'star' => 1])->and($events[0]->type)->toBe('buy');
+});
+
+it('refuses what the rules refuse', function (array $action, string $message, ?Closure $prepare = null) {
+    $run = RunEngine::start(3);
+    $prepare?->__invoke($run);
+
+    expect(fn () => $run->act(1, $action))->toThrow(RuleViolation::class, $message);
+})->with([
+    'a buy with no gold' => [['type' => 'buy', 'slot' => 0], 'costs', fn (RunEngine $r) => $r->gold = 0],
+    'a buy from an empty slot' => [['type' => 'buy', 'slot' => 0], 'Nothing to buy', fn (RunEngine $r) => $r->shop[0] = null],
+    'a reroll with no gold' => [['type' => 'reroll'], 'reroll costs', fn (RunEngine $r) => $r->gold = 1],
+    'experience with no gold' => [['type' => 'buy_xp'], 'Experience costs', fn (RunEngine $r) => $r->gold = 3],
+    'selling nothing' => [['type' => 'sell', 'from' => ['zone' => 'bench', 'ref' => 0]], 'nothing there', null],
+    'moving nothing' => [['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 0], 'to' => ['zone' => 'board', 'ref' => '0,1']], 'nothing there', null],
+    'the other side of the board' => [['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 0], 'to' => ['zone' => 'board', 'ref' => '0,-1']], 'own half', fn (RunEngine $r) => $r->bench[0] = ['unit' => 'husk', 'star' => 1]],
+    'an unknown action' => [['type' => 'dance'], 'Unknown action', null],
+    'a walls before round 3' => [['type' => 'place_wall', 'edge' => '0,1|0,2'], 'round 3', null],
+]);
+
+it('refuses another seat and a finished run', function () {
+    $run = RunEngine::start(3);
+    expect(fn () => $run->act(2, ['type' => 'reroll']))->toThrow(RuleViolation::class);
+
+    $run->status = 'lost';
+    expect(fn () => $run->act(1, ['type' => 'reroll']))->toThrow(RuleViolation::class, 'over');
+});
+
+it('merges three copies into one with a star more, and chains', function () {
+    $run = RunEngine::start(3);
+    $run->gold = 50;
+    $run->shop = ['husk', null, null, null, null];
+    $run->bench[0] = ['unit' => 'husk', 'star' => 1];
+    $run->bench[1] = ['unit' => 'husk', 'star' => 1];
+    $run->bench[2] = ['unit' => 'husk', 'star' => 2];
+    $run->bench[3] = ['unit' => 'husk', 'star' => 2];
+
+    $events = $run->act(1, ['type' => 'buy', 'slot' => 0]);
+
+    // 1 + 1 + 1 star-ones make a star-two, which with the two held star-twos makes a star-three
+    expect(array_column($events, 'type'))->toContain('merge')
+        ->and(array_values(array_filter($run->bench)))->toBe([['unit' => 'husk', 'star' => 3]]);
+});
+
+it('lets a full bench buy only the unit that completes a merge', function () {
+    $run = RunEngine::start(3);
+    $run->gold = 50;
+    // two husks and seven others, none of which make a triple among themselves
+    $run->bench = array_map(fn ($u) => ['unit' => $u, 'star' => 1], ['husk', 'husk', 'ram-frame', 'ram-frame', 'scout-rifle', 'scout-rifle', 'cutpurse', 'cutpurse', 'skiff-pilot']);
+    $run->shop = ['husk', 'thornkeeper', null, null, null];
+
+    expect(fn () => $run->act(1, ['type' => 'buy', 'slot' => 1]))->toThrow(RuleViolation::class, 'bench is full');
+
+    $run->act(1, ['type' => 'buy', 'slot' => 0]);
+
+    expect(collect($run->bench)->filter()->contains(['unit' => 'husk', 'star' => 2]))->toBeTrue()
+        ->and(collect($run->bench)->filter()->filter(fn ($b) => $b['unit'] === 'husk' && $b['star'] === 1)->count())->toBe(0);
+});
+
+it('sells for everything a unit cost and puts its copies back', function () {
+    // a starred unit means nine copies are out of the pool: make that so before selling it
+    $state = RunEngine::start(3)->toArray();
+    $state['pool']['contract-killer'] = 9;
+    $run = RunEngine::fromArray($state);
+    $run->bench[0] = ['unit' => 'contract-killer', 'star' => 2];
+    $before = 9;
+    $gold = $run->gold;
+
+    $run->act(1, ['type' => 'sell', 'from' => ['zone' => 'bench', 'ref' => 0]]);
+
+    expect($run->gold)->toBe($gold + 3 * 3)->and($run->bench[0])->toBeNull()->and($run->toArray()['pool']['contract-killer'])->toBe($before + 3);
+});
+
+it('moves units between bench and board, swaps them, and keeps to the board size', function () {
+    $run = RunEngine::start(3);
+    $run->level = 2;
+    $run->bench[0] = ['unit' => 'husk', 'star' => 1];
+    $run->bench[1] = ['unit' => 'cutpurse', 'star' => 1];
+    $run->bench[2] = ['unit' => 'thornkeeper', 'star' => 1];
+
+    $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 0], 'to' => ['zone' => 'board', 'ref' => '0,1']]);
+    $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 1], 'to' => ['zone' => 'board', 'ref' => '1,1']]);
+    expect(fn () => $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 2], 'to' => ['zone' => 'board', 'ref' => '2,1']]))->toThrow(RuleViolation::class, 'holds 2');
+
+    // onto an occupied tile is a swap, and that is allowed at a full board
+    $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 2], 'to' => ['zone' => 'board', 'ref' => '0,1']]);
+
+    expect($run->board['0,1']['unit'])->toBe('thornkeeper')->and($run->bench[2]['unit'])->toBe('husk')->and($run->board)->toHaveCount(2);
+});
+
+it('rerolls into a new shop and levels up on bought experience', function () {
+    $run = RunEngine::start(3);
+    $run->gold = 20;
+    $old = $run->shop;
+
+    $run->act(1, ['type' => 'reroll']);
+    expect($run->gold)->toBe(18)->and($run->shop)->toHaveCount(5);
+
+    $run->act(1, ['type' => 'buy_xp']);
+    // level 2 needs 2 experience; 4 bought is 2 to level up and 2 left over
+    expect($run->level)->toBe(3)->and($run->xp)->toBe(2)->and($run->gold)->toBe(14);
+
+    $run->level = Rules::MAX_LEVEL;
+    expect(fn () => $run->act(1, ['type' => 'buy_xp']))->toThrow(RuleViolation::class, 'top level');
+});
+
+it('lets a player put up walls on their own half from round 3, up to the limit', function () {
+    $run = RunEngine::start(3);
+    $run->round = 3;
+
+    $run->act(1, ['type' => 'place_wall', 'edge' => '0,1|0,2']);
+    expect($run->walls)->toBe(['0,1|0,2']);
+    expect(fn () => $run->act(1, ['type' => 'place_wall', 'edge' => '1,1|1,2']))->toThrow(RuleViolation::class, 'all the walls');
+
+    $run->act(1, ['type' => 'remove_wall', 'edge' => '0,2|0,1']);
+    expect($run->walls)->toBe([]);
+
+    expect(fn () => $run->act(1, ['type' => 'place_wall', 'edge' => '0,0|0,1']))->toThrow(RuleViolation::class, 'own half')
+        ->and(fn () => $run->act(1, ['type' => 'place_wall', 'edge' => '0,1|2,1']))->toThrow(RuleViolation::class, 'neighbouring');
+});
+
+it('fights the opponent when ready, pays out, and starts the next round', function () {
+    $run = RunEngine::start(5);
+    $run->gold = 23;
+    $run->streak = 0;
+    $events = $run->act(1, ['type' => 'ready']);
+
+    $fight = collect($events)->firstWhere('type', 'fight');
+    expect($fight->data)->toHaveKeys(['round', 'opponent', 'winner', 'damage', 'hp', 'setup', 'events'])
+        ->and($run->history)->toHaveCount(1);
+    if ($run->isFinished()) {
+        return;
+    }
+    $win = $fight->data['winner'] === 'a';
+    $income = Rules::BASE_INCOME + 2 + Rules::streakBonus($run->streak) + ($win ? 1 : 0);
+    expect($run->round)->toBe(2)->and($run->gold)->toBe(23 + $income)->and($run->xp + 0)->toBeGreaterThanOrEqual(0);
+});
+
+it('loses health to a lost fight and ends the run at zero', function () {
+    $run = RunEngine::start(5);
+
+    $run->act(1, ['type' => 'ready']); // an empty board cannot win
+    expect($run->history[0]['winner'])->toBe('b')->and($run->hp)->toBeLessThan(Rules::START_HP)->and($run->streak)->toBe(-1);
+
+    $run->hp = 1;
+    $run->act(1, ['type' => 'ready']);
+    expect($run->status)->toBe('lost')->and($run->isFinished())->toBeTrue()->and($run->winnerSeat())->toBeNull();
+});
+
+it('wins by lasting every round', function () {
+    $run = RunEngine::start(5);
+    $run->round = Rules::MAX_ROUNDS;
+    $run->hp = 999;
+
+    $run->act(1, ['type' => 'ready']);
+
+    expect($run->status)->toBe('won')->and($run->winnerSeat())->toBe(1);
+});
+
+it('plays on from a saved run exactly as the uninterrupted run would', function () {
+    $registry = UnitRegistry::default();
+    $straight = RunEngine::start(21, $registry);
+    $saved = RunEngine::start(21, $registry);
+    $bot = new RunBotDriver($registry);
+    $other = new RunBotDriver($registry);
+
+    foreach (range(1, 3) as $_) {
+        $bot->act($straight);
+        $other->act($saved);
+        // through JSON, as the database keeps it
+        $saved = RunEngine::fromArray(json_decode(json_encode($saved->toArray()), true), $registry);
+    }
+    foreach (range(1, 3) as $_) {
+        $bot->act($straight);
+        $other->act($saved);
+    }
+
+    expect($saved->toArray())->toBe($straight->toArray());
+});
+
+it('makes the same opponent for the same seed and round, and a legal one every round', function () {
+    $registry = UnitRegistry::default();
+    $zone = array_map(fn ($h) => $h->key(), Arena::zone('b'));
+
+    foreach (range(1, Rules::MAX_ROUNDS) as $round) {
+        $board = BotBoard::build(99, $round, $registry);
+        $level = min(Rules::MAX_LEVEL, Rules::START_LEVEL + intdiv($round, 2));
+        $tiles = array_column($board['units'], 'hex');
+
+        expect($board)->toBe(BotBoard::build(99, $round, $registry))
+            ->and(count($board['units']))->toBeGreaterThan(0)->toBeLessThanOrEqual($level)
+            ->and(array_diff($tiles, $zone))->toBe([])->and(array_unique($tiles))->toHaveCount(count($tiles))
+            ->and(count($board['walls']))->toBeLessThanOrEqual(Rules::wallsAllowed($round));
+    }
+});
+
+it('does the sums of the economy', function () {
+    expect(Rules::interest(0))->toBe(0)->and(Rules::interest(25))->toBe(2)->and(Rules::interest(500))->toBe(5)
+        ->and(Rules::streakBonus(1))->toBe(0)->and(Rules::streakBonus(-2))->toBe(1)->and(Rules::streakBonus(5))->toBe(2)->and(Rules::streakBonus(-9))->toBe(3)
+        ->and(Rules::sellValue(2, 1))->toBe(2)->and(Rules::sellValue(2, 3))->toBe(18)
+        ->and(Rules::wallsAllowed(2))->toBe(0)->and(Rules::wallsAllowed(3))->toBe(1)->and(Rules::wallsAllowed(10))->toBe(2);
+});
+
+// --- the Commander, Coach and Sponsor -----------------------------------------------------------------------------
+
+function picked(string $commander = 'warden', string $coach = 'commander', string $sponsor = 'helix-dynamics', int $seed = 3): RunEngine
+{
+    return RunEngine::start($seed, null, ['commander' => $commander, 'coach' => $coach, 'sponsor' => $sponsor]);
+}
+
+it('knows every pick, and every Commander has units of its theme', function () {
+    $picks = Picks::default();
+
+    expect($picks->ids('commanders'))->toHaveCount(8)->and($picks->ids('coaches'))->toHaveCount(6)->and($picks->ids('sponsors'))->toHaveCount(6);
+    expect(fn () => $picks->find('coaches', 'nobody'))->toThrow(RuleViolation::class);
+});
+
+it('refuses a start with a pick that does not exist', function () {
+    expect(fn () => picked(coach: 'nobody'))->toThrow(RuleViolation::class);
+});
+
+it('gives the Commander\'s cheapest unit to begin with, taken from the pool', function () {
+    $run = picked('marksman');
+
+    expect($run->bench[0])->toBe(['unit' => 'scout-rifle', 'star' => 1]);
+    expect(picked('aeronaut')->bench[0]['unit'])->toBe('glider');
+    // the copy came out of the pool, so the whole run still adds up
+    expect(copiesAccountedFor($run))->toBe(allCopies());
+});
+
+it('adds the Sponsor\'s starting gold', function () {
+    expect(picked(sponsor: 'prometheus-initiative')->gold)->toBe(Rules::START_GOLD + 6);
+});
+
+it('pays what the Sponsor says at the end of a round', function (string $sponsor, int $extra) {
+    // the same gold and the same lost fight on an empty board, so only the Sponsor differs
+    $incomes = [];
+    foreach (['galaxy-entertainment' => 'none', $sponsor => 'with'] as $id => $_) {
+        $run = picked(sponsor: $id);
+        $run->gold = 20;
+        $run->act(1, ['type' => 'ready']);
+        $incomes[$id] = $run->gold;
+    }
+
+    expect($incomes[$sponsor] - $incomes['galaxy-entertainment'])->toBe($extra);
+})->with([
+    'income' => ['helix-dynamics', 1],
+    'interest' => ['frontier-extraction', 0], // 20 gold is only 2 interest, under the usual limit
+    'no win bonus for a lost fight' => ['black-ledger', 0],
+]);
+
+it('discounts the dear units for Ironclad and keeps the cheap ones the same', function () {
+    $run = picked(sponsor: 'ironclad-industries');
+
+    expect($run->unitCost('ram-frame'))->toBe(1)->and($run->unitCost('contract-killer'))->toBe(3)->and($run->unitCost('citadel-cannon'))->toBe(3)->and(RunEngine::start(1)->unitCost('citadel-cannon'))->toBe(4);
+});
+
+it('gives the Commander coach one free reroll a round that does not cost gold', function () {
+    $run = picked();
+    $gold = $run->gold;
+    expect($run->rerollCost())->toBe(0);
+
+    $run->act(1, ['type' => 'reroll']);
+    expect($run->gold)->toBe($gold)->and($run->rerollCost())->toBe(Rules::REROLL_COST);
+
+    $run->act(1, ['type' => 'reroll']);
+    expect($run->gold)->toBe($gold - Rules::REROLL_COST);
+
+    $run->act(1, ['type' => 'ready']);
+    expect($run->freeRerolls)->toBe(1);
+});
+
+it('makes rerolls cheaper, the board bigger and walls more plentiful as the Coach says', function () {
+    expect(picked(coach: 'machine-oracle')->rerollCost())->toBe(Rules::REROLL_COST - 1)
+        ->and(picked(coach: 'celebrity-general')->boardSize())->toBe(Rules::START_LEVEL + 1)
+        ->and(picked(coach: 'machine-oracle')->wallsAllowed())->toBe(0)
+        ->and(RunEngine::start(1)->boardSize())->toBe(Rules::START_LEVEL);
+
+    $oracle = RunEngine::fromArray([...picked(coach: 'machine-oracle')->toArray(), 'round' => 3]);
+    expect($oracle->wallsAllowed())->toBe(2);
+});
+
+it('lets the board hold the extra unit the Coach gives', function () {
+    $run = picked(coach: 'celebrity-general', commander: 'warden');
+    $state = $run->toArray();
+    $state['bench'][1] = ['unit' => 'husk', 'star' => 1];
+    $state['bench'][2] = ['unit' => 'cutpurse', 'star' => 1];
+    $run = RunEngine::fromArray($state);
+
+    foreach ([0, 1, 2] as $i) {
+        $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => $i], 'to' => ['zone' => 'board', 'ref' => '0,'.($i + 1)]]);
+    }
+
+    expect($run->board)->toHaveCount(3);
+});
+
+it('buffs the Commander\'s theme in the fight', function () {
+    $fightOf = function (?array $picks) {
+        $run = RunEngine::start(11, null, $picks);
+        $state = $run->toArray();
+        $state['bench'][0] = ['unit' => 'ram-frame', 'star' => 1];
+        $run = RunEngine::fromArray($state);
+        $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 0], 'to' => ['zone' => 'board', 'ref' => '0,2']]);
+
+        return collect($run->act(1, ['type' => 'ready']))->firstWhere('type', 'fight')->data['setup'];
+    };
+
+    $plain = collect($fightOf(null))->firstWhere('side', 'a');
+    $juggernaut = collect($fightOf(['commander' => 'warden', 'coach' => 'commander', 'sponsor' => 'helix-dynamics']))->firstWhere('side', 'a');
+    $other = collect($fightOf(['commander' => 'marksman', 'coach' => 'commander', 'sponsor' => 'helix-dynamics']))->firstWhere('side', 'a');
+
+    // the warden's own theme and everyone buffs a warden unit; the marksman buffs only attack
+    $warden = Picks::default()->find('commanders', 'warden');
+    $percent = 100 + ($warden['theme']['hp_pct'] ?? 0) + ($warden['all']['hp_pct'] ?? 0);
+    expect($juggernaut['max_hp'])->toBe(intdiv($plain['max_hp'] * $percent, 100))->and($other['max_hp'])->toBe($plain['max_hp']);
+});
+
+it('draws the Commander\'s theme more often', function () {
+    $count = function (?array $picks) {
+        $n = 0;
+        foreach (range(1, 60) as $seed) {
+            $run = RunEngine::start($seed, null, $picks);
+            $n += count(array_filter($run->shop, fn ($u) => $u !== null && UnitRegistry::default()->unit($u)['theme'] === 'warden'));
+        }
+
+        return $n;
+    };
+
+    expect($count(['commander' => 'warden', 'coach' => 'commander', 'sponsor' => 'helix-dynamics']))->toBeGreaterThan($count(null));
+});
+
+it('saves and loads the picks and the free rerolls left', function () {
+    $run = picked();
+    $run->act(1, ['type' => 'reroll']);
+
+    $loaded = RunEngine::fromArray(json_decode(json_encode($run->toArray()), true));
+
+    expect($loaded->toArray())->toBe($run->toArray())->and($loaded->picks)->toBe(['commander' => 'warden', 'coach' => 'commander', 'sponsor' => 'helix-dynamics'])->and($loaded->freeRerolls)->toBe(0);
+});
+
+it('loads a run saved before picks existed', function () {
+    $state = RunEngine::start(4)->toArray();
+    unset($state['picks'], $state['free_rerolls']);
+
+    $run = RunEngine::fromArray($state);
+
+    expect($run->picks)->toBeNull()->and($run->effect('income'))->toBe(0)->and($run->freeRerolls)->toBe(0);
+});
+
+// --- the opponent curve ----------------------------------------------------------------------------------------------
+
+it('builds the made-up opponent to a power that rises evenly with the round', function () {
+    $registry = UnitRegistry::default();
+    $tierOf = fn (string $unit) => $registry->unit($unit)['tier'];
+    $last = 0;
+
+    foreach (range(1, Rules::MAX_ROUNDS) as $round) {
+        $board = BotBoard::build(5, $round, $registry);
+        $power = Rules::power($board['units'], $tierOf);
+
+        // close to the target (a step of a unit or star is a few points), and never a lurch from one round to the next
+        expect(abs($power - BotBoard::target($round)))->toBeLessThanOrEqual(4, "round {$round}")
+            ->and($power - $last)->toBeLessThanOrEqual(8, "round {$round}");
+        $last = $power;
+    }
+    expect(BotBoard::target(30))->toBeGreaterThan(BotBoard::target(1) * 10);
+});
+
+it('gives the opponent a unit more every three rounds, up to eight', function () {
+    $registry = UnitRegistry::default();
+
+    expect(count(BotBoard::build(5, 1, $registry)['units']))->toBe(Rules::START_LEVEL)
+        ->and(count(BotBoard::build(5, 9, $registry)['units']))->toBeLessThanOrEqual(Rules::START_LEVEL + 3)
+        ->and(count(BotBoard::build(5, 30, $registry)['units']))->toBe(8);
+});
+
+it('does not field a tier the shop only trickles out', function () {
+    $registry = UnitRegistry::default();
+    foreach (range(1, 12) as $round) {
+        $top = max(array_map(fn ($u) => $registry->unit($u['unit'])['tier'], BotBoard::build(9, $round, $registry)['units']));
+        // level 5 (round 9) shows tier 4 only 2% of the time, so opponents stop at tier 3 until level 7 (round 15)
+        expect($top)->toBeLessThanOrEqual($round >= 15 ? 4 : 3);
+    }
+});
+
+it('counts each surviving unit once by its tier, however many stars it has', function () {
+    $run = RunEngine::start(5);
+    $state = $run->toArray();
+    $state['opponent']['units'] = [['unit' => 'ram-frame', 'hex' => '0,-1', 'star' => 3]];
+    $state['round'] = 4;
+    $run = RunEngine::fromArray($state);
+
+    $fight = collect($run->act(1, ['type' => 'ready']))->firstWhere('type', 'fight')->data;
+
+    // a tier-1 unit survived, three stars or not: 2 + round 4 / 3 + 1
+    expect($fight['winner'])->toBe('b')->and($fight['damage'])->toBe(Rules::fightDamage(4, 1));
+});
+
+it('rehearses the coming fight exactly as it will be played, and changes nothing', function () {
+    $run = RunEngine::start(5);
+    $state = $run->toArray();
+    $state['board'] = ['-3,1' => ['unit' => 'ram-frame', 'star' => 1]];
+    $run = RunEngine::fromArray($state);
+    $before = $run->toArray();
+
+    $rehearsal = $run->rehearse();
+    $other = $run->rehearse(['0,2' => ['unit' => 'ram-frame', 'star' => 1], '1,2' => ['unit' => 'ram-frame', 'star' => 1]]);
+
+    expect($run->toArray())->toBe($before);
+    $fight = collect($run->act(1, ['type' => 'ready']))->firstWhere('type', 'fight')->data;
+    expect($fight['events'])->toBe($rehearsal->events)->and($other->events)->not->toBe($rehearsal->events);
+});
+
+it('has the oracle bot rearrange a board it would lose with, and never do worse than the plain bot', function () {
+    $registry = UnitRegistry::default();
+    $wins = fn (string $skill) => array_sum(array_map(function (int $seed) use ($registry, $skill) {
+        $run = RunEngine::start($seed, $registry);
+        $bot = new RunBotDriver($registry, $skill);
+        for ($i = 0; $i < 6 && ! $run->isFinished(); $i++) {
+            $bot->act($run);
+        }
+
+        return count(array_filter($run->history, fn ($h) => $h['winner'] === 'a'));
+    }, [11, 12, 13]));
+
+    expect($wins('oracle'))->toBeGreaterThanOrEqual($wins('basic'));
+});
+
+it('lets the Commander grow into a veteran: buffs at 150% from round 10 and 200% from round 20', function () {
+    expect(Rules::commanderPercent(9))->toBe(100)->and(Rules::commanderPercent(10))->toBe(150)->and(Rules::commanderPercent(19))->toBe(150)->and(Rules::commanderPercent(20))->toBe(200)
+        ->and(Rules::commanderRank(1))->toBe(0)->and(Rules::commanderRank(10))->toBe(1)->and(Rules::commanderRank(25))->toBe(2);
+
+    $hp = function (int $round) {
+        $state = picked('warden')->toArray();
+        $state['round'] = $round;
+        $state['board'] = ['0,1' => ['unit' => 'ram-frame', 'star' => 1]];
+        $run = RunEngine::fromArray($state);
+
+        return collect($run->rehearse()->setup)->firstWhere('side', 'a')['max_hp'];
+    };
+
+    // the Juggernaut's health buff on a warden unit (its theme's and everyone's), then half as much again, then twice
+    $warden = Picks::default()->find('commanders', 'warden');
+    $buff = ($warden['theme']['hp_pct'] ?? 0) + ($warden['all']['hp_pct'] ?? 0);
+    $ram = UnitRegistry::default()->unit('ram-frame')['stats']['hp'];
+    expect($hp(1))->toBe(intdiv($ram * (100 + $buff), 100))->and($hp(10))->toBe(intdiv($ram * (100 + intdiv($buff * 150, 100)), 100))->and($hp(20))->toBe(intdiv($ram * (100 + $buff * 2), 100));
+});
+
+it('says so when a Commander rises, and only a run with picks has one', function () {
+    $round = fn (?array $picks) => (function () use ($picks) {
+        $state = RunEngine::start(5, null, $picks)->toArray();
+        $state['round'] = 9;
+
+        return collect(RunEngine::fromArray($state)->act(1, ['type' => 'ready']))->pluck('type')->all();
+    })();
+
+    expect($round(['commander' => 'warden', 'coach' => 'commander', 'sponsor' => 'helix-dynamics']))->toContain('commander_rank')
+        ->and($round(null))->not->toContain('commander_rank');
+});
+
+// --- test fights and a weakened enemy ---------------------------------------------------------------------------------
+
+it('lets only the Ghost Operator test the coming fight, a few times a round, and shows the same fight', function () {
+    expect(fn () => picked()->act(1, ['type' => 'rehearse']))->toThrow(RuleViolation::class, 'does not offer');
+
+    $run = picked(coach: 'ghost-operator');
+    $state = $run->toArray();
+    $state['board'] = ['-3,1' => ['unit' => 'ram-frame', 'star' => 1]];
+    $run = RunEngine::fromArray($state);
+    $before = $run->toArray();
+
+    $tests = $run->effect('rehearsals');
+    $first = $run->act(1, ['type' => 'rehearse'])[0];
+
+    expect($tests)->toBeGreaterThanOrEqual(2)->and($first->type)->toBe('rehearsal')->and($first->data['left'])->toBe($tests - 1)->and($first->data['rehearsal'])->toBeTrue();
+    // nothing but the count of tests changed
+    $after = $run->toArray();
+    expect([...$after, 'rehearsals_left' => $tests])->toBe($before);
+    foreach (range(2, $tests) as $_) {
+        $run->act(1, ['type' => 'rehearse']);
+    }
+    expect(fn () => $run->act(1, ['type' => 'rehearse']))->toThrow(RuleViolation::class, 'No test fights left');
+
+    $fight = collect($run->act(1, ['type' => 'ready']))->firstWhere('type', 'fight')->data;
+    expect($fight['events'])->toBe($first->data['events'])->and($run->rehearsalsLeft)->toBe($tests);
+});
+
+it('has the Saboteur weaken every enemy unit in the fight', function () {
+    $hp = function (string $coach) {
+        $state = picked(coach: $coach)->toArray();
+        $state['board'] = ['0,1' => ['unit' => 'ram-frame', 'star' => 1]];
+
+        return collect(RunEngine::fromArray($state)->rehearse()->setup)->firstWhere('side', 'b');
+    };
+
+    expect($hp('saboteur')['max_hp'])->toBeLessThan($hp('commander')['max_hp'])->and($hp('saboteur')['max_hp'])->toBe(intdiv($hp('commander')['max_hp'] * (100 - Picks::default()->find('coaches', 'saboteur')['effects']['enemy_weaken']), 100));
+});
+
+it('names the made-up opponent after a Commander as players know it, never by its internal id', function () {
+    $registry = UnitRegistry::default();
+    $names = array_column(Picks::default()->all('commanders'), 'name');
+
+    foreach (range(1, 40) as $seed) {
+        $label = BotBoard::build($seed, 5, $registry)['label'];
+        expect($label)->toEndWith(' squad')->and(substr($label, 0, -6))->toBeIn($names);
+    }
+    expect($names)->toContain('Juggernaut')->toContain('Bounty Hunter')->not->toContain('Warden')->not->toContain('Marksman');
+});

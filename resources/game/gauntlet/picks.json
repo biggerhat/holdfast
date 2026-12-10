@@ -1,0 +1,196 @@
+{
+    "commanders": [
+        {
+            "id": "warden",
+            "name": "Juggernaut",
+            "text": "Juggernaut units get 15% more health; everyone gets 5%.",
+            "theme": {
+                "hp_pct": 15
+            },
+            "all": {
+                "hp_pct": 5
+            }
+        },
+        {
+            "id": "marksman",
+            "name": "Bounty Hunter",
+            "text": "Bounty Hunter units hit 20% harder; everyone 5% harder.",
+            "theme": {
+                "attack_pct": 20
+            },
+            "all": {
+                "attack_pct": 5
+            }
+        },
+        {
+            "id": "shade",
+            "name": "Shade",
+            "text": "Shade units attack 20% faster; everyone 5% faster.",
+            "theme": {
+                "attack_speed_pct": 20
+            },
+            "all": {
+                "attack_speed_pct": 5
+            }
+        },
+        {
+            "id": "graviton",
+            "name": "Graviton",
+            "text": "Graviton units get 30% more health and attack; everyone 5% more health.",
+            "theme": {
+                "hp_pct": 30,
+                "attack_pct": 30
+            },
+            "all": {
+                "hp_pct": 5
+            }
+        },
+        {
+            "id": "revenant",
+            "name": "Revenant",
+            "text": "Revenant units get 30% more health and 20% more attack.",
+            "theme": {
+                "hp_pct": 30,
+                "attack_pct": 20
+            },
+            "all": {}
+        },
+        {
+            "id": "rootwarden",
+            "name": "Rootwarden",
+            "text": "Rootwarden units get 20% more health and attack; everyone hits 5% harder.",
+            "theme": {
+                "hp_pct": 20,
+                "attack_pct": 20
+            },
+            "all": {
+                "attack_pct": 5
+            }
+        },
+        {
+            "id": "swarmkeeper",
+            "name": "Swarmkeeper",
+            "text": "Swarmkeeper units attack 10% faster; everyone gets 3% more health.",
+            "theme": {
+                "attack_speed_pct": 10
+            },
+            "all": {
+                "hp_pct": 3
+            }
+        },
+        {
+            "id": "aeronaut",
+            "name": "Aeronaut",
+            "text": "Aeronaut units hit 10% harder and attack 6% faster.",
+            "theme": {
+                "attack_pct": 10,
+                "attack_speed_pct": 6
+            },
+            "all": {}
+        }
+    ],
+    "coaches": [
+        {
+            "id": "commander",
+            "name": "Commander",
+            "text": "One free reroll every round.",
+            "effects": {
+                "free_reroll": 1
+            }
+        },
+        {
+            "id": "saboteur",
+            "name": "Saboteur",
+            "text": "Enemy units fight 7% weaker in health and attack.",
+            "effects": {
+                "enemy_weaken": 7
+            }
+        },
+        {
+            "id": "gravimetrist",
+            "name": "Gravimetrist",
+            "text": "1 more experience every round.",
+            "effects": {
+                "xp_round": 1
+            }
+        },
+        {
+            "id": "ghost-operator",
+            "name": "Ghost Operator",
+            "text": "See the units of the opponent you face, and test the fight up to 4 times a round before you commit.",
+            "effects": {
+                "scout": 1,
+                "rehearsals": 4
+            }
+        },
+        {
+            "id": "celebrity-general",
+            "name": "Celebrity General",
+            "text": "Your board holds one more unit than your level.",
+            "effects": {
+                "extra_slot": 1
+            }
+        },
+        {
+            "id": "machine-oracle",
+            "name": "Machine Oracle",
+            "text": "Test the coming fight three times a round, one more wall than the rules allow, and rerolls cost 1 less.",
+            "effects": {
+                "extra_wall": 1,
+                "reroll_discount": 1,
+                "rehearsals": 3
+            }
+        }
+    ],
+    "sponsors": [
+        {
+            "id": "helix-dynamics",
+            "name": "Helix Dynamics",
+            "text": "1 more gold every round.",
+            "effects": {
+                "income": 1
+            }
+        },
+        {
+            "id": "ironclad-industries",
+            "name": "Ironclad Industries",
+            "text": "Units of tier 4 and up cost 1 less.",
+            "effects": {
+                "tier_discount": 1
+            }
+        },
+        {
+            "id": "frontier-extraction",
+            "name": "Frontier Extraction Group",
+            "text": "Start with 3 more gold, and interest pays up to 3 more.",
+            "effects": {
+                "start_gold": 3,
+                "max_interest": 3
+            }
+        },
+        {
+            "id": "black-ledger",
+            "name": "The Black Ledger",
+            "text": "1 more gold for every fight you win.",
+            "effects": {
+                "win_bonus": 1
+            }
+        },
+        {
+            "id": "prometheus-initiative",
+            "name": "Prometheus Initiative",
+            "text": "Start with 6 more gold.",
+            "effects": {
+                "start_gold": 6
+            }
+        },
+        {
+            "id": "galaxy-entertainment",
+            "name": "Galaxy Entertainment Network",
+            "text": "Streaks pay 1 more gold, wins and losses alike.",
+            "effects": {
+                "streak_bonus": 1
+            }
+        }
+    ]
+}

@@ -16,6 +16,12 @@ const props = defineProps<{
     };
     record: { champion: string; games: number; wins: number }[];
     matches: { uuid: string; result: 'won' | 'lost'; champion: string; when: string | null }[];
+    gauntlet: {
+        runs: number;
+        won: number;
+        best: { rounds: number; won: boolean; hp: number } | null;
+        recent: { rounds: number; won: boolean; hp: number; team: string[] }[];
+    };
     names: Record<string, string>;
     own: boolean;
 }>();
@@ -77,6 +83,24 @@ const name = (id: string) => props.names[id] ?? id;
                         <span class="flex-1">{{ name(g.champion) }}</span>
                         <span class="text-slate-400">{{ g.when }}</span>
                         <Link :href="route('games.result', g.uuid)" class="underline hover:text-slate-200">Log</Link>
+                    </li>
+                </ul>
+            </section>
+
+            <section v-if="gauntlet.runs" class="space-y-2" data-testid="player-gauntlet">
+                <h2 class="text-xl font-bold text-fuchsia-300">Gauntlet</h2>
+                <p class="text-sm text-slate-300">
+                    {{ gauntlet.runs }} runs finished, {{ gauntlet.won }} won. Best:
+                    {{ gauntlet.best?.won ? 'won all rounds' : `out in round ${gauntlet.best?.rounds}` }}.
+                    <Link :href="route('gauntlet.leaderboard')" class="underline hover:text-slate-100">Best runs</Link>
+                </p>
+                <ul class="divide-y divide-slate-800 rounded-lg border border-slate-800">
+                    <li v-for="(r, i) in gauntlet.recent" :key="i" class="flex flex-wrap gap-x-4 px-4 py-2 text-sm">
+                        <span class="font-semibold" :class="r.won ? 'text-emerald-400' : 'text-slate-300'">{{
+                            r.won ? 'Won' : `Out in round ${r.rounds}`
+                        }}</span>
+                        <span class="text-slate-400">{{ r.hp }} health left</span>
+                        <span class="text-slate-400">{{ r.team.join(' · ') }}</span>
                     </li>
                 </ul>
             </section>

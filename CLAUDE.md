@@ -68,3 +68,10 @@
 - **E2E**: run the full browser suite before merging UI changes; after a Laravel or Inertia upgrade run `php artisan view:clear` first (stale compiled views break the page boot).
 - **Player pages**: `/players/{user}` (`PlayerController`, `Player.vue`) is public: name, rating, rank, record per Champion and recent finished non-practice matches (links to `games.result`); no email and no unfinished games. The leaderboard links to it.
 - **Checks**: `npm run types` (vue-tsc, clean; it runs in CI) and the `e2e` workflow (`.github/workflows/e2e.yml`, installs Chromium and runs `npm run e2e`). `mine.owned` in the match view lists the tiles the viewer holds all game (building and respawning both pick from it).
+
+## Two games on one site
+
+- `/` is the front door (`Welcome.vue`: both games, plus each Champion's two roles); the card duel's landing is `/holdfast` (`Holdfast/Home.vue`, `holdfast.index`); the Gauntlet's is `/gauntlet`. `SiteLayout` picks the nav by route (`gauntlet.*` vs the Holdfast pages; neither on the front door, dashboard and shared pages) and has a game switch.
+- Gauntlet runs are `games` rows with a seat too, so **every Holdfast query over seats or games must filter `game_type`** (dashboard, player page, `/stats` do; `Game::isHoldfast()`). Gauntlet has its own record: `GauntletResult::summary`.
+- Gauntlet reference: `/gauntlet/rules` (numbers come from `Gauntlet\Run\Rules`, never copy them into the page) and `/gauntlet/units`. The Characters page shows each Champion's Commander role (`commanderRoles`).
+- A Commander's id is the Champion's id (`warden` is the Juggernaut, `marksman` the Bounty Hunter): players see names, never ids.

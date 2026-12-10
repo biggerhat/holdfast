@@ -16,7 +16,7 @@ class StatsController extends Controller
         // finished matches between people (no bots, no practice): how each part of a deck has done
         $rows = Seat::query()
             ->join('games', 'games.id', '=', 'seats.game_id')
-            ->where('games.status', Game::FINISHED)->where('games.practice', false)->where('seats.is_bot', false)->whereNotNull('games.winner_seat')
+            ->where('games.game_type', Game::TYPE_HOLDFAST)->where('games.status', Game::FINISHED)->where('games.practice', false)->where('seats.is_bot', false)->whereNotNull('games.winner_seat')
             ->get(['seats.number', 'seats.champion', 'seats.coach', 'seats.sponsor', 'seats.user_id', 'games.winner_seat', 'games.team_mode']);
 
         $tally = function (string $field) use ($rows): array {
@@ -50,7 +50,7 @@ class StatsController extends Controller
             'champions' => $tally('champion'),
             'coaches' => $tally('coach'),
             'sponsors' => $tally('sponsor'),
-            'matches' => Game::query()->where('status', Game::FINISHED)->where('practice', false)->count(),
+            'matches' => Game::query()->where('game_type', Game::TYPE_HOLDFAST)->where('status', Game::FINISHED)->where('practice', false)->count(),
             'leaderboard' => User::query()->where('rated_games', '>', 0)->orderByDesc('rating')->limit(20)->get(['id', 'name', 'rating', 'rated_games', 'rated_wins'])->all(),
             'mine' => $mine,
             'names' => $this->names(),
