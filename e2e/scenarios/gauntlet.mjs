@@ -4,6 +4,8 @@ export const solo = true;
 
 // A whole first round of the Gauntlet: pick a team, buy, place, fight, carry on. Then the run page on a phone.
 export default async function ({ a, base, OUT }) {
+    // the page ignores clicks while an action is on its way: wait for it to settle before the next one
+    const idle = () => a.waitForSelector('[aria-busy="false"]');
     await a.goto(`${base}/gauntlet`);
     expect((await a.locator('[data-testid="start-bar"]').count()) === 1, 'the start bar is on the page');
     expect((await a.locator('[data-testid="team-summary"]').textContent()).includes('·'), 'the chosen team is summarised');
@@ -17,6 +19,7 @@ export default async function ({ a, base, OUT }) {
     const before = await gold();
     await a.click('[data-shop="0"]');
     await a.waitForFunction((g) => Number(document.querySelector('[data-testid="gold"]').textContent.trim()) < g, before);
+    await idle();
     ok('buying from the shop spends gold');
 
     // drag the first bench unit onto a tile of ours with the mouse
@@ -27,13 +30,16 @@ export default async function ({ a, base, OUT }) {
     await a.mouse.move(tile.x + tile.width / 2, tile.y + tile.height / 2, { steps: 8 });
     await a.mouse.up();
     await a.waitForFunction(() => document.querySelectorAll('[data-testid="arena"] [data-unit]').length >= 1);
+    await idle();
     ok('dragging a bench unit onto a tile puts it on the board');
 
     // and a double-click does it in one go
     await a.click('[data-shop="1"]');
     await a.waitForFunction(() => [...document.querySelectorAll('[data-bench]')].some((b) => b.textContent.trim() !== ''));
+    await idle();
     await a.dblclick('[data-bench]:not(:empty) >> nth=0');
     await a.waitForFunction(() => document.querySelectorAll('[data-testid="arena"] [data-unit]').length >= 2);
+    await idle();
     ok('double-clicking a bench unit puts it on the board');
 
     await a.click('[data-testid="ready"]');
@@ -47,6 +53,7 @@ export default async function ({ a, base, OUT }) {
 
     // lose on purpose with an empty board until the run is over, then start again with the same team
     for (let i = 0; i < 60 && !(await a.locator('[data-testid="run-over"]').count()); i++) {
+        await idle();
         await a.click('[data-testid="ready"]');
         await a.waitForSelector('[data-testid="fight"]');
         await a.keyboard.press('Escape');
