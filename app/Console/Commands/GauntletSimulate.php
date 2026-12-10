@@ -14,6 +14,7 @@ class GauntletSimulate extends Command
     protected $signature = 'gauntlet:simulate
         {--runs=200 : Runs to play with the shop bot}
         {--seed=1 : The first run seed; run n uses seed + n}
+        {--bot=basic : How well the shop bot plays: basic or oracle (rehearses each fight and rearranges: slow)}
         {--picks : Give each run a Commander, Coach and Sponsor (cycling through them all) and report how each does}';
 
     protected $description = 'Play full auto-battler runs with the shop bot and report how far it gets and how each unit and trait does (JSON)';
@@ -29,6 +30,7 @@ class GauntletSimulate extends Command
         $units = [];
         $traits = [];
         $byPick = [];
+        $byRound = [];
         $catalogue = $this->option('picks') ? Picks::default($registry) : null;
 
         for ($n = 0; $n < $runs; $n++) {
@@ -38,7 +40,7 @@ class GauntletSimulate extends Command
                 'sponsor' => $catalogue->ids('sponsors')[(intdiv($n, 3) + $n) % 6],
             ] : null;
             $run = RunEngine::start($first + $n, $registry, $picks);
-            $bot = new RunBotDriver($registry);
+            $bot = new RunBotDriver($registry, (string) $this->option('bot'));
             for ($guard = 0; ! $run->isFinished() && $guard < Rules::MAX_ROUNDS + 5; $guard++) {
                 $bot->act($run);
             }
@@ -52,6 +54,13 @@ class GauntletSimulate extends Command
             }
             foreach ($run->history as $fight) {
                 $win = $fight['winner'] === 'a' ? 1 : 0;
+                $row = &$byRound[$fight['round']];
+                $row['fights'] = ($row['fights'] ?? 0) + 1;
+                $row['wins'] = ($row['wins'] ?? 0) + $win;
+                $row['power'] = ($row['power'] ?? 0) + ($fight['power'] ?? 0);
+                $row['enemy'] = ($row['enemy'] ?? 0) + ($fight['enemy_power'] ?? 0);
+                $row['starred'] = ($row['starred'] ?? 0) + ($fight['starred'] ?? 0);
+                unset($row);
                 $seen = [];
                 foreach ($fight['units'] as $unit) {
                     $units[$unit]['fights'] = ($units[$unit]['fights'] ?? 0) + 1;
@@ -77,6 +86,7 @@ class GauntletSimulate extends Command
             'p90_round_reached' => $ended[min(count($ended) - 1, intdiv(count($ended) * 9, 10))],
             'average_level' => round($levels / $runs, 2),
             'picks' => collect($byPick)->map(fn (array $r) => ['runs' => $r['runs'], 'average_round' => round($r['rounds'] / $r['runs'], 1), 'won_pct' => round(100 * $r['won'] / $r['runs'], 1)])->sortKeys()->all(),
+            'rounds' => collect($byRound)->sortKeys()->map(fn (array $r) => ['fights' => $r['fights'], 'win_pct' => round(100 * $r['wins'] / $r['fights'], 1), 'power' => round($r['power'] / $r['fights'], 1), 'enemy_power' => round($r['enemy'] / $r['fights'], 1), 'starred' => round($r['starred'] / $r['fights'], 2)])->all(),
             'units' => $rate($units),
             'traits' => $rate($traits),
         ], JSON_PRETTY_PRINT));

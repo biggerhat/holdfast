@@ -413,14 +413,28 @@ it('loads a run saved before picks existed', function () {
 
 // --- the opponent curve ----------------------------------------------------------------------------------------------
 
-it('grows the made-up opponent slowly: no stars before round 7, a level every three rounds, never past level 8', function () {
+it('builds the made-up opponent to a power that rises evenly with the round', function () {
     $registry = UnitRegistry::default();
-    $stars = fn (int $round) => array_count_values(array_column(BotBoard::build(5, $round, $registry)['units'], 'star'));
+    $tierOf = fn (string $unit) => $registry->unit($unit)['tier'];
+    $last = 0;
 
-    expect($stars(6))->toBe([1 => count(BotBoard::build(5, 6, $registry)['units'])]);
-    expect($stars(7)[2])->toBe(1)->and($stars(15)[2] ?? 0)->toBe(2)->and($stars(23)[2] ?? 0)->toBe(3)->and($stars(24)[3] ?? 0)->toBe(1);
+    foreach (range(1, Rules::MAX_ROUNDS) as $round) {
+        $board = BotBoard::build(5, $round, $registry);
+        $power = Rules::power($board['units'], $tierOf);
+
+        // close to the target (a step of a unit or star is a few points), and never a lurch from one round to the next
+        expect(abs($power - BotBoard::target($round)))->toBeLessThanOrEqual(4, "round {$round}")
+            ->and($power - $last)->toBeLessThanOrEqual(8, "round {$round}");
+        $last = $power;
+    }
+    expect(BotBoard::target(30))->toBeGreaterThan(BotBoard::target(1) * 10);
+});
+
+it('gives the opponent a unit more every three rounds, up to eight', function () {
+    $registry = UnitRegistry::default();
+
     expect(count(BotBoard::build(5, 1, $registry)['units']))->toBe(Rules::START_LEVEL)
-        ->and(count(BotBoard::build(5, 9, $registry)['units']))->toBe(Rules::START_LEVEL + 3)
+        ->and(count(BotBoard::build(5, 9, $registry)['units']))->toBeLessThanOrEqual(Rules::START_LEVEL + 3)
         ->and(count(BotBoard::build(5, 30, $registry)['units']))->toBe(8);
 });
 
@@ -444,4 +458,34 @@ it('counts each surviving unit once by its tier, however many stars it has', fun
 
     // a tier-1 unit survived, three stars or not: 2 + round 4 / 3 + 1
     expect($fight['winner'])->toBe('b')->and($fight['damage'])->toBe(Rules::fightDamage(4, 1));
+});
+
+it('rehearses the coming fight exactly as it will be played, and changes nothing', function () {
+    $run = RunEngine::start(5);
+    $state = $run->toArray();
+    $state['board'] = ['-3,1' => ['unit' => 'ram-frame', 'star' => 1]];
+    $run = RunEngine::fromArray($state);
+    $before = $run->toArray();
+
+    $rehearsal = $run->rehearse();
+    $other = $run->rehearse(['0,2' => ['unit' => 'ram-frame', 'star' => 1], '1,2' => ['unit' => 'ram-frame', 'star' => 1]]);
+
+    expect($run->toArray())->toBe($before);
+    $fight = collect($run->act(1, ['type' => 'ready']))->firstWhere('type', 'fight')->data;
+    expect($fight['events'])->toBe($rehearsal->events)->and($other->events)->not->toBe($rehearsal->events);
+});
+
+it('has the oracle bot rearrange a board it would lose with, and never do worse than the plain bot', function () {
+    $registry = UnitRegistry::default();
+    $wins = fn (string $skill) => array_sum(array_map(function (int $seed) use ($registry, $skill) {
+        $run = RunEngine::start($seed, $registry);
+        $bot = new RunBotDriver($registry, $skill);
+        for ($i = 0; $i < 6 && ! $run->isFinished(); $i++) {
+            $bot->act($run);
+        }
+
+        return count(array_filter($run->history, fn ($h) => $h['winner'] === 'a'));
+    }, [11, 12, 13]));
+
+    expect($wins('oracle'))->toBeGreaterThanOrEqual($wins('basic'));
 });

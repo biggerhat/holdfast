@@ -9,10 +9,12 @@ use App\Game\Hex\Hex;
 
 /**
  * The board of a made-up opponent for a round: a pure function of the run's seed and the round, so a run can always
- * be replayed. It stands in for a ghost (a saved board of a real player) until one exists.
+ * be replayed. It stands in for a ghost (a saved board of a real player) when none is saved for the round.
  *
- * Opponents grow with the round the way a player would: more units, higher tiers, a few starred units, a leaning
- * toward one Commander's theme, and a wall or two once walls are allowed.
+ * The strength of the board is set first (`target`, in the same measure as `Rules::power`, rising evenly with the round)
+ * and the units are then chosen to reach it: a full board of cheap units, whose weakest unit is moved up a tier, or a
+ * star, one step at a time until the target is met. So the curve is smooth, with none of the cliffs that "two stars
+ * from round 7" or "tier 4 from round 15" gives, and the difficulty is one number (`POWER_PER_ROUND_PCT`).
  */
 final class BotBoard
 {
@@ -25,13 +27,19 @@ final class BotBoard
     /** The top level an opponent reaches: the last level of the shop is for players. */
     private const MAX_LEVEL = 8;
 
-    /** The first round with a two-star unit, and then one more that often. */
-    private const TWO_STAR_FROM = 7;
+    /** The power of the opponent in round 0, and what it gains every round (in hundredths). */
+    private const POWER_BASE = 2;
 
-    private const TWO_STAR_EVERY = 8;
+    public const POWER_PER_ROUND_PCT = 200;
 
-    /** One three-star unit for every this many rounds. */
-    private const THREE_STAR_EVERY = 24;
+    /** How far past the target one upgrade may take a board. */
+    private const OVERSHOOT = 3;
+
+    /** The power the opponent of a round is built to have. */
+    public static function target(int $round): int
+    {
+        return self::POWER_BASE + intdiv($round * self::POWER_PER_ROUND_PCT, 100);
+    }
 
     /** @return array{label: string, units: list<array{unit: string, hex: string, star: int}>, walls: list<string>} */
     public static function build(int $seed, int $round, UnitRegistry $registry): array
@@ -50,19 +58,51 @@ final class BotBoard
         sort($themes);
         $theme = $themes[Rand::draw($seed, $key, count($themes))];
         $own = array_values(array_filter($all, fn (array $u) => $u['theme'] === $theme));
-        // fewer, stronger units carry a starred unit: each star-up is worth the slots it replaces
-        $stars = array_merge(array_fill(0, intdiv($round, self::THREE_STAR_EVERY), 3), array_fill(0, max(0, intdiv($round - self::TWO_STAR_FROM + self::TWO_STAR_EVERY, self::TWO_STAR_EVERY)), 2));
-        $slots = max(1, $level - count($stars));
+        $tierOf = fn (string $unit) => $registry->unit($unit)['tier'];
 
+        // a full board of the cheapest units there are, leaning toward the opponent's theme
+        $cheapest = min(array_column($all, 'tier'));
         $picks = [];
-        foreach ($stars as $i => $star) {
-            $pool = $i % 2 === 0 && $own ? $own : $all;
-            $picks[] = ['unit' => self::strongest($pool, $seed, $key + 1 + $i)['id'], 'star' => $star];
+        for ($i = 0; $i < $level; $i++) {
+            $from = array_values(array_filter(Rand::draw($seed, $key + 20 + $i, 100) < 60 ? $own : $all, fn (array $u) => $u['tier'] === $cheapest)) ?: array_values(array_filter($all, fn (array $u) => $u['tier'] === $cheapest));
+            $picks[] = ['unit' => $from[Rand::draw($seed, $key + 40 + $i, count($from))]['id'], 'star' => 1];
         }
-        for ($i = 0; $i < $slots; $i++) {
-            $fromTheme = $own && Rand::draw($seed, $key + 20 + $i, 100) < 60;
-            $pool = $fromTheme ? $own : $all;
-            $picks[] = ['unit' => $pool[Rand::draw($seed, $key + 40 + $i, count($pool))]['id'], 'star' => 1];
+
+        // then raise the weakest unit a step at a time (a tier, or a star at the top tier) until the target is reached
+        $target = self::target($round);
+        $power = function () use (&$picks, $tierOf) {
+            return Rules::power($picks, $tierOf);
+        };
+        for ($step = 0; $power() < $target && $step < 200; $step++) {
+            $order = array_keys($picks);
+            usort($order, fn (int $x, int $y) => [Rules::power([$picks[$x]], $tierOf), $x] <=> [Rules::power([$picks[$y]], $tierOf), $y]);
+            $moved = false;
+            foreach ($order as $i) {
+                $unit = $picks[$i];
+                $tier = $tierOf($unit['unit']);
+                if ($tier < $topTier) {
+                    $next = array_values(array_filter($own, fn (array $u) => $u['tier'] === $tier + 1)) ?: array_values(array_filter($all, fn (array $u) => $u['tier'] === $tier + 1));
+                    if ($next === []) {
+                        continue;
+                    }
+                    $gain = Rules::copies($unit['star']);
+                    if ($power() + $gain <= $target + self::OVERSHOOT) {
+                        $picks[$i] = ['unit' => $next[Rand::draw($seed, $key + 60 + $step, count($next))]['id'], 'star' => $unit['star']];
+                        $moved = true;
+                        break;
+                    }
+                } elseif ($unit['star'] < 3) {
+                    $gain = $tier * (Rules::copies($unit['star'] + 1) - Rules::copies($unit['star']));
+                    if ($power() + $gain <= $target + self::OVERSHOOT) {
+                        $picks[$i]['star']++;
+                        $moved = true;
+                        break;
+                    }
+                }
+            }
+            if (! $moved) {
+                break;
+            }
         }
 
         // melee in front, the long-ranged behind them, the most expensive first within each
@@ -79,15 +119,6 @@ final class BotBoard
         }
 
         return ['label' => ucfirst($theme).' squad', 'units' => $units, 'walls' => self::walls($seed, $round, $key)];
-    }
-
-    /** @param  list<array<string, mixed>>  $pool */
-    private static function strongest(array $pool, int $seed, int $n): array
-    {
-        $top = max(array_column($pool, 'tier'));
-        $best = array_values(array_filter($pool, fn (array $u) => $u['tier'] === $top));
-
-        return $best[Rand::draw($seed, $n, count($best))];
     }
 
     /** @return list<string> */

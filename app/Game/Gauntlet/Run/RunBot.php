@@ -2,8 +2,11 @@
 
 namespace App\Game\Gauntlet\Run;
 
+use App\Game\Board\HexMap;
 use App\Game\Gauntlet\Battle\Arena;
+use App\Game\Gauntlet\Battle\BattleResult;
 use App\Game\Gauntlet\UnitRegistry;
+use App\Game\Hex\Hex;
 
 /**
  * A plain shop player: fills the board, buys what completes a merge or shares traits with what it has, spends spare gold
@@ -15,11 +18,36 @@ final class RunBot
     /** What a unit of the theme the bot is building is worth in its buying score, about one copy already held. */
     private const FOCUS_BONUS = 6;
 
+    /** Changes the oracle makes to a board it rehearsed losing, and the score of a won fight. */
+    private const MAX_CHANGES = 3;
+
+    private const WON = 100000;
+
     private int $roundSeen = 0;
 
     private int $rerolls = 0;
 
-    public function __construct(private readonly UnitRegistry $registry, private readonly int $maxRerolls = 2) {}
+    /** Moves the oracle decided on before the fight, still to be made. @var list<array<string, mixed>> */
+    private array $queue = [];
+
+    private bool $planned = false;
+
+    /**
+     * 'basic' shops sensibly. 'oracle' shops the same and then, knowing who it will fight, rehearses the fight and
+     * rearranges its board and walls until it wins: a ceiling for what perfect placement is worth, not a fair player.
+     */
+    public function __construct(private readonly UnitRegistry $registry, private readonly int $maxRerolls = 2, private readonly string $skill = 'basic') {}
+
+    private function oracle(): bool
+    {
+        return $this->skill === 'oracle';
+    }
+
+    /** Gold kept back from the shop for interest. */
+    private function reserve(RunEngine $run): int
+    {
+        return $run->round >= 5 ? 10 : 0;
+    }
 
     /** @return array<string, mixed> the next action to take this round */
     public function nextAction(RunEngine $run): array
@@ -27,6 +55,11 @@ final class RunBot
         if ($run->round !== $this->roundSeen) {
             $this->roundSeen = $run->round;
             $this->rerolls = 0;
+            $this->planned = false;
+            $this->queue = [];
+        }
+        if ($this->queue !== []) {
+            return array_shift($this->queue);
         }
         // 1. a unit waiting on the bench goes onto a free place on the board
         if (count($run->board) < $run->boardSize()) {
@@ -44,7 +77,7 @@ final class RunBot
             }
         }
         // 3. buy the best unit on offer that is worth having
-        $reserve = $run->round >= 5 ? 10 : 0;
+        $reserve = $this->reserve($run);
         $focus = $this->focus($run);
         $best = null;
         foreach ($run->shop as $slot => $unit) {
@@ -79,7 +112,107 @@ final class RunBot
             return ['type' => 'reroll'];
         }
 
+        if ($this->oracle() && ! $this->planned) {
+            // the shop is done: rehearse the fight, and if it would be lost try walls and other places for the units
+            $this->planned = true;
+            $this->queue = $this->plan($run);
+            if ($this->queue !== []) {
+                return array_shift($this->queue);
+            }
+        }
+
         return ['type' => 'ready'];
+    }
+
+    /**
+     * Fight the coming opponent in rehearsal. When that is lost, try every wall and every swap or move of a unit, keep
+     * the single best change, and go on from there (up to three changes) until the fight is won.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function plan(RunEngine $run): array
+    {
+        if ($run->board === [] || $run->opponent === null) {
+            return [];
+        }
+        $board = $run->board;
+        $walls = $run->walls;
+        $best = $this->score($run->rehearse($board, $walls));
+        $actions = [];
+        for ($change = 0; $change < self::MAX_CHANGES && $best < self::WON; $change++) {
+            $pick = null;
+            foreach ($this->candidates($run, $board, $walls) as [$action, $nextBoard, $nextWalls]) {
+                $score = $this->score($run->rehearse($nextBoard, $nextWalls));
+                if ($score > $best) {
+                    $best = $score;
+                    $pick = [$action, $nextBoard, $nextWalls];
+                }
+            }
+            if ($pick === null) {
+                break;
+            }
+            [$action, $board, $walls] = $pick;
+            $actions[] = $action;
+        }
+
+        return $actions;
+    }
+
+    /** A fight won is worth more than any amount of health left in a lost one. */
+    private function score(BattleResult $result): int
+    {
+        $health = array_sum(array_column($result->survivors, 'hp'));
+
+        return match ($result->winner) {
+            'a' => self::WON + $health,
+            'b' => -$health,
+            default => 0,
+        };
+    }
+
+    /**
+     * Every single change worth trying: a wall on any edge between two of our tiles, any two units swapped, any unit moved to a free tile.
+     *
+     * @param  array<string, array{unit: string, star: int}>  $board
+     * @param  list<string>  $walls
+     * @return iterable<array{0: array<string, mixed>, 1: array<string, array{unit: string, star: int}>, 2: list<string>}>
+     */
+    private function candidates(RunEngine $run, array $board, array $walls): iterable
+    {
+        $zone = array_map(fn (Hex $h) => $h->key(), Arena::zone('a'));
+        if (count($walls) < $run->wallsAllowed()) {
+            $edges = [];
+            foreach (Arena::zone('a') as $hex) {
+                foreach ($hex->neighbors() as $next) {
+                    if (in_array($next->key(), $zone, true)) {
+                        $edges[HexMap::edgeKey($hex, $next)] = true;
+                    }
+                }
+            }
+            $edges = array_keys($edges);
+            sort($edges);
+            foreach ($edges as $edge) {
+                if (! in_array($edge, $walls, true)) {
+                    yield [['type' => 'place_wall', 'edge' => $edge], $board, [...$walls, $edge]];
+                }
+            }
+        }
+        $tiles = array_keys($board);
+        foreach ($tiles as $i => $from) {
+            foreach (array_slice($tiles, $i + 1) as $to) {
+                $next = $board;
+                [$next[$from], $next[$to]] = [$board[$to], $board[$from]];
+                yield [['type' => 'move', 'from' => ['zone' => 'board', 'ref' => $from], 'to' => ['zone' => 'board', 'ref' => $to]], $next, $walls];
+            }
+            foreach ($zone as $free) {
+                if (! isset($board[$free])) {
+                    $next = $board;
+                    unset($next[$from]);
+                    $next[$free] = $board[$from];
+                    yield [['type' => 'move', 'from' => ['zone' => 'board', 'ref' => $from], 'to' => ['zone' => 'board', 'ref' => $free]], $next, $walls];
+                }
+            }
+        }
     }
 
     /** A reason to prefer one theme: what the Commander is, else the theme of most of the units held so far. */
@@ -142,7 +275,7 @@ final class RunBot
         return count(array_filter($def['traits'], fn (string $t) => isset($have[$t])));
     }
 
-    /** Melee units take the front places, ranged units hold back. */
+    /** Melee units take the front places, ranged units hold back. (Tried: the middle of the board first; it lost far more fights, see docs/AUTOBATTLER.md.) */
     private function tileFor(RunEngine $run, string $unit): string
     {
         $ranged = $this->registry->unit($unit)['stats']['range'] >= 2;

@@ -19,9 +19,9 @@ final class RunBotDriver implements BotDriver
 
     private readonly RunBot $bot;
 
-    public function __construct(UnitRegistry $registry)
+    public function __construct(UnitRegistry $registry, string $skill = 'basic')
     {
-        $this->bot = new RunBot($registry);
+        $this->bot = new RunBot($registry, skill: $skill);
     }
 
     public function act(GameEngine $engine): bool

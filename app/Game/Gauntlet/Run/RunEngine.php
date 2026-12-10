@@ -8,6 +8,7 @@ use App\Game\Engine\Event;
 use App\Game\Engine\RuleViolation;
 use App\Game\Gauntlet\Battle\Arena;
 use App\Game\Gauntlet\Battle\Battle;
+use App\Game\Gauntlet\Battle\BattleResult;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Hex\Hex;
 
@@ -67,7 +68,7 @@ final class RunEngine implements GameEngine
 
     private ?OpponentSource $source = null;
 
-    /** @var list<array{round: int, winner: string, damage: int, hp: int, opponent: string, units: list<string>}> */
+    /** @var list<array{round: int, winner: string, damage: int, hp: int, opponent: string, units: list<string>, power?: int, starred?: int, enemy_power?: int}> */
     public array $history = [];
 
     private function __construct(public readonly int $seed, private Pool $pool, private readonly UnitRegistry $registry)
@@ -585,13 +586,7 @@ final class RunEngine implements GameEngine
             'round' => $this->round, 'power' => $this->power(), 'seed' => $this->seed, 'picks' => $this->picks, 'walls' => $this->walls,
             'units' => array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'hex' => $hex, 'star' => $u['star']], array_keys($this->board), array_values($this->board)),
         ], only: self::SERVICE);
-        $map = Arena::standard();
-        foreach ([...$this->walls, ...$opponent['walls']] as $edge) {
-            [$a, $b] = $this->hexes($edge);
-            $map->addWall($a, $b);
-        }
-        $mine = array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'hex' => $hex, 'star' => $u['star'], 'bonus' => $this->commanderBonus($u['unit'])], array_keys($this->board), array_values($this->board));
-        $result = Battle::run($map, $mine, $opponent['units'], $this->registry);
+        $result = $this->rehearse();
 
         $damage = 0;
         if ($result->winner === 'b') {
@@ -604,7 +599,8 @@ final class RunEngine implements GameEngine
             'b' => min(-1, $this->streak - 1),
             default => $this->streak,
         };
-        $this->history[] = ['round' => $this->round, 'winner' => $result->winner, 'damage' => $damage, 'hp' => $this->hp, 'opponent' => $opponent['label'], 'units' => array_values(array_unique(array_column($this->board, 'unit')))];
+        $this->history[] = ['round' => $this->round, 'winner' => $result->winner, 'damage' => $damage, 'hp' => $this->hp, 'opponent' => $opponent['label'], 'units' => array_values(array_unique(array_column($this->board, 'unit'))),
+            'power' => $this->power(), 'starred' => count(array_filter($this->board, fn (array $u) => $u['star'] >= 2)), 'enemy_power' => Rules::power($opponent['units'], fn (string $unit) => $this->registry->unit($unit)['tier'])];
         $events = [$snapshot, new Event('fight', [
             'round' => $this->round, 'opponent' => $opponent['label'], 'winner' => $result->winner, 'damage' => $damage, 'hp' => $this->hp,
             'walls' => array_values(array_unique([...$this->walls, ...$opponent['walls']])), 'setup' => $result->setup, 'events' => $result->events,
@@ -631,6 +627,26 @@ final class RunEngine implements GameEngine
         $this->beginRound();
 
         return $events;
+    }
+
+    /**
+     * The fight against this round's opponent, played out for a board and walls (the ones held now unless others are
+     * given) without changing anything. It is the very fight `ready` has, so it says what would happen.
+     *
+     * @param  ?array<string, array{unit: string, star: int}>  $board  tile => unit
+     * @param  ?list<string>  $walls
+     */
+    public function rehearse(?array $board = null, ?array $walls = null): BattleResult
+    {
+        $opponent = $this->opponent ?? throw new RuleViolation('No opponent is waiting.');
+        $map = Arena::standard();
+        foreach ([...($walls ?? $this->walls), ...$opponent['walls']] as $edge) {
+            [$a, $b] = $this->hexes($edge);
+            $map->addWall($a, $b);
+        }
+        $mine = array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'hex' => $hex, 'star' => $u['star'], 'bonus' => $this->commanderBonus($u['unit'])], array_keys($board ?? $this->board), array_values($board ?? $this->board));
+
+        return Battle::run($map, $mine, $opponent['units'], $this->registry);
     }
 
     /** A fresh shop and the round's opponent, whose units come out of the pool while it faces you. */
