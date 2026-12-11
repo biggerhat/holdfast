@@ -40,6 +40,9 @@ jobs:
       - name: Pint (check only)
         run: vendor/bin/pint --test
 
+      - name: PHPStan (Larastan; new code must be clean, old findings are in phpstan-baseline.neon)
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+
       - name: Prettier (check only)
         run: npm run format:check
 

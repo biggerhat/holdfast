@@ -1,0 +1,10 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    paths:
+        - app
+        - routes
+    # Raise this one step at a time: fix what the new level finds, or add it to the baseline in the same PR.
+    level: 5

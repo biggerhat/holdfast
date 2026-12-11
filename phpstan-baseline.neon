@@ -1,0 +1,571 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Empty array passed to foreach\.$#'
+			identifier: foreach.emptyArray
+			count: 2
+			path: app/Console/Commands/SimulateGames.php
+
+		-
+			message: '#^Offset ''champion\+style'' does not exist on array\{\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Console/Commands/SimulateGames.php
+
+		-
+			message: '#^Offset ''champion\+style''\|''champions''\|''coaches''\|''level''\|''sponsors''\|''style'' on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Console/Commands/SimulateGames.php
+
+		-
+			message: '#^Offset ''champions'' on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Console/Commands/SimulateGames.php
+
+		-
+			message: '#^Offset ''champions''\|''coaches''\|''sponsors'' does not exist on array\{\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Console/Commands/SimulateGames.php
+
+		-
+			message: '#^Offset ''coaches'' on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Console/Commands/SimulateGames.php
+
+		-
+			message: '#^Offset ''level'' does not exist on array\{\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Console/Commands/SimulateGames.php
+
+		-
+			message: '#^Offset ''sponsors'' on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Console/Commands/SimulateGames.php
+
+		-
+			message: '#^Offset ''style'' does not exist on array\{\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Console/Commands/SimulateGames.php
+
+		-
+			message: '#^Match arm comparison between ''neutralize'' and ''neutralize'' is always true\.$#'
+			identifier: match.alwaysTrue
+			count: 1
+			path: app/Game/Board/Board.php
+
+		-
+			message: '#^Offset ''structures'' on array\{owners\: array\<string, int\|null\>, unclaimable\: list\<string\>, terrain\?\: array\<string, string\>, traps\?\: array\<string, array\{owner\: int, kind\: string\}\>, walls\?\: list\<string\>\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Board/Board.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<App\\Game\\Hex\\Hex\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Game/Board/HexMap.php
+
+		-
+			message: '#^Method App\\Game\\Board\\Maps\:\:ruins\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: app/Game/Board/Maps.php
+
+		-
+			message: '#^Offset ''stat'' on array\{stat\: string, amount\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Cards/Axes.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<int\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Game/Cards/Deck.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Game/Cards/Deck.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: mixed$#'
+			identifier: match.unhandled
+			count: 2
+			path: app/Game/Cards/EffectResolver.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between App\\Game\\Cards\\TargetKind\:\:Enemy and App\\Game\\Cards\\TargetKind\:\:Enemy will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: app/Game/Cards/EffectResolver.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<int\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Game/Draft/Draft.php
+
+		-
+			message: '#^Cannot unset offset ''cashed'' on array\{instance\: int, card\: string, charge\: int\}\.$#'
+			identifier: unset.offset
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Comparison operation "\>" between 0 and 0 is always false\.$#'
+			identifier: greater.alwaysFalse
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Empty array passed to foreach\.$#'
+			identifier: foreach.emptyArray
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Instanceof between App\\Game\\Hex\\Hex and App\\Game\\Hex\\Hex will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Offset ''a_credit'' on array\{attacker\: int, defender\: int, a_bid\: int, d_bid\: int, turn\: int\}\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Offset ''a_credit''\|''d_credit'' on array\{attacker\: int, defender\: int, a_bid\: int, d_bid\: int, turn\: int\}\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Offset ''a_ids''\|''d_ids'' on array\{attacker\: int, defender\: int, a_bid\: int, d_bid\: int, turn\: int, a_credit\?\: mixed, d_credit\?\: mixed, a_n\?\: int\<0, max\>, \.\.\.\}\|non\-empty\-array\{a_credit\?\: mixed, d_credit\?\: mixed, a_n\?\: int\<0, max\>, d_n\?\: int\<0, max\>\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Offset ''a_ids''\|''d_ids'' on array\{attacker\: int, defender\: int, a_bid\: int, d_bid\: int, turn\: int\}\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Offset ''a_n''\|''d_n'' on array\{attacker\: int, defender\: int, a_bid\: int, d_bid\: int, turn\: int, a_credit\?\: mixed, d_credit\?\: mixed\}\|non\-empty\-array\{a_credit\?\: mixed, d_credit\?\: mixed\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Offset ''a_n''\|''d_n'' on array\{attacker\: int, defender\: int, a_bid\: int, d_bid\: int, turn\: int\}\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Offset ''auto_charge'' on array\{passive\: list\<array\{stat\: string, amount\: int\}\>, cash_in\: array\{cost\: int, effects\: list\<array\<string, mixed\>\>, consume\: bool\}\|null\}\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Offset ''contest_cards'' on array\{stage\: ''struggle'', contested\: bool, contest_bid\: int, struggle\: array\{attacker\: int, defender\: int, a_bid\: int, d_bid\: int, turn\: int\}\|null, source\: int, instance\: int, card\: string, target_player\: int\|null, \.\.\.\}\|array\{stage\: ''struggle''\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Offset ''contest_credit'' on array\{stage\: ''struggle'', contested\: bool, contest_bid\: int, struggle\: array\{attacker\: int, defender\: int, a_bid\: int, d_bid\: int, turn\: int\}\|null, source\: int, instance\: int, card\: string, target_player\: int\|null, \.\.\.\}\|array\{stage\: ''struggle''\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Offset ''contest_ids'' on array\{stage\: ''struggle'', contested\: bool, contest_bid\: int, struggle\: array\{attacker\: int, defender\: int, a_bid\: int, d_bid\: int, turn\: int\}\|null, source\: int, instance\: int, card\: string, target_player\: int\|null, \.\.\.\}\|array\{stage\: ''struggle''\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Offset ''d_credit'' on array\{attacker\: int, defender\: int, a_bid\: int, d_bid\: int, turn\: int\}\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Offset ''heal'' on array\{name\: string, text\: string, stats\: list\<array\{stat\: string, amount\: int\}\>, heal\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Offset ''retaliate'' does not exist on array\{reduce\: int, cancel\: bool, bonus\: int\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Offset ''stage'' on array\{stage\: string, contested\: bool, contest_bid\: int, struggle\: array\{attacker\: int, defender\: int, a_bid\: int, d_bid\: int, turn\: int\}\|null, source\: int, instance\: int, card\: string, target_player\: int\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<App\\Game\\Hex\\Hex\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Parameter \#1 \$array \(non\-empty\-list\<int\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Parameter \#4 \$cost of method App\\Game\\Hex\\HexGrid\:\:reachable\(\) expects \(Closure\(App\\Game\\Hex\\Hex\)\: int\)\|null, Closure\(App\\Game\\Hex\\Hex, App\\Game\\Hex\\Hex\)\: int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Readonly property App\\Game\\Engine\\GameMatch\:\:\$board is assigned outside of the constructor\.$#'
+			identifier: property.readOnlyAssignNotInConstructor
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between App\\Game\\Engine\\Phase\:\:Respawn and App\\Game\\Engine\\Phase\:\:Respawn will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>fromDrone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>pierce" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Variable \$total might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: app/Game/Engine/GameMatch.php
+
+		-
+			message: '#^Readonly property App\\Game\\Engine\\PlayerState\:\:\$deck is assigned outside of the constructor\.$#'
+			identifier: property.readOnlyAssignNotInConstructor
+			count: 1
+			path: app/Game/Engine/PlayerState.php
+
+		-
+			message: '#^Offset ''min'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Engine/SponsorEffects.php
+
+		-
+			message: '#^Offset ''payout'' on array\{passive\: list\<array\{stat\: string, amount\: int\}\>, cash_in\: array\{cost\: int, effects\: list\<array\<string, mixed\>\>, consume\: bool\}\|null\}\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Engine/SponsorEffects.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: app/Game/Engine/SponsorEffects.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and null will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 1
+			path: app/Game/Engine/SponsorEffects.php
+
+		-
+			message: '#^Empty array passed to foreach\.$#'
+			identifier: foreach.emptyArray
+			count: 1
+			path: app/Game/Gauntlet/Battle/Battle.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: mixed$#'
+			identifier: match.unhandled
+			count: 3
+			path: app/Game/Gauntlet/Battle/Battle.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: app/Game/Gauntlet/Battle/Battle.php
+
+		-
+			message: '#^Offset ''bonus'' on array\{unit\: string, hex\: string, star\?\: int\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Gauntlet/Battle/Battle.php
+
+		-
+			message: '#^Offset \(int\|string\) on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Gauntlet/Battle/Battle.php
+
+		-
+			message: '#^Offset ''coaches''\|''commanders''\|''sponsors'' on array\{commanders\: list\<array\<string, mixed\>\>, coaches\: list\<array\<string, mixed\>\>, sponsors\: list\<array\<string, mixed\>\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Gauntlet/Run/Picks.php
+
+		-
+			message: '#^Offset ''boss'' on array\{label\: string, units\: list\<array\{unit\: string, hex\: string, star\: int\}\>, walls\: list\<string\>, taken\: array\<string, int\>\}\|null in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Game/Gauntlet/Run/RunBot.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<App\\Game\\Hex\\Hex\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Game/Gauntlet/Run/RunBot.php
+
+		-
+			message: '#^Left side of && is always false\.$#'
+			identifier: booleanAnd.leftAlwaysFalse
+			count: 1
+			path: app/Game/Gauntlet/Run/RunEngine.php
+
+		-
+			message: '#^Offset ''boss'' on array\{label\: string, units\: list\<array\{unit\: string, hex\: string, star\: int\}\>, walls\: list\<string\>, taken\: array\<string, int\>\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Game/Gauntlet/Run/RunEngine.php
+
+		-
+			message: '#^Offset ''coach'' on array\{commander\: string, coach\: string, sponsor\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Gauntlet/Run/RunEngine.php
+
+		-
+			message: '#^Offset ''commander'' on array\{commander\: string, coach\: string, sponsor\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Gauntlet/Run/RunEngine.php
+
+		-
+			message: '#^Offset ''ghost'' on array\{label\: string, units\: list\<array\{unit\: string, hex\: string, star\: int\}\>, walls\: list\<string\>, taken\: array\<string, int\>\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Gauntlet/Run/RunEngine.php
+
+		-
+			message: '#^Offset ''rival'' on array\{label\: string, units\: list\<array\{unit\: string, hex\: string, star\: int\}\>, walls\: list\<string\>, taken\: array\<string, int\>\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Gauntlet/Run/RunEngine.php
+
+		-
+			message: '#^Offset ''sponsor'' on array\{commander\: string, coach\: string, sponsor\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Gauntlet/Run/RunEngine.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 2
+			path: app/Game/Gauntlet/Run/RunEngine.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and null will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 1
+			path: app/Game/Gauntlet/Run/RunEngine.php
+
+		-
+			message: '#^Closure invoked with 2 parameters, 1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: app/Game/Hex/HexGrid.php
+
+		-
+			message: '#^Parameter \#1 \$array of function usort contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Game/Hex/HexGrid.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function usort contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Game/Hex/HexGrid.php
+
+		-
+			message: '#^Comparison operation "\>" between int\<1, max\> and 0 is always true\.$#'
+			identifier: greater.alwaysTrue
+			count: 1
+			path: app/Game/Sim/Bot.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: app/Game/Sim/Bot.php
+
+		-
+			message: '#^Offset ''a_credit''\|''d_credit'' on array\{attacker\: int, defender\: int, a_bid\: int, d_bid\: int, turn\: int\}\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Sim/Bot.php
+
+		-
+			message: '#^Offset ''a_n''\|''d_n'' on array\{attacker\: int, defender\: int, a_bid\: int, d_bid\: int, turn\: int\}\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Sim/Bot.php
+
+		-
+			message: '#^Offset ''cashed'' on array\{instance\: int, card\: string, charge\: int\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Sim/Bot.php
+
+		-
+			message: '#^Offset ''drones'' on array\{playable\: true, reason\: string\|null, players\: array\{\}, hexes\: list\<string\>, drones\: list\<string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Sim/Bot.php
+
+		-
+			message: '#^Offset ''drones'' on array\{playable\: true, reason\: string\|null, players\: list\<int\>, hexes\: list\<string\>, drones\: list\<string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Sim/Bot.php
+
+		-
+			message: '#^Offset ''function'' on array\{function\: string, line\?\: int, file\?\: string, class\?\: class\-string, type\?\: ''\-\>''\|''\:\:'', args\?\: list\<mixed\>, object\?\: object\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Sim/Bot.php
+
+		-
+			message: '#^Offset ''playable'' on array\{playable\: bool, reason\: string\|null, players\: list\<int\>, hexes\: list\<string\>, drones\: list\<string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Game/Sim/Bot.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between App\\Game\\Hex\\Hex and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Game/Sim/Bot.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between App\\Game\\Hex\\Hex and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Game/Sim/Bot.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Games/GameController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Gauntlet/RunController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>events" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/GauntletController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>setup" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/GauntletController.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{champion\: string, games\: int\<1, max\>, wins\: int\<0, max\>\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Http/Controllers/PlayerController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Seat\:\:\$team_mode\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/StatsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Seat\:\:\$winner_seat\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Http/Controllers/StatsController.php
+
+		-
+			message: '#^Parameter &\$events by\-ref type of method App\\Services\\Game\\GameService\:\:runBots\(\) expects list\<App\\Game\\Engine\\Event\>, list given\.$#'
+			identifier: parameterByRef.type
+			count: 2
+			path: app/Services/Game/GameService.php
+
+		-
+			message: '#^Offset ''a_credit'' on array\{attacker\: int, defender\: int, a_bid\: int, d_bid\: int, turn\: int\}\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Game/GameView.php
+
+		-
+			message: '#^Offset ''a_n'' on array\{attacker\: int, defender\: int, a_bid\: int, d_bid\: int, turn\: int\}\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Game/GameView.php
+
+		-
+			message: '#^Offset ''d_credit'' on array\{attacker\: int, defender\: int, a_bid\: int, d_bid\: int, turn\: int\}\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Game/GameView.php
+
+		-
+			message: '#^Offset ''d_n'' on array\{attacker\: int, defender\: int, a_bid\: int, d_bid\: int, turn\: int\}\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Game/GameView.php
+
+		-
+			message: '#^Offset ''boss'' on array\{label\: string, units\: list\<array\{unit\: string, hex\: string, star\: int\}\>, walls\: list\<string\>, taken\: array\<string, int\>\}\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Gauntlet/RunView.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{champion\: string, games\: int\<1, max\>, wins\: int\<0, max\>\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: routes/web.php

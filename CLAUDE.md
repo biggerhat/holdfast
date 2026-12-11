@@ -81,3 +81,9 @@
 - Boss rounds and relics (`Run/Relics.php`, `resources/game/gauntlet/relics.json` and `bosses.json`): every 5th round is a boss (a normal made-up board plus the boss's `bonus`, never a ghost); beating it offers three relics (`relic`/`skip_relic` actions, `RunEngine::$offer` blocks `ready` until answered). A relic is a Coach-style `bonus` and/or `enemy` block. `RelicDialog.vue` shows the offer after the fight is left, before the shop opens. Details and numbers: `docs/AUTOBATTLER.md`.
 
 - The Gauntlet table: eight players (you, saved-run rivals, bots), health and placement, `Run/Lobby.php`; see `docs/AUTOBATTLER.md` ("The table").
+
+## Review and checks
+
+- **PR review**: `.claude/skills/pr-review/SKILL.md` is the checklist (Laravel, Inertia, Reverb, visual design, game rules); ask for "a PR review" and it is used. It starts by running the gates below.
+- **Run `composer check`** before a PR: it runs every fast gate below (Pint, PHPStan, Prettier, ESLint, vue-tsc, Pest). Then `/pr-review`; UI changes also need `npm run build && npm run e2e`.
+- **Gates**: Larastan (`phpstan.neon`, level 5; `phpstan-baseline.neon` holds old findings only, so new code must be clean; raise the level a step at a time), `tests/Feature/ProjectRulesTest.php` (every Inertia page exists, `router.reload` always names `only`, no `text-slate-500`+ text beyond the allowlist, the Reverb payload is the version only) and the `a11y` e2e scenario (axe WCAG A/AA on the public pages at 390 and 1280 px, no sideways scroll, screenshots in `e2e/results`; its `KNOWN` list may only shrink).
