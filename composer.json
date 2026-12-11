@@ -58,6 +58,14 @@
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"php artisan pail --timeout=0\" \"npm run dev\" --names=server,queue,logs,vite"
+        ],
+        "check": [
+            "vendor/bin/pint --test",
+            "vendor/bin/phpstan analyse --memory-limit=1G --no-progress",
+            "npx prettier --check resources e2e",
+            "npx eslint . --max-warnings=0",
+            "npm run types --silent",
+            "@php artisan test --compact"
         ]
     },
     "extra": {
@@ -75,5 +83,8 @@
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "scripts-descriptions": {
+        "check": "Every fast gate CI runs (Pint, PHPStan, Prettier, ESLint, vue-tsc, Pest); run it before a PR"
+    }
 }

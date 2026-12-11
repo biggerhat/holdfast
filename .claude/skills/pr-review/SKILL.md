@@ -9,9 +9,7 @@ Review the diff (`git diff main...HEAD`, or the PR given) for what the automated
 
 ## 1. Run the gates (they are cheap; do not review what they would catch)
 
-- `vendor/bin/pint --test`, `npx prettier --check resources`, `npx eslint . --max-warnings=0`, `npm run types`
-- `vendor/bin/phpstan analyse --memory-limit=1G --no-progress` (new code must be clean; `phpstan-baseline.neon` holds only old findings, and a PR must not add to it without saying why)
-- `php artisan test --compact` (includes `ProjectRulesTest`: pages exist, partial reloads, contrast, broadcast payload)
+- `composer check` runs every fast gate CI runs: Pint, PHPStan (Larastan; new code must be clean, and `phpstan-baseline.neon` holds only old findings, so a PR must not add to it without saying why), Prettier, ESLint, `vue-tsc` and the PHP suite (which includes `ProjectRulesTest`: pages exist, partial reloads, contrast, broadcast payload).
 - Browser suite for UI changes: `npm run build` then `npm run e2e` (see `e2e/README.md`; `e2e -- a11y` is the axe scan and phone/desktop layout check)
 
 ## 2. Laravel
