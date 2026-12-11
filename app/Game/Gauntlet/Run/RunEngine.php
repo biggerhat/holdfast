@@ -67,6 +67,12 @@ final class RunEngine implements GameEngine
     /** A fight that has been played but not yet paid out: nothing in it has touched health, gold or the table until `collect`. @var ?array<string, mixed> */
     public ?array $pending = null;
 
+    /** What each kind of unit has done this run, and in the last fight (see UnitLedger). @var array<string, array<string, int>> */
+    public array $stats = [];
+
+    /** @var array<string, array<string, int>> */
+    public array $lastStats = [];
+
     /** What the last collected round did to the table. @var list<array<string, mixed>> */
     public array $recent = [];
 
@@ -250,6 +256,21 @@ final class RunEngine implements GameEngine
     public function boardSize(): int
     {
         return $this->level + $this->effect('extra_slot');
+    }
+
+    /** How many units may stand on the board while you shop: the limit, and a few over it. */
+    public function boardRoom(): int
+    {
+        return $this->boardSize() + Rules::BOARD_OVERFLOW;
+    }
+
+    /** A fight (a test one too) needs the board at its limit or under it. */
+    private function assertFightable(): void
+    {
+        $over = count($this->board) - $this->boardSize();
+        if ($over > 0) {
+            throw new RuleViolation("Your board holds {$this->boardSize()} units at level {$this->level}: bench {$over} first.");
+        }
     }
 
     public function wallsAllowed(): int
@@ -491,8 +512,8 @@ final class RunEngine implements GameEngine
         $this->assertSpot($to);
         $mover = $this->look($from) ?? throw new RuleViolation('There is nothing there to move.');
         $other = $this->look($to);
-        if ($to['zone'] === 'board' && $from['zone'] !== 'board' && $other === null && count($this->board) >= $this->boardSize()) {
-            throw new RuleViolation("Your board holds {$this->boardSize()} units at level {$this->level}.");
+        if ($to['zone'] === 'board' && $from['zone'] !== 'board' && $other === null && count($this->board) >= $this->boardRoom()) {
+            throw new RuleViolation("Your board has room for {$this->boardRoom()} units at level {$this->level} (only {$this->boardSize()} fight).");
         }
         $this->put($from, $other);
         $this->put($to, $mover);
@@ -686,6 +707,7 @@ final class RunEngine implements GameEngine
         if ($this->rehearsalsLeft <= 0) {
             throw new RuleViolation('No test fights left this round.');
         }
+        $this->assertFightable();
         $this->rehearsalsLeft--;
         $result = $this->rehearse();
 
@@ -718,6 +740,7 @@ final class RunEngine implements GameEngine
         if ($this->pending !== null) {
             throw new RuleViolation('The fight is already played: collect it.');
         }
+        $this->assertFightable();
         $snapshot = new Event('snapshot', [
             'round' => $this->round, 'power' => $this->power(), 'seed' => $this->seed, 'picks' => $this->picks, 'walls' => $this->walls,
             'units' => array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'hex' => $hex, 'star' => $u['star']], array_keys($this->board), array_values($this->board)),
@@ -730,7 +753,7 @@ final class RunEngine implements GameEngine
         $hpAfter = $this->hp - $damage;
         $this->pending = [
             'winner' => $result->winner, 'damage' => $damage, 'rival_damage' => $result->winner === 'a' && ($opponent['rival'] ?? null) !== null ? $hit : 0,
-            'others' => $this->fightOthers(),
+            'others' => $this->fightOthers(), 'stats' => UnitLedger::fromFight($result->setup, $result->events),
             'history' => ['round' => $this->round, 'winner' => $result->winner, 'damage' => $damage, 'hp' => $hpAfter, 'opponent' => $opponent['label'], 'units' => array_values(array_unique(array_column($this->board, 'unit'))),
                 'power' => $this->power(), 'starred' => count(array_filter($this->board, fn (array $u) => $u['star'] >= 2)), 'enemy_power' => Rules::power($opponent['units'], fn (string $unit) => $this->registry->unit($unit)['tier'])],
         ];
@@ -755,6 +778,8 @@ final class RunEngine implements GameEngine
             default => $this->streak,
         };
         $this->history[] = $p['history'];
+        $this->lastStats = $p['stats'] ?? [];
+        $this->stats = UnitLedger::add($this->stats, $this->lastStats);
         $events = $this->settleTable($p, $opponent);
 
         $this->returnOpponent();
@@ -1053,7 +1078,7 @@ final class RunEngine implements GameEngine
             'pool' => $this->pool->toArray(), 'opponent' => $this->opponent, 'status' => $this->status, 'history' => $this->history,
             'picks' => $this->picks, 'free_rerolls' => $this->freeRerolls, 'rehearsals_left' => $this->rehearsalsLeft,
             'relics' => $this->relics, 'offer' => $this->offer,
-            'rivals' => $this->rivals, 'pairs' => $this->pairs, 'pending' => $this->pending, 'recent' => $this->recent, 'wins' => $this->wins, 'losses' => $this->losses, 'placement' => $this->placement,
+            'rivals' => $this->rivals, 'pairs' => $this->pairs, 'pending' => $this->pending, 'stats' => $this->stats, 'last_stats' => $this->lastStats, 'recent' => $this->recent, 'wins' => $this->wins, 'losses' => $this->losses, 'placement' => $this->placement,
         ];
     }
 
@@ -1071,9 +1096,10 @@ final class RunEngine implements GameEngine
         $run->rehearsalsLeft = $d['rehearsals_left'] ?? 0;
         $run->relics = $d['relics'] ?? [];
         $run->offer = $d['offer'] ?? null;
-        foreach (['rivals' => [], 'pairs' => [], 'pending' => null, 'recent' => [], 'wins' => 0, 'losses' => 0, 'placement' => null] as $field => $default) {
+        foreach (['rivals' => [], 'pairs' => [], 'pending' => null, 'stats' => [], 'recent' => [], 'wins' => 0, 'losses' => 0, 'placement' => null] as $field => $default) {
             $run->{$field} = $d[$field] ?? $default;
         }
+        $run->lastStats = $d['last_stats'] ?? [];
 
         return $run;
     }

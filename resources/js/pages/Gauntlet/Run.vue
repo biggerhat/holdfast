@@ -7,6 +7,7 @@ import RunOver from '@/components/gauntlet/RunOver.vue';
 import RunSidebar from '@/components/gauntlet/RunSidebar.vue';
 import RelicDialog from '@/components/gauntlet/RelicDialog.vue';
 import ShopDialog from '@/components/gauntlet/ShopDialog.vue';
+import UnitStatsDialog from '@/components/gauntlet/UnitStatsDialog.vue';
 import UnitDialog from '@/components/gauntlet/UnitDialog.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { useReplay } from '@/composables/useReplay';
@@ -124,7 +125,8 @@ const toggleWalls = () => {
 function quickPlace(i: number) {
     if (over.value || busy.value || !props.run.bench[i]) return;
     const tile = ownTiles.value.find((k) => !props.run.board[k]);
-    if (tile) send({ type: 'move', from: { zone: 'bench', ref: i }, to: { zone: 'board', ref: tile } }, { after: clear });
+    if (tile && placed.value < props.run.boardRoom)
+        send({ type: 'move', from: { zone: 'bench', ref: i }, to: { zone: 'board', ref: tile } }, { after: clear });
 }
 
 // --- dragging with a mouse: a bench unit or a placed unit onto a tile, a bench slot, or the shop to sell it ----------
@@ -222,6 +224,7 @@ const placed = computed(() => Object.keys(props.run.board).length);
 const stage = ref<'off' | 'real' | 'test' | 'again'>('off');
 const paid = ref(false);
 const shopOpen = ref(false);
+const statsOpen = ref(false);
 const fightSetup = computed(() => props.lastFight?.setup ?? []);
 const fightEvents = computed(() => props.lastFight?.events ?? []);
 const replay = useReplay(fightSetup, fightEvents);
@@ -237,7 +240,8 @@ const startReal = () => {
 const testFight = () =>
     !props.run.offer &&
     send({ type: 'rehearse' }, { only: ['run', 'lastFight'], after: () => ((stage.value = 'test'), (shopOpen.value = false), clear()) });
-const ready = () => !props.run.offer && !fighting.value && send({ type: 'fight' }, { only: ['run', 'lastFight'], after: startReal });
+const ready = () =>
+    !props.run.offer && !fighting.value && !surplus.value && send({ type: 'fight' }, { only: ['run', 'lastFight'], after: startReal });
 const watchAgain = () => router.reload({ only: ['lastFight'], onSuccess: () => ((stage.value = 'again'), (shopOpen.value = false)) });
 /** Ask for the payout, once the replay has ended (a request already on its way finishes first). */
 function collect() {
@@ -312,6 +316,8 @@ watch(
 
 // --- before you fight ------------------------------------------------------------------------------------------------
 const empty = computed(() => props.run.boardSize - placed.value);
+/** Units standing past the limit: allowed while you shop, but a fight needs them benched. */
+const surplus = computed(() => Math.max(0, placed.value - props.run.boardSize));
 const cheapest = computed(() =>
     Math.min(...props.run.shop.flatMap((id, slot) => (id ? [props.run.costs[slot] ?? props.units[id].tier] : [])), Infinity),
 );
@@ -337,10 +343,11 @@ function onKey(e: KeyboardEvent) {
         }
         return;
     }
-    if (inspecting.value) return;
+    if (inspecting.value || statsOpen.value) return;
     if (e.key === 'Escape') return clear();
-    if (over.value || fighting.value) return;
     const k = e.key.toLowerCase();
+    if (k === 't' && !fighting.value && !shopOpen.value && !e.ctrlKey && !e.metaKey) return void (statsOpen.value = true);
+    if (over.value || fighting.value) return;
     if (k === 'b') shopOpen.value = !shopOpen.value;
     // a fight cannot be taken back, so it takes Shift as well
     else if (k === 'f' && e.shiftKey) ready();
@@ -390,7 +397,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
             @pointerdown="onPointerDown"
         >
             <RunHud :run="run" :deadline="deadline" :over="over" />
-            <RunOver v-if="over" :run="run" :units="units" :team="team" @watch-again="watchAgain" />
+            <RunOver v-if="over" :run="run" :units="units" :team="team" @watch-again="watchAgain" @stats="statsOpen = true" />
 
             <section v-if="showGuide" class="rounded-lg border border-fuchsia-400/50 bg-fuchsia-400/10 p-3 text-sm" data-testid="guide">
                 <div class="flex items-start justify-between gap-3">
@@ -471,6 +478,9 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                     </p>
                     <p v-if="stage === 'off' && !fighting" class="text-sm text-slate-400">
                         {{ placed }} of {{ run.boardSize }} units placed.
+                        <span v-if="surplus" class="text-amber-200" data-testid="surplus"
+                            >{{ surplus }} over the limit: bench {{ surplus === 1 ? 'one' : surplus }} to fight.</span
+                        >
                         <template v-if="wallMode"
                             >Wall mode: pick one of your tiles, then a lit neighbour, to put a wall on the edge between them (again to take it
                             down).</template
@@ -502,8 +512,17 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                         </button>
                         <button
                             type="button"
+                            class="rounded-sm border border-slate-600 px-3 py-2 text-sm uppercase hover:bg-slate-800"
+                            data-testid="open-stats"
+                            @click="statsOpen = true"
+                        >
+                            Stats
+                        </button>
+                        <button
+                            type="button"
                             class="rounded-sm bg-fuchsia-400 px-6 py-2 font-bold uppercase tracking-wide text-slate-950 hover:bg-fuchsia-300 disabled:opacity-40"
-                            :disabled="over || busy || !!run.offer || fighting"
+                            :disabled="over || busy || !!run.offer || fighting || surplus > 0"
+                            :title="surplus ? `Bench ${surplus} unit${surplus === 1 ? '' : 's'} first` : undefined"
                             data-testid="ready"
                             @click="ready"
                         >
@@ -579,6 +598,8 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
             @skip="send({ type: 'skip_relic' })"
         />
 
+        <UnitStatsDialog v-if="statsOpen" :stats="run.unitStats" :units="units" @close="statsOpen = false" />
+
         <UnitDialog
             v-if="inspecting && units[inspecting]"
             :unit="units[inspecting]"
@@ -642,7 +663,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                 <button
                     type="button"
                     class="ml-auto rounded-sm bg-fuchsia-400 px-5 py-2 text-sm font-bold uppercase text-slate-950 disabled:opacity-40"
-                    :disabled="busy || fighting || !!run.offer"
+                    :disabled="busy || fighting || !!run.offer || surplus > 0"
                     @click="ready"
                 >
                     Fight

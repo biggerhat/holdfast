@@ -141,21 +141,39 @@ it('sells for everything a unit cost and puts its copies back', function () {
     expect($run->gold)->toBe($gold + 3 * 3)->and($run->bench[0])->toBeNull()->and($run->toArray()['pool']['contract-killer'])->toBe($before + 3);
 });
 
-it('moves units between bench and board, swaps them, and keeps to the board size', function () {
+it('moves units between bench and board, swaps them, and keeps to the room on the board', function () {
     $run = RunEngine::start(3);
     $run->level = 2;
-    $run->bench[0] = ['unit' => 'husk', 'star' => 1];
-    $run->bench[1] = ['unit' => 'cutpurse', 'star' => 1];
-    $run->bench[2] = ['unit' => 'thornkeeper', 'star' => 1];
+    foreach (['husk', 'cutpurse', 'thornkeeper', 'husk', 'cutpurse', 'thornkeeper'] as $i => $unit) {
+        $run->bench[$i] = ['unit' => $unit, 'star' => 1];
+    }
 
-    $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 0], 'to' => ['zone' => 'board', 'ref' => '0,1']]);
-    $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 1], 'to' => ['zone' => 'board', 'ref' => '1,1']]);
-    expect(fn () => $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 2], 'to' => ['zone' => 'board', 'ref' => '2,1']]))->toThrow(RuleViolation::class, 'holds 2');
+    // two fit, and three more may stand there while shopping; the sixth would not
+    $tiles = ['0,1', '0,2', '0,3', '-1,1', '-1,2'];
+    foreach ([0, 1, 2, 3, 4] as $i) {
+        $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => $i], 'to' => ['zone' => 'board', 'ref' => $tiles[$i]]]);
+    }
+    expect($run->boardRoom())->toBe(2 + Rules::BOARD_OVERFLOW)->and($run->board)->toHaveCount(5);
+    expect(fn () => $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 5], 'to' => ['zone' => 'board', 'ref' => '-1,3']]))->toThrow(RuleViolation::class, 'room for 5');
 
     // onto an occupied tile is a swap, and that is allowed at a full board
-    $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 2], 'to' => ['zone' => 'board', 'ref' => '0,1']]);
+    $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 5], 'to' => ['zone' => 'board', 'ref' => '0,1']]);
+    expect($run->board['0,1']['unit'])->toBe('thornkeeper')->and($run->bench[5]['unit'])->toBe('husk')->and($run->board)->toHaveCount(5);
+});
 
-    expect($run->board['0,1']['unit'])->toBe('thornkeeper')->and($run->bench[2]['unit'])->toBe('husk')->and($run->board)->toHaveCount(2);
+it('will not fight, or rehearse, with more units on the board than the level holds', function () {
+    $run = RunEngine::start(3);
+    $run->level = 2;
+    foreach (['husk', 'cutpurse', 'thornkeeper'] as $i => $unit) {
+        $run->bench[$i] = ['unit' => $unit, 'star' => 1];
+        $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => $i], 'to' => ['zone' => 'board', 'ref' => '0,'.($i + 1)]]);
+    }
+    expect(fn () => $run->act(1, ['type' => 'ready']))->toThrow(RuleViolation::class, 'bench 1 first');
+    expect(fn () => $run->act(1, ['type' => 'fight']))->toThrow(RuleViolation::class, 'bench 1 first')->and($run->round)->toBe(1);
+
+    $run->act(1, ['type' => 'move', 'from' => ['zone' => 'board', 'ref' => '0,3'], 'to' => ['zone' => 'bench', 'ref' => 2]]);
+    $run->act(1, ['type' => 'ready']);
+    expect($run->round)->toBeGreaterThan(1);
 });
 
 it('rerolls into a new shop and levels up on bought experience', function () {
@@ -751,4 +769,22 @@ it('lets the smart bot test its board against made-up opponents without ever tou
         $run->act(RunEngine::SEAT, $bot->nextAction($run));
     }
     expect($run->round)->toBe(2)->and($run->history[0]['opponent'])->toBe($real['label']);
+});
+
+it('keeps what each kind of unit did, for the last fight and the whole run, and only once a fight is collected', function () {
+    $run = RunEngine::start(3);
+    $run->bench[0] = ['unit' => 'husk', 'star' => 1];
+    $run->act(1, ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 0], 'to' => ['zone' => 'board', 'ref' => '0,1']]);
+    expect($run->stats)->toBe([]);
+
+    $run->act(1, ['type' => 'fight']);
+    expect($run->stats)->toBe([]);
+    $run->act(1, ['type' => 'collect']);
+    $first = $run->stats['husk'];
+    expect($first['fights'])->toBe(1)->and($run->lastStats['husk'])->toBe($first);
+
+    $again = RunEngine::fromArray($run->toArray());
+    expect($again->stats)->toBe($run->stats)->and($again->lastStats)->toBe($run->lastStats);
+    $again->act(1, ['type' => 'ready']);
+    expect($again->stats['husk']['fights'])->toBe(2)->and($again->stats['husk']['damage'])->toBeGreaterThanOrEqual($first['damage']);
 });

@@ -550,8 +550,8 @@ final class Battle
             foreach ($this->effectTargets($c, $target, $effect) as $victim) {
                 match ($type) {
                     'damage' => $this->hit($c, $victim, $this->damageAmount($c, $victim, $effect, $amount), $t),
-                    'heal' => $this->heal($victim, $amount, $t),
-                    'ward' => $this->ward($victim, $amount, $t),
+                    'heal' => $this->heal($victim, $amount, $t, $c),
+                    'ward' => $this->ward($victim, $amount, $t, $c),
                     'push' => $this->displace($c, $victim, $amount, away: true, t: $t),
                     'pull' => $this->displace($c, $victim, $amount, away: false, t: $t),
                     'stun' => $this->status($victim, 'stun', $effect['ticks'], $t),
@@ -711,6 +711,9 @@ final class Battle
         $victim->ward -= $absorbed;
         $dealt = min($victim->hp, $amount - $absorbed);
         $victim->hp -= $dealt;
+        if ($source !== null && $source !== $victim) {
+            $victim->lastHitBy = $source->id;
+        }
         $event = ['t' => $t, 'type' => 'damage', 'from' => $source?->id, 'id' => $victim->id, 'amount' => $dealt, 'absorbed' => $absorbed, 'hp' => $victim->hp, 'ward' => $victim->ward];
         if ($crit) {
             $event['crit'] = true;
@@ -893,8 +896,8 @@ final class Battle
         $c->attacks++;
         $kind = $c->attackKind;
         match ($kind['kind']) {
-            'heal_ally' => $this->heal($ally, intdiv($c->attackAt($t) * $kind['pct'], 100), $t),
-            'ward_ally' => $this->ward($ally, intdiv($c->attackAt($t) * $kind['pct'], 100), $t),
+            'heal_ally' => $this->heal($ally, intdiv($c->attackAt($t) * $kind['pct'], 100), $t, $c),
+            'ward_ally' => $this->ward($ally, intdiv($c->attackAt($t) * $kind['pct'], 100), $t, $c),
             'charge_ally' => $this->giveEnergy($ally, $kind['amount'], $t),
         };
     }
@@ -925,20 +928,29 @@ final class Battle
         return $per * $friends;
     }
 
-    private function heal(Combatant $victim, int $amount, int $t): void
+    /** @param  ?Combatant  $source  who gets the credit when it is not the unit itself (recorded as `from`) */
+    private function heal(Combatant $victim, int $amount, int $t, ?Combatant $source = null): void
     {
         if ($victim->woundUntil > $t) {
             $amount = intdiv($amount, 2);
         }
         $healed = min($amount, $victim->maxHp - $victim->hp);
         $victim->hp += $healed;
-        $this->events[] = ['t' => $t, 'type' => 'heal', 'id' => $victim->id, 'amount' => $healed, 'hp' => $victim->hp];
+        $event = ['t' => $t, 'type' => 'heal', 'id' => $victim->id, 'amount' => $healed, 'hp' => $victim->hp];
+        if ($source !== null && $source !== $victim) {
+            $event['from'] = $source->id;
+        }
+        $this->events[] = $event;
     }
 
-    private function ward(Combatant $victim, int $amount, int $t): void
+    private function ward(Combatant $victim, int $amount, int $t, ?Combatant $source = null): void
     {
         $victim->ward += $amount;
-        $this->events[] = ['t' => $t, 'type' => 'ward', 'id' => $victim->id, 'amount' => $amount, 'ward' => $victim->ward];
+        $event = ['t' => $t, 'type' => 'ward', 'id' => $victim->id, 'amount' => $amount, 'ward' => $victim->ward];
+        if ($source !== null && $source !== $victim) {
+            $event['from'] = $source->id;
+        }
+        $this->events[] = $event;
     }
 
     /** Move a unit up to $tiles tiles directly away from, or toward, the caster. It stops at anything in the way. */
@@ -1199,7 +1211,11 @@ final class Battle
             if ($c->hp <= 0 && ! $c->removed) {
                 $c->removed = true;
                 unset($this->occupied[$c->hex->key()]);
-                $this->events[] = ['t' => $t, 'type' => 'death', 'id' => $c->id];
+                $death = ['t' => $t, 'type' => 'death', 'id' => $c->id];
+                if ($c->lastHitBy !== null) {
+                    $death['by'] = $c->lastHitBy; // who dealt the last blow (the log credits the kill)
+                }
+                $this->events[] = $death;
             }
         }
     }
