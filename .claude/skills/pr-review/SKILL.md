@@ -35,7 +35,7 @@ Review the diff (`git diff main...HEAD`, or the PR given) for what the automated
 - Broadcast events say only that something changed (`GameUpdated` carries a version, nothing else); clients then fetch their own view. A new event must not put game state, hands or user data in its payload.
 - Channels are named by an unguessable id (the game uuid) or authorised in `routes/channels.php`; a private channel needs an auth callback.
 - Clients tolerate a missed or duplicated event: they refresh by version, they do not apply deltas from the event.
-- `useGameSync` (or its Gauntlet equivalent) is the one place that subscribes; components do not open their own channels or leave them open on unmount.
+- `useGameSync` is the one place that subscribes (Holdfast matches only: the Gauntlet is solo and uses no sockets, so a Gauntlet change that adds one needs a reason); components do not open their own channels or leave them open on unmount.
 - Async-play paths (`turn_deadline`, `holdfast:async-tick`) do not depend on a socket being connected.
 
 ## 5. Visual design

@@ -51,12 +51,13 @@ it('reloads Inertia props partially: every router.reload names the props it want
 
 it('keeps text that carries information readable: no slate-500 or darker text colours beyond the known decorative ones', function () {
     // decorative or secondary-by-design uses that existed before this rule was checked: rank numbers, separators, zero cells
-    $allowed = ['Stats.vue' => 2, 'RunHud.vue' => 1, 'Rules.vue' => 1];
+    $allowed = ['pages/Stats.vue' => 2, 'components/gauntlet/RunHud.vue' => 1, 'pages/Gauntlet/Rules.vue' => 1];
     $found = [];
     foreach (sourceFiles('resources/js', ['vue']) as $file) {
+        $path = str_replace('\\', '/', substr($file, strlen(resource_path('js/'))));
         $count = preg_match_all('/(?<![\w-])text-slate-[5-9]00\b/', file_get_contents($file));
-        if ($count > ($allowed[basename($file)] ?? 0)) {
-            $found[] = basename($file).": {$count}";
+        if ($count > ($allowed[$path] ?? 0)) {
+            $found[] = "{$path}: {$count}";
         }
     }
 
