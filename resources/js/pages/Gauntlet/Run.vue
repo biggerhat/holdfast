@@ -666,7 +666,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                     :disabled="busy || fighting || !!run.offer || surplus > 0"
                     @click="ready"
                 >
-                    Fight
+                    {{ surplus > 0 ? `Bench ${surplus}` : 'Fight' }}
                 </button>
             </div>
         </div>
