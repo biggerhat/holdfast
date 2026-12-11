@@ -89,13 +89,13 @@ const bar = (n: number, max: number) => `${Math.min(100, (n / max) * 100)}%`;
                 </li>
             </ul>
 
-            <div class="mt-8 flex gap-1 border-b border-slate-800" role="tablist">
+            <div class="mt-8 flex gap-1 overflow-x-auto border-b border-slate-800" role="tablist">
                 <button
                     v-for="t in tabs"
                     :key="t.key"
                     role="tab"
                     :aria-selected="tab === t.key"
-                    class="-mb-px border-b-2 px-4 py-2 uppercase tracking-wide"
+                    class="-mb-px shrink-0 border-b-2 px-2.5 py-2 uppercase tracking-wide sm:px-4"
                     :class="tab === t.key ? 'border-cyan-400 text-cyan-300' : 'border-transparent text-slate-400 hover:text-slate-200'"
                     @click="((tab = t.key), (open = null))"
                 >
