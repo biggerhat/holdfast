@@ -8,7 +8,22 @@ export default async function ({ a, base, OUT }) {
     for (const path of ['/', '/rules', '/characters', '/cards']) {
         await a.goto(base + path);
         const [w, vw] = await a.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
-        expect(w <= vw, `${path} does not scroll sideways on a phone (${w} vs ${vw})`);
+        // name the widest offenders, so a failure says what sticks out
+        const wide =
+            w <= vw
+                ? ''
+                : await a.evaluate((vw) => {
+                      const out = [];
+                      for (const el of document.body.querySelectorAll('*')) {
+                          const r = el.getBoundingClientRect();
+                          if (r.right > vw + 1)
+                              out.push(
+                                  `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : ''} ${Math.round(r.right)}`,
+                              );
+                      }
+                      return out.slice(0, 5).join('; ');
+                  }, vw);
+        expect(w <= vw, `${path} does not scroll sideways on a phone (${w} vs ${vw}) ${wide}`);
     }
     ok('the site pages fit a phone screen');
     await a.setViewportSize({ width: 1280, height: 860 });
