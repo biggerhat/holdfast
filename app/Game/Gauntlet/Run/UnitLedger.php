@@ -3,7 +3,7 @@
 namespace App\Game\Gauntlet\Run;
 
 /**
- * What each kind of unit did in a fight, read back from the fight's log, and the running total over a run. Only the player's
+ * What each unit and star level did in a fight, read back from the fight's log, and the running total over a run. Only the player's
  * side (`a`) is counted. What a summoned unit does (damage, kills, healing) is credited to the unit that called it in, however
  * many summons deep; what is done to a summoned unit (damage taken, falling) is not counted, because it is not a unit of the board.
  */
@@ -12,25 +12,29 @@ final class UnitLedger
     /** @var list<string> */
     public const FIELDS = ['fights', 'damage', 'taken', 'healing', 'shielding', 'kills', 'casts', 'deaths'];
 
+    /** A row of the ledger: a unit at a star level, so a 1-star and a 2-star of the same unit show apart. */
+    public static function key(string $unit, int $star): string
+    {
+        return $unit.':'.$star;
+    }
+
     /**
      * @param  list<array<string, mixed>>  $setup  every unit as the fight began
      * @param  list<array<string, mixed>>  $events
-     * @return array<string, array<string, int>> unit kind => totals for this fight (`fights` is 1 for each kind on the board)
+     * @return array<string, array<string, int>> `unit:star` => totals for this fight (`fights` counts the copies of it on the board)
      */
     public static function fromFight(array $setup, array $events, string $side = 'a'): array
     {
         $kind = [];
         $owner = [];
+        $out = [];
         foreach ($setup as $u) {
             if ($u['side'] === $side) {
-                $kind[$u['id']] = $u['unit'];
+                $kind[$u['id']] = self::key($u['unit'], $u['star'] ?? 1);
                 $owner[$u['id']] = $u['id'];
+                $out[$kind[$u['id']]] ??= array_fill_keys(self::FIELDS, 0);
+                $out[$kind[$u['id']]]['fights']++; // each copy of it on the board is one appearance
             }
-        }
-        $out = [];
-        foreach (array_unique($kind) as $unit) {
-            $out[$unit] = array_fill_keys(self::FIELDS, 0);
-            $out[$unit]['fights'] = 1;
         }
         // who gets the credit for a unit id: itself, or the unit it was called in by
         foreach ($events as $e) {

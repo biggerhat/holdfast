@@ -780,11 +780,11 @@ it('keeps what each kind of unit did, for the last fight and the whole run, and 
     $run->act(1, ['type' => 'fight']);
     expect($run->stats)->toBe([]);
     $run->act(1, ['type' => 'collect']);
-    $first = $run->stats['husk'];
-    expect($first['fights'])->toBe(1)->and($run->lastStats['husk'])->toBe($first);
+    $first = $run->stats['husk:1'];
+    expect($first['fights'])->toBe(1)->and($run->lastStats['husk:1'])->toBe($first);
 
     $again = RunEngine::fromArray($run->toArray());
     expect($again->stats)->toBe($run->stats)->and($again->lastStats)->toBe($run->lastStats);
     $again->act(1, ['type' => 'ready']);
-    expect($again->stats['husk']['fights'])->toBe(2)->and($again->stats['husk']['damage'])->toBeGreaterThanOrEqual($first['damage']);
+    expect($again->stats['husk:1']['fights'])->toBe(2)->and($again->stats['husk:1']['damage'])->toBeGreaterThanOrEqual($first['damage']);
 });

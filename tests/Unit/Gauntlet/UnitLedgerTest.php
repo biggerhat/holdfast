@@ -6,8 +6,9 @@ use App\Game\Gauntlet\Run\UnitLedger;
 
 it('credits damage, healing, shields, kills and ultimates to the kind that did them, and summons to their caller', function () {
     $setup = [
-        ['id' => 1, 'side' => 'a', 'unit' => 'keeper'],
-        ['id' => 2, 'side' => 'a', 'unit' => 'medic'],
+        ['id' => 1, 'side' => 'a', 'unit' => 'keeper', 'star' => 2],
+        ['id' => 2, 'side' => 'a', 'unit' => 'medic', 'star' => 1],
+        ['id' => 6, 'side' => 'a', 'unit' => 'keeper', 'star' => 1],
         ['id' => 3, 'side' => 'b', 'unit' => 'foe'],
     ];
     $events = [
@@ -29,12 +30,13 @@ it('credits damage, healing, shields, kills and ultimates to the kind that did t
 
     $fight = UnitLedger::fromFight($setup, $events);
 
-    expect(array_keys($fight))->toBe(['keeper', 'medic'])
-        ->and($fight['keeper'])->toBe(['fights' => 1, 'damage' => 50, 'taken' => 0, 'healing' => 0, 'shielding' => 0, 'kills' => 1, 'casts' => 1, 'deaths' => 0])
-        ->and($fight['medic'])->toBe(['fights' => 1, 'damage' => 0, 'taken' => 15, 'healing' => 15, 'shielding' => 7, 'kills' => 0, 'casts' => 0, 'deaths' => 1]);
+    expect(array_keys($fight))->toBe(['keeper:2', 'medic:1', 'keeper:1'])
+        ->and($fight['keeper:1']['fights'])->toBe(1)->and($fight['keeper:1']['damage'])->toBe(0)
+        ->and($fight['keeper:2'])->toBe(['fights' => 1, 'damage' => 50, 'taken' => 0, 'healing' => 0, 'shielding' => 0, 'kills' => 1, 'casts' => 1, 'deaths' => 0])
+        ->and($fight['medic:1'])->toBe(['fights' => 1, 'damage' => 0, 'taken' => 15, 'healing' => 15, 'shielding' => 7, 'kills' => 0, 'casts' => 0, 'deaths' => 1]);
 
     $total = UnitLedger::add(UnitLedger::add([], $fight), $fight);
-    expect($total['keeper']['damage'])->toBe(100)->and($total['keeper']['fights'])->toBe(2);
+    expect($total['keeper:2']['damage'])->toBe(100)->and($total['keeper:2']['fights'])->toBe(2);
 });
 
 it('reads a real fight: every point of damage is credited, and summons count for the caller', function () {
@@ -49,8 +51,8 @@ it('reads a real fight: every point of damage is credited, and summons count for
 
     $dealtByA = collect(ofType($r->events, 'damage'))->filter(fn ($e) => ($e['from'] ?? null) !== 1 && ($e['from'] ?? null) !== null && $e['id'] === 2)->sum('amount');
     $all = collect(ofType($r->events, 'damage'))->filter(fn ($e) => $e['id'] === 2)->sum('amount');
-    expect(array_keys($fight))->toBe(['keeper'])
-        ->and($fight['keeper']['damage'])->toBe($all)
+    expect(array_keys($fight))->toBe(['keeper:1'])
+        ->and($fight['keeper:1']['damage'])->toBe($all)
         ->and($dealtByA)->toBeGreaterThan(0)
-        ->and($fight['keeper']['casts'])->toBeGreaterThan(0);
+        ->and($fight['keeper:1']['casts'])->toBeGreaterThan(0);
 });
