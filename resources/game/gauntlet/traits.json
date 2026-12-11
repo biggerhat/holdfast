@@ -122,7 +122,19 @@
                     "attack_pct": 20
                 },
                 "rules": {
-                    "splash_pct": 50
+                    "splash_pct": 50,
+                    "ramp_pct": 3
+                }
+            },
+            {
+                "count": 6,
+                "buffs": {
+                    "hp_pct": 30,
+                    "attack_pct": 30
+                },
+                "rules": {
+                    "splash_pct": 75,
+                    "ramp_pct": 6
                 }
             }
         ]
@@ -148,7 +160,19 @@
                 },
                 "rules": {
                     "wounded_bonus_pct": 60,
-                    "wound_on_hit": 30
+                    "wound_on_hit": 30,
+                    "opening_crit": 1
+                }
+            },
+            {
+                "count": 6,
+                "buffs": {
+                    "attack_pct": 45
+                },
+                "rules": {
+                    "wounded_bonus_pct": 90,
+                    "wound_on_hit": 30,
+                    "opening_crit": 1
                 }
             }
         ]
@@ -174,7 +198,19 @@
                 },
                 "rules": {
                     "lifesteal_pct": 16,
-                    "leap": 1
+                    "leap": 1,
+                    "evade_pct": 10
+                }
+            },
+            {
+                "count": 6,
+                "buffs": {
+                    "attack_speed_pct": 40
+                },
+                "rules": {
+                    "lifesteal_pct": 24,
+                    "leap": 1,
+                    "evade_pct": 20
                 }
             }
         ]
@@ -201,7 +237,19 @@
                     "attack_pct": 20
                 },
                 "rules": {
-                    "cast_stun": 20
+                    "cast_stun": 20,
+                    "slow_aura_pct": 10
+                }
+            },
+            {
+                "count": 6,
+                "buffs": {
+                    "hp_pct": 80,
+                    "attack_pct": 30
+                },
+                "rules": {
+                    "cast_stun": 30,
+                    "slow_aura_pct": 20
                 }
             }
         ]
@@ -226,7 +274,19 @@
                     "hp_pct": 30
                 },
                 "rules": {
-                    "regen_pm": 40
+                    "regen_pm": 40,
+                    "thorns_pct": 15
+                }
+            },
+            {
+                "count": 6,
+                "buffs": {
+                    "hp_pct": 45
+                },
+                "rules": {
+                    "regen_pm": 60,
+                    "thorns_pct": 30,
+                    "aura_guard_pct": 10
                 }
             }
         ]
@@ -251,7 +311,18 @@
                     "attack_speed_pct": 20
                 },
                 "rules": {
-                    "swarm_pct": 4
+                    "swarm_pct": 4,
+                    "opening_haste": 20
+                }
+            },
+            {
+                "count": 6,
+                "buffs": {
+                    "attack_speed_pct": 30
+                },
+                "rules": {
+                    "swarm_pct": 6,
+                    "opening_haste": 40
                 }
             }
         ]
@@ -276,7 +347,18 @@
                     "hp_pct": 30
                 },
                 "rules": {
-                    "revive_pct": 60
+                    "revive_pct": 60,
+                    "lifesteal_pct": 10
+                }
+            },
+            {
+                "count": 6,
+                "buffs": {
+                    "hp_pct": 45
+                },
+                "rules": {
+                    "revive_pct": 100,
+                    "lifesteal_pct": 20
                 }
             }
         ]
@@ -301,7 +383,18 @@
                     "attack_speed_pct": 22
                 },
                 "rules": {
-                    "melee_guard": 22
+                    "melee_guard": 22,
+                    "evade_pct": 10
+                }
+            },
+            {
+                "count": 6,
+                "buffs": {
+                    "attack_speed_pct": 35
+                },
+                "rules": {
+                    "melee_guard": 35,
+                    "evade_pct": 20
                 }
             }
         ]

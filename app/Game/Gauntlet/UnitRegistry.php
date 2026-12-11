@@ -7,7 +7,7 @@ use InvalidArgumentException;
 /** The auto-battler's units and traits, read from `resources/game/gauntlet/*.json` and checked as they load. */
 final class UnitRegistry
 {
-    public const EFFECTS = ['damage', 'heal', 'ward', 'push', 'pull', 'stun', 'slow', 'haste', 'taunt', 'immune', 'vamp', 'buff', 'dot', 'energy', 'dash', 'wound', 'sunder'];
+    public const EFFECTS = ['damage', 'heal', 'ward', 'push', 'pull', 'stun', 'slow', 'haste', 'taunt', 'immune', 'vamp', 'buff', 'dot', 'energy', 'dash', 'wound', 'sunder', 'summon'];
 
     /** What a trait tier, a unit's passive or a star perk may do, by name. Every value is a whole number (see Battle). */
     public const RULES = [
@@ -15,6 +15,9 @@ final class UnitRegistry
         'pierce_pct', 'wounded_bonus_pct', 'wound_on_hit', 'kill_attack_pct', 'ramp_pct', 'lifesteal_pct', 'low_ward_pct',
         'aura_guard_pct', 'opening_energy', 'evade_pct', 'opening_haste', 'aura_energy', 'opening_crit', 'cast_refund', 'slow_aura_pct',
     ];
+
+    /** A `bonus` key that starts with this and names a trait (`counts_hunter`) makes that trait count for more units, if one is on the board. */
+    public const COUNTS = 'counts_';
 
     public const ROLES = ['tank', 'bruiser', 'assassin', 'marksman', 'caster', 'support'];
 
@@ -24,6 +27,9 @@ final class UnitRegistry
         'stun' => ['ticks'], 'slow' => ['pct', 'ticks'], 'haste' => ['pct', 'ticks'], 'taunt' => ['ticks'], 'immune' => ['ticks'],
         'vamp' => ['pct', 'ticks'], 'buff' => ['pct', 'ticks'], 'dot' => ['amount', 'ticks'], 'energy' => ['amount'], 'dash' => [],
         'wound' => ['ticks'], 'sunder' => ['pct', 'ticks'],
+        // call units onto free tiles beside the caster: `kind` names them (and their picture); a `move_interval` of 0 never moves,
+        // an `attack` of 0 never attacks (a barricade); `lifetime` (ticks, 0 = until it falls) sets how long they stay
+        'summon' => ['count', 'hp', 'attack', 'range', 'attack_interval', 'move_interval', 'armor', 'lifetime'],
     ];
 
     public const TARGETS = ['target', 'self', 'ally_lowest', 'all_allies', 'enemies_near_target', 'enemies_chain'];
@@ -192,6 +198,9 @@ final class UnitRegistry
                     if (! is_int($effect[$param] ?? null) || ($param !== 'amount' || $type !== 'energy') && $effect[$param] < 0) {
                         throw new InvalidArgumentException("Unit {$id}: {$type} needs a whole number {$param}.");
                     }
+                }
+                if ($type === 'summon' && (! is_string($effect['kind'] ?? null) || $effect['to'] !== 'self')) {
+                    throw new InvalidArgumentException("Unit {$id}: a summon is by itself and names its kind.");
                 }
                 if (($effect['to'] === 'enemies_chain') && ! is_int($effect['jumps'] ?? null)) {
                     throw new InvalidArgumentException("Unit {$id}: a chain needs jumps.");

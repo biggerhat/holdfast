@@ -23,9 +23,9 @@ it('gives every Gauntlet unit an icon, with its author credited', function () {
         expect(is_file(resource_path("art/unit-icons/{$id}.svg")))->toBeTrue("no icon for unit {$id}");
         expect($authors)->toContain($credits[$id]['author'] ?? '');
     }
-    expect($credits)->toHaveCount(32);
+    expect($credits)->toHaveCount(41);
 });
 
 it('counts the unit icons in each author\'s total on the credits page', function () {
-    $this->get(route('credits'))->assertInertia(fn ($page) => $page->where('unitCount', 32));
+    $this->get(route('credits'))->assertInertia(fn ($page) => $page->where('unitCount', 41));
 });

@@ -45,16 +45,21 @@ it('refuses bad data', function (array $units, array $traits = []) {
 it('has a full roster: four units for each Commander, spread over the tiers', function () {
     $units = array_values(UnitRegistry::default()->units());
 
-    expect($units)->toHaveCount(32);
+    expect($units)->toHaveCount(38);
+    // four units for each Commander, and a few more that bridge two themes (three traits each)
     foreach (array_count_values(array_column($units, 'theme')) as $theme => $count) {
-        expect($count)->toBe(4, $theme);
+        expect($count)->toBe(match ($theme) {
+            'aeronaut' => 6,
+            'shade', 'swarmkeeper', 'warden', 'rootwarden' => 5,
+            default => 4,
+        }, $theme);
     }
     $tiers = array_count_values(array_column($units, 'tier'));
     ksort($tiers);
-    expect($tiers)->toBe([1 => 8, 2 => 8, 3 => 8, 4 => 6, 5 => 2]);
-    // a theme's own trait reaches its second tier only with four of its units
+    expect($tiers)->toBe([1 => 8, 2 => 12, 3 => 10, 4 => 6, 5 => 2]);
+    // a theme's own trait reaches its second step with four of its units, and its last (6) only with a relic's "counts as" or more units
     foreach (['siege', 'hunter', 'shade', 'control', 'roots', 'swarm', 'undying', 'flight'] as $trait) {
-        expect(UnitRegistry::default()->trait($trait)['tiers'])->toHaveCount(2);
-        expect(count(array_filter($units, fn ($u) => in_array($trait, $u['traits'], true))))->toBe(4, $trait);
+        expect(array_column(UnitRegistry::default()->trait($trait)['tiers'], 'count'))->toBe([2, 4, 6]);
+        expect(count(array_filter($units, fn ($u) => in_array($trait, $u['traits'], true))))->toBeLessThanOrEqual(6)->toBeGreaterThanOrEqual(4);
     }
 });

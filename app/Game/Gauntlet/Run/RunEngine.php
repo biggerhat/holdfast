@@ -187,6 +187,12 @@ final class RunEngine implements GameEngine
         return $bonus;
     }
 
+    /** What the Coach, Sponsor and relics give every unit (trait "counts as" included). @return array<string, int> */
+    public function bonusFor(): array
+    {
+        return $this->pickBlock('bonus');
+    }
+
     /** What the Coach and Sponsor's `bonus` or `enemy` block adds up to. @return array<string, int> */
     private function pickBlock(string $block): array
     {

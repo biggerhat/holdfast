@@ -127,6 +127,42 @@
         "citadel-cannon": {
             "icon": "cannon",
             "author": "lorc"
+        },
+        "plague-drone": {
+            "icon": "biohazard",
+            "author": "lorc"
+        },
+        "storm-lancer": {
+            "icon": "lightning-frequency",
+            "author": "lorc"
+        },
+        "nightwatch": {
+            "icon": "night-vision",
+            "author": "delapouite"
+        },
+        "drone-carrier": {
+            "icon": "ufo",
+            "author": "delapouite"
+        },
+        "sapper": {
+            "icon": "bulldozer",
+            "author": "delapouite"
+        },
+        "briar-sower": {
+            "icon": "seedling",
+            "author": "delapouite"
+        },
+        "drone": {
+            "icon": "dragonfly",
+            "author": "lorc"
+        },
+        "barricade": {
+            "icon": "barricade",
+            "author": "delapouite"
+        },
+        "sprout": {
+            "icon": "thorny-vine",
+            "author": "lorc"
         }
     }
 }

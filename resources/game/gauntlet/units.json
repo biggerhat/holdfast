@@ -4,7 +4,10 @@
         "name": "Ram Frame",
         "theme": "warden",
         "tier": 1,
-        "traits": ["siege", "frontline"],
+        "traits": [
+            "siege",
+            "frontline"
+        ],
         "stats": {
             "hp": 750,
             "attack": 50,
@@ -59,6 +62,13 @@
             "every": 3,
             "pct": 200,
             "text": "Every third attack is a slam for double damage."
+        },
+        "passive": {
+            "name": "Brace",
+            "text": "Starts the fight with a shield of 12% of its health.",
+            "rules": {
+                "opening_ward_pct": 12
+            }
         }
     },
     {
@@ -66,7 +76,10 @@
         "name": "Bulwark Turret",
         "theme": "warden",
         "tier": 2,
-        "traits": ["siege", "ranged"],
+        "traits": [
+            "siege",
+            "ranged"
+        ],
         "stats": {
             "hp": 520,
             "attack": 60,
@@ -125,7 +138,10 @@
         "name": "Scout Rifle",
         "theme": "marksman",
         "tier": 1,
-        "traits": ["hunter", "ranged"],
+        "traits": [
+            "hunter",
+            "ranged"
+        ],
         "stats": {
             "hp": 450,
             "attack": 55,
@@ -174,6 +190,13 @@
                     "wound_on_hit": 30
                 }
             }
+        },
+        "passive": {
+            "name": "Quick Draw",
+            "text": "Attacks 20% faster for the first 5 seconds.",
+            "rules": {
+                "opening_haste": 20
+            }
         }
     },
     {
@@ -181,7 +204,10 @@
         "name": "Contract Killer",
         "theme": "marksman",
         "tier": 3,
-        "traits": ["hunter", "ranged"],
+        "traits": [
+            "hunter",
+            "ranged"
+        ],
         "stats": {
             "hp": 560,
             "attack": 90,
@@ -245,7 +271,10 @@
         "name": "Cutpurse",
         "theme": "shade",
         "tier": 1,
-        "traits": ["shade", "skirmisher"],
+        "traits": [
+            "shade",
+            "skirmisher"
+        ],
         "stats": {
             "hp": 500,
             "attack": 65,
@@ -297,6 +326,13 @@
                     "kill_attack_pct": 12
                 }
             }
+        },
+        "passive": {
+            "name": "Slippery",
+            "text": "12% of the attacks against it miss.",
+            "rules": {
+                "evade_pct": 12
+            }
         }
     },
     {
@@ -304,7 +340,10 @@
         "name": "Gravity Tech",
         "theme": "graviton",
         "tier": 2,
-        "traits": ["control", "support"],
+        "traits": [
+            "control",
+            "support"
+        ],
         "stats": {
             "hp": 760,
             "attack": 62,
@@ -367,7 +406,10 @@
         "name": "Thornkeeper",
         "theme": "rootwarden",
         "tier": 1,
-        "traits": ["roots", "frontline"],
+        "traits": [
+            "roots",
+            "frontline"
+        ],
         "stats": {
             "hp": 650,
             "attack": 45,
@@ -416,6 +458,13 @@
             "kind": "heal_ally",
             "pct": 150,
             "text": "Instead of attacking it heals the most wounded ally in range for 150% of its attack."
+        },
+        "passive": {
+            "name": "Briar Coat",
+            "text": "Reflects 15% of the damage taken from melee attackers.",
+            "rules": {
+                "thorns_pct": 15
+            }
         }
     },
     {
@@ -423,7 +472,10 @@
         "name": "Drone Handler",
         "theme": "swarmkeeper",
         "tier": 2,
-        "traits": ["swarm", "ranged"],
+        "traits": [
+            "swarm",
+            "ranged"
+        ],
         "stats": {
             "hp": 680,
             "attack": 54,
@@ -489,9 +541,12 @@
         "name": "Husk",
         "theme": "revenant",
         "tier": 1,
-        "traits": ["undying", "frontline"],
+        "traits": [
+            "undying",
+            "frontline"
+        ],
         "stats": {
-            "hp": 600,
+            "hp": 580,
             "attack": 50,
             "range": 1,
             "attack_interval": 10,
@@ -534,6 +589,13 @@
                     "regen_pm": 15
                 }
             }
+        },
+        "passive": {
+            "name": "Lingering",
+            "text": "Rises once with 10% health when it falls.",
+            "rules": {
+                "revive_pct": 10
+            }
         }
     },
     {
@@ -541,7 +603,10 @@
         "name": "Skiff Pilot",
         "theme": "aeronaut",
         "tier": 2,
-        "traits": ["flight", "skirmisher"],
+        "traits": [
+            "flight",
+            "skirmisher"
+        ],
         "stats": {
             "hp": 520,
             "attack": 70,
@@ -602,7 +667,10 @@
         "name": "Siege Crawler",
         "theme": "warden",
         "tier": 3,
-        "traits": ["siege", "frontline"],
+        "traits": [
+            "siege",
+            "frontline"
+        ],
         "stats": {
             "hp": 1150,
             "attack": 72,
@@ -669,7 +737,10 @@
         "name": "Citadel Cannon",
         "theme": "warden",
         "tier": 4,
-        "traits": ["siege", "ranged"],
+        "traits": [
+            "siege",
+            "ranged"
+        ],
         "stats": {
             "hp": 900,
             "attack": 120,
@@ -735,7 +806,10 @@
         "name": "Spotter",
         "theme": "marksman",
         "tier": 2,
-        "traits": ["hunter", "support"],
+        "traits": [
+            "hunter",
+            "support"
+        ],
         "stats": {
             "hp": 520,
             "attack": 55,
@@ -810,7 +884,10 @@
         "name": "Long Rifle",
         "theme": "marksman",
         "tier": 4,
-        "traits": ["hunter", "ranged"],
+        "traits": [
+            "hunter",
+            "ranged"
+        ],
         "stats": {
             "hp": 600,
             "attack": 140,
@@ -874,7 +951,10 @@
         "name": "Backstabber",
         "theme": "shade",
         "tier": 2,
-        "traits": ["shade", "skirmisher"],
+        "traits": [
+            "shade",
+            "skirmisher"
+        ],
         "stats": {
             "hp": 540,
             "attack": 75,
@@ -933,7 +1013,10 @@
         "name": "Smoke Dancer",
         "theme": "shade",
         "tier": 3,
-        "traits": ["shade", "support"],
+        "traits": [
+            "shade",
+            "support"
+        ],
         "stats": {
             "hp": 700,
             "attack": 70,
@@ -1001,7 +1084,10 @@
         "name": "Nightblade",
         "theme": "shade",
         "tier": 4,
-        "traits": ["shade", "skirmisher"],
+        "traits": [
+            "shade",
+            "skirmisher"
+        ],
         "stats": {
             "hp": 800,
             "attack": 100,
@@ -1065,7 +1151,10 @@
         "name": "Pull Drone",
         "theme": "graviton",
         "tier": 1,
-        "traits": ["control", "ranged"],
+        "traits": [
+            "control",
+            "ranged"
+        ],
         "stats": {
             "hp": 440,
             "attack": 45,
@@ -1113,6 +1202,13 @@
                     "cast_stun": 10
                 }
             }
+        },
+        "passive": {
+            "name": "Tether",
+            "text": "Enemies within 2 tiles attack 10% slower.",
+            "rules": {
+                "slow_aura_pct": 10
+            }
         }
     },
     {
@@ -1120,7 +1216,10 @@
         "name": "Singularity Engine",
         "theme": "graviton",
         "tier": 3,
-        "traits": ["control", "support"],
+        "traits": [
+            "control",
+            "support"
+        ],
         "stats": {
             "hp": 900,
             "attack": 70,
@@ -1192,7 +1291,10 @@
         "name": "Event Horizon",
         "theme": "graviton",
         "tier": 5,
-        "traits": ["control", "ranged"],
+        "traits": [
+            "control",
+            "ranged"
+        ],
         "stats": {
             "hp": 1000,
             "attack": 78,
@@ -1257,7 +1359,10 @@
         "name": "Grove Guard",
         "theme": "rootwarden",
         "tier": 2,
-        "traits": ["roots", "support"],
+        "traits": [
+            "roots",
+            "support"
+        ],
         "stats": {
             "hp": 700,
             "attack": 50,
@@ -1320,7 +1425,10 @@
         "name": "Rootbinder",
         "theme": "rootwarden",
         "tier": 3,
-        "traits": ["roots", "ranged"],
+        "traits": [
+            "roots",
+            "ranged"
+        ],
         "stats": {
             "hp": 820,
             "attack": 70,
@@ -1391,7 +1499,10 @@
         "name": "Elder Warden",
         "theme": "rootwarden",
         "tier": 4,
-        "traits": ["roots", "frontline"],
+        "traits": [
+            "roots",
+            "frontline"
+        ],
         "stats": {
             "hp": 1150,
             "attack": 80,
@@ -1457,7 +1568,10 @@
         "name": "Gnat Swarm",
         "theme": "swarmkeeper",
         "tier": 1,
-        "traits": ["swarm", "skirmisher"],
+        "traits": [
+            "swarm",
+            "skirmisher"
+        ],
         "stats": {
             "hp": 400,
             "attack": 35,
@@ -1510,6 +1624,13 @@
             "shots": 2,
             "pct": 60,
             "text": "Attacks two enemies in range at once, for 60% each."
+        },
+        "passive": {
+            "name": "Buzz",
+            "text": "Attacks 1% faster for every other living ally.",
+            "rules": {
+                "swarm_pct": 1
+            }
         }
     },
     {
@@ -1517,7 +1638,10 @@
         "name": "Hive Node",
         "theme": "swarmkeeper",
         "tier": 3,
-        "traits": ["swarm", "support"],
+        "traits": [
+            "swarm",
+            "support"
+        ],
         "stats": {
             "hp": 700,
             "attack": 50,
@@ -1579,7 +1703,10 @@
         "name": "Swarm Queen",
         "theme": "swarmkeeper",
         "tier": 4,
-        "traits": ["swarm", "ranged"],
+        "traits": [
+            "swarm",
+            "ranged"
+        ],
         "stats": {
             "hp": 800,
             "attack": 50,
@@ -1651,7 +1778,10 @@
         "name": "Grave Walker",
         "theme": "revenant",
         "tier": 2,
-        "traits": ["undying", "frontline"],
+        "traits": [
+            "undying",
+            "frontline"
+        ],
         "stats": {
             "hp": 950,
             "attack": 72,
@@ -1711,7 +1841,10 @@
         "name": "Wraith",
         "theme": "revenant",
         "tier": 3,
-        "traits": ["undying", "skirmisher"],
+        "traits": [
+            "undying",
+            "skirmisher"
+        ],
         "stats": {
             "hp": 760,
             "attack": 92,
@@ -1778,7 +1911,10 @@
         "name": "The Returned",
         "theme": "revenant",
         "tier": 5,
-        "traits": ["undying", "frontline"],
+        "traits": [
+            "undying",
+            "frontline"
+        ],
         "stats": {
             "hp": 1250,
             "attack": 98,
@@ -1843,7 +1979,10 @@
         "name": "Glider",
         "theme": "aeronaut",
         "tier": 1,
-        "traits": ["flight", "ranged"],
+        "traits": [
+            "flight",
+            "ranged"
+        ],
         "stats": {
             "hp": 430,
             "attack": 50,
@@ -1889,6 +2028,13 @@
                     "wound_on_hit": 30
                 }
             }
+        },
+        "passive": {
+            "name": "Barrel Roll",
+            "text": "Takes 15% less damage from melee attackers.",
+            "rules": {
+                "melee_guard": 15
+            }
         }
     },
     {
@@ -1896,7 +2042,10 @@
         "name": "Gunship",
         "theme": "aeronaut",
         "tier": 3,
-        "traits": ["flight", "ranged"],
+        "traits": [
+            "flight",
+            "ranged"
+        ],
         "stats": {
             "hp": 740,
             "attack": 88,
@@ -1964,7 +2113,10 @@
         "name": "Ace",
         "theme": "aeronaut",
         "tier": 4,
-        "traits": ["flight", "skirmisher"],
+        "traits": [
+            "flight",
+            "skirmisher"
+        ],
         "stats": {
             "hp": 700,
             "attack": 66,
@@ -2020,6 +2172,393 @@
             "3": {
                 "rules": {
                     "wound_on_hit": 30
+                }
+            }
+        }
+    },
+    {
+        "id": "plague-drone",
+        "name": "Plague Drone",
+        "theme": "swarmkeeper",
+        "tier": 2,
+        "traits": [
+            "swarm",
+            "undying",
+            "ranged"
+        ],
+        "stats": {
+            "hp": 600,
+            "attack": 52,
+            "range": 3,
+            "attack_interval": 12,
+            "move_interval": 8,
+            "armor": 5
+        },
+        "energy": {
+            "max": 80,
+            "start": 10,
+            "per_attack": 10,
+            "per_hit": 4,
+            "per_second": 4
+        },
+        "ability": {
+            "name": "Spore Burst",
+            "text": "Bursts over its target and the enemies next to it, then keeps the target burning.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "enemies_near_target",
+                    "amount": 130
+                },
+                {
+                    "type": "dot",
+                    "to": "target",
+                    "amount": 40,
+                    "ticks": 40
+                }
+            ]
+        },
+        "role": "caster",
+        "passive": {
+            "name": "Contagion",
+            "text": "Heals 12% of the damage it deals.",
+            "rules": {
+                "lifesteal_pct": 12
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "opening_energy": 25
+                }
+            },
+            "3": {
+                "rules": {
+                    "cast_stun": 10
+                }
+            }
+        }
+    },
+    {
+        "id": "storm-lancer",
+        "name": "Storm Lancer",
+        "theme": "aeronaut",
+        "tier": 3,
+        "traits": [
+            "flight",
+            "control",
+            "skirmisher"
+        ],
+        "stats": {
+            "hp": 760,
+            "attack": 84,
+            "range": 2,
+            "attack_interval": 11,
+            "move_interval": 6,
+            "armor": 12
+        },
+        "energy": {
+            "max": 70,
+            "start": 20,
+            "per_attack": 10,
+            "per_hit": 5,
+            "per_second": 4
+        },
+        "ability": {
+            "name": "Arc Strike",
+            "text": "Strikes its target with lightning and stuns it.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 160
+                },
+                {
+                    "type": "stun",
+                    "to": "target",
+                    "ticks": 14
+                }
+            ]
+        },
+        "role": "bruiser",
+        "passive": {
+            "name": "Static Wake",
+            "text": "Enemies within 2 tiles attack 15% slower.",
+            "rules": {
+                "slow_aura_pct": 15
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "opening_haste": 30
+                }
+            },
+            "3": {
+                "rules": {
+                    "cast_stun": 10
+                }
+            }
+        }
+    },
+    {
+        "id": "nightwatch",
+        "name": "Nightwatch",
+        "theme": "shade",
+        "tier": 2,
+        "traits": [
+            "shade",
+            "hunter",
+            "skirmisher"
+        ],
+        "stats": {
+            "hp": 520,
+            "attack": 72,
+            "range": 2,
+            "attack_interval": 11,
+            "move_interval": 6,
+            "armor": 4,
+            "crit_pct": 15,
+            "crit_dmg_pct": 150
+        },
+        "energy": {
+            "max": 70,
+            "start": 10,
+            "per_attack": 10,
+            "per_second": 6
+        },
+        "ability": {
+            "name": "Marked for Death",
+            "text": "Wounds its target, cutting its healing in half, and hits it.",
+            "effects": [
+                {
+                    "type": "wound",
+                    "to": "target",
+                    "ticks": 60
+                },
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 150
+                }
+            ]
+        },
+        "role": "assassin",
+        "passive": {
+            "name": "Night Eyes",
+            "text": "Its hits cut the target's healing in half for 3 seconds.",
+            "rules": {
+                "wound_on_hit": 20
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "wounded_bonus_pct": 30
+                }
+            },
+            "3": {
+                "rules": {
+                    "leap": 1,
+                    "kill_attack_pct": 12
+                }
+            }
+        }
+    },
+    {
+        "id": "drone-carrier",
+        "name": "Drone Carrier",
+        "theme": "aeronaut",
+        "tier": 3,
+        "traits": [
+            "flight",
+            "support"
+        ],
+        "stats": {
+            "hp": 700,
+            "attack": 56,
+            "range": 3,
+            "attack_interval": 12,
+            "move_interval": 7,
+            "armor": 8
+        },
+        "energy": {
+            "max": 90,
+            "start": 20,
+            "per_attack": 10,
+            "per_hit": 4,
+            "per_second": 4
+        },
+        "ability": {
+            "name": "Launch Drones",
+            "text": "Launches three attack drones beside it. They fight until they are shot down.",
+            "effects": [
+                {
+                    "type": "summon",
+                    "to": "self",
+                    "kind": "drone",
+                    "count": 3,
+                    "hp": 230,
+                    "attack": 40,
+                    "range": 3,
+                    "attack_interval": 10,
+                    "move_interval": 6,
+                    "armor": 0,
+                    "lifetime": 0
+                }
+            ]
+        },
+        "role": "support",
+        "passive": {
+            "name": "Hangar Bay",
+            "text": "Starts the fight with 20 Energy.",
+            "rules": {
+                "opening_energy": 20
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "opening_ward_pct": 12
+                }
+            },
+            "3": {
+                "rules": {
+                    "aura_guard_pct": 15
+                }
+            }
+        }
+    },
+    {
+        "id": "sapper",
+        "name": "Sapper",
+        "theme": "warden",
+        "tier": 2,
+        "traits": [
+            "siege",
+            "frontline"
+        ],
+        "stats": {
+            "hp": 700,
+            "attack": 48,
+            "range": 1,
+            "attack_interval": 10,
+            "move_interval": 7,
+            "armor": 26
+        },
+        "energy": {
+            "max": 70,
+            "start": 20,
+            "per_attack": 10,
+            "per_hit": 6,
+            "per_second": 3
+        },
+        "ability": {
+            "name": "Deploy Barricades",
+            "text": "Throws up two barricades on the tiles around it and shields itself. The barricades block the way and draw fire for 20 seconds.",
+            "effects": [
+                {
+                    "type": "summon",
+                    "to": "self",
+                    "kind": "barricade",
+                    "count": 2,
+                    "hp": 380,
+                    "attack": 0,
+                    "range": 0,
+                    "attack_interval": 10,
+                    "move_interval": 0,
+                    "armor": 20,
+                    "lifetime": 200
+                },
+                {
+                    "type": "ward",
+                    "to": "self",
+                    "amount": 120
+                }
+            ]
+        },
+        "role": "tank",
+        "passive": {
+            "name": "Entrench",
+            "text": "Allies standing next to it take 10% less damage.",
+            "rules": {
+                "aura_guard_pct": 10
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "thorns_pct": 15
+                }
+            },
+            "3": {
+                "rules": {
+                    "melee_guard": 20,
+                    "regen_pm": 15
+                }
+            }
+        }
+    },
+    {
+        "id": "briar-sower",
+        "name": "Briar Sower",
+        "theme": "rootwarden",
+        "tier": 2,
+        "traits": [
+            "roots",
+            "support"
+        ],
+        "stats": {
+            "hp": 600,
+            "attack": 44,
+            "range": 2,
+            "attack_interval": 12,
+            "move_interval": 7,
+            "armor": 8
+        },
+        "energy": {
+            "max": 80,
+            "start": 20,
+            "per_attack": 10,
+            "per_hit": 4,
+            "per_second": 4
+        },
+        "ability": {
+            "name": "Sow Thorns",
+            "text": "Plants two thorn turrets beside it. They never move and shoot whatever comes within two tiles.",
+            "effects": [
+                {
+                    "type": "summon",
+                    "to": "self",
+                    "kind": "sprout",
+                    "count": 2,
+                    "hp": 300,
+                    "attack": 34,
+                    "range": 2,
+                    "attack_interval": 10,
+                    "move_interval": 0,
+                    "armor": 6,
+                    "lifetime": 0
+                }
+            ]
+        },
+        "role": "support",
+        "passive": {
+            "name": "Green Thumb",
+            "text": "Heals 1.2% of its health every second.",
+            "rules": {
+                "regen_pm": 12
+            }
+        },
+        "star_perks": {
+            "2": {
+                "rules": {
+                    "opening_ward_pct": 12
+                }
+            },
+            "3": {
+                "rules": {
+                    "aura_guard_pct": 15
                 }
             }
         }

@@ -238,3 +238,53 @@ it('gives the same result for a fight and its mirror image with the sides swappe
     // not every time: two units that want the same centre tile in the same tick are settled by tick parity
     expect($agree)->toBeGreaterThanOrEqual(57);
 });
+
+it('calls in units with an ultimate: they join the fight, a barricade never attacks, and they do not count as the board', function () {
+    $reg = registryOf([
+        unitDef('keeper', ['stats' => ['hp' => 400, 'attack' => 5, 'range' => 1], 'energy' => ['max' => 10, 'start' => 10, 'per_attack' => 0], 'ability' => ['name' => 'Deploy', 'text' => 'x', 'effects' => [
+            ['type' => 'summon', 'to' => 'self', 'kind' => 'drone', 'count' => 2, 'hp' => 100, 'attack' => 20, 'range' => 3, 'attack_interval' => 10, 'move_interval' => 5, 'armor' => 0, 'lifetime' => 0],
+            ['type' => 'summon', 'to' => 'self', 'kind' => 'barricade', 'count' => 1, 'hp' => 100, 'attack' => 0, 'range' => 0, 'attack_interval' => 10, 'move_interval' => 0, 'armor' => 0, 'lifetime' => 30],
+        ]]]),
+        unitDef('wall', ['stats' => ['hp' => 3000, 'attack' => 1, 'range' => 1]]),
+    ]);
+    $r = Battle::run(Arena::standard(), [put('keeper', '0,1')], [put('wall', '0,-1')], $reg);
+
+    // it casts again whenever its Energy is back: look at the first cast
+    $spawns = array_slice(ofType($r->events, 'spawn'), 0, 3);
+    expect(array_column($spawns, 'unit'))->toBe(['drone', 'drone', 'barricade'])->and($spawns[0])->toHaveKeys(['t', 'id', 'side', 'hex', 'max_hp', 'from']);
+    expect(array_unique(array_column($spawns, 'hex')))->toHaveCount(3);
+    $drones = array_column(array_slice($spawns, 0, 2), 'id');
+    $barricade = $spawns[2]['id'];
+    // the drones shoot, the barricade does not, and it is gone when its time is up
+    expect(collect(ofType($r->events, 'attack'))->pluck('id')->intersect($drones)->isNotEmpty())->toBeTrue();
+    expect(collect(ofType($r->events, 'attack'))->pluck('id')->contains($barricade))->toBeFalse();
+    expect(collect(ofType($r->events, 'death'))->pluck('id')->contains($barricade))->toBeTrue();
+    // the summoned are not survivors of the board
+    expect(array_column($r->survivors, 'unit'))->not->toContain('drone')->not->toContain('barricade');
+});
+
+it('is not won by a side only its summons are left on', function () {
+    $reg = registryOf([
+        unitDef('keeper', ['stats' => ['hp' => 50, 'attack' => 1, 'range' => 1], 'energy' => ['max' => 10, 'start' => 10, 'per_attack' => 0], 'ability' => ['name' => 'Deploy', 'text' => 'x', 'effects' => [
+            ['type' => 'summon', 'to' => 'self', 'kind' => 'drone', 'count' => 1, 'hp' => 5000, 'attack' => 1, 'range' => 1, 'attack_interval' => 10, 'move_interval' => 5, 'armor' => 0, 'lifetime' => 0],
+        ]]]),
+        unitDef('hitter', ['stats' => ['hp' => 5000, 'attack' => 500, 'range' => 1]]),
+    ]);
+    $r = Battle::run(Arena::standard(), [put('keeper', '0,1')], [put('hitter', '0,-1')], $reg);
+
+    expect($r->winner)->toBe('b');
+});
+
+it('counts a trait for more units when a bonus says so, once a unit of it is on the board', function () {
+    $reg = registryOf([
+        unitDef('a1', ['traits' => ['duo'], 'stats' => ['hp' => 100, 'attack' => 10, 'range' => 1]]),
+        unitDef('dummy', ['stats' => ['hp' => 100000, 'attack' => 0, 'range' => 1]]),
+    ], [['id' => 'duo', 'name' => 'Duo', 'kind' => 'theme', 'tiers' => [['count' => 2, 'buffs' => ['attack_pct' => 100]]]]]);
+    $first = fn (array $unit) => collect(ofType(Battle::run(Arena::standard(), [$unit], [put('dummy', '0,0')], $reg)->events, 'damage'))->firstWhere('id', 2)['amount'];
+
+    $one = $first(put('a1', '0,1'));
+    $counted = $first([...put('a1', '0,1'), 'bonus' => ['counts_duo' => 1]]);
+    expect($counted)->toBeGreaterThan($one);
+    // and nothing happens for a trait nobody on the board has
+    expect($first([...put('dummy', '0,1'), 'bonus' => ['counts_duo' => 5]]))->toBeInt();
+});

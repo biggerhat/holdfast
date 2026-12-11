@@ -74,6 +74,12 @@ final class Combatant
     /** What its crit rolls are named after: the same for a unit and its mirror image. */
     public string $critKey = '';
 
+    /** Called in by an ultimate (a drone, a barricade): not one of the board's units, so the fight is not lost or won on it. */
+    public bool $summoned = false;
+
+    /** The tick a summoned unit leaves the fight (0: it stays until it falls). */
+    public int $expires = 0;
+
     public bool $revived = false;
 
     public bool $lowWardUsed = false;

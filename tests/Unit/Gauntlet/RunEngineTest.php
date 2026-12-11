@@ -626,7 +626,7 @@ it('has the shop bot put its melee units in front of its long-ranged ones before
 it('lets a Coach or Sponsor give your units a bonus and lowers the enemy by an enemy block', function () {
     $setup = function (string $coach, string $sponsor) {
         $state = picked(coach: $coach, sponsor: $sponsor)->toArray();
-        $state['board'] = ['0,1' => ['unit' => 'ram-frame', 'star' => 1]];
+        $state['board'] = ['0,1' => ['unit' => 'husk', 'star' => 1]];
 
         return RunEngine::fromArray($state)->rehearse();
     };
@@ -711,7 +711,7 @@ it('gives no reward for losing to a boss', function () {
 
 it('makes a relic act on the fight: armor shows as a smaller first hit, and an enemy relic lowers the enemy', function () {
     $state = picked()->toArray();
-    $state['board'] = ['0,1' => ['unit' => 'ram-frame', 'star' => 1]];
+    $state['board'] = ['0,1' => ['unit' => 'husk', 'star' => 1]];
     $first = function (array $relics) use ($state) {
         $state['relics'] = $relics;
         $r = RunEngine::fromArray($state)->rehearse();

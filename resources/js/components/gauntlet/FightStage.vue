@@ -25,8 +25,8 @@ const floaters = computed<Floater[]>(() => props.replay.fx.value.floaters);
 const strikes = computed<Strike[]>(() => props.replay.fx.value.strikes);
 const sides = computed(() => {
     const count = (side: 'a' | 'b') => ({
-        left: props.replay.units.value.filter((u) => u.side === side && u.alive).length,
-        all: props.replay.units.value.filter((u) => u.side === side).length,
+        left: props.replay.units.value.filter((u) => u.side === side && !u.summoned && u.alive).length,
+        all: props.replay.units.value.filter((u) => u.side === side && !u.summoned).length,
     });
     return { you: count('a'), them: count('b') };
 });

@@ -142,9 +142,15 @@ final class RunView
                 $units[$trait][$held['unit']] = true;
             }
         }
+        $extra = [];
+        foreach ($run->bonusFor() as $key => $amount) {
+            if (str_starts_with($key, UnitRegistry::COUNTS)) {
+                $extra[substr($key, strlen(UnitRegistry::COUNTS))] = $amount;
+            }
+        }
         $out = [];
         foreach ($units as $id => $ids) {
-            $count = count($ids);
+            $count = count($ids) + ($extra[$id] ?? 0);
             $reached = 0;
             $next = null;
             foreach ($this->registry->trait($id)['tiers'] as $i => $tier) {

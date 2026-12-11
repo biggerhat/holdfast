@@ -1,6 +1,33 @@
 [
     {
         "date": "2026-12-10",
+        "title": "More identity for units and traits, and units that call in help",
+        "summary": "Every unit has a passive, themes have a new rule at four, and a few units build terrain or launch drones.",
+        "items": [
+            {
+                "tag": "Balance",
+                "text": "Every tier 1 unit now has a passive of its own (Brace, Quick Draw, Slippery, Briar Coat, Lingering, Tether, Buzz, Barrel Roll)."
+            },
+            {
+                "tag": "Rules",
+                "text": "Each theme trait gains a new rule at four units (Siege builds up attack, Control slows enemies, Roots reflects damage, Swarm opens fast, Undying heals on hit, Flight dodges, Hunter opens with a crit, Shade dodges) and a new step at six."
+            },
+            {
+                "tag": "Cards",
+                "text": "Three new units with three traits each: Plague Drone, Storm Lancer and Nightwatch."
+            },
+            {
+                "tag": "Cards",
+                "text": "Three units that call in help with their ultimate: Drone Carrier launches attack drones, Sapper throws up barricades that block the way, and Briar Sower plants thorn turrets. They do not count as part of your board."
+            },
+            {
+                "tag": "Rules",
+                "text": "Eight new relics (Siege Banner, Hunter's Trophy and so on) make a trait count as one more unit, which can reach the new six-unit step."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-10",
         "title": "The Gauntlet is an eight-player table",
         "summary": "Every run now sits at a table of eight, fights play on your own board, and the shop opens in a dialog.",
         "items": [
