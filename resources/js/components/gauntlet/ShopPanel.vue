@@ -51,6 +51,16 @@ const freeBench = computed(() => props.run.bench.filter((b) => b === null).lengt
                 >
                     Experience · {{ run.rules.xpCost }}
                 </button>
+                <span class="flex min-w-28 flex-col gap-0.5 text-xs text-slate-300" data-testid="xp-progress">
+                    <span v-if="run.xpToNext"
+                        >Level {{ run.level }} · {{ run.xp }} / {{ run.xpToNext }} XP
+                        <span class="text-cyan-300">(+{{ run.rules.xpBought }} per buy)</span></span
+                    >
+                    <span v-else>Level {{ run.level }} · max</span>
+                    <span v-if="run.xpToNext" class="h-1.5 bg-slate-800" aria-hidden="true"
+                        ><span class="block h-full bg-cyan-400" :style="{ width: `${Math.min(100, (100 * run.xp) / run.xpToNext)}%` }"
+                    /></span>
+                </span>
             </div>
         </div>
         <!-- one row that scrolls sideways on a phone, instead of the cards stacking -->

@@ -32,6 +32,7 @@ final class RunView
             'bench' => $run->bench,
             'board' => (object) $run->board,
             'boardSize' => $run->boardSize(),
+            'boardRoom' => $run->boardRoom(),
             'walls' => $run->walls,
             'wallsAllowed' => $run->wallsAllowed(),
             'opponent' => $run->opponent['label'] ?? null,
@@ -53,6 +54,7 @@ final class RunView
             'picks' => $run->picks,
             'commanderPercent' => Rules::commanderPercent($run->round),
             'commanderRank' => Rules::commanderRank($run->round),
+            'unitStats' => ['run' => (object) $run->stats, 'last' => (object) $run->lastStats],
             'history' => array_map(fn (array $h) => ['round' => $h['round'], 'winner' => $h['winner'], 'damage' => $h['damage']], $run->history),
             'traits' => $this->traits($run),
             'rules' => [

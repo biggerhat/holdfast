@@ -1,5 +1,16 @@
 import type { BattleEvent, SetupUnit } from '@/lib/replay';
 
+export interface UnitStat {
+    fights: number;
+    damage: number;
+    taken: number;
+    healing: number;
+    shielding: number;
+    kills: number;
+    casts: number;
+    deaths: number;
+}
+
 export interface Held {
     unit: string;
     star: number;
@@ -72,6 +83,8 @@ export interface RunState {
     bench: (Held | null)[];
     board: Record<string, Held>;
     boardSize: number;
+    /** units that may stand on the board while shopping (a fight needs boardSize or fewer) */
+    boardRoom: number;
     walls: string[];
     wallsAllowed: number;
     opponent: string | null;
@@ -92,6 +105,8 @@ export interface RunState {
     skipGold: number;
     /** the waiting opponent against your board: a rough read by unit tiers */
     matchup: string | null;
+    /** what each kind of unit did, in the whole run and in the last fight (summons credit their caster) */
+    unitStats: { run: Record<string, UnitStat>; last: Record<string, UnitStat> };
     history: { round: number; winner: 'a' | 'b' | 'draw'; damage: number }[];
     traits: { id: string; count: number; reached: number; next: number | null }[];
     rules: {

@@ -1,5 +1,24 @@
 [
     {
+        "date": "2026-12-11",
+        "title": "Over-populate the board, unit stats, and experience in the shop",
+        "summary": "Shop with a crowded board, see how each unit performs, and see how close the next level is.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Between fights you can put up to three units more than your level allows on the board while you shop and compare. A fight cannot start until you are back at the limit."
+            },
+            {
+                "tag": "Screen",
+                "text": "A Stats button (or T) opens a table of what each unit did, a 1-star and a 2-star of the same unit apart: damage, damage taken, healing, shields, kills, ultimates and falls, for the whole run or the last fight. Summons count for the unit that called them in. It is also on the run-over screen."
+            },
+            {
+                "tag": "Screen",
+                "text": "The shop now shows your level and experience towards the next one beside the Experience button."
+            }
+        ]
+    },
+    {
         "date": "2026-12-10",
         "title": "More identity for units and traits, and units that call in help",
         "summary": "Every unit has a passive, themes have a new rule at four, and a few units build terrain or launch drones.",

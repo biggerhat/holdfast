@@ -45,6 +45,9 @@ final class Rules
 
     public const BENCH_SIZE = 9;
 
+    /** Units past the level's limit that may stand on the board between fights (to shop and compare): a fight needs them gone. */
+    public const BOARD_OVERFLOW = 3;
+
     public const REROLL_COST = 2;
 
     public const XP_COST = 4;

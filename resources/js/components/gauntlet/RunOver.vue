@@ -5,7 +5,7 @@ import type { PickInfo, RunState, UnitInfo } from '@/types/gauntlet';
 import { Link, router } from '@inertiajs/vue3';
 import { computed } from 'vue';
 const props = defineProps<{ run: RunState; units: Record<string, UnitInfo>; team: { title: string; pick?: PickInfo }[] }>();
-defineEmits<{ watchAgain: [] }>();
+defineEmits<{ watchAgain: []; stats: [] }>();
 const name = (id: string) => props.units[id]?.name ?? id;
 const finalBoard = computed(() => Object.values(props.run.board));
 /** The same team, a fresh run. */
@@ -63,6 +63,15 @@ const again = () => props.run.picks && router.post(route('gauntlet.runs.start'),
                 @click="$emit('watchAgain')"
             >
                 Watch the last fight
+            </button>
+            <button
+                v-if="run.history.length"
+                type="button"
+                class="rounded-sm border border-slate-600 px-4 py-1.5 text-sm uppercase hover:bg-slate-800"
+                data-testid="over-stats"
+                @click="$emit('stats')"
+            >
+                Unit stats
             </button>
             <Link :href="route('gauntlet.leaderboard')" class="text-sm text-slate-300 underline hover:text-fuchsia-300">Best runs</Link>
         </div>

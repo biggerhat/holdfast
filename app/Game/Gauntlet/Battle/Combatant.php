@@ -80,6 +80,9 @@ final class Combatant
     /** The tick a summoned unit leaves the fight (0: it stays until it falls). */
     public int $expires = 0;
 
+    /** Who last hurt it (the id of a unit on the other side): the kill goes to them. */
+    public ?int $lastHitBy = null;
+
     public bool $revived = false;
 
     public bool $lowWardUsed = false;

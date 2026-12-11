@@ -35,6 +35,7 @@ export default async function ({ a, base, OUT }) {
     await a.waitForFunction((g) => Number(document.querySelector('[data-testid="gold"]').textContent.trim()) < g, before);
     await idle();
     ok('buying from the shop spends gold');
+    expect(/Level \d+ · \d+ \/ \d+ XP/.test(await a.textContent('[data-testid="xp-progress"]')), 'the shop shows experience towards the next level');
     await a.click('[data-testid="shop-done"]');
     await a.waitForFunction(() => !document.querySelector('[data-testid="shop-dialog"]'));
     await a.click('[data-testid="open-shop"]');
@@ -82,6 +83,15 @@ export default async function ({ a, base, OUT }) {
     expect((await a.textContent('[data-testid="round"]')).trim().startsWith('2'), 'the next round has begun');
     await a.click('[data-testid="shop-done"]');
     ok('a fight plays on the board, shows its winner at the end, then the shop opens for the next round');
+
+    // what each unit did is kept, and a dialog shows it
+    await a.click('[data-testid="open-stats"]');
+    await a.waitForSelector('[data-testid="stats-dialog"]');
+    expect((await a.locator('[data-testid="stats-table"] tbody tr').count()) >= 1, 'the stats dialog lists the units that fought');
+    await a.click('[data-testid="stats-last"]');
+    await a.keyboard.press('Escape');
+    await a.waitForFunction(() => !document.querySelector('[data-testid="stats-dialog"]'));
+    ok('the unit stats dialog opens after a fight and closes with Esc');
 
     // lose on purpose with an empty board until the run is over, then start again with the same team
     for (let i = 0; i < 60 && !(await a.locator('[data-testid="run-over"]').count()); i++) {
