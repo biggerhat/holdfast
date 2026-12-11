@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StandingsTable from '@/components/gauntlet/StandingsTable.vue';
 import UnitCard from '@/components/gauntlet/UnitCard.vue';
 import { ROLE_LABEL, starText, tierText } from '@/lib/gauntlet';
 import type { Held, PickInfo, RunState, TraitInfo, UnitInfo } from '@/types/gauntlet';
@@ -12,6 +13,8 @@ const props = defineProps<{
     team: { title: string; pick?: PickInfo }[];
     ghostRecord: { round: number; fights: number; wins: number }[];
     over: boolean;
+    /** a fight is on screen and has not shown its winner yet: the table must not give it away */
+    hiddenResult?: boolean;
 }>();
 const traitNames = computed(() => Object.fromEntries(Object.entries(props.traitInfo).map(([id, t]) => [id, t.name])));
 const name = (id: string) => props.units[id]?.name ?? id;
@@ -29,6 +32,17 @@ const traitBonus = (id: string, reached: number, next: number | null) => {
 
 <template>
     <aside class="space-y-4" aria-label="Details">
+        <section v-if="run.lobby && !hiddenResult" aria-label="Standings">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Standings <span class="normal-case tracking-normal text-slate-300">· {{ run.playersLeft }} left</span>
+            </h2>
+            <StandingsTable class="mt-1" :standings="run.standings" :max-hp="run.maxHp" :facing="run.opponent" :round="run.round" />
+            <ul v-if="run.recent.length" class="mt-2 space-y-0.5 text-xs text-slate-300" data-testid="recent">
+                <li v-for="(r, i) in run.recent" :key="i">
+                    {{ r.winner === 'a' ? r.a : r.winner === 'b' ? r.b : 'Draw' }} beat {{ r.winner === 'a' ? r.b : r.a }}
+                </li>
+            </ul>
+        </section>
         <section v-if="selectedUnit" aria-label="Selected unit" data-testid="unit-card">
             <UnitCard
                 :unit="units[selectedUnit.unit]"

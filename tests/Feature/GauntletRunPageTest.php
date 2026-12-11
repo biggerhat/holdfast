@@ -114,6 +114,24 @@ it('sends the last fight when it is asked for, after the player says ready', fun
         ->and($page['lastFight']['round'])->toBe(1)->and($page['run']['history'])->toHaveCount(1);
 });
 
+it('holds a fight back from the table until it is collected', function () {
+    [$game, $seat] = newRun();
+    $headers = ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()), 'X-Inertia-Partial-Component' => 'Gauntlet/Run', 'X-Inertia-Partial-Data' => 'run,lastFight'];
+    $show = fn () => holding($game, $seat->token)->withHeaders($headers)->get(route('gauntlet.runs.show', $game))->assertOk()->json('props');
+    $before = $show()['run'];
+    expect($before['phase'])->toBe('shop')->and($before['lobby'])->toBeTrue()->and($before['standings'])->toHaveCount(8);
+
+    holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'fight'])->assertSessionHasNoErrors();
+    $mid = $show();
+    expect($mid['run']['phase'])->toBe('fighting')->and($mid['run']['round'])->toBe(1)->and($mid['run']['gold'])->toBe($before['gold'])
+        ->and($mid['run']['hp'])->toBe($before['hp'])->and($mid['run']['history'])->toBe([])->and($mid['lastFight']['income'])->toBeNull();
+    holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'reroll'])->assertSessionHasErrors('action');
+
+    holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'collect'])->assertSessionHasNoErrors();
+    $after = $show();
+    expect($after['run']['phase'])->toBe('shop')->and($after['run']['round'])->toBe(2)->and($after['run']['history'])->toHaveCount(1)->and($after['lastFight']['income'])->not->toBeNull();
+});
+
 it('ends the run at zero health and refuses further play', function () {
     [$game, $seat] = newRun();
     $state = $game->state;

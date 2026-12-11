@@ -36,6 +36,13 @@ final class RunView
             'wallsAllowed' => $run->wallsAllowed(),
             'opponent' => $run->opponent['label'] ?? null,
             'boss' => $run->opponent['boss'] ?? null,
+            // 'fighting' from the moment a fight is played until the screen has shown it and collected it
+            'phase' => $run->pending !== null ? 'fighting' : 'shop',
+            'lobby' => $run->rivals !== [],
+            'standings' => $run->rivals === [] ? [] : $run->standings(),
+            'recent' => $run->recent,
+            'placement' => $run->placement,
+            'playersLeft' => $run->rivals === [] ? null : count($run->standing()) + ($run->status === 'lost' ? 0 : 1),
             'bossEvery' => Rules::BOSS_EVERY,
             'relics' => array_map(fn (string $id) => $this->relicView($id), $run->relics),
             'offer' => $run->offer === null ? null : array_map(fn (string $id) => $this->relicView($id), $run->offer),

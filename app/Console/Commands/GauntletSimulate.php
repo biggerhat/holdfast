@@ -16,6 +16,7 @@ class GauntletSimulate extends Command
         {--seed=1 : The first run seed; run n uses seed + n}
         {--bot=basic : How well the shop bot plays: basic, smart (tests swaps against made-up opponents: fair, slow) or oracle (rehearses the real fight and rearranges: a ceiling, slow)}
         {--only= : With --picks, give every run this one pick (like commander:graviton) and cycle the other two kinds, so picks are compared on the same seeds}
+        {--solo : Play one opponent a round as before, with no table of eight}
         {--picks : Give each run a Commander, Coach and Sponsor (cycling through them all) and report how each does}';
 
     protected $description = 'Play full auto-battler runs with the shop bot and report how far it gets and how each unit and trait does (JSON)';
@@ -26,6 +27,7 @@ class GauntletSimulate extends Command
         $runs = max(1, (int) $this->option('runs'));
         $first = (int) $this->option('seed');
         $ended = [];
+        $placed = [];
         $won = 0;
         $levels = 0;
         $units = [];
@@ -44,12 +46,15 @@ class GauntletSimulate extends Command
                 [$kind, $id] = explode(':', (string) $this->option('only'));
                 $picks[$kind] = $id;
             }
-            $run = RunEngine::start($first + $n, $registry, $picks);
+            $run = RunEngine::start($first + $n, $registry, $picks, lobby: ! $this->option('solo'));
             $bot = new RunBotDriver($registry, (string) $this->option('bot'));
             for ($guard = 0; ! $run->isFinished() && $guard < Rules::MAX_ROUNDS + 5; $guard++) {
                 $bot->act($run);
             }
             $ended[] = $run->round;
+            if ($run->placement !== null) {
+                $placed[] = $run->placement;
+            }
             $won += $run->status === 'won' ? 1 : 0;
             $levels += $run->level;
             foreach ($picks ?? [] as $kind => $id) {
@@ -86,6 +91,8 @@ class GauntletSimulate extends Command
         $this->line(json_encode([
             'runs' => $runs,
             'won' => $won,
+            'average_placement' => $placed === [] ? null : round(array_sum($placed) / count($placed), 2),
+            'first_place' => count(array_filter($placed, fn (int $p) => $p === 1)),
             'average_round_reached' => round(array_sum($ended) / $runs, 2),
             'median_round_reached' => $ended[intdiv(count($ended), 2)],
             'p10_round_reached' => $ended[intdiv(count($ended), 10)],

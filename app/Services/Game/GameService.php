@@ -61,7 +61,7 @@ class GameService
     public function startRun(string $name, ?User $user = null, ?int $seed = null, ?array $picks = null, int $turnHours = 0): array
     {
         return DB::transaction(function () use ($name, $user, $seed, $picks, $turnHours) {
-            $run = RunEngine::start($seed ?? random_int(1, PHP_INT_MAX >> 16), app(UnitRegistry::class), $picks, app(GhostBook::class));
+            $run = RunEngine::start($seed ?? random_int(1, PHP_INT_MAX >> 16), app(UnitRegistry::class), $picks, app(GhostBook::class), lobby: true);
             $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => 1, 'game_type' => Game::TYPE_GAUNTLET, 'state' => $run->toArray(), 'version' => 1,
                 'turn_hours' => $turnHours, 'turn_deadline' => $turnHours > 0 ? now()->addHours($turnHours) : null, 'deadline_actor' => $turnHours > 0 ? $run->turnNumber() * 4 + $run->awaitedSeat() * 2 : null]);
 

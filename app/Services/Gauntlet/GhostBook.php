@@ -46,12 +46,45 @@ final class GhostBook implements OpponentSource
         }
         $pick = $rows[Rand::draw($seed, $round * 100 + 7, $rows->count())];
 
+        return $this->shape($pick);
+    }
+
+    /** @return array{label: string, units: list<array<string, mixed>>, walls: list<string>, ghost: int} a saved board as the other side sees it */
+    private function shape(GauntletGhost $pick): array
+    {
         return [
             'label' => $this->label($pick),
             'units' => array_map(fn (array $u) => ['unit' => $u['unit'], 'hex' => self::mirror($u['hex']), 'star' => $u['star']], $pick->units),
             'walls' => array_map(self::mirrorEdge(...), $pick->walls),
             'ghost' => $pick->id,
         ];
+    }
+
+    public function rivals(int $count, int $seed): array
+    {
+        // the runs that got furthest, a different few for every seed
+        $games = GauntletGhost::query()->where('seed', '!=', $seed)->whereNotNull('game_id')->selectRaw('game_id, max(round) as rounds')->groupBy('game_id')->orderByDesc('rounds')->orderBy('game_id')->limit(self::CANDIDATES * 8)->pluck('game_id')->all();
+        usort($games, fn (int $a, int $b) => [crc32($seed.'|rival|'.$a), $a] <=> [crc32($seed.'|rival|'.$b), $b]);
+        $out = [];
+        foreach ($games as $game) {
+            $row = GauntletGhost::query()->where('game_id', $game)->orderByDesc('round')->first();
+            if ($row === null || ! $this->playable($row)) {
+                continue;
+            }
+            $out[] = ['game' => $game, 'name' => $row->name, 'commander' => $row->picks ? ($this->picks->find('commanders', $row->picks['commander'])['name'] ?? null) : null];
+            if (count($out) >= $count) {
+                break;
+            }
+        }
+
+        return $out;
+    }
+
+    public function rival(int $game, int $round): ?array
+    {
+        $row = GauntletGhost::query()->where('game_id', $game)->where('round', $round)->first();
+
+        return $row === null || ! $this->playable($row) ? null : $this->shape($row);
     }
 
     /**

@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Game\Gauntlet\Run;
+
+use App\Game\Gauntlet\UnitRegistry;
+use App\Game\Hex\Hex;
+
+/**
+ * The seven other players of a run. A rival is either a saved run of someone else (a ghost, whose board is the one that run
+ * had in each round) or a made-up player (`BotBoard` at a strength of its own). The same seven stay for the whole run, in the
+ * same order, so the standings mean something. Everything here is a pure function of the run's seed and the round.
+ */
+final class Lobby
+{
+    public const RIVALS = 7;
+
+    /** The made-up players' names. */
+    private const NAMES = ['Mira', 'Dax', 'Orla', 'Brandt', 'Ilse', 'Tobin', 'Vesna', 'Kade', 'Sunniva', 'Hollis', 'Rue', 'Cass', 'Jarek', 'Nell', 'Osric', 'Tamsin', 'Lior', 'Pike', 'Wren', 'Zeke'];
+
+    /**
+     * @param  list<array{id: string, name: string}>  $commanders
+     * @return list<array<string, mixed>>
+     */
+    public static function create(int $seed, ?OpponentSource $source, array $commanders): array
+    {
+        $rivals = [];
+        foreach ($source?->rivals(self::RIVALS, $seed) ?? [] as $found) {
+            $rivals[] = ['kind' => 'ghost', 'game' => $found['game'], 'name' => $found['name'], 'commander' => $found['commander']];
+        }
+        // two runs by the same name (two guests) are told apart
+        $seen = [];
+        foreach ($rivals as &$r) {
+            $seen[$r['name']] = ($seen[$r['name']] ?? 0) + 1;
+            if ($seen[$r['name']] > 1) {
+                $r['name'] .= ' '.$seen[$r['name']];
+            }
+        }
+        unset($r);
+        $taken = [];
+        for ($i = count($rivals); $i < self::RIVALS; $i++) {
+            $try = 0;
+            do {
+                $name = self::NAMES[Rand::draw($seed, 700 + $i * 31 + $try++, count(self::NAMES))];
+            } while (in_array($name, $taken, true) || in_array($name, array_column($rivals, 'name'), true));
+            $taken[] = $name;
+            $rivals[] = ['kind' => 'bot', 'game' => null, 'name' => $name, 'commander' => $commanders[Rand::draw($seed, 800 + $i, count($commanders))]['name'] ?? null];
+        }
+        foreach ($rivals as $i => &$r) {
+            $r += ['id' => $i + 1, 'seed' => $seed + 104729 * ($i + 1), 'scale' => 85 + Rand::draw($seed, 900 + $i, 31), 'hp' => Rules::START_HP, 'out' => null, 'wins' => 0, 'losses' => 0];
+        }
+
+        return $rivals;
+    }
+
+    /** How a rival is shown: its name, and the Commander it plays. */
+    public static function label(array $rival): string
+    {
+        return $rival['name'].($rival['commander'] ? " ({$rival['commander']})" : '');
+    }
+
+    /**
+     * Who fights whom this round: pairs of ids, 0 being the player. With an odd number left, one has no one to fight (a null).
+     * In a boss round the player fights the boss, so only the rivals are paired.
+     *
+     * @param  list<array<string, mixed>>  $rivals
+     * @return list<array{0: int, 1: ?int}>
+     */
+    public static function pairs(array $rivals, int $seed, int $round, bool $playerIn): array
+    {
+        $ids = array_column(array_filter($rivals, fn (array $r) => $r['out'] === null), 'id');
+        if ($playerIn) {
+            $ids[] = 0;
+        }
+        sort($ids);
+        usort($ids, fn (int $a, int $b) => [crc32($seed.'|'.$round.'|'.$a), $a] <=> [crc32($seed.'|'.$round.'|'.$b), $b]);
+        $pairs = [];
+        for ($i = 0; $i < count($ids); $i += 2) {
+            $pairs[] = [$ids[$i], $ids[$i + 1] ?? null];
+        }
+
+        return $pairs;
+    }
+
+    /**
+     * The board a rival has this round, on side B, or null when a ghost's run never reached the round.
+     *
+     * @param  array<string, mixed>  $rival
+     * @return ?array{label: string, units: list<array{unit: string, hex: string, star: int}>, walls: list<string>}
+     */
+    public static function board(array $rival, int $round, UnitRegistry $registry, ?OpponentSource $source): ?array
+    {
+        if ($rival['kind'] === 'ghost') {
+            $board = $source?->rival($rival['game'], $round);
+
+            return $board === null ? null : [...$board, 'label' => self::label($rival)];
+        }
+        $board = BotBoard::build($rival['seed'], $round, $registry, $rival['scale']);
+
+        return [...$board, 'label' => self::label($rival)];
+    }
+
+    /** A board seen from the other side of the arena (the arena is point-symmetric about its centre). @param  array<string, mixed>  $board @return array<string, mixed> */
+    public static function flip(array $board): array
+    {
+        $mirror = fn (string $key) => (new Hex(-Hex::fromKey($key)->q, -Hex::fromKey($key)->r))->key();
+        $units = array_map(fn (array $u) => [...$u, 'hex' => $mirror($u['hex'])], $board['units']);
+        $walls = array_map(function (string $edge) use ($mirror) {
+            [$a, $b] = explode('|', $edge);
+            $x = [$mirror($a), $mirror($b)];
+            sort($x);
+
+            return implode('|', $x);
+        }, $board['walls'] ?? []);
+
+        return [...$board, 'units' => $units, 'walls' => $walls];
+    }
+
+    /**
+     * The table: everyone, best first. Still in beats out; those who went out later beat those who went out sooner; then health, then wins.
+     *
+     * @param  list<array<string, mixed>>  $rivals
+     * @param  array{hp: int, out: ?int, wins: int, losses: int, name: string}  $you
+     * @return list<array{id: int, name: string, you: bool, hp: int, out: ?int, wins: int, losses: int, kind: string}>
+     */
+    public static function standings(array $rivals, array $you): array
+    {
+        $rows = [['id' => 0, 'name' => $you['name'], 'you' => true, 'hp' => $you['hp'], 'out' => $you['out'], 'wins' => $you['wins'], 'losses' => $you['losses'], 'kind' => 'you']];
+        foreach ($rivals as $r) {
+            $rows[] = ['id' => $r['id'], 'name' => self::label($r), 'you' => false, 'hp' => $r['hp'], 'out' => $r['out'], 'wins' => $r['wins'], 'losses' => $r['losses'], 'kind' => $r['kind']];
+        }
+        usort($rows, fn (array $a, array $b) => [$b['out'] ?? PHP_INT_MAX, $b['hp'], $b['wins'], $a['id']] <=> [$a['out'] ?? PHP_INT_MAX, $a['hp'], $a['wins'], $b['id']]);
+
+        return $rows;
+    }
+}

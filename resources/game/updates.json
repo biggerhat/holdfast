@@ -1,6 +1,33 @@
 [
     {
         "date": "2026-12-10",
+        "title": "The Gauntlet is an eight-player table",
+        "summary": "Every run now sits at a table of eight, fights play on your own board, and the shop opens in a dialog.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "You share a table with seven rivals: saved runs of other players where there are any, computer players for the rest. The same seven stay the whole run. Each round everyone still in is paired; the loser loses health, rivals fight each other too, and at zero you are out."
+            },
+            {
+                "tag": "Rules",
+                "text": "Your run ends when you are out, when you are the last one standing, or after round 30. The end screen shows your placement, 1st to 8th."
+            },
+            {
+                "tag": "Screen",
+                "text": "Fights play on the same board you deployed on. Nothing says who won, and no gold or health changes, until the replay has reached its end."
+            },
+            {
+                "tag": "Screen",
+                "text": "The shop opens in a dialog after every round, and a Shop button (or B) brings it back. On a phone the shop scrolls sideways instead of stacking."
+            },
+            {
+                "tag": "Screen",
+                "text": "New standings panel with health, wins and losses, and who beat whom last round."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-10",
         "title": "Your record, sharing, quick rules and a build fix",
         "summary": "A profile section, a way to keep guest matches, and an optional alert when it is your move.",
         "items": [

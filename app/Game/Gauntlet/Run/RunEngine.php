@@ -58,6 +58,28 @@ final class RunEngine implements GameEngine
     /** The Commander, Coach and Sponsor this run chose, or null for a plain run. @var ?array{commander: string, coach: string, sponsor: string} */
     public ?array $picks = null;
 
+    /** The seven other players, kept for the whole run (empty for a run saved before lobbies, which fights one opponent at a time as it always did). @var list<array<string, mixed>> */
+    public array $rivals = [];
+
+    /** Who fights whom this round: pairs of rival ids, 0 being the player; the one with no partner is null. @var list<array{0: int, 1: ?int}> */
+    public array $pairs = [];
+
+    /** A fight that has been played but not yet paid out: nothing in it has touched health, gold or the table until `collect`. @var ?array<string, mixed> */
+    public ?array $pending = null;
+
+    /** What the last collected round did to the table. @var list<array<string, mixed>> */
+    public array $recent = [];
+
+    public int $wins = 0;
+
+    public int $losses = 0;
+
+    /** The round the player went out in, and where they finished, once the run is over. */
+    public ?int $placement = null;
+
+    /** @var array<int, ?array<string, mixed>> the boards of this round, by rival id (made up again when asked, so never saved) */
+    private array $boards = [];
+
     /** @var list<string> relic ids the run holds */
     public array $relics = [];
 
@@ -86,13 +108,17 @@ final class RunEngine implements GameEngine
     }
 
     /** @param  ?array{commander: string, coach: string, sponsor: string}  $picks */
-    public static function start(int $seed, ?UnitRegistry $registry = null, ?array $picks = null, ?OpponentSource $source = null): self
+    public static function start(int $seed, ?UnitRegistry $registry = null, ?array $picks = null, ?OpponentSource $source = null, bool $lobby = false): self
     {
         $registry ??= UnitRegistry::default();
         $run = new self($seed, Pool::full($registry), $registry);
         $run->source = $source;
         if ($picks !== null) {
             $run->choose($picks);
+        }
+        if ($lobby) {
+            $commanders = array_map(fn (array $c) => ['id' => $c['id'], 'name' => $c['name']], $run->catalogue()->all('commanders'));
+            $run->rivals = Lobby::create($seed, $source, $commanders);
         }
         $run->beginRound();
 
@@ -278,6 +304,9 @@ final class RunEngine implements GameEngine
         if ($this->isFinished()) {
             throw new RuleViolation('This run is over.');
         }
+        if ($this->pending !== null && ! in_array($action['type'] ?? null, ['collect', 'ready'], true)) {
+            throw new RuleViolation('Watch the fight first.');
+        }
 
         return match ($action['type'] ?? null) {
             'buy' => $this->buy($this->int($action, 'slot')),
@@ -289,6 +318,8 @@ final class RunEngine implements GameEngine
             'place_wall' => $this->placeWall($this->edge($action)),
             'remove_wall' => $this->removeWall($this->edge($action)),
             'ready' => $this->ready(),
+            'fight' => $this->fight(),
+            'collect' => $this->collect(),
             'relic' => $this->takeRelic($this->int($action, 'index')),
             'skip_relic' => $this->skipRelic(),
             default => throw new RuleViolation('Unknown action.'),
@@ -658,12 +689,28 @@ final class RunEngine implements GameEngine
         ])];
     }
 
-    /** Fight this round's opponent, take or deal the damage, and start the next round (or end the run). @return list<Event> */
+    /** Fight this round's opponent, take or deal the damage, and start the next round (or end the run): `fight` and `collect` in one go. @return list<Event> */
     private function ready(): array
+    {
+        $events = $this->pending === null ? $this->fight() : [];
+
+        return [...$events, ...$this->collect()];
+    }
+
+    /**
+     * Play this round's fight and keep what it came to, without touching health, gold, streak or the table: that is `collect`'s,
+     * so a screen can play the fight back before anything it decided shows.
+     *
+     * @return list<Event>
+     */
+    private function fight(): array
     {
         $opponent = $this->opponent ?? throw new RuleViolation('No opponent is waiting.');
         if ($this->offer !== null) {
             throw new RuleViolation('Choose your reward first.');
+        }
+        if ($this->pending !== null) {
+            throw new RuleViolation('The fight is already played: collect it.');
         }
         $snapshot = new Event('snapshot', [
             'round' => $this->round, 'power' => $this->power(), 'seed' => $this->seed, 'picks' => $this->picks, 'walls' => $this->walls,
@@ -671,41 +718,52 @@ final class RunEngine implements GameEngine
         ], only: self::SERVICE);
         $result = $this->rehearse();
 
-        $damage = 0;
-        if ($result->winner === 'b') {
-            $tiers = array_sum(array_map(fn (array $s) => $this->registry->unit($s['unit'])['tier'], $result->survivors));
-            $left = Rules::healthAfter($this->hp, Rules::fightDamage($this->round, $tiers));
-            $damage = $this->hp - $left;
-            $this->hp = $left;
-        }
-        $this->streak = match ($result->winner) {
+        $tiers = array_sum(array_map(fn (array $s) => $this->registry->unit($s['unit'])['tier'], $result->survivors));
+        $hit = Rules::fightDamage($this->round, $tiers);
+        $damage = $result->winner === 'b' ? $this->hp - Rules::healthAfter($this->hp, $hit) : 0;
+        $hpAfter = $this->hp - $damage;
+        $this->pending = [
+            'winner' => $result->winner, 'damage' => $damage, 'rival_damage' => $result->winner === 'a' && ($opponent['rival'] ?? null) !== null ? $hit : 0,
+            'others' => $this->fightOthers(),
+            'history' => ['round' => $this->round, 'winner' => $result->winner, 'damage' => $damage, 'hp' => $hpAfter, 'opponent' => $opponent['label'], 'units' => array_values(array_unique(array_column($this->board, 'unit'))),
+                'power' => $this->power(), 'starred' => count(array_filter($this->board, fn (array $u) => $u['star'] >= 2)), 'enemy_power' => Rules::power($opponent['units'], fn (string $unit) => $this->registry->unit($unit)['tier'])],
+        ];
+
+        return [$snapshot, new Event('fight', [
+            'round' => $this->round, 'opponent' => $opponent['label'], 'ghost' => $opponent['ghost'] ?? null, 'winner' => $result->winner, 'damage' => $damage, 'hp' => $hpAfter,
+            'walls' => array_values(array_unique([...$this->walls, ...$opponent['walls']])), 'setup' => $result->setup, 'events' => $result->events,
+        ])];
+    }
+
+    /** Pay out a fight that was played: health, streak, the table, gold, then the next round (or the end of the run). @return list<Event> */
+    private function collect(): array
+    {
+        $p = $this->pending ?? throw new RuleViolation('There is no fight to collect.');
+        $this->pending = null;
+        $opponent = $this->opponent ?? throw new RuleViolation('No opponent is waiting.');
+        $winner = $p['winner'];
+        $this->hp -= $p['damage'];
+        $this->streak = match ($winner) {
             'a' => max(1, $this->streak + 1),
             'b' => min(-1, $this->streak - 1),
             default => $this->streak,
         };
-        $this->history[] = ['round' => $this->round, 'winner' => $result->winner, 'damage' => $damage, 'hp' => $this->hp, 'opponent' => $opponent['label'], 'units' => array_values(array_unique(array_column($this->board, 'unit'))),
-            'power' => $this->power(), 'starred' => count(array_filter($this->board, fn (array $u) => $u['star'] >= 2)), 'enemy_power' => Rules::power($opponent['units'], fn (string $unit) => $this->registry->unit($unit)['tier'])];
-        $events = [$snapshot, new Event('fight', [
-            'round' => $this->round, 'opponent' => $opponent['label'], 'ghost' => $opponent['ghost'] ?? null, 'winner' => $result->winner, 'damage' => $damage, 'hp' => $this->hp,
-            'walls' => array_values(array_unique([...$this->walls, ...$opponent['walls']])), 'setup' => $result->setup, 'events' => $result->events,
-        ])];
+        $this->history[] = $p['history'];
+        $events = $this->settleTable($p, $opponent);
 
         $this->returnOpponent();
-        if ($this->hp <= 0) {
-            $this->status = 'lost';
+        if ($this->hp <= 0 || $this->round >= Rules::MAX_ROUNDS || ($this->rivals !== [] && $this->standing() === [])) {
+            $lost = $this->hp <= 0;
+            $this->status = $lost ? 'lost' : 'won';
+            $this->placement = $this->rivals === [] ? null : $this->placeOf($lost ? $this->round : null);
 
-            return [...$events, new Event('run_end', ['status' => 'lost', 'round' => $this->round, 'hp' => $this->hp])];
-        }
-        if ($this->round >= Rules::MAX_ROUNDS) {
-            $this->status = 'won';
-
-            return [...$events, new Event('run_end', ['status' => 'won', 'round' => $this->round, 'hp' => $this->hp])];
+            return [...$events, new Event('run_end', ['status' => $this->status, 'round' => $this->round, 'hp' => $this->hp, 'placement' => $this->placement])];
         }
 
         $streak = Rules::streakBonus($this->streak) + (abs($this->streak) >= 2 ? $this->effect('streak_bonus') : 0);
-        $income = Rules::BASE_INCOME + $this->effect('income') + Rules::interest($this->gold, $this->maxInterest()) + $streak + ($result->winner === 'a' ? 1 + $this->effect('win_bonus') : 0);
+        $income = Rules::BASE_INCOME + $this->effect('income') + Rules::interest($this->gold, $this->maxInterest()) + $streak + ($winner === 'a' ? 1 + $this->effect('win_bonus') : 0);
         $this->gold += $income;
-        $beatBoss = $result->winner === 'a' && isset($opponent['boss']);
+        $beatBoss = $winner === 'a' && isset($opponent['boss']);
         $this->round++;
         $events[] = new Event('round', ['round' => $this->round, 'income' => $income, 'gold' => $this->gold]);
         if ($beatBoss && ($offer = Relics::default()->offer($this->seed, $this->round - 1, $this->relics)) !== []) {
@@ -764,12 +822,30 @@ final class RunEngine implements GameEngine
         $this->freeRerolls = $this->effect('free_reroll');
         $this->rehearsalsLeft = $this->effect('rehearsals');
         $this->refreshShop();
+        if ($this->rivals !== []) {
+            $this->boards = [];
+            foreach ($this->rivals as $i => $r) {
+                // a ghost whose run never got this far is out
+                if ($r['out'] === null && $r['kind'] === 'ghost' && $this->rivalBoard($r['id']) === null) {
+                    $this->rivals[$i]['out'] = $this->round;
+                    $this->rivals[$i]['hp'] = 0;
+                }
+            }
+            $this->pairs = Lobby::pairs($this->rivals, $this->seed, $this->round, ! Rules::isBoss($this->round));
+        }
         if (Rules::isBoss($this->round)) {
             // a boss is the round's made-up board with the boss's own strengths on every unit; a ghost never stands in for one
             $boss = Relics::default()->bossFor($this->seed, $this->round);
             $board = BotBoard::build($this->seed, $this->round, $this->registry);
             $opponent = [...$board, 'label' => 'Boss: '.$boss['name'], 'boss' => ['id' => $boss['id'], 'name' => $boss['name'], 'text' => $boss['text']],
                 'units' => array_map(fn (array $u) => [...$u, 'bonus' => Rules::bossBonus($boss['bonus'], $this->round)], $board['units'])];
+        } elseif ($this->rivals !== []) {
+            // the rival the table pairs the player with; with no one to fight, a passing squad of the round's strength
+            $partner = $this->partnerOf(0);
+            $board = $partner === null ? null : $this->rivalBoard($partner);
+            $opponent = $board !== null
+                ? [...$board, 'rival' => $partner]
+                : [...BotBoard::build($this->seed, $this->round, $this->registry), 'label' => 'A passing squad', 'rival' => null];
         } else {
             $opponent = $this->source?->ghost($this->round, $this->power(), $this->seed) ?? BotBoard::build($this->seed, $this->round, $this->registry);
         }
@@ -778,6 +854,130 @@ final class RunEngine implements GameEngine
             $taken[$u['unit']] = ($taken[$u['unit']] ?? 0) + $this->pool->take($u['unit'], Rules::copies($u['star']));
         }
         $this->opponent = [...$opponent, 'taken' => $taken];
+    }
+
+    // --- the other players -----------------------------------------------------------------------------------------
+
+    /** The rivals still in. @return list<array<string, mixed>> */
+    public function standing(): array
+    {
+        return array_values(array_filter($this->rivals, fn (array $r) => $r['out'] === null));
+    }
+
+    /** The table, best first (the player is "You"). @return list<array<string, mixed>> */
+    public function standings(): array
+    {
+        if ($this->rivals === []) {
+            return [];
+        }
+
+        return Lobby::standings($this->rivals, ['name' => 'You', 'hp' => $this->hp, 'out' => $this->status === 'lost' ? $this->round : null, 'wins' => $this->wins, 'losses' => $this->losses]);
+    }
+
+    private function placeOf(?int $out): int
+    {
+        $rows = Lobby::standings($this->rivals, ['name' => 'You', 'hp' => $this->hp, 'out' => $out, 'wins' => $this->wins, 'losses' => $this->losses]);
+
+        return (int) array_search(true, array_column($rows, 'you'), true) + 1;
+    }
+
+    private function partnerOf(int $id): ?int
+    {
+        foreach ($this->pairs as [$a, $b]) {
+            if ($a === $id) {
+                return $b;
+            }
+            if ($b === $id) {
+                return $a;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return ?array<string, mixed> a rival's board this round, on side B */
+    private function rivalBoard(int $id): ?array
+    {
+        return $this->boards[$id] ??= Lobby::board($this->rivals[$id - 1], $this->round, $this->registry, $this->source);
+    }
+
+    /** The fights the player is not in, played out: who beat whom, and what it cost the loser. @return list<array{a: int, b: int, winner: string, damage: int}> */
+    private function fightOthers(): array
+    {
+        $out = [];
+        foreach ($this->pairs as [$a, $b]) {
+            if ($a === 0 || $b === 0 || $b === null) {
+                continue;
+            }
+            $one = $this->rivalBoard($a);
+            $two = $this->rivalBoard($b);
+            if ($one === null || $two === null) {
+                continue;
+            }
+            $flipped = Lobby::flip($one);
+            $map = Arena::standard();
+            foreach (array_unique([...$flipped['walls'], ...$two['walls']]) as $edge) {
+                [$x, $y] = $this->hexes($edge);
+                $map->addWall($x, $y);
+            }
+            $r = Battle::run($map, $flipped['units'], $two['units'], $this->registry, ($this->seed & 0x7FFFFFFF) + $this->round * 7919 + $a * 31 + $b);
+            $tiers = array_sum(array_map(fn (array $s) => $this->registry->unit($s['unit'])['tier'], $r->survivors));
+            $out[] = ['a' => $a, 'b' => $b, 'winner' => $r->winner, 'damage' => Rules::fightDamage($this->round, $tiers)];
+        }
+
+        return $out;
+    }
+
+    private function hitRival(int $id, int $damage): void
+    {
+        $damage = intdiv($damage * Rules::RIVAL_DAMAGE_PCT, 100);
+        $r = &$this->rivals[$id - 1];
+        $r['hp'] = Rules::healthAfter($r['hp'], $damage);
+        if ($r['hp'] <= 0 && $r['out'] === null) {
+            $r['out'] = $this->round;
+        }
+    }
+
+    /**
+     * Put a round's results on the table: who won, who lost how much, who is out.
+     *
+     * @param  array<string, mixed>  $p  the pending fight
+     * @param  array<string, mixed>  $opponent
+     * @return list<Event>
+     */
+    private function settleTable(array $p, array $opponent): array
+    {
+        if ($this->rivals === []) {
+            return [];
+        }
+        $name = fn (int $id) => $id === 0 ? 'You' : Lobby::label($this->rivals[$id - 1]);
+        $results = [];
+        $this->wins += $p['winner'] === 'a' ? 1 : 0;
+        $this->losses += $p['winner'] === 'b' ? 1 : 0;
+        $partner = $opponent['rival'] ?? null;
+        $results[] = ['a' => 'You', 'b' => $opponent['label'], 'winner' => $p['winner'], 'damage' => $p['winner'] === 'b' ? $p['damage'] : $p['rival_damage']];
+        if ($partner !== null) {
+            $this->rivals[$partner - 1]['wins'] += $p['winner'] === 'b' ? 1 : 0;
+            $this->rivals[$partner - 1]['losses'] += $p['winner'] === 'a' ? 1 : 0;
+            if ($p['winner'] === 'a') {
+                $this->hitRival($partner, $p['rival_damage']);
+            }
+        }
+        foreach ($p['others'] as $o) {
+            $results[] = ['a' => $name($o['a']), 'b' => $name($o['b']), 'winner' => $o['winner'], 'damage' => $o['winner'] === 'draw' ? 0 : $o['damage']];
+            if ($o['winner'] === 'a') {
+                $this->rivals[$o['a'] - 1]['wins']++;
+                $this->rivals[$o['b'] - 1]['losses']++;
+                $this->hitRival($o['b'], $o['damage']);
+            } elseif ($o['winner'] === 'b') {
+                $this->rivals[$o['b'] - 1]['wins']++;
+                $this->rivals[$o['a'] - 1]['losses']++;
+                $this->hitRival($o['a'], $o['damage']);
+            }
+        }
+        $this->recent = $results;
+
+        return [new Event('standings', ['round' => $this->round, 'results' => $results, 'table' => $this->standings()])];
     }
 
     /** @return list<Event> */
@@ -847,6 +1047,7 @@ final class RunEngine implements GameEngine
             'pool' => $this->pool->toArray(), 'opponent' => $this->opponent, 'status' => $this->status, 'history' => $this->history,
             'picks' => $this->picks, 'free_rerolls' => $this->freeRerolls, 'rehearsals_left' => $this->rehearsalsLeft,
             'relics' => $this->relics, 'offer' => $this->offer,
+            'rivals' => $this->rivals, 'pairs' => $this->pairs, 'pending' => $this->pending, 'recent' => $this->recent, 'wins' => $this->wins, 'losses' => $this->losses, 'placement' => $this->placement,
         ];
     }
 
@@ -864,6 +1065,9 @@ final class RunEngine implements GameEngine
         $run->rehearsalsLeft = $d['rehearsals_left'] ?? 0;
         $run->relics = $d['relics'] ?? [];
         $run->offer = $d['offer'] ?? null;
+        foreach (['rivals' => [], 'pairs' => [], 'pending' => null, 'recent' => [], 'wins' => 0, 'losses' => 0, 'placement' => null] as $field => $default) {
+            $run->{$field} = $d[$field] ?? $default;
+        }
 
         return $run;
     }

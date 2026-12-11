@@ -55,20 +55,26 @@ it('does not save an empty board', function () {
     expect(GauntletGhost::query()->count())->toBe(0);
 });
 
-it('has a run face the saved board of another run for the round, mirrored', function () {
+it('seats a saved run as a rival for the whole run, and gives its board for each round, mirrored', function () {
     $ghost = ghostRow();
-    [$game, $seat] = app(GameService::class)->startRun('Bo', null, 9, TEAM);
-    // the next round starts when this one is fought; ghosts are asked for it then
-    $state = $game->state;
-    $state['board'] = ['0,1' => ['unit' => 'ram-frame', 'star' => 1]];
-    $game->update(['state' => $state]);
     GauntletGhost::query()->whereKey($ghost->id)->update(['round' => 2]);
+    [$game] = app(GameService::class)->startRun('Bo', null, 9, TEAM);
 
-    app(GameService::class)->act($game, $seat, ['type' => 'ready']);
+    $rivals = collect($game->fresh()->state['rivals']);
+    expect($rivals)->toHaveCount(7)->and($rivals->where('kind', 'ghost')->pluck('game')->all())->toBe([$ghost->game_id])->and($rivals->firstWhere('kind', 'ghost')['name'])->toBe('Ada');
 
-    $opponent = $game->fresh()->state['opponent'];
-    expect($opponent['ghost'])->toBe($ghost->id)->and($opponent['label'])->toBe('Ada (Juggernaut)')
-        ->and(array_column($opponent['units'], 'hex'))->toBe(['0,-1', '-1,-2'])->and($opponent['walls'])->toBe(['0,-1|0,-2']);
+    $board = app(GhostBook::class)->rival($ghost->game_id, 2);
+    expect($board['ghost'])->toBe($ghost->id)->and($board['label'])->toBe('Ada (Juggernaut)')
+        ->and(array_column($board['units'], 'hex'))->toBe(['0,-1', '-1,-2'])->and($board['walls'])->toBe(['0,-1|0,-2']);
+    // it never got to round 3
+    expect(app(GhostBook::class)->rival($ghost->game_id, 3))->toBeNull();
+});
+
+it('never seats a run as a rival of itself', function () {
+    ghostRow(['seed' => 9]);
+    [$game] = app(GameService::class)->startRun('Bo', null, 9, TEAM);
+
+    expect(collect($game->fresh()->state['rivals'])->where('kind', 'ghost')->all())->toBe([]);
 });
 
 it('never gives a run its own board, and falls back to a made-up one with nothing saved', function () {
