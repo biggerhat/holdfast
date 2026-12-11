@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import FightDialog from '@/components/gauntlet/FightDialog.vue';
+import BenchStrip from '@/components/gauntlet/BenchStrip.vue';
+import FightStage from '@/components/gauntlet/FightStage.vue';
 import ReplayBoard from '@/components/gauntlet/ReplayBoard.vue';
 import RunHud from '@/components/gauntlet/RunHud.vue';
 import RunOver from '@/components/gauntlet/RunOver.vue';
 import RunSidebar from '@/components/gauntlet/RunSidebar.vue';
-import ShopBench from '@/components/gauntlet/ShopBench.vue';
 import RelicDialog from '@/components/gauntlet/RelicDialog.vue';
+import ShopDialog from '@/components/gauntlet/ShopDialog.vue';
 import UnitDialog from '@/components/gauntlet/UnitDialog.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { useReplay } from '@/composables/useReplay';
@@ -212,24 +213,70 @@ const highlight = computed(() => {
 const picked = computed(() => (wallMode.value ? wallFirst.value : selected.value?.zone === 'board' ? selected.value.ref : null));
 const placed = computed(() => Object.keys(props.run.board).length);
 
-// --- watching a fight --------------------------------------------------------------------------------------------
-const watching = ref(false);
+// --- fights, played on the board you deployed on --------------------------------------------------------------------
+/**
+ * What the board shows instead of the plan: a real fight (paid out when it has been watched), a test fight, or the last fight again.
+ * The server plays a fight and holds its result (`fight`); health, gold and the table only change when the replay has ended and
+ * the screen asks for them (`collect`), so nothing is given away before the winner shows.
+ */
+const stage = ref<'off' | 'real' | 'test' | 'again'>('off');
+const paid = ref(false);
+const shopOpen = ref(false);
 const fightSetup = computed(() => props.lastFight?.setup ?? []);
 const fightEvents = computed(() => props.lastFight?.events ?? []);
 const replay = useReplay(fightSetup, fightEvents);
-const showFight = () => {
-    watching.value = true;
+/** The replay has ended (and, for a real fight, been paid out): only now does the screen say who won. */
+const revealed = computed(() => stage.value !== 'off' && !!props.lastFight && replay.finished.value && (stage.value !== 'real' || paid.value));
+const fighting = computed(() => stage.value !== 'off' || props.run.phase === 'fighting');
+const startReal = () => {
+    stage.value = 'real';
+    paid.value = false;
+    shopOpen.value = false;
+    clear();
 };
 const testFight = () =>
-    !props.run.offer && send({ type: 'rehearse' }, { only: ['run', 'lastFight'], after: () => ((watching.value = true), clear()) });
-const ready = () => !props.run.offer && send({ type: 'ready' }, { only: ['run', 'lastFight'], after: () => ((watching.value = true), clear()) });
-const watchAgain = () => router.reload({ only: ['lastFight'], onSuccess: showFight });
+    !props.run.offer &&
+    send({ type: 'rehearse' }, { only: ['run', 'lastFight'], after: () => ((stage.value = 'test'), (shopOpen.value = false), clear()) });
+const ready = () => !props.run.offer && !fighting.value && send({ type: 'fight' }, { only: ['run', 'lastFight'], after: startReal });
+const watchAgain = () => router.reload({ only: ['lastFight'], onSuccess: () => ((stage.value = 'again'), (shopOpen.value = false)) });
+/** Ask for the payout, once the replay has ended (a request already on its way finishes first). */
+function collect() {
+    if (busy.value) return void setTimeout(collect, 100);
+    send({ type: 'collect' }, { only: ['run', 'lastFight'], after: () => (paid.value = true) });
+}
+watch(
+    () => replay.finished.value,
+    (done) => {
+        if (done && stage.value === 'real' && !paid.value && props.run.phase === 'fighting' && props.lastFight) collect();
+    },
+);
+/** Back to the board; after a real fight the shop opens for the next round. */
+function leaveStage() {
+    const was = stage.value;
+    stage.value = 'off';
+    if (was === 'real' && !over.value && !props.run.offer) shopOpen.value = true;
+}
+// a reward is chosen before the shop opens
+watch(
+    () => props.run.offer,
+    (now, was) => {
+        if (was && !now && !over.value) shopOpen.value = true;
+    },
+);
 const verdict = computed(() => {
     const f = props.lastFight;
     if (!f) return '';
     if (f.rehearsal) return f.winner === 'a' ? 'Would win' : f.winner === 'b' ? 'Would lose' : 'Would draw';
     if (f.winner === 'a') return 'Won';
     return f.winner === 'b' ? `Lost: ${f.damage} damage` : 'Drawn';
+});
+onMounted(() => {
+    if (props.run.phase === 'fighting') {
+        // the page was left while a fight was waiting to be watched: bring it back
+        router.reload({ only: ['lastFight'], onSuccess: () => ((stage.value = 'real'), (paid.value = false)) });
+    } else if (!over.value && props.run.history.length === 0 && props.run.round === 1) {
+        shopOpen.value = true;
+    }
 });
 
 // --- saying what happened ---------------------------------------------------------------------------------------------
@@ -279,19 +326,28 @@ const readyWarnings = computed(() => {
 });
 
 // --- keys and the first-round guide ----------------------------------------------------------------------------
-const watchingFight = computed(() => watching.value && !!props.lastFight);
 function onKey(e: KeyboardEvent) {
     const el = e.target as HTMLElement | null;
-    if (watchingFight.value || inspecting.value || e.ctrlKey || e.metaKey || e.altKey || (el && ['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName)))
+    if (e.ctrlKey || e.metaKey || e.altKey || (el && ['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName))) return;
+    if (stage.value !== 'off') {
+        // Esc skips to the end of a fight, and leaves it once it has ended
+        if (e.key === 'Escape') {
+            if (revealed.value) leaveStage();
+            else replay.skipToEnd();
+        }
         return;
+    }
+    if (inspecting.value) return;
     if (e.key === 'Escape') return clear();
-    if (over.value) return;
+    if (over.value || fighting.value) return;
     const k = e.key.toLowerCase();
-    if (k === 'r' && props.run.gold >= props.run.rules.rerollCost) send({ type: 'reroll' });
-    else if (k === 'l' && props.run.xpToNext && props.run.gold >= props.run.rules.xpCost) send({ type: 'buy_xp' });
+    if (k === 'b') shopOpen.value = !shopOpen.value;
     // a fight cannot be taken back, so it takes Shift as well
     else if (k === 'f' && e.shiftKey) ready();
     else if (k === 's' && selected.value) send({ type: 'sell', from: selected.value }, { after: clear });
+    else if (!shopOpen.value) return;
+    else if (k === 'r' && props.run.gold >= props.run.rules.rerollCost) send({ type: 'reroll' });
+    else if (k === 'l' && props.run.xpToNext && props.run.gold >= props.run.rules.xpCost) send({ type: 'buy_xp' });
     else if (/^[1-5]$/.test(k) && props.run.shop[Number(k) - 1] && props.run.gold >= (props.run.costs[Number(k) - 1] ?? 0))
         send({ type: 'buy', slot: Number(k) - 1 });
 }
@@ -379,7 +435,22 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                     <p v-else-if="!over && run.round < run.maxRounds" class="text-xs text-slate-300" data-testid="boss-hint">
                         Next boss in round {{ Math.ceil(run.round / run.bossEvery) * run.bossEvery }}.
                     </p>
-                    <div class="mx-auto aspect-[4/3] max-h-[32rem] w-full rounded-lg border border-slate-800 bg-slate-950" data-testid="arena">
+                    <FightStage
+                        v-if="stage !== 'off' && lastFight"
+                        :fight="lastFight"
+                        :verdict="verdict"
+                        :revealed="revealed"
+                        :cells="cells"
+                        :themes="themes"
+                        :replay="replay"
+                        @continue="leaveStage"
+                    />
+                    <p v-else-if="fighting" class="text-sm text-slate-300" data-testid="fight-loading">Setting up the fight…</p>
+                    <div
+                        v-if="stage === 'off' && !fighting"
+                        class="mx-auto aspect-[4/3] max-h-[32rem] w-full rounded-lg border border-slate-800 bg-slate-950"
+                        data-testid="arena"
+                    >
                         <ReplayBoard
                             :cells="cells"
                             :walls="run.walls"
@@ -394,11 +465,11 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                             @hex="onHex"
                         />
                     </div>
-                    <p class="flex flex-wrap items-center gap-x-4 text-xs text-slate-400" aria-hidden="true">
+                    <p v-if="stage === 'off' && !fighting" class="flex flex-wrap items-center gap-x-4 text-xs text-slate-400" aria-hidden="true">
                         <span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-cyan-400/60" />Your side (lower half)</span>
                         <span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-rose-400/60" />Their side (upper half)</span>
                     </p>
-                    <p class="text-sm text-slate-400">
+                    <p v-if="stage === 'off' && !fighting" class="text-sm text-slate-400">
                         {{ placed }} of {{ run.boardSize }} units placed.
                         <template v-if="wallMode"
                             >Wall mode: pick one of your tiles, then a lit neighbour, to put a wall on the edge between them (again to take it
@@ -415,26 +486,24 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                         {{ error }}
                     </p>
 
-                    <ShopBench
-                        :run="run"
-                        :units="units"
-                        :trait-info="traitInfo"
-                        :over="over"
-                        :selected="selected"
-                        data-sell-zone
-                        @inspect="(unit) => (inspecting = unit)"
-                        @bench="onBench"
-                        @quick="quickPlace"
-                        @buy="(slot) => send({ type: 'buy', slot })"
-                        @reroll="send({ type: 'reroll' })"
-                        @xp="send({ type: 'buy_xp' })"
-                    />
+                    <div v-if="stage === 'off' && !fighting" data-sell-zone>
+                        <BenchStrip :run="run" :units="units" :selected="selected" @bench="onBench" @quick="quickPlace" />
+                    </div>
 
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div v-if="stage === 'off' && !fighting" class="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            class="rounded-sm border border-amber-300 px-4 py-2 text-sm font-bold uppercase text-amber-200 hover:bg-slate-800 disabled:opacity-40"
+                            :disabled="over || !!run.offer"
+                            data-testid="open-shop"
+                            @click="shopOpen = true"
+                        >
+                            Shop · {{ run.gold }}g
+                        </button>
                         <button
                             type="button"
                             class="rounded-sm bg-fuchsia-400 px-6 py-2 font-bold uppercase tracking-wide text-slate-950 hover:bg-fuchsia-300 disabled:opacity-40"
-                            :disabled="over || busy || !!run.offer"
+                            :disabled="over || busy || !!run.offer || fighting"
                             data-testid="ready"
                             @click="ready"
                         >
@@ -479,11 +548,11 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                             Watch last fight
                         </button>
                     </div>
-                    <p v-if="readyWarnings.length && !over" class="text-sm text-amber-200" data-testid="ready-warnings">
+                    <p v-if="readyWarnings.length && !over && stage === 'off'" class="text-sm text-amber-200" data-testid="ready-warnings">
                         Before you fight: {{ readyWarnings.join('; ') }}.
                     </p>
                     <p v-if="!over" class="hidden text-xs text-slate-400 lg:block">
-                        Keys: 1-5 buy · R reroll · L level up · Shift+F fight · S sell · Esc let go · double-click a bench unit to place it.
+                        Keys: B shop · 1-5 buy · R reroll · L level up · Shift+F fight · S sell · Esc let go · double-click a bench unit to place it.
                     </p>
                 </section>
 
@@ -496,12 +565,13 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                     :team="team"
                     :ghost-record="ghostRecord"
                     :over="over"
+                    :hidden-result="fighting && !revealed"
                 />
             </div>
         </div>
 
         <RelicDialog
-            v-if="run.offer && !over && !watchingFight"
+            v-if="run.offer && !over && stage === 'off' && !fighting"
             :offer="run.offer"
             :skip-gold="run.skipGold"
             :busy="busy"
@@ -518,15 +588,17 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
             @close="inspecting = null"
         />
 
-        <!-- a fight, played back -->
-        <FightDialog
-            v-if="watching && lastFight"
-            :fight="lastFight"
-            :verdict="verdict"
-            :cells="cells"
-            :themes="themes"
-            :replay="replay"
-            @close="watching = false"
+        <ShopDialog
+            v-if="shopOpen && !over && !run.offer && stage === 'off' && !fighting"
+            :run="run"
+            :units="units"
+            :trait-info="traitInfo"
+            :over="over"
+            @close="shopOpen = false"
+            @inspect="(unit) => (inspecting = unit)"
+            @buy="(slot) => send({ type: 'buy', slot })"
+            @reroll="send({ type: 'reroll' })"
+            @xp="send({ type: 'buy_xp' })"
         />
 
         <div
@@ -540,7 +612,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
 
         <!-- phones: the things you reach for stay at the bottom of the screen -->
         <div
-            v-if="!over"
+            v-if="!over && stage === 'off' && !fighting"
             class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-700 bg-slate-950/95 px-3 py-2 backdrop-blur lg:hidden"
             data-testid="mobile-bar"
         >
@@ -561,25 +633,16 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                 <span class="hud-num text-lg text-amber-300" aria-label="Gold">{{ run.gold }}g</span>
                 <button
                     type="button"
-                    class="rounded-sm border border-slate-600 px-3 py-2 text-xs uppercase disabled:opacity-40"
-                    :disabled="busy || run.gold < run.rules.rerollCost"
-                    @click="send({ type: 'reroll' })"
+                    class="rounded-sm border border-amber-300 px-3 py-2 text-xs font-bold uppercase text-amber-200 disabled:opacity-40"
+                    :disabled="busy || fighting || !!run.offer"
+                    @click="shopOpen = true"
                 >
-                    Reroll · {{ run.rules.rerollCost === 0 ? 'free' : run.rules.rerollCost }}
-                </button>
-                <button
-                    v-if="run.xpToNext"
-                    type="button"
-                    class="rounded-sm border border-slate-600 px-3 py-2 text-xs uppercase disabled:opacity-40"
-                    :disabled="busy || run.gold < run.rules.xpCost"
-                    @click="send({ type: 'buy_xp' })"
-                >
-                    Level · {{ run.rules.xpCost }}
+                    Shop
                 </button>
                 <button
                     type="button"
                     class="ml-auto rounded-sm bg-fuchsia-400 px-5 py-2 text-sm font-bold uppercase text-slate-950 disabled:opacity-40"
-                    :disabled="busy"
+                    :disabled="busy || fighting || !!run.offer"
                     @click="ready"
                 >
                     Fight

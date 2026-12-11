@@ -15,6 +15,9 @@ export default async function ({ a, base, OUT }) {
     ok('a run starts from the start page');
 
     expect((await a.locator('[data-testid="guide"]').count()) === 1, 'the first-round guide is shown');
+    // the shop opens in a dialog on its own, and the standings of the eight-player table are beside the board
+    await a.waitForSelector('[data-testid="shop-dialog"]');
+    expect((await a.locator('[data-testid="standings"] li').count()) === 8, 'eight players sit at the table');
     // every card in the shop is the same size, and the "i" opens the whole card
     const heights = await a
         .locator('[data-testid="shop"] [data-unit-card]')
@@ -32,6 +35,15 @@ export default async function ({ a, base, OUT }) {
     await a.waitForFunction((g) => Number(document.querySelector('[data-testid="gold"]').textContent.trim()) < g, before);
     await idle();
     ok('buying from the shop spends gold');
+    await a.click('[data-testid="shop-done"]');
+    await a.waitForFunction(() => !document.querySelector('[data-testid="shop-dialog"]'));
+    await a.click('[data-testid="open-shop"]');
+    await a.waitForSelector('[data-testid="shop-dialog"]');
+    await a.click('[data-shop="1"]');
+    await idle();
+    await a.click('[data-testid="shop-done"]');
+    await a.waitForFunction(() => !document.querySelector('[data-testid="shop-dialog"]'));
+    ok('the shop closes with Done and the Shop button brings it back');
 
     // drag the first bench unit onto a tile of ours with the mouse
     // the shop is taller now, so buying scrolls the page down: put the board at the top so the board and the bench share the screen
@@ -48,7 +60,6 @@ export default async function ({ a, base, OUT }) {
     ok('dragging a bench unit onto a tile puts it on the board');
 
     // and a double-click does it in one go
-    await a.click('[data-shop="1"]');
     await a.waitForFunction(() => [...document.querySelectorAll('[data-bench]')].some((b) => b.textContent.trim() !== ''));
     await idle();
     await a.dblclick('[data-bench]:not(:empty) >> nth=0');
@@ -60,19 +71,30 @@ export default async function ({ a, base, OUT }) {
     await a.waitForSelector('[data-testid="fight"]');
     await a.screenshot({ path: `${OUT}/gauntlet-fight.png` });
     expect((await a.locator('[data-testid="fight-tally"]').count()) === 1, 'the fight shows who is left standing');
-    expect((await a.locator('[data-testid="fight"] [data-testid="unit-bars"]').count()) > 0, 'the fight shows health and energy bars on the units');
-    await a.keyboard.press('Escape');
-    await a.waitForFunction(() => !document.querySelector('[data-testid="fight"]'));
+    // the fight plays on the board, and nothing says who won until it has ended
+    expect((await a.locator('[data-testid="fight-result"]').count()) === 0, 'no verdict while the fight plays');
+    expect((await a.locator('[data-testid="standings"]').count()) === 0, 'the table is hidden while the fight plays');
+    await a.click('[data-testid="skip-fight"]');
+    await a.waitForSelector('[data-testid="fight-result"]');
+    await a.waitForFunction(() => !document.querySelector('[data-testid="continue"]').disabled);
+    await a.click('[data-testid="continue"]');
+    await a.waitForSelector('[data-testid="shop-dialog"]');
     expect((await a.textContent('[data-testid="round"]')).trim().startsWith('2'), 'the next round has begun');
-    ok('a fight plays, Escape closes it, and the next round begins');
+    await a.click('[data-testid="shop-done"]');
+    ok('a fight plays on the board, shows its winner at the end, then the shop opens for the next round');
 
     // lose on purpose with an empty board until the run is over, then start again with the same team
     for (let i = 0; i < 60 && !(await a.locator('[data-testid="run-over"]').count()); i++) {
         await idle();
         await a.click('[data-testid="ready"]');
         await a.waitForSelector('[data-testid="fight"]');
-        await a.keyboard.press('Escape');
+        await a.click('[data-testid="skip-fight"]');
+        await a.waitForFunction(
+            () => document.querySelector('[data-testid="continue"]') && !document.querySelector('[data-testid="continue"]').disabled,
+        );
+        await a.click('[data-testid="continue"]');
         await a.waitForFunction(() => !document.querySelector('[data-testid="fight"]'));
+        if (await a.locator('[data-testid="shop-done"]').count()) await a.click('[data-testid="shop-done"]');
     }
     await a.waitForSelector('[data-testid="run-over"]');
     expect((await a.locator('[data-testid="new-run"]').getAttribute('href')).endsWith('/gauntlet'), 'New run goes to the team picker');

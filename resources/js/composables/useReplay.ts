@@ -32,7 +32,9 @@ export function useReplay(setup: Ref<SetupUnit[]>, events: Ref<BattleEvent[]>, o
     });
     onBeforeUnmount(() => cancelAnimationFrame(frame));
     // a different fight starts from its beginning
-    watch(events, () => {
+    // (a reload that brings the same fight again, as collecting the result does, is not a different fight)
+    watch(events, (now, before) => {
+        if (before && now.length === before.length && JSON.stringify(now) === JSON.stringify(before)) return;
         clock.value = 0;
         playing.value = options.autoplay !== false && events.value.length > 0;
     });

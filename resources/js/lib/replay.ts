@@ -16,7 +16,7 @@ export interface SetupUnit {
 
 export interface BattleEvent {
     t: number;
-    type: 'move' | 'attack' | 'cast' | 'damage' | 'heal' | 'ward' | 'displace' | 'status' | 'energy' | 'death' | 'end';
+    type: 'move' | 'attack' | 'cast' | 'damage' | 'heal' | 'ward' | 'displace' | 'status' | 'energy' | 'death' | 'spawn' | 'end';
     id?: number;
     from?: number | string | null;
     to?: string;
@@ -32,6 +32,12 @@ export interface BattleEvent {
     crit?: boolean;
     evade?: boolean;
     winner?: string;
+    /** a unit called in mid-fight (type spawn) */
+    side?: 'a' | 'b';
+    unit?: string;
+    star?: number;
+    hex?: string;
+    max_hp?: number;
 }
 
 export interface UnitState {
@@ -46,6 +52,8 @@ export interface UnitState {
     energy: number;
     maxEnergy: number;
     alive: boolean;
+    /** called in by an ultimate: shown, but not counted among the board's units */
+    summoned?: boolean;
     /** timed effects on the unit at this tick: stun, slow, haste, taunt, immune, vamp, buff, wound, sunder, burn */
     statuses: string[];
 }
@@ -79,6 +87,24 @@ export function stateAt(setup: SetupUnit[], events: BattleEvent[], tick: number)
     const until: Record<number, Record<string, number>> = {};
     for (const e of events) {
         if (e.t > tick) break;
+        if (e.type === 'spawn' && e.id !== undefined) {
+            units[e.id] = {
+                id: e.id,
+                side: e.side ?? 'a',
+                unit: e.unit ?? '',
+                star: e.star ?? 1,
+                hex: e.hex ?? '',
+                hp: e.max_hp ?? 1,
+                maxHp: e.max_hp ?? 1,
+                ward: 0,
+                energy: 0,
+                maxEnergy: 0,
+                alive: true,
+                summoned: true,
+                statuses: [],
+            };
+            continue;
+        }
         const u = e.id === undefined ? undefined : units[e.id];
         if (!u) continue;
         switch (e.type) {

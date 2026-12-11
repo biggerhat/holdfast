@@ -19,6 +19,9 @@ const again = () => props.run.picks && router.post(route('gauntlet.runs.start'),
         data-testid="run-over"
     >
         <h2 class="text-2xl font-bold">{{ run.status === 'won' ? 'The Gauntlet is yours' : 'Your run is over' }}</h2>
+        <p v-if="run.placement" class="mt-1 text-lg font-bold text-amber-300" data-testid="placement">
+            {{ ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][run.placement] }} of 8
+        </p>
         <p class="mt-1 text-slate-200">
             {{ run.status === 'won' ? `You lasted all ${run.maxRounds} rounds with ${run.hp} health left.` : `You fell in round ${run.round}.` }}
         </p>

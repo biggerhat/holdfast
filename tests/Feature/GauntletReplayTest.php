@@ -8,7 +8,7 @@ it('replays a default fight with its setup and events', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('Gauntlet/Replay')
             ->where('error', null)
-            ->has('units', 32)
+            ->has('units', 38)
             ->has('cells', 37)
             ->has('setup', 8)
             ->where('events.0.t', 0)

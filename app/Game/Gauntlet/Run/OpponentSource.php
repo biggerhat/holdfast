@@ -2,7 +2,7 @@
 
 namespace App\Game\Gauntlet\Run;
 
-/** Where a run gets the board it fights, when it is not made up: the saved boards of other runs. */
+/** Where a run gets the boards it fights, when they are not made up: the saved boards of other runs. */
 interface OpponentSource
 {
     /**
@@ -12,4 +12,19 @@ interface OpponentSource
      * @return ?array{label: string, units: list<array{unit: string, hex: string, star: int}>, walls: list<string>}
      */
     public function ghost(int $round, int $power, int $seed): ?array;
+
+    /**
+     * Up to $count other runs to keep as rivals for a whole run, chosen by the seed and never the run with this seed.
+     * A rival is named by the run it comes from: `rival` gives its board for any round.
+     *
+     * @return list<array{game: int, name: string, commander: ?string}>
+     */
+    public function rivals(int $count, int $seed): array;
+
+    /**
+     * The board that run had in this round, on side B, or null when it never got that far.
+     *
+     * @return ?array{label: string, units: list<array{unit: string, hex: string, star: int}>, walls: list<string>, ghost: int}
+     */
+    public function rival(int $game, int $round): ?array;
 }

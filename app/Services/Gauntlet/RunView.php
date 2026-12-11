@@ -36,6 +36,13 @@ final class RunView
             'wallsAllowed' => $run->wallsAllowed(),
             'opponent' => $run->opponent['label'] ?? null,
             'boss' => $run->opponent['boss'] ?? null,
+            // 'fighting' from the moment a fight is played until the screen has shown it and collected it
+            'phase' => $run->pending !== null ? 'fighting' : 'shop',
+            'lobby' => $run->rivals !== [],
+            'standings' => $run->rivals === [] ? [] : $run->standings(),
+            'recent' => $run->recent,
+            'placement' => $run->placement,
+            'playersLeft' => $run->rivals === [] ? null : count($run->standing()) + ($run->status === 'lost' ? 0 : 1),
             'bossEvery' => Rules::BOSS_EVERY,
             'relics' => array_map(fn (string $id) => $this->relicView($id), $run->relics),
             'offer' => $run->offer === null ? null : array_map(fn (string $id) => $this->relicView($id), $run->offer),
@@ -130,14 +137,20 @@ final class RunView
     private function traits(RunEngine $run): array
     {
         $units = [];
-        foreach ($run->board as $held) {
-            foreach ($this->registry->unit($held['unit'])['traits'] as $trait) {
-                $units[$trait][$held['unit']] = true;
+        foreach ($run->board as $hex => $held) {
+            foreach ($this->registry->traitsFor($held['unit'], $held['star']) as $trait) {
+                $units[$trait][UnitRegistry::countKey($trait, $hex, $held['unit'])] = true;
+            }
+        }
+        $extra = [];
+        foreach ($run->bonusFor() as $key => $amount) {
+            if (str_starts_with($key, UnitRegistry::COUNTS)) {
+                $extra[substr($key, strlen(UnitRegistry::COUNTS))] = $amount;
             }
         }
         $out = [];
         foreach ($units as $id => $ids) {
-            $count = count($ids);
+            $count = count($ids) + ($extra[$id] ?? 0);
             $reached = 0;
             $next = null;
             foreach ($this->registry->trait($id)['tiers'] as $i => $tier) {

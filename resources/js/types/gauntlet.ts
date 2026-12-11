@@ -30,6 +30,23 @@ export interface UnitInfo {
     star_perks: Record<string, Record<string, number>>;
     ability: { name: string; text: string } | null;
 }
+export interface Standing {
+    id: number;
+    name: string;
+    you: boolean;
+    hp: number;
+    /** the round they went out in, or null while still in */
+    out: number | null;
+    wins: number;
+    losses: number;
+    kind: 'you' | 'ghost' | 'bot';
+}
+export interface RoundResult {
+    a: string;
+    b: string;
+    winner: 'a' | 'b' | 'draw';
+    damage: number;
+}
 export interface Relic {
     id: string;
     name: string;
@@ -58,6 +75,14 @@ export interface RunState {
     walls: string[];
     wallsAllowed: number;
     opponent: string | null;
+    /** 'fighting' from the moment a fight is played until the screen has shown it and collected it */
+    phase: 'shop' | 'fighting';
+    /** a table of eight players (runs saved before that have none) */
+    lobby: boolean;
+    standings: Standing[];
+    recent: RoundResult[];
+    placement: number | null;
+    playersLeft: number | null;
     /** this round's opponent is a boss: a fixed strong board that pays a relic */
     boss: { id: string; name: string; text: string } | null;
     bossEvery: number;

@@ -36,13 +36,13 @@ final class BotBoard
     private const OVERSHOOT = 3;
 
     /** The power the opponent of a round is built to have. */
-    public static function target(int $round): int
+    public static function target(int $round, int $scalePct = 100): int
     {
-        return self::POWER_BASE + intdiv($round * self::POWER_PER_ROUND_PCT, 100);
+        return intdiv((self::POWER_BASE + intdiv($round * self::POWER_PER_ROUND_PCT, 100)) * $scalePct, 100);
     }
 
     /** @return array{label: string, units: list<array{unit: string, hex: string, star: int}>, walls: list<string>} */
-    public static function build(int $seed, int $round, UnitRegistry $registry): array
+    public static function build(int $seed, int $round, UnitRegistry $registry, int $scalePct = 100): array
     {
         $key = $round * 100;
         $level = min(self::MAX_LEVEL, Rules::START_LEVEL + intdiv($round, self::LEVEL_EVERY));
@@ -69,7 +69,7 @@ final class BotBoard
         }
 
         // then raise the weakest unit a step at a time (a tier, or a star at the top tier) until the target is reached
-        $target = self::target($round);
+        $target = self::target($round, $scalePct);
         $power = function () use (&$picks, $tierOf) {
             return Rules::power($picks, $tierOf);
         };

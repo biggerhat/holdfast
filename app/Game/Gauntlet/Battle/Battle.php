@@ -85,11 +85,13 @@ final class Battle
             foreach ($placed['bonus'] ?? [] as $key => $amount) {
                 if (isset($carried[$key])) {
                     $carried[$key] += $amount;
+                } elseif (str_starts_with($key, UnitRegistry::COUNTS)) {
+                    continue; // a relic's "counts as": read once for the whole board by reachedTiers
                 } else {
                     $bonusRules[$key] = $amount; // a rule (evade, opening haste...) the Commander grants
                 }
             }
-            foreach ($def['traits'] as $trait) {
+            foreach ($this->registry->traitsFor($def['id'], $star) as $trait) {
                 foreach ($buffs[$trait] ?? [] as $key => $amount) {
                     $carried[$key] += $amount;
                 }
@@ -140,16 +142,24 @@ final class Battle
     private function reachedTiers(array $board): array
     {
         $distinct = [];
-        foreach ($board as $placed) {
-            foreach ($this->registry->unit($placed['unit'])['traits'] as $trait) {
-                $distinct[$trait][$placed['unit']] = true;
+        $extra = [];
+        foreach ($board as $i => $placed) {
+            foreach ($this->registry->traitsFor($placed['unit'], $placed['star'] ?? 1) as $trait) {
+                // veterans are counted one by one, every other trait by distinct unit
+                $distinct[$trait][UnitRegistry::countKey($trait, $i, $placed['unit'])] = true;
+            }
+            foreach ($placed['bonus'] ?? [] as $key => $amount) {
+                if (str_starts_with($key, UnitRegistry::COUNTS)) {
+                    $extra[substr($key, strlen(UnitRegistry::COUNTS))] = max($extra[substr($key, strlen(UnitRegistry::COUNTS))] ?? 0, $amount);
+                }
             }
         }
         $out = [];
         foreach ($distinct as $trait => $ids) {
             $reached = null;
+            $have = count($ids) + ($extra[$trait] ?? 0);
             foreach ($this->registry->trait($trait)['tiers'] as $tier) {
-                if (count($ids) >= $tier['count']) {
+                if ($have >= $tier['count']) {
                     $reached = $tier;
                 }
             }
@@ -177,7 +187,7 @@ final class Battle
                 $rules[$rule] = ($rules[$rule] ?? 0) + $amount;
             }
         };
-        foreach ($def['traits'] as $trait) {
+        foreach ($this->registry->traitsFor($def['id'], $star) as $trait) {
             $add($reached[$trait]['rules'] ?? []);
         }
         $add($def['passive']['rules'] ?? []);
@@ -205,6 +215,7 @@ final class Battle
             if ($t % 10 === 0) {
                 $this->coreEnergy($t);
                 $this->tickDots($t);
+                $this->expire($t);
                 $this->regenerate($t);
                 $this->trickleEnergy($t);
                 if ($t >= self::SUDDEN_DEATH_FROM) {
@@ -228,7 +239,7 @@ final class Battle
         $this->events[] = ['t' => $ticks, 'type' => 'end', 'winner' => $winner];
         $survivors = [];
         foreach ($this->units as $c) {
-            if ($c->alive() && $c->side === $winner) {
+            if ($c->alive() && ! $c->summoned && $c->side === $winner) {
                 $survivors[] = ['id' => $c->id, 'unit' => $c->unit, 'star' => $c->star, 'hp' => $c->hp];
             }
         }
@@ -236,9 +247,10 @@ final class Battle
         return new BattleResult($winner, $ticks, $survivors, $this->events, $this->initial);
     }
 
+    /** Units of the board still standing (what was called in does not count: a side is beaten when its own units are). */
     private function sideAlive(string $side): int
     {
-        return count(array_filter($this->units, fn (Combatant $c) => $c->side === $side && $c->alive()));
+        return count(array_filter($this->units, fn (Combatant $c) => $c->side === $side && ! $c->summoned && $c->alive()));
     }
 
     /** At the tick limit: whoever has the larger share of their starting health left, else a draw. */
@@ -246,6 +258,9 @@ final class Battle
     {
         $share = ['a' => [0, 0], 'b' => [0, 0]];
         foreach ($this->units as $c) {
+            if ($c->summoned) {
+                continue;
+            }
             $share[$c->side][0] += max(0, $c->hp);
             $share[$c->side][1] += $c->maxHp;
         }
@@ -293,7 +308,7 @@ final class Battle
     /** @return array{kind: 'cast'|'attack'|'move'|'wait', target: ?Combatant, step: ?Hex} */
     private function decide(Combatant $c): array
     {
-        $target = $this->pickTarget($c);
+        $target = $c->summoned && $c->attack <= 0 ? null : $this->pickTarget($c);
         if ($target === null) {
             return ['kind' => 'wait', 'target' => null, 'step' => null];
         }
@@ -302,7 +317,8 @@ final class Battle
 
             return ['kind' => $ready ? 'cast' : 'attack', 'target' => $target, 'step' => null];
         }
-        $step = $this->stepToward($c, $target);
+        // a barricade or a turret stays where it was put
+        $step = $c->summoned && $c->moveInterval <= 0 ? null : $this->stepToward($c, $target);
 
         return $step === null ? ['kind' => 'wait', 'target' => $target, 'step' => null] : ['kind' => 'move', 'target' => $target, 'step' => $step];
     }
@@ -522,6 +538,11 @@ final class Battle
             $type = $effect['type'];
             if ($type === 'dash') {
                 $this->dash($c, $target, $t);
+
+                continue;
+            }
+            if ($type === 'summon') {
+                $this->summon($c, $effect, $t);
 
                 continue;
             }
@@ -1118,6 +1139,46 @@ final class Battle
         foreach ($this->units as $c) {
             if ($c->alive()) {
                 $this->hit(null, $c, $amount, $t, armored: false);
+            }
+        }
+    }
+
+    /**
+     * Calls units onto the free tiles nearest the caster (nearest first, then towards the enemy). Their health and attack grow
+     * with the caster's stars like an ultimate's damage does.
+     *
+     * @param  array<string, mixed>  $effect
+     */
+    private function summon(Combatant $c, array $effect, int $t): void
+    {
+        $free = array_filter($c->hex->within(3), fn (Hex $h) => $this->map->grid->contains($h) && $this->map->isPassable($h) && ! isset($this->occupied[$h->key()]));
+        usort($free, fn (Hex $x, Hex $y) => [$c->hex->distanceTo($x), ...self::relative($c->side, $x)] <=> [$c->hex->distanceTo($y), ...self::relative($c->side, $y)]);
+        // an Engineer calls in more, and stronger, help
+        $strong = 100 + ($c->rules['summon_pct'] ?? 0);
+        foreach (array_slice($free, 0, $effect['count'] + ($c->rules['summon_extra'] ?? 0)) as $hex) {
+            $id = max(array_keys($this->units)) + 1; // not count(): ids stay unique even if units are ever removed
+            $hp = max(1, intdiv($effect['hp'] * $c->starPct * $strong, 10000));
+            $unit = new Combatant(
+                $id, $c->side, $effect['kind'], 1, $hex, $hp,
+                intdiv($effect['attack'] * $c->starPct * $strong, 10000), $effect['range'], max(1, $effect['attack_interval']), $effect['move_interval'],
+                0, 0, null, 100, 0, armor: $effect['armor'],
+            );
+            $unit->summoned = true;
+            $unit->expires = $effect['lifetime'] > 0 ? $t + $effect['lifetime'] : 0;
+            $unit->critKey = 'summon|'.$id;
+            $unit->nextAct = $t + 1;
+            $this->units[$id] = $unit;
+            $this->occupied[$hex->key()] = $id;
+            $this->events[] = ['t' => $t, 'type' => 'spawn', 'id' => $id, 'side' => $c->side, 'unit' => $effect['kind'], 'star' => 1, 'hex' => $hex->key(), 'max_hp' => $hp, 'from' => $c->id];
+        }
+    }
+
+    /** Summoned units that have stayed their time leave. */
+    private function expire(int $t): void
+    {
+        foreach ($this->units as $c) {
+            if ($c->summoned && $c->expires > 0 && $t >= $c->expires && $c->hp > 0) {
+                $c->hp = 0;
             }
         }
     }

@@ -157,6 +157,9 @@ final class Rules
         return 2 + intdiv($round, 5) + min($survivorTiers, self::MAX_SURVIVOR_DAMAGE);
     }
 
+    /** The share of a loss's damage (in percent) a rival takes: they fight about half their fights, so at full damage the table empties long before round 30. */
+    public const RIVAL_DAMAGE_PCT = 55;
+
     /** What is left after a loss: a hit that would end a run that still has health leaves 1, so the run ends on a second loss, never on the first big one. */
     public static function healthAfter(int $hp, int $damage): int
     {

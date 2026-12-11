@@ -48,7 +48,7 @@ it('shows the player their own run', function () {
         ->where('uuid', $game->uuid)
         ->where('run.round', 1)->where('run.hp', 40)->where('run.gold', 5)->where('run.level', 2)->where('run.boardSize', 2)
         ->has('run.shop', 5)->has('run.bench', 9)->where('run.board', [])->where('run.wallsAllowed', 0)
-        ->has('units', 32)->has('traitInfo')->has('cells', 37)
+        ->has('units', 38)->has('traitInfo')->has('cells', 37)
         // the fight is large and comes only when asked for
         ->missing('lastFight'));
 });
@@ -112,6 +112,24 @@ it('sends the last fight when it is asked for, after the player says ready', fun
 
     expect($page['run']['round'])->toBeGreaterThanOrEqual(1)->and($page['lastFight'])->toHaveKeys(['round', 'opponent', 'winner', 'damage', 'walls', 'setup', 'events'])
         ->and($page['lastFight']['round'])->toBe(1)->and($page['run']['history'])->toHaveCount(1);
+});
+
+it('holds a fight back from the table until it is collected', function () {
+    [$game, $seat] = newRun();
+    $headers = ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()), 'X-Inertia-Partial-Component' => 'Gauntlet/Run', 'X-Inertia-Partial-Data' => 'run,lastFight'];
+    $show = fn () => holding($game, $seat->token)->withHeaders($headers)->get(route('gauntlet.runs.show', $game))->assertOk()->json('props');
+    $before = $show()['run'];
+    expect($before['phase'])->toBe('shop')->and($before['lobby'])->toBeTrue()->and($before['standings'])->toHaveCount(8);
+
+    holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'fight'])->assertSessionHasNoErrors();
+    $mid = $show();
+    expect($mid['run']['phase'])->toBe('fighting')->and($mid['run']['round'])->toBe(1)->and($mid['run']['gold'])->toBe($before['gold'])
+        ->and($mid['run']['hp'])->toBe($before['hp'])->and($mid['run']['history'])->toBe([])->and($mid['lastFight']['income'])->toBeNull();
+    holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'reroll'])->assertSessionHasErrors('action');
+
+    holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'collect'])->assertSessionHasNoErrors();
+    $after = $show();
+    expect($after['run']['phase'])->toBe('shop')->and($after['run']['round'])->toBe(2)->and($after['run']['history'])->toHaveCount(1)->and($after['lastFight']['income'])->not->toBeNull();
 });
 
 it('ends the run at zero health and refuses further play', function () {
@@ -209,8 +227,8 @@ it('refuses a test fight to any other Coach', function () {
 
 it('gives the start page each Commander\'s units, cheapest first, with the names to show them', function () {
     $this->get(route('gauntlet.index'))->assertInertia(fn (Assert $p) => $p
-        ->has('themeUnits', 8)->has('themeUnits.warden', 4)->where('themeUnits.warden.0', 'ram-frame')
-        ->has('units', 32)->where('units.ram-frame.tier', 1));
+        ->has('themeUnits', 8)->has('themeUnits.warden', 5)->where('themeUnits.warden.0', 'ram-frame')
+        ->has('units', 38)->where('units.ram-frame.tier', 1));
 });
 
 it('tells the run page what the next round pays, before interest and wins are known', function () {

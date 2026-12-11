@@ -1,67 +1,212 @@
 {
     "relics": [
-        { "id": "plated-core", "name": "Plated Core", "text": "Every unit has 8 more armor.", "bonus": { "armor": 8 }, "score": 8 },
-        { "id": "overclock-coil", "name": "Overclock Coil", "text": "Every unit attacks 4% faster.", "bonus": { "attack_speed_pct": 4 }, "score": 9 },
-        { "id": "hardened-alloys", "name": "Hardened Alloys", "text": "Every unit has 10% more health.", "bonus": { "hp_pct": 10 }, "score": 9 },
-        { "id": "weapons-cache", "name": "Weapons Cache", "text": "Every unit hits 10% harder.", "bonus": { "attack_pct": 10 }, "score": 9 },
-        { "id": "targeting-lens", "name": "Targeting Lens", "text": "Every unit crits 15% more often.", "bonus": { "crit_pct": 15 }, "score": 7 },
+        {
+            "id": "plated-core",
+            "name": "Plated Core",
+            "text": "Every unit has 8 more armor.",
+            "bonus": {
+                "armor": 8
+            },
+            "score": 8
+        },
+        {
+            "id": "overclock-coil",
+            "name": "Overclock Coil",
+            "text": "Every unit attacks 4% faster.",
+            "bonus": {
+                "attack_speed_pct": 4
+            },
+            "score": 9
+        },
+        {
+            "id": "hardened-alloys",
+            "name": "Hardened Alloys",
+            "text": "Every unit has 10% more health.",
+            "bonus": {
+                "hp_pct": 10
+            },
+            "score": 9
+        },
+        {
+            "id": "weapons-cache",
+            "name": "Weapons Cache",
+            "text": "Every unit hits 10% harder.",
+            "bonus": {
+                "attack_pct": 10
+            },
+            "score": 9
+        },
+        {
+            "id": "targeting-lens",
+            "name": "Targeting Lens",
+            "text": "Every unit crits 15% more often.",
+            "bonus": {
+                "crit_pct": 15
+            },
+            "score": 7
+        },
         {
             "id": "capacitor",
             "name": "Capacitor",
             "text": "Every unit starts the fight with 12 Energy.",
-            "bonus": { "opening_energy": 12 },
+            "bonus": {
+                "opening_energy": 12
+            },
             "score": 8
         },
-        { "id": "phase-cloak", "name": "Phase Cloak", "text": "Every unit dodges 10% of attacks.", "bonus": { "evade_pct": 10 }, "score": 7 },
+        {
+            "id": "phase-cloak",
+            "name": "Phase Cloak",
+            "text": "Every unit dodges 10% of attacks.",
+            "bonus": {
+                "evade_pct": 10
+            },
+            "score": 7
+        },
         {
             "id": "regen-lattice",
             "name": "Regen Lattice",
             "text": "Every unit heals 1.4% of its health a second.",
-            "bonus": { "regen_pm": 14 },
+            "bonus": {
+                "regen_pm": 14
+            },
             "score": 6
         },
-        { "id": "jammer", "name": "Jammer", "text": "Enemy units have 12 less armor.", "enemy": { "armor": -12 }, "score": 7 },
+        {
+            "id": "jammer",
+            "name": "Jammer",
+            "text": "Enemy units have 12 less armor.",
+            "enemy": {
+                "armor": -12
+            },
+            "score": 7
+        },
         {
             "id": "siege-charges",
             "name": "Siege Charges",
             "text": "Every unit hits wounded enemies (under half health) 25% harder.",
-            "bonus": { "wounded_bonus_pct": 25 },
+            "bonus": {
+                "wounded_bonus_pct": 25
+            },
             "score": 6
         },
         {
             "id": "thorn-mesh",
             "name": "Thorn Mesh",
             "text": "Every unit returns 40% of the damage it takes to the attacker.",
-            "bonus": { "thorns_pct": 40 },
+            "bonus": {
+                "thorns_pct": 40
+            },
             "score": 6
         },
         {
             "id": "safeguard-field",
             "name": "Safeguard Field",
             "text": "Every unit shields 12% of its health once when it drops below half.",
-            "bonus": { "low_ward_pct": 12 },
+            "bonus": {
+                "low_ward_pct": 12
+            },
             "score": 7
         },
         {
             "id": "siphon",
             "name": "Siphon",
             "text": "Every unit heals for 20% of the damage it deals.",
-            "bonus": { "lifesteal_pct": 20 },
+            "bonus": {
+                "lifesteal_pct": 20
+            },
             "score": 6
         },
         {
             "id": "opening-salvo",
             "name": "Opening Salvo",
             "text": "Every unit attacks 10% faster for the first five seconds.",
-            "bonus": { "opening_haste": 10 },
+            "bonus": {
+                "opening_haste": 10
+            },
             "score": 5
         },
         {
             "id": "weakening-field",
             "name": "Weakening Field",
             "text": "Enemy units have 5% less health and attack.",
-            "enemy": { "hp_pct": -5, "attack_pct": -5 },
+            "enemy": {
+                "hp_pct": -5,
+                "attack_pct": -5
+            },
             "score": 8
+        },
+        {
+            "id": "siege-totem",
+            "name": "Siege Banner",
+            "text": "Siege counts as one more unit, if you field one.",
+            "bonus": {
+                "counts_siege": 1
+            },
+            "score": 7
+        },
+        {
+            "id": "hunter-totem",
+            "name": "Hunter's Trophy",
+            "text": "Hunter counts as one more unit, if you field one.",
+            "bonus": {
+                "counts_hunter": 1
+            },
+            "score": 7
+        },
+        {
+            "id": "shade-totem",
+            "name": "Shroud Pin",
+            "text": "Shade counts as one more unit, if you field one.",
+            "bonus": {
+                "counts_shade": 1
+            },
+            "score": 7
+        },
+        {
+            "id": "control-totem",
+            "name": "Gravity Prism",
+            "text": "Control counts as one more unit, if you field one.",
+            "bonus": {
+                "counts_control": 1
+            },
+            "score": 7
+        },
+        {
+            "id": "roots-totem",
+            "name": "Heartwood Seed",
+            "text": "Roots counts as one more unit, if you field one.",
+            "bonus": {
+                "counts_roots": 1
+            },
+            "score": 7
+        },
+        {
+            "id": "swarm-totem",
+            "name": "Hive Beacon",
+            "text": "Swarm counts as one more unit, if you field one.",
+            "bonus": {
+                "counts_swarm": 1
+            },
+            "score": 7
+        },
+        {
+            "id": "undying-totem",
+            "name": "Grave Candle",
+            "text": "Undying counts as one more unit, if you field one.",
+            "bonus": {
+                "counts_undying": 1
+            },
+            "score": 7
+        },
+        {
+            "id": "flight-totem",
+            "name": "Wind Vane",
+            "text": "Flight counts as one more unit, if you field one.",
+            "bonus": {
+                "counts_flight": 1
+            },
+            "score": 7
         }
     ]
 }

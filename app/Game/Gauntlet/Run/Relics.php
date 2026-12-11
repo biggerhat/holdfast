@@ -18,7 +18,7 @@ final class Relics
     /** @param  list<array<string, mixed>>  $relics @param  list<array<string, mixed>>  $bosses */
     public function __construct(private readonly array $relics, private readonly array $bosses)
     {
-        $this->check($relics, 'relic', ['bonus' => [...UnitRegistry::BUFFS, ...UnitRegistry::RULES], 'enemy' => UnitRegistry::BUFFS]);
+        $this->check($relics, 'relic', ['bonus' => [...UnitRegistry::BUFFS, ...UnitRegistry::RULES, ...self::counts()], 'enemy' => UnitRegistry::BUFFS]);
         $this->check($bosses, 'boss', ['bonus' => [...UnitRegistry::BUFFS, ...UnitRegistry::RULES]]);
     }
 
@@ -77,6 +77,12 @@ final class Relics
         }
 
         return $offer;
+    }
+
+    /** @return list<string> */
+    private static function counts(): array
+    {
+        return array_map(fn (string $id) => UnitRegistry::COUNTS.$id, array_keys(UnitRegistry::default()->traits()));
     }
 
     /**

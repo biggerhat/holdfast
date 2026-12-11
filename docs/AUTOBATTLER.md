@@ -230,3 +230,19 @@ A run can be started Live, Daily (24 hours a round) or Relaxed (72). The clock a
 ### Names
 
 A unit's `theme` is a Commander's **id**, and two ids are not what players see: `warden` is the **Juggernaut** and `marksman` is the **Bounty Hunter** (`components.json` has the names; `picks.json` carries them too). Everything a player reads uses the name: Commander cards and descriptions, the unit card, and the made-up opponent's label ("Juggernaut squad"). Docs and tests that say "Warden" or "Marksman" mean those ids.
+
+### The table (lobby)
+
+- A run seats the player with seven rivals (`Run/Lobby.php`): saved runs from `GhostBook::rivals()` first (one per game, never the player's own), `BotBoard` bots for the rest. They are kept for the whole run; a saved run whose boards stop (`GhostBook::rival()` returns null) is out from that round.
+- Each round `Lobby::pairs` pairs everyone still in (boss rounds pair only the rivals; the player faces the boss). An odd one out gets a bye. Rivals fight each other by simulation (`fightOthers`); damage between rivals is scaled by `Rules::RIVAL_DAMAGE_PCT` (55) so the table lasts.
+- A fight is two steps: `fight` plays it and stores `pending` (nothing else may be done meanwhile), `collect` applies health, streak, the table, income and the next round. `ready` does both; bots and the simulator use it. The page plays the replay on the deployment board and calls `collect` only when it ends.
+- Runs saved before this have no rivals and play one opponent at a time as before. `gauntlet:simulate --solo` keeps that mode; the default reports `average_placement` and `first_place`.
+- Rivals are bot boards at 100–130% of the normal curve. Measured: basic bot (1024 runs) 21.4 rounds, first place 51%; smart bot (256 runs) first place 74%, average placement 1.8.
+
+### Identity pass: passives, trait steps, summons and "counts as"
+
+- Every unit has a passive (tier 1 too, from the existing rule vocabulary). Theme traits run 2 / 4 / 6: the 4 step adds a rule, the 6 step is a capstone only reachable with six distinct units of the trait or with a relic.
+- A `bonus` key `counts_<trait>` (relics `*-totem`, `UnitRegistry::COUNTS`) makes a trait count as that many more units, but only if a unit of the trait is on the board (`Battle::reachedTiers`, `RunView::traits`).
+- Ultimates may `summon` (`UnitRegistry::PARAMS['summon']`): units called onto the free tiles nearest the caster (`Battle::summon`, event `spawn`, picture `unit-icons/<kind>.svg`). Health and attack grow with the caster's stars. `attack` 0 never attacks and `move_interval` 0 never moves (a barricade or turret), `lifetime` ticks (0 = until it falls). Summons never count as the board: a side loses when its own units are gone, and they are not survivors or part of the tally.
+- New units: Plague Drone, Storm Lancer, Nightwatch (three traits each); Drone Carrier, Sapper, Briar Sower (summoners). Tournament win rates sit at 46-63% per unit; the table bench (basic bot) went from 51% to about 42% first place because opponents got stronger too.
+- New traits (kind `class`, plus the `caster` role): Engineer (`summon_pct`, `summon_extra`: its summons are stronger and more), Caster, Machine and Organic (broad cross-theme traits with steps at 3/5/7) and Veteran, which no unit carries: every unit of two stars or more has it and it counts those units one by one (`UnitRegistry::VETERAN`, `Battle::traitsOf`). Tournament (1500 fights x 16): unit win rates 47-65%; basic bot first place 47%.
