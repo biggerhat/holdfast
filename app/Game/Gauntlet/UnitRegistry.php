@@ -13,11 +13,14 @@ final class UnitRegistry
     public const RULES = [
         'revive_pct', 'leap', 'swarm_pct', 'cast_stun', 'melee_guard', 'regen_pm', 'thorns_pct', 'opening_ward_pct', 'splash_pct',
         'pierce_pct', 'wounded_bonus_pct', 'wound_on_hit', 'kill_attack_pct', 'ramp_pct', 'lifesteal_pct', 'low_ward_pct',
-        'aura_guard_pct', 'opening_energy', 'evade_pct', 'opening_haste', 'aura_energy', 'opening_crit', 'cast_refund', 'slow_aura_pct',
+        'aura_guard_pct', 'opening_energy', 'evade_pct', 'opening_haste', 'aura_energy', 'opening_crit', 'cast_refund', 'slow_aura_pct', 'summon_pct', 'summon_extra',
     ];
 
     /** A `bonus` key that starts with this and names a trait (`counts_hunter`) makes that trait count for more units, if one is on the board. */
     public const COUNTS = 'counts_';
+
+    /** Not carried by a unit: every unit of two stars or more has it, and it is counted by those units (not by distinct unit ids). */
+    public const VETERAN = 'veteran';
 
     public const ROLES = ['tank', 'bruiser', 'assassin', 'marksman', 'caster', 'support'];
 
@@ -115,8 +118,8 @@ final class UnitRegistry
         if (isset($this->traits[$id])) {
             throw new InvalidArgumentException("Duplicate trait: {$id}");
         }
-        if (! in_array($trait['kind'] ?? null, ['theme', 'role'], true)) {
-            throw new InvalidArgumentException("Trait {$id}: kind must be theme or role.");
+        if (! in_array($trait['kind'] ?? null, ['theme', 'role', 'class'], true)) {
+            throw new InvalidArgumentException("Trait {$id}: kind must be theme, role or class.");
         }
         $last = 0;
         foreach ($trait['tiers'] ?? [] as $tier) {

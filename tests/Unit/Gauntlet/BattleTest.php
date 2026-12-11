@@ -288,3 +288,29 @@ it('counts a trait for more units when a bonus says so, once a unit of it is on 
     // and nothing happens for a trait nobody on the board has
     expect($first([...put('dummy', '0,1'), 'bonus' => ['counts_duo' => 5]]))->toBeInt();
 });
+
+it('gives Veteran to units of two stars or more and counts them one by one', function () {
+    $reg = registryOf([
+        unitDef('vet', ['stats' => ['hp' => 100, 'attack' => 10, 'range' => 1]]),
+        unitDef('dummy', ['stats' => ['hp' => 100000, 'attack' => 0, 'range' => 1]]),
+    ], [['id' => 'veteran', 'name' => 'Veteran', 'kind' => 'class', 'tiers' => [['count' => 2, 'buffs' => ['attack_pct' => 100]]]]]);
+    $first = fn (array $board) => collect(ofType(Battle::run(Arena::standard(), $board, [put('dummy', '0,0')], $reg)->events, 'damage'))->firstWhere('id', 3)['amount'];
+
+    // two one-star copies are no veterans; two copies of two stars are, though they are the same unit
+    $plain = $first([put('vet', '0,1'), put('vet', '1,1')]);
+    $starred = $first([put('vet', '0,1', 2), put('vet', '1,1', 2)]);
+    expect($starred)->toBeGreaterThan($plain * 2);
+    // one veteran is not enough
+    expect($first([put('vet', '0,1', 2), put('vet', '1,1')]))->toBe(intdiv(10 * 180, 100));
+});
+
+it('makes an Engineer\'s summons more and stronger', function () {
+    $summon = ['type' => 'summon', 'to' => 'self', 'kind' => 'drone', 'count' => 1, 'hp' => 100, 'attack' => 10, 'range' => 1, 'attack_interval' => 10, 'move_interval' => 5, 'armor' => 0, 'lifetime' => 0];
+    $reg = registryOf([
+        unitDef('keeper', ['traits' => ['eng'], 'stats' => ['hp' => 400, 'attack' => 1, 'range' => 1], 'energy' => ['max' => 10, 'start' => 10, 'per_attack' => 0], 'ability' => ['name' => 'Deploy', 'text' => 'x', 'effects' => [$summon]]]),
+        unitDef('wall', ['stats' => ['hp' => 3000, 'attack' => 1, 'range' => 1]]),
+    ], [['id' => 'eng', 'name' => 'Eng', 'kind' => 'class', 'tiers' => [['count' => 1, 'buffs' => [], 'rules' => ['summon_pct' => 50, 'summon_extra' => 1]]]]]);
+    $spawns = ofType(Battle::run(Arena::standard(), [put('keeper', '0,1')], [put('wall', '0,-1')], $reg)->events, 'spawn');
+
+    expect(array_slice($spawns, 0, 2))->toHaveCount(2)->and($spawns[0]['max_hp'])->toBe(150);
+});

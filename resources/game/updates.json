@@ -23,6 +23,10 @@
             {
                 "tag": "Rules",
                 "text": "Eight new relics (Siege Banner, Hunter's Trophy and so on) make a trait count as one more unit, which can reach the new six-unit step."
+            },
+            {
+                "tag": "Rules",
+                "text": "Five new traits: Engineer (stronger and extra summons), Caster (ultimates come sooner), Machine (armor and an opening shield), Organic (regeneration and thorns) and Veteran (counts your units of two stars or more, and buffs them)."
             }
         ]
     },

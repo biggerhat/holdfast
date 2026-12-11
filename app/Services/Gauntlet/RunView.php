@@ -137,9 +137,9 @@ final class RunView
     private function traits(RunEngine $run): array
     {
         $units = [];
-        foreach ($run->board as $held) {
-            foreach ($this->registry->unit($held['unit'])['traits'] as $trait) {
-                $units[$trait][$held['unit']] = true;
+        foreach ($run->board as $hex => $held) {
+            foreach ([...$this->registry->unit($held['unit'])['traits'], ...($held['star'] >= 2 && isset($this->registry->traits()[UnitRegistry::VETERAN]) ? [UnitRegistry::VETERAN] : [])] as $trait) {
+                $units[$trait][$trait === UnitRegistry::VETERAN ? $hex : $held['unit']] = true;
             }
         }
         $extra = [];

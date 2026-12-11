@@ -6,7 +6,8 @@
         "tier": 1,
         "traits": [
             "siege",
-            "frontline"
+            "frontline",
+            "machine"
         ],
         "stats": {
             "hp": 750,
@@ -78,7 +79,8 @@
         "tier": 2,
         "traits": [
             "siege",
-            "ranged"
+            "ranged",
+            "machine"
         ],
         "stats": {
             "hp": 520,
@@ -342,7 +344,8 @@
         "tier": 2,
         "traits": [
             "control",
-            "support"
+            "support",
+            "caster"
         ],
         "stats": {
             "hp": 760,
@@ -408,7 +411,8 @@
         "tier": 1,
         "traits": [
             "roots",
-            "frontline"
+            "frontline",
+            "organic"
         ],
         "stats": {
             "hp": 650,
@@ -474,7 +478,8 @@
         "tier": 2,
         "traits": [
             "swarm",
-            "ranged"
+            "ranged",
+            "engineer"
         ],
         "stats": {
             "hp": 680,
@@ -543,7 +548,8 @@
         "tier": 1,
         "traits": [
             "undying",
-            "frontline"
+            "frontline",
+            "organic"
         ],
         "stats": {
             "hp": 580,
@@ -605,7 +611,8 @@
         "tier": 2,
         "traits": [
             "flight",
-            "skirmisher"
+            "skirmisher",
+            "machine"
         ],
         "stats": {
             "hp": 520,
@@ -669,7 +676,8 @@
         "tier": 3,
         "traits": [
             "siege",
-            "frontline"
+            "frontline",
+            "machine"
         ],
         "stats": {
             "hp": 1150,
@@ -739,7 +747,8 @@
         "tier": 4,
         "traits": [
             "siege",
-            "ranged"
+            "ranged",
+            "caster"
         ],
         "stats": {
             "hp": 900,
@@ -1153,7 +1162,8 @@
         "tier": 1,
         "traits": [
             "control",
-            "ranged"
+            "ranged",
+            "caster"
         ],
         "stats": {
             "hp": 440,
@@ -1218,7 +1228,8 @@
         "tier": 3,
         "traits": [
             "control",
-            "support"
+            "support",
+            "caster"
         ],
         "stats": {
             "hp": 900,
@@ -1293,7 +1304,8 @@
         "tier": 5,
         "traits": [
             "control",
-            "ranged"
+            "ranged",
+            "caster"
         ],
         "stats": {
             "hp": 1000,
@@ -1361,7 +1373,8 @@
         "tier": 2,
         "traits": [
             "roots",
-            "support"
+            "support",
+            "organic"
         ],
         "stats": {
             "hp": 700,
@@ -1427,7 +1440,8 @@
         "tier": 3,
         "traits": [
             "roots",
-            "ranged"
+            "ranged",
+            "caster"
         ],
         "stats": {
             "hp": 820,
@@ -1501,7 +1515,8 @@
         "tier": 4,
         "traits": [
             "roots",
-            "frontline"
+            "frontline",
+            "organic"
         ],
         "stats": {
             "hp": 1150,
@@ -1570,7 +1585,8 @@
         "tier": 1,
         "traits": [
             "swarm",
-            "skirmisher"
+            "skirmisher",
+            "organic"
         ],
         "stats": {
             "hp": 400,
@@ -1640,7 +1656,8 @@
         "tier": 3,
         "traits": [
             "swarm",
-            "support"
+            "support",
+            "engineer"
         ],
         "stats": {
             "hp": 700,
@@ -1705,7 +1722,8 @@
         "tier": 4,
         "traits": [
             "swarm",
-            "ranged"
+            "ranged",
+            "engineer"
         ],
         "stats": {
             "hp": 800,
@@ -1780,7 +1798,8 @@
         "tier": 2,
         "traits": [
             "undying",
-            "frontline"
+            "frontline",
+            "organic"
         ],
         "stats": {
             "hp": 950,
@@ -1843,7 +1862,8 @@
         "tier": 3,
         "traits": [
             "undying",
-            "skirmisher"
+            "skirmisher",
+            "organic"
         ],
         "stats": {
             "hp": 760,
@@ -1913,7 +1933,8 @@
         "tier": 5,
         "traits": [
             "undying",
-            "frontline"
+            "frontline",
+            "organic"
         ],
         "stats": {
             "hp": 1250,
@@ -1981,7 +2002,8 @@
         "tier": 1,
         "traits": [
             "flight",
-            "ranged"
+            "ranged",
+            "machine"
         ],
         "stats": {
             "hp": 430,
@@ -2044,7 +2066,8 @@
         "tier": 3,
         "traits": [
             "flight",
-            "ranged"
+            "ranged",
+            "machine"
         ],
         "stats": {
             "hp": 740,
@@ -2115,7 +2138,8 @@
         "tier": 4,
         "traits": [
             "flight",
-            "skirmisher"
+            "skirmisher",
+            "machine"
         ],
         "stats": {
             "hp": 700,
@@ -2372,7 +2396,8 @@
         "tier": 3,
         "traits": [
             "flight",
-            "support"
+            "support",
+            "engineer"
         ],
         "stats": {
             "hp": 700,
@@ -2436,7 +2461,8 @@
         "tier": 2,
         "traits": [
             "siege",
-            "frontline"
+            "frontline",
+            "engineer"
         ],
         "stats": {
             "hp": 700,
@@ -2506,7 +2532,8 @@
         "tier": 2,
         "traits": [
             "roots",
-            "support"
+            "support",
+            "engineer"
         ],
         "stats": {
             "hp": 600,

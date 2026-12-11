@@ -91,7 +91,7 @@ final class Battle
                     $bonusRules[$key] = $amount; // a rule (evade, opening haste...) the Commander grants
                 }
             }
-            foreach ($def['traits'] as $trait) {
+            foreach ($this->traitsOf($def, $star) as $trait) {
                 foreach ($buffs[$trait] ?? [] as $key => $amount) {
                     $carried[$key] += $amount;
                 }
@@ -143,9 +143,10 @@ final class Battle
     {
         $distinct = [];
         $extra = [];
-        foreach ($board as $placed) {
-            foreach ($this->registry->unit($placed['unit'])['traits'] as $trait) {
-                $distinct[$trait][$placed['unit']] = true;
+        foreach ($board as $i => $placed) {
+            foreach ($this->traitsOf($this->registry->unit($placed['unit']), $placed['star'] ?? 1) as $trait) {
+                // veterans are counted one by one, every other trait by distinct unit
+                $distinct[$trait][$trait === UnitRegistry::VETERAN ? $i : $placed['unit']] = true;
             }
             foreach ($placed['bonus'] ?? [] as $key => $amount) {
                 if (str_starts_with($key, UnitRegistry::COUNTS)) {
@@ -178,6 +179,17 @@ final class Battle
      * @param  array<string, array<string, mixed>>  $reached
      * @return array{0: array<string, int>, 1: ?array<string, mixed>}
      */
+    /**
+     * A unit's traits, and Veteran once it has two stars.
+     *
+     * @param  array<string, mixed>  $def
+     * @return list<string>
+     */
+    private function traitsOf(array $def, int $star): array
+    {
+        return $star >= 2 && isset($this->registry->traits()[UnitRegistry::VETERAN]) ? [...$def['traits'], UnitRegistry::VETERAN] : $def['traits'];
+    }
+
     private function rulesAndAbility(array $def, int $star, array $reached): array
     {
         $rules = [];
@@ -186,7 +198,7 @@ final class Battle
                 $rules[$rule] = ($rules[$rule] ?? 0) + $amount;
             }
         };
-        foreach ($def['traits'] as $trait) {
+        foreach ($this->traitsOf($def, $star) as $trait) {
             $add($reached[$trait]['rules'] ?? []);
         }
         $add($def['passive']['rules'] ?? []);
@@ -1152,12 +1164,14 @@ final class Battle
     {
         $free = array_filter($c->hex->within(3), fn (Hex $h) => $this->map->grid->contains($h) && $this->map->isPassable($h) && ! isset($this->occupied[$h->key()]));
         usort($free, fn (Hex $x, Hex $y) => [$c->hex->distanceTo($x), ...self::relative($c->side, $x)] <=> [$c->hex->distanceTo($y), ...self::relative($c->side, $y)]);
-        foreach (array_slice($free, 0, $effect['count']) as $hex) {
+        // an Engineer calls in more, and stronger, help
+        $strong = 100 + ($c->rules['summon_pct'] ?? 0);
+        foreach (array_slice($free, 0, $effect['count'] + ($c->rules['summon_extra'] ?? 0)) as $hex) {
             $id = count($this->units) + 1;
-            $hp = max(1, intdiv($effect['hp'] * $c->starPct, 100));
+            $hp = max(1, intdiv($effect['hp'] * $c->starPct * $strong, 10000));
             $unit = new Combatant(
                 $id, $c->side, $effect['kind'], 1, $hex, $hp,
-                intdiv($effect['attack'] * $c->starPct, 100), $effect['range'], max(1, $effect['attack_interval']), $effect['move_interval'],
+                intdiv($effect['attack'] * $c->starPct * $strong, 10000), $effect['range'], max(1, $effect['attack_interval']), $effect['move_interval'],
                 0, 0, null, 100, 0, armor: $effect['armor'],
             );
             $unit->summoned = true;

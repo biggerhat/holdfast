@@ -45,7 +45,7 @@ describe('the two games on one site', function () {
 
     it('explains the Gauntlet from the engine numbers and lists every unit and trait', function () {
         $this->get('/gauntlet/rules')->assertInertia(fn ($page) => $page->component('Gauntlet/Rules')->where('rules.startHp', Rules::START_HP)->where('rules.rounds', Rules::MAX_ROUNDS));
-        $this->get('/gauntlet/units')->assertInertia(fn ($page) => $page->component('Gauntlet/Units')->has('units', 38)->has('traits', 12)->has('commanders', 8));
+        $this->get('/gauntlet/units')->assertInertia(fn ($page) => $page->component('Gauntlet/Units')->has('units', 38)->has('traits', 17)->has('commanders', 8));
     });
 
     it('shows each Champion as a Commander on the characters page', function () {

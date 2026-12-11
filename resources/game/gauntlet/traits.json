@@ -398,5 +398,184 @@
                 }
             }
         ]
+    },
+    {
+        "id": "engineer",
+        "name": "Engineer",
+        "kind": "class",
+        "tiers": [
+            {
+                "count": 2,
+                "buffs": {
+                    "hp_pct": 10
+                },
+                "rules": {
+                    "summon_pct": 25
+                }
+            },
+            {
+                "count": 4,
+                "buffs": {
+                    "hp_pct": 15
+                },
+                "rules": {
+                    "summon_pct": 35,
+                    "summon_extra": 1
+                }
+            },
+            {
+                "count": 6,
+                "buffs": {
+                    "hp_pct": 30
+                },
+                "rules": {
+                    "summon_pct": 100,
+                    "summon_extra": 2
+                }
+            }
+        ]
+    },
+    {
+        "id": "caster",
+        "name": "Caster",
+        "kind": "role",
+        "tiers": [
+            {
+                "count": 2,
+                "buffs": {
+                    "attack_pct": 10
+                },
+                "rules": {
+                    "opening_energy": 15
+                }
+            },
+            {
+                "count": 4,
+                "buffs": {
+                    "attack_pct": 20
+                },
+                "rules": {
+                    "opening_energy": 25,
+                    "cast_refund": 20
+                }
+            },
+            {
+                "count": 6,
+                "buffs": {
+                    "attack_pct": 35
+                },
+                "rules": {
+                    "opening_energy": 35,
+                    "cast_refund": 40
+                }
+            }
+        ]
+    },
+    {
+        "id": "machine",
+        "name": "Machine",
+        "kind": "class",
+        "tiers": [
+            {
+                "count": 3,
+                "buffs": {
+                    "armor": 8
+                },
+                "rules": {
+                    "opening_ward_pct": 8
+                }
+            },
+            {
+                "count": 5,
+                "buffs": {
+                    "armor": 16
+                },
+                "rules": {
+                    "opening_ward_pct": 15
+                }
+            },
+            {
+                "count": 7,
+                "buffs": {
+                    "armor": 26
+                },
+                "rules": {
+                    "opening_ward_pct": 25,
+                    "aura_guard_pct": 10
+                }
+            }
+        ]
+    },
+    {
+        "id": "organic",
+        "name": "Organic",
+        "kind": "class",
+        "tiers": [
+            {
+                "count": 3,
+                "buffs": {
+                    "hp_pct": 10
+                },
+                "rules": {
+                    "regen_pm": 12
+                }
+            },
+            {
+                "count": 5,
+                "buffs": {
+                    "hp_pct": 20
+                },
+                "rules": {
+                    "regen_pm": 25,
+                    "thorns_pct": 10
+                }
+            },
+            {
+                "count": 7,
+                "buffs": {
+                    "hp_pct": 30
+                },
+                "rules": {
+                    "regen_pm": 40,
+                    "thorns_pct": 20
+                }
+            }
+        ]
+    },
+    {
+        "id": "veteran",
+        "name": "Veteran",
+        "kind": "class",
+        "tiers": [
+            {
+                "count": 2,
+                "buffs": {
+                    "hp_pct": 10,
+                    "attack_pct": 8
+                },
+                "rules": {}
+            },
+            {
+                "count": 4,
+                "buffs": {
+                    "hp_pct": 20,
+                    "attack_pct": 16
+                },
+                "rules": {
+                    "kill_attack_pct": 8
+                }
+            },
+            {
+                "count": 6,
+                "buffs": {
+                    "hp_pct": 30,
+                    "attack_pct": 25
+                },
+                "rules": {
+                    "kill_attack_pct": 12,
+                    "opening_energy": 20
+                }
+            }
+        ]
     }
 ]

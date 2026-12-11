@@ -23,6 +23,7 @@ const shown = computed(() =>
 );
 const roles = computed(() => props.traits.filter((t) => t.kind === 'role'));
 const themes = computed(() => props.traits.filter((t) => t.kind === 'theme'));
+const classes = computed(() => props.traits.filter((t) => t.kind === 'class'));
 </script>
 
 <template>
@@ -70,6 +71,7 @@ const themes = computed(() => props.traits.filter((t) => t.kind === 'theme'));
                 v-for="group in [
                     { title: 'Role traits', list: roles },
                     { title: 'Theme traits', list: themes },
+                    { title: 'Class traits', list: classes },
                 ]"
                 :key="group.title"
             >

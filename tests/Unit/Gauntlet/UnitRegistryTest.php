@@ -26,7 +26,8 @@ it('gives every shipped unit a real Commander as its theme and every trait a car
         array_push($used, ...$unit['traits']);
     }
 
-    expect(array_diff(array_keys($registry->traits()), $used))->toBe([]);
+    // Veteran is carried by no unit: every unit of two stars has it
+    expect(array_values(array_diff(array_keys($registry->traits()), $used)))->toBe([UnitRegistry::VETERAN]);
 });
 
 it('refuses bad data', function (array $units, array $traits = []) {
