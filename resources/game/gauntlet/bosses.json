@@ -1,35 +1,71 @@
 {
     "bosses": [
-        { "id": "ironhide", "name": "Ironhide", "text": "A wall of metal: far more health and armor.", "bonus": { "hp_pct": 30, "armor": 10 } },
+        {
+            "id": "ironhide",
+            "name": "Ironhide",
+            "text": "A wall of metal: far more health and armor, a turret at its back and walls across its half.",
+            "bonus": {
+                "hp_pct": 30,
+                "armor": 10
+            },
+            "adds": ["bulwark-turret"],
+            "walls": 2
+        },
         {
             "id": "swarm-mother",
             "name": "The Swarm Mother",
-            "text": "Attacks much faster, and faster still with every ally beside it.",
-            "bonus": { "attack_speed_pct": 15, "swarm_pct": 1 }
+            "text": "Attacks much faster, faster still with every ally beside it, and brings two of her brood.",
+            "bonus": {
+                "attack_speed_pct": 15,
+                "swarm_pct": 1
+            },
+            "adds": ["gnat-swarm", "gnat-swarm"]
         },
         {
             "id": "dread-marksman",
             "name": "The Dread Marksman",
-            "text": "Hits harder, crits often, and its crits hurt.",
-            "bonus": { "attack_pct": 25, "crit_pct": 20, "crit_dmg_pct": 50 }
+            "text": "Hits harder, crits often and its crits hurt; a spotter guards its aim.",
+            "bonus": {
+                "attack_pct": 25,
+                "crit_pct": 20,
+                "crit_dmg_pct": 50
+            },
+            "adds": ["spotter"]
         },
         {
             "id": "phantom-regent",
             "name": "The Phantom Regent",
-            "text": "Dodges attacks and opens the fight fast.",
-            "bonus": { "evade_pct": 10, "opening_haste": 20, "attack_speed_pct": 5 }
+            "text": "Dodges attacks and opens fast, with a Nightwatch at its side.",
+            "bonus": {
+                "evade_pct": 10,
+                "opening_haste": 20,
+                "attack_speed_pct": 5
+            },
+            "adds": ["nightwatch"]
         },
         {
             "id": "siege-titan",
             "name": "The Siege Titan",
-            "text": "Huge health, thorns that return damage, and slow regeneration.",
-            "bonus": { "hp_pct": 40, "thorns_pct": 15, "regen_pm": 5 }
+            "text": "Huge health, thorns that return damage and slow regeneration, behind a turret and a wall.",
+            "bonus": {
+                "hp_pct": 40,
+                "thorns_pct": 15,
+                "regen_pm": 5
+            },
+            "adds": ["bulwark-turret"],
+            "walls": 1
         },
         {
             "id": "overmind",
             "name": "The Overmind",
-            "text": "Starts with Energy, steals life, and is stronger all round.",
-            "bonus": { "opening_energy": 25, "lifesteal_pct": 6, "hp_pct": 10, "attack_pct": 10 }
+            "text": "Starts with Energy, steals life, is stronger all round and fields a Drone Carrier.",
+            "bonus": {
+                "opening_energy": 25,
+                "lifesteal_pct": 6,
+                "hp_pct": 10,
+                "attack_pct": 10
+            },
+            "adds": ["drone-carrier"]
         }
     ]
 }
