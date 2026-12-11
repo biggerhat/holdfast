@@ -6,6 +6,7 @@ use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\Run\Rules;
 use App\Game\Gauntlet\Run\RunBotDriver;
 use App\Game\Gauntlet\Run\RunEngine;
+use App\Game\Gauntlet\Run\UnitLedger;
 use App\Game\Gauntlet\UnitRegistry;
 use Illuminate\Console\Command;
 
@@ -14,7 +15,7 @@ class GauntletSimulate extends Command
     protected $signature = 'gauntlet:simulate
         {--runs=200 : Runs to play with the shop bot}
         {--seed=1 : The first run seed; run n uses seed + n}
-        {--bot=basic : How well the shop bot plays: basic, smart (tests swaps against made-up opponents: fair, slow) or oracle (rehearses the real fight and rearranges: a ceiling, slow)}
+        {--bot=basic : How well the shop bot plays: basic, stars (plays for merges), smart (tests swaps against made-up opponents: fair, slow) or oracle (rehearses the real fight and rearranges: a ceiling, slow)}
         {--only= : With --picks, give every run this one pick (like commander:graviton) and cycle the other two kinds, so picks are compared on the same seeds}
         {--solo : Play one opponent a round as before, with no table of eight}
         {--picks : Give each run a Commander, Coach and Sponsor (cycling through them all) and report how each does}';
@@ -34,6 +35,7 @@ class GauntletSimulate extends Command
         $traits = [];
         $byPick = [];
         $byRound = [];
+        $ledger = [];
         $catalogue = $this->option('picks') ? Picks::default($registry) : null;
 
         for ($n = 0; $n < $runs; $n++) {
@@ -62,6 +64,7 @@ class GauntletSimulate extends Command
                 $byPick["{$kind}:{$id}"]['rounds'] = ($byPick["{$kind}:{$id}"]['rounds'] ?? 0) + $run->round;
                 $byPick["{$kind}:{$id}"]['won'] = ($byPick["{$kind}:{$id}"]['won'] ?? 0) + ($run->status === 'won' ? 1 : 0);
             }
+            $ledger = UnitLedger::add($ledger, $run->stats);
             foreach ($run->history as $fight) {
                 $win = $fight['winner'] === 'a' ? 1 : 0;
                 $row = &$byRound[$fight['round']];
@@ -100,6 +103,8 @@ class GauntletSimulate extends Command
             'average_level' => round($levels / $runs, 2),
             'picks' => collect($byPick)->map(fn (array $r) => ['runs' => $r['runs'], 'average_round' => round($r['rounds'] / $r['runs'], 1), 'won_pct' => round(100 * $r['won'] / $r['runs'], 1)])->sortKeys()->all(),
             'rounds' => collect($byRound)->sortKeys()->map(fn (array $r) => ['fights' => $r['fights'], 'win_pct' => round(100 * $r['wins'] / $r['fights'], 1), 'power' => round($r['power'] / $r['fights'], 1), 'enemy_power' => round($r['enemy'] / $r['fights'], 1), 'starred' => round($r['starred'] / $r['fights'], 2)])->all(),
+            // per unit and star level, from the fights' logs: what one copy did in one fight (see UnitLedger)
+            'unit_stats' => collect($ledger)->map(fn (array $s) => ['appearances' => $s['fights']] + collect(array_diff_key($s, ['fights' => 1]))->map(fn (int $v) => round($v / $s['fights'], 1))->all())->sortKeys()->all(),
             'units' => $rate($units),
             'traits' => $rate($traits),
         ], JSON_PRETTY_PRINT));

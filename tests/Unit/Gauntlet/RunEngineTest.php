@@ -788,3 +788,16 @@ it('keeps what each kind of unit did, for the last fight and the whole run, and 
     $again->act(1, ['type' => 'ready']);
     expect($again->stats['husk:1']['fights'])->toBe(2)->and($again->stats['husk:1']['damage'])->toBeGreaterThanOrEqual($first['damage']);
 });
+
+it('plays whole runs with the merge-seeking bot, ends them, and keeps the ledger of every fight', function () {
+    $registry = UnitRegistry::default();
+    $run = RunEngine::start(11, $registry, lobby: true);
+    $bot = new RunBotDriver($registry, 'stars');
+    for ($guard = 0; ! $run->isFinished() && $guard < Rules::MAX_ROUNDS + 5; $guard++) {
+        $bot->act($run);
+    }
+
+    expect($run->isFinished())->toBeTrue()
+        ->and(max(array_column($run->stats, 'fights')))->toBeGreaterThan(0)
+        ->and(array_sum(array_column($run->stats, 'damage')))->toBeGreaterThan(0);
+});
