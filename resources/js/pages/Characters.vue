@@ -138,10 +138,12 @@ const bar = (n: number, max: number) => `${Math.min(100, (n / max) * 100)}%`;
                             :key="label as string"
                         >
                             <dt class="text-xs uppercase tracking-wide text-slate-400">{{ label }}</dt>
-                            <dd class="hud-num text-xl">{{ val }}</dd>
-                            <div class="mt-1 h-1.5 bg-slate-800">
-                                <div class="h-full" :style="{ width: bar(val as number, max as number), background: colour as string }"></div>
-                            </div>
+                            <dd>
+                                <span class="hud-num text-xl">{{ val }}</span>
+                                <div class="mt-1 h-1.5 bg-slate-800">
+                                    <div class="h-full" :style="{ width: bar(val as number, max as number), background: colour as string }"></div>
+                                </div>
+                            </dd>
                         </div>
                     </dl>
 
