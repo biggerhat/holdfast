@@ -26,7 +26,7 @@ final class Rules
     /** A boss gets this much of its strengths (in percent) at the first boss round, and this much more at each later one. */
     public const BOSS_BASE_PCT = 100;
 
-    public const BOSS_STEP_PCT = 12;
+    public const BOSS_STEP_PCT = 8;
 
     /** @return array<string, int> a boss's `bonus` as it stands in this round: the later the boss, the more of it */
     public static function bossBonus(array $bonus, int $round): array
@@ -148,9 +148,18 @@ final class Rules
         return $power;
     }
 
-    /** Health lost to a won fight: a little more every few rounds, plus the tier of every unit the winner still has (a starred unit counts once). */
+    /** The most a survivor-tier total adds to a loss: late boards are full of high tiers, and one loss should not take most of a run's health. */
+    public const MAX_SURVIVOR_DAMAGE = 10;
+
+    /** Health lost to a lost fight: a little more every few rounds, plus the tier of every unit the winner still has (a starred unit counts once), up to a cap. */
     public static function fightDamage(int $round, int $survivorTiers): int
     {
-        return 2 + intdiv($round, 3) + $survivorTiers;
+        return 2 + intdiv($round, 5) + min($survivorTiers, self::MAX_SURVIVOR_DAMAGE);
+    }
+
+    /** What is left after a loss: a hit that would end a run that still has health leaves 1, so the run ends on a second loss, never on the first big one. */
+    public static function healthAfter(int $hp, int $damage): int
+    {
+        return $hp > 1 && $hp - $damage <= 0 ? 1 : max(0, $hp - $damage);
     }
 }

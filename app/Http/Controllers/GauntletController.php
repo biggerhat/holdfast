@@ -9,6 +9,7 @@ use App\Game\Gauntlet\Battle\BoardSpec;
 use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\Run\Rules;
 use App\Game\Gauntlet\UnitRegistry;
+use App\Models\Game;
 use App\Models\GauntletResult;
 use App\Services\Gauntlet\RunView;
 use Illuminate\Http\Request;
@@ -56,7 +57,7 @@ class GauntletController extends Controller
         // each Commander's units, cheapest first, so the start page can show what a theme brings
         $units = collect(UnitRegistry::default()->units())->sortBy('tier')->groupBy('theme', preserveKeys: true)->map(fn ($list) => $list->keys()->values()->all())->all();
 
-        return Inertia::render('Gauntlet/Index', ['last' => $request->cookie('gauntlet_run'), 'picks' => $views->picks($picks), 'themeUnits' => $units, 'units' => $views->catalogue()]);
+        return Inertia::render('Gauntlet/Index', ['last' => Game::playableRun($request->cookie('gauntlet_run')), 'picks' => $views->picks($picks), 'themeUnits' => $units, 'units' => $views->catalogue()]);
     }
 
     /** Watch one fight between two boards written as text (see BoardSpec). Nothing is stored. */

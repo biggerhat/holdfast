@@ -14,7 +14,7 @@ class GauntletSimulate extends Command
     protected $signature = 'gauntlet:simulate
         {--runs=200 : Runs to play with the shop bot}
         {--seed=1 : The first run seed; run n uses seed + n}
-        {--bot=basic : How well the shop bot plays: basic or oracle (rehearses each fight and rearranges: slow)}
+        {--bot=basic : How well the shop bot plays: basic, smart (tests swaps against made-up opponents: fair, slow) or oracle (rehearses the real fight and rearranges: a ceiling, slow)}
         {--only= : With --picks, give every run this one pick (like commander:graviton) and cycle the other two kinds, so picks are compared on the same seeds}
         {--picks : Give each run a Commander, Coach and Sponsor (cycling through them all) and report how each does}';
 

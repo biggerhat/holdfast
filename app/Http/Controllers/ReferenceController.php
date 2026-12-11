@@ -6,6 +6,7 @@ use App\Game\Cards\CardRegistry;
 use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Rules\RuleSet;
+use App\Models\Game;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -26,7 +27,7 @@ class ReferenceController extends Controller
                 'id' => $c['id'], 'name' => $c['name'], 'archetype' => $c['archetype'] ?? null,
                 'commander' => $commanders->get($c['id'])['text'] ?? null, 'units' => count($themes->get($c['id'], [])),
             ])->values(),
-            'lastRun' => $request->cookie('gauntlet_run'),
+            'lastRun' => Game::playableRun($request->cookie('gauntlet_run')),
         ]);
     }
 

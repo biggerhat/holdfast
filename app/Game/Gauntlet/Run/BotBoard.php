@@ -30,7 +30,7 @@ final class BotBoard
     /** The power of the opponent in round 0, and what it gains every round (in hundredths). */
     private const POWER_BASE = 2;
 
-    public const POWER_PER_ROUND_PCT = 240;
+    public const POWER_PER_ROUND_PCT = 290;
 
     /** How far past the target one upgrade may take a board. */
     private const OVERSHOOT = 3;
