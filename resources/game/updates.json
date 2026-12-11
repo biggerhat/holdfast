@@ -1,6 +1,17 @@
 [
     {
         "date": "2026-12-11",
+        "title": "Visitors come to the camp",
+        "summary": "Every few rounds someone arrives before the shop opens, and you answer one of two ways.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "In round 3 and every fifth round after, a visitor comes to the camp before the shop opens: a merchant, a veteran, a supply cache, a stray recruit, a gambler or a field medic. Pick one of two answers: gold, experience, health, free rerolls or a free unit. You cannot fight until you answer."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-11",
         "title": "Over-populate the board, unit stats, and experience in the shop",
         "summary": "Shop with a crowded board, see how each unit performs, and see how close the next level is.",
         "items": [

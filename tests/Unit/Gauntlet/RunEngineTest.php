@@ -3,6 +3,7 @@
 use App\Game\Engine\RuleViolation;
 use App\Game\Gauntlet\Battle\Arena;
 use App\Game\Gauntlet\Run\BotBoard;
+use App\Game\Gauntlet\Run\Events;
 use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\Run\Rand;
 use App\Game\Gauntlet\Run\Relics;
@@ -787,4 +788,98 @@ it('keeps what each kind of unit did, for the last fight and the whole run, and 
     expect($again->stats)->toBe($run->stats)->and($again->lastStats)->toBe($run->lastStats);
     $again->act(1, ['type' => 'ready']);
     expect($again->stats['husk:1']['fights'])->toBe(2)->and($again->stats['husk:1']['damage'])->toBeGreaterThanOrEqual($first['damage']);
+});
+
+/** A run at the start of a round, with that round's opponent and shop event made. */
+function atRound(int $round, int $seed = 11, array $change = []): RunEngine
+{
+    $state = picked(seed: $seed)->toArray();
+    $state['round'] = $round;
+    foreach ($change as $key => $value) {
+        $state[$key] = $value;
+    }
+    $run = RunEngine::fromArray($state);
+    (new ReflectionMethod($run, 'beginRound'))->invoke($run);
+
+    return $run;
+}
+
+it('meets someone at the camp in rounds 3, 8, 13 and so on, once each in a run, and refuses a fight before answering', function () {
+    $ids = [];
+    foreach (range(1, Rules::MAX_ROUNDS) as $round) {
+        $run = atRound($round);
+        expect($run->event !== null)->toBe(in_array($round, [3, 8, 13, 18, 23, 28], true));
+        if ($run->event !== null) {
+            $ids[] = $run->event;
+        }
+    }
+    expect($ids)->toHaveCount(6)->and(array_unique($ids))->toHaveCount(6);
+
+    $run = atRound(3);
+    expect(fn () => $run->act(RunEngine::SEAT, ['type' => 'fight']))->toThrow(RuleViolation::class, 'Answer the camp')
+        ->and(fn () => $run->act(RunEngine::SEAT, ['type' => 'ready']))->toThrow(RuleViolation::class, 'Answer the camp');
+});
+
+it('applies an answer: gold, health, experience, rerolls and a free unit from the pool', function () {
+    $answer = function (string $id, int $index, array $change = []) {
+        $round = 3;
+        $run = atRound($round, 11, $change);
+        $state = $run->toArray();
+        $state['event'] = $id;
+        $run = RunEngine::fromArray($state);
+        $before = ['gold' => $run->gold, 'hp' => $run->hp, 'xp' => $run->xp, 'free' => $run->freeRerolls, 'units' => count(array_filter($run->bench))];
+        $run->act(RunEngine::SEAT, ['type' => 'event', 'index' => $index]);
+
+        return [$run, $before];
+    };
+
+    [$run, $before] = $answer('supply-cache', 0);
+    expect($run->gold)->toBe($before['gold'] + 4)->and($run->event)->toBeNull();
+    [$run, $before] = $answer('supply-cache', 1);
+    expect($run->freeRerolls)->toBe($before['free'] + 3);
+    [$run, $before] = $answer('old-veteran', 0, ['hp' => 30]);
+    expect($run->hp)->toBe(28)->and($run->xp + ($run->level - 2) * 100)->toBeGreaterThan($before['xp']);
+    [$run, $before] = $answer('field-medic', 0, ['hp' => 38]);
+    expect($run->hp)->toBe(Rules::START_HP);
+    [$run, $before] = $answer('stray-recruit', 0);
+    $held = fn (RunEngine $r) => count(array_filter($r->bench)) + count($r->board);
+    expect($held($run))->toBe($before['units'] + count(atRound(3)->board) + 1);
+    [$run, $before] = $answer('travelling-merchant', 0, ['gold' => 5]);
+    expect($run->gold)->toBe(2);
+});
+
+it('refuses an answer the player cannot afford or has no bench room for, and a bad index', function () {
+    $run = RunEngine::fromArray([...atRound(3, 11, ['gold' => 1])->toArray(), 'event' => 'travelling-merchant']);
+    expect(fn () => $run->act(RunEngine::SEAT, ['type' => 'event', 'index' => 0]))->toThrow(RuleViolation::class, 'Not enough gold')
+        ->and(fn () => $run->act(RunEngine::SEAT, ['type' => 'event', 'index' => 7]))->toThrow(RuleViolation::class)
+        ->and($run->event)->toBe('travelling-merchant');
+
+    $full = atRound(3, 11, ['gold' => 9, 'bench' => array_fill(0, Rules::BENCH_SIZE, ['unit' => 'husk', 'star' => 1])]);
+    $full = RunEngine::fromArray([...$full->toArray(), 'event' => 'stray-recruit']);
+    expect(fn () => $full->act(RunEngine::SEAT, ['type' => 'event', 'index' => 0]))->toThrow(RuleViolation::class, 'bench is full');
+
+    $none = RunEngine::fromArray([...atRound(3)->toArray(), 'event' => null]);
+    expect(fn () => $none->act(RunEngine::SEAT, ['type' => 'event', 'index' => 0]))->toThrow(RuleViolation::class, 'Nobody');
+});
+
+it('rolls a gamble from the seed, so the same run gets the same result', function () {
+    $roll = function () {
+        $run = RunEngine::fromArray([...atRound(3, 11, ['gold' => 10])->toArray(), 'event' => 'gambler']);
+        $run->act(RunEngine::SEAT, ['type' => 'event', 'index' => 0]);
+
+        return $run->gold;
+    };
+
+    expect($roll())->toBe($roll())->and([16, 7])->toContain($roll());
+});
+
+it('reads events that are valid and refuses ones that are not', function () {
+    expect(count(Events::default()->pick(11, 3)['choices']))->toBeGreaterThanOrEqual(2);
+    $event = fn (array $choice) => [['id' => 'e', 'name' => 'E', 'text' => 'e', 'choices' => [['label' => 'a', 'text' => 'a', 'gold' => 1], ['label' => 'b', 'text' => 'b', ...$choice]]]];
+
+    expect(new Events($event(['xp' => 1])))->toBeInstanceOf(Events::class)
+        ->and(fn () => new Events($event(['power' => 1])))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new Events($event(['unit_tier' => 9])))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new Events($event(['gamble' => ['pct' => 0, 'win' => 1, 'lose' => 1]])))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new Events([['id' => 'e', 'name' => 'E', 'text' => 'e', 'choices' => [['label' => 'a', 'text' => 'a']]]]))->toThrow(InvalidArgumentException::class);
 });

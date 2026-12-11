@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BenchStrip from '@/components/gauntlet/BenchStrip.vue';
+import EventDialog from '@/components/gauntlet/EventDialog.vue';
 import FightStage from '@/components/gauntlet/FightStage.vue';
 import ReplayBoard from '@/components/gauntlet/ReplayBoard.vue';
 import RunHud from '@/components/gauntlet/RunHud.vue';
@@ -239,9 +240,14 @@ const startReal = () => {
 };
 const testFight = () =>
     !props.run.offer &&
+    !props.run.event &&
     send({ type: 'rehearse' }, { only: ['run', 'lastFight'], after: () => ((stage.value = 'test'), (shopOpen.value = false), clear()) });
 const ready = () =>
-    !props.run.offer && !fighting.value && !surplus.value && send({ type: 'fight' }, { only: ['run', 'lastFight'], after: startReal });
+    !props.run.offer &&
+    !props.run.event &&
+    !fighting.value &&
+    !surplus.value &&
+    send({ type: 'fight' }, { only: ['run', 'lastFight'], after: startReal });
 const watchAgain = () => router.reload({ only: ['lastFight'], onSuccess: () => ((stage.value = 'again'), (shopOpen.value = false)) });
 /** Ask for the payout, once the replay has ended (a request already on its way finishes first). */
 function collect() {
@@ -258,11 +264,18 @@ watch(
 function leaveStage() {
     const was = stage.value;
     stage.value = 'off';
-    if (was === 'real' && !over.value && !props.run.offer) shopOpen.value = true;
+    if (was === 'real' && !over.value && !props.run.offer && !props.run.event) shopOpen.value = true;
 }
 // a reward is chosen before the shop opens
 watch(
     () => props.run.offer,
+    (now, was) => {
+        if (was && !now && !over.value && !props.run.event) shopOpen.value = true;
+    },
+);
+// and so is the camp's visitor
+watch(
+    () => props.run.event,
     (now, was) => {
         if (was && !now && !over.value) shopOpen.value = true;
     },
@@ -504,7 +517,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                         <button
                             type="button"
                             class="rounded-sm border border-amber-300 px-4 py-2 text-sm font-bold uppercase text-amber-200 hover:bg-slate-800 disabled:opacity-40"
-                            :disabled="over || !!run.offer"
+                            :disabled="over || !!run.offer || !!run.event"
                             data-testid="open-shop"
                             @click="shopOpen = true"
                         >
@@ -521,7 +534,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                         <button
                             type="button"
                             class="rounded-sm bg-fuchsia-400 px-6 py-2 font-bold uppercase tracking-wide text-slate-950 hover:bg-fuchsia-300 disabled:opacity-40"
-                            :disabled="over || busy || !!run.offer || fighting || surplus > 0"
+                            :disabled="over || busy || !!run.offer || !!run.event || fighting || surplus > 0"
                             :title="surplus ? `Bench ${surplus} unit${surplus === 1 ? '' : 's'} first` : undefined"
                             data-testid="ready"
                             @click="ready"
@@ -598,6 +611,13 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
             @skip="send({ type: 'skip_relic' })"
         />
 
+        <EventDialog
+            v-if="run.event && !run.offer && !over && stage === 'off' && !fighting"
+            :event="run.event"
+            :busy="busy"
+            @choose="(index) => send({ type: 'event', index })"
+        />
+
         <UnitStatsDialog v-if="statsOpen" :stats="run.unitStats" :units="units" @close="statsOpen = false" />
 
         <UnitDialog
@@ -610,7 +630,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
         />
 
         <ShopDialog
-            v-if="shopOpen && !over && !run.offer && stage === 'off' && !fighting"
+            v-if="shopOpen && !over && !run.offer && !run.event && stage === 'off' && !fighting"
             :run="run"
             :units="units"
             :trait-info="traitInfo"
@@ -655,7 +675,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                 <button
                     type="button"
                     class="rounded-sm border border-amber-300 px-3 py-2 text-xs font-bold uppercase text-amber-200 disabled:opacity-40"
-                    :disabled="busy || fighting || !!run.offer"
+                    :disabled="busy || fighting || !!run.offer || !!run.event"
                     @click="shopOpen = true"
                 >
                     Shop
@@ -663,7 +683,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                 <button
                     type="button"
                     class="ml-auto rounded-sm bg-fuchsia-400 px-5 py-2 text-sm font-bold uppercase text-slate-950 disabled:opacity-40"
-                    :disabled="busy || fighting || !!run.offer || surplus > 0"
+                    :disabled="busy || fighting || !!run.offer || !!run.event || surplus > 0"
                     @click="ready"
                 >
                     {{ surplus > 0 ? `Bench ${surplus}` : 'Fight' }}

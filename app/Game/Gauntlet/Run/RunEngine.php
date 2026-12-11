@@ -92,6 +92,9 @@ final class RunEngine implements GameEngine
     /** @var ?list<string> relics on offer after a boss, until one is taken (or the gold instead) */
     public ?array $offer = null;
 
+    /** The shop event waiting for an answer (its id), until a choice is made: no fight before that. */
+    public ?string $event = null;
+
     /** Rerolls the Coach still gives this round. */
     public int $freeRerolls = 0;
 
@@ -349,6 +352,7 @@ final class RunEngine implements GameEngine
             'collect' => $this->collect(),
             'relic' => $this->takeRelic($this->int($action, 'index')),
             'skip_relic' => $this->skipRelic(),
+            'event' => $this->chooseEvent($this->int($action, 'index')),
             default => throw new RuleViolation('Unknown action.'),
         };
     }
@@ -698,9 +702,7 @@ final class RunEngine implements GameEngine
      */
     private function testFight(): array
     {
-        if ($this->offer !== null) {
-            throw new RuleViolation('Choose your reward first.');
-        }
+        $this->assertAnswered();
         if ($this->effect('rehearsals') === 0) {
             throw new RuleViolation('Your Coach does not offer test fights.');
         }
@@ -734,9 +736,7 @@ final class RunEngine implements GameEngine
     private function fight(): array
     {
         $opponent = $this->opponent ?? throw new RuleViolation('No opponent is waiting.');
-        if ($this->offer !== null) {
-            throw new RuleViolation('Choose your reward first.');
-        }
+        $this->assertAnswered();
         if ($this->pending !== null) {
             throw new RuleViolation('The fight is already played: collect it.');
         }
@@ -885,6 +885,7 @@ final class RunEngine implements GameEngine
             $taken[$u['unit']] = ($taken[$u['unit']] ?? 0) + $this->pool->take($u['unit'], Rules::copies($u['star']));
         }
         $this->opponent = [...$opponent, 'taken' => $taken];
+        $this->event = Rules::isEventRound($this->round) ? Events::default()->pick($this->seed, $this->round)['id'] : null;
     }
 
     // --- the other players -----------------------------------------------------------------------------------------
@@ -1011,6 +1012,69 @@ final class RunEngine implements GameEngine
         return [new Event('standings', ['round' => $this->round, 'results' => $results, 'table' => $this->standings()])];
     }
 
+    /** A reward or a shop event waiting for an answer comes before any fight. */
+    private function assertAnswered(): void
+    {
+        if ($this->offer !== null) {
+            throw new RuleViolation('Choose your reward first.');
+        }
+        if ($this->event !== null) {
+            throw new RuleViolation('Answer the camp\'s visitor first.');
+        }
+    }
+
+    /** What a choice of the shop event would do to the run right now, or why it cannot be taken. @param  array<string, mixed>  $choice */
+    public function eventProblem(array $choice): ?string
+    {
+        if ($this->gold + ($choice['gold'] ?? 0) < 0) {
+            return 'Not enough gold.';
+        }
+        if (isset($choice['unit_tier']) && $this->freeBench() === null) {
+            return 'The bench is full.';
+        }
+
+        return null;
+    }
+
+    /** @return list<Event> */
+    private function chooseEvent(int $index): array
+    {
+        $event = Events::default()->event($this->event ?? throw new RuleViolation('Nobody is waiting for an answer.'));
+        $choice = $event['choices'][$index] ?? throw new RuleViolation('Pick one of the answers on offer.');
+        if (($problem = $this->eventProblem($choice)) !== null) {
+            throw new RuleViolation($problem);
+        }
+        $this->event = null;
+        $gold = $choice['gold'] ?? 0;
+        $won = null;
+        if (isset($choice['gamble'])) {
+            $won = Rand::draw($this->seed, 800000 + $this->round, 100) < $choice['gamble']['pct'];
+            $gold += $won ? $choice['gamble']['win'] : $choice['gamble']['lose'];
+        }
+        $this->gold = max(0, $this->gold + $gold);
+        $this->hp = max(1, min(Rules::START_HP, $this->hp + ($choice['hp'] ?? 0)));
+        $this->freeRerolls += $choice['rerolls'] ?? 0;
+        $out = [];
+        $unit = null;
+        if (isset($choice['unit_tier'])) {
+            // a random unit of that tier that is still in the pool
+            $left = array_keys($this->pool->available($choice['unit_tier']));
+            sort($left);
+            if ($left !== []) {
+                $unit = $left[Rand::draw($this->seed, 810000 + $this->round, count($left))];
+                $this->pool->take($unit);
+                $this->bench[$this->freeBench()] = ['unit' => $unit, 'star' => 1];
+                $out = $this->mergeAll();
+            }
+        }
+        $events = [new Event('event', ['event' => $event['id'], 'choice' => $index, 'gold' => $this->gold, 'hp' => $this->hp, 'unit' => $unit, 'won' => $won])];
+        if (($choice['xp'] ?? 0) > 0) {
+            array_push($events, ...$this->gainXp($choice['xp']));
+        }
+
+        return [...$events, ...$out];
+    }
+
     /** @return list<Event> */
     private function takeRelic(int $index): array
     {
@@ -1077,7 +1141,7 @@ final class RunEngine implements GameEngine
             'xp' => $this->xp, 'streak' => $this->streak, 'shop' => $this->shop, 'bench' => $this->bench, 'board' => $this->board, 'walls' => $this->walls,
             'pool' => $this->pool->toArray(), 'opponent' => $this->opponent, 'status' => $this->status, 'history' => $this->history,
             'picks' => $this->picks, 'free_rerolls' => $this->freeRerolls, 'rehearsals_left' => $this->rehearsalsLeft,
-            'relics' => $this->relics, 'offer' => $this->offer,
+            'relics' => $this->relics, 'offer' => $this->offer, 'event' => $this->event,
             'rivals' => $this->rivals, 'pairs' => $this->pairs, 'pending' => $this->pending, 'stats' => $this->stats, 'last_stats' => $this->lastStats, 'recent' => $this->recent, 'wins' => $this->wins, 'losses' => $this->losses, 'placement' => $this->placement,
         ];
     }
@@ -1096,6 +1160,7 @@ final class RunEngine implements GameEngine
         $run->rehearsalsLeft = $d['rehearsals_left'] ?? 0;
         $run->relics = $d['relics'] ?? [];
         $run->offer = $d['offer'] ?? null;
+        $run->event = $d['event'] ?? null;
         foreach (['rivals' => [], 'pairs' => [], 'pending' => null, 'stats' => [], 'recent' => [], 'wins' => 0, 'losses' => 0, 'placement' => null] as $field => $default) {
             $run->{$field} = $d[$field] ?? $default;
         }

@@ -37,7 +37,7 @@ class GauntletController extends Controller
     public function rules(Picks $picks): Response
     {
         return Inertia::render('Gauntlet/Rules', ['rules' => [
-            'startHp' => Rules::START_HP, 'startGold' => Rules::START_GOLD, 'startLevel' => Rules::START_LEVEL, 'maxLevel' => Rules::MAX_LEVEL, 'rounds' => Rules::MAX_ROUNDS, 'bossEvery' => Rules::BOSS_EVERY, 'relicChoices' => Rules::RELIC_CHOICES, 'skipGold' => Rules::RELIC_SKIP_GOLD,
+            'startHp' => Rules::START_HP, 'startGold' => Rules::START_GOLD, 'startLevel' => Rules::START_LEVEL, 'maxLevel' => Rules::MAX_LEVEL, 'rounds' => Rules::MAX_ROUNDS, 'bossEvery' => Rules::BOSS_EVERY, 'eventFrom' => Rules::EVENT_FROM, 'eventEvery' => Rules::EVENT_EVERY, 'relicChoices' => Rules::RELIC_CHOICES, 'skipGold' => Rules::RELIC_SKIP_GOLD,
             'shopSize' => Rules::SHOP_SIZE, 'bench' => Rules::BENCH_SIZE, 'rerollCost' => Rules::REROLL_COST, 'xpCost' => Rules::XP_COST, 'xpBought' => Rules::XP_BOUGHT,
             'income' => Rules::BASE_INCOME, 'interestPer' => Rules::INTEREST_PER, 'maxInterest' => Rules::MAX_INTEREST,
             'odds' => Rules::SHOP_ODDS, 'upgrades' => Rules::COMMANDER_UPGRADES,
