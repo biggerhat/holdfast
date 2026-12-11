@@ -46,7 +46,7 @@ final class Lobby
             $rivals[] = ['kind' => 'bot', 'game' => null, 'name' => $name, 'commander' => $commanders[Rand::draw($seed, 800 + $i, count($commanders))]['name'] ?? null];
         }
         foreach ($rivals as $i => &$r) {
-            $r += ['id' => $i + 1, 'seed' => $seed + 104729 * ($i + 1), 'scale' => 85 + Rand::draw($seed, 900 + $i, 31), 'hp' => Rules::START_HP, 'out' => null, 'wins' => 0, 'losses' => 0];
+            $r += ['id' => $i + 1, 'seed' => $seed + 104729 * ($i + 1), 'scale' => 100 + Rand::draw($seed, 900 + $i, 31), 'hp' => Rules::START_HP, 'out' => null, 'wins' => 0, 'losses' => 0];
         }
 
         return $rivals;

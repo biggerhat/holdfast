@@ -237,4 +237,4 @@ A unit's `theme` is a Commander's **id**, and two ids are not what players see: 
 - Each round `Lobby::pairs` pairs everyone still in (boss rounds pair only the rivals; the player faces the boss). An odd one out gets a bye. Rivals fight each other by simulation (`fightOthers`); damage between rivals is scaled by `Rules::RIVAL_DAMAGE_PCT` (55) so the table lasts.
 - A fight is two steps: `fight` plays it and stores `pending` (nothing else may be done meanwhile), `collect` applies health, streak, the table, income and the next round. `ready` does both; bots and the simulator use it. The page plays the replay on the deployment board and calls `collect` only when it ends.
 - Runs saved before this have no rivals and play one opponent at a time as before. `gauntlet:simulate --solo` keeps that mode; the default reports `average_placement` and `first_place`.
-- Measured (basic bot, 1024 runs): 22.5 rounds on average, first place 68%, average placement 2.07.
+- Rivals are bot boards at 100–130% of the normal curve. Measured: basic bot (1024 runs) 21.4 rounds, first place 51%; smart bot (256 runs) first place 74%, average placement 1.8.
