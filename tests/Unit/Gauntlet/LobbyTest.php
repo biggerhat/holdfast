@@ -23,12 +23,12 @@ function savedRuns(array $reached): OpponentSource
     {
         public function __construct(private array $reached) {}
 
-        public function ghost(int $round, int $power, int $seed): ?array
+        public function ghost(int $round, int $power, int $seed, ?int $rating = null): ?array
         {
             return null;
         }
 
-        public function rivals(int $count, int $seed): array
+        public function rivals(int $count, int $seed, ?int $rating = null): array
         {
             return array_map(fn (int $game) => ['game' => $game, 'name' => "Saved {$game}", 'commander' => 'Shade'], array_slice(array_keys($this->reached), 0, $count));
         }

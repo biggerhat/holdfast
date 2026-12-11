@@ -3,6 +3,7 @@
 use App\Game\Engine\RuleViolation;
 use App\Game\Gauntlet\Battle\Arena;
 use App\Game\Gauntlet\Run\BotBoard;
+use App\Game\Gauntlet\Run\OpponentSource;
 use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\Run\Rand;
 use App\Game\Gauntlet\Run\Relics;
@@ -787,4 +788,36 @@ it('keeps what each kind of unit did, for the last fight and the whole run, and 
     expect($again->stats)->toBe($run->stats)->and($again->lastStats)->toBe($run->lastStats);
     $again->act(1, ['type' => 'ready']);
     expect($again->stats['husk:1']['fights'])->toBe(2)->and($again->stats['husk:1']['damage'])->toBeGreaterThanOrEqual($first['damage']);
+});
+
+it('remembers the player\'s rating through a saved run, and asks the source for boards near it', function () {
+    $asked = [];
+    $source = new class($asked) implements OpponentSource
+    {
+        public function __construct(public array &$asked) {}
+
+        public function ghost(int $round, int $power, int $seed, ?int $rating = null): ?array
+        {
+            $this->asked[] = ['ghost', $rating];
+
+            return null;
+        }
+
+        public function rivals(int $count, int $seed, ?int $rating = null): array
+        {
+            $this->asked[] = ['rivals', $rating];
+
+            return [];
+        }
+
+        public function rival(int $game, int $round): ?array
+        {
+            return null;
+        }
+    };
+
+    $run = RunEngine::start(5, null, null, $source, lobby: true, rating: 135);
+    expect($run->rating)->toBe(135)->and(RunEngine::fromArray($run->toArray())->rating)->toBe(135)->and($asked)->toContain(['rivals', 135]);
+    $solo = RunEngine::start(5, null, null, $source, rating: 90);
+    expect($asked)->toContain(['ghost', 90]);
 });
