@@ -127,6 +127,14 @@
             {
                 "tag": "Rules",
                 "text": "Boss rounds: every fifth round the opponent is a boss with its own strengths (it is shown above the board). Beat one and choose one of three relics, which stay for the run, or take 5 gold instead."
+            },
+            {
+                "tag": "Rules",
+                "text": "Losing a fight now costs less late in a run (at most 18 health), and a hit that would end your run while you still have health leaves you on 1 instead, so a run always ends on a second loss. Opponents are a little tougher each round to match."
+            },
+            {
+                "tag": "Balance",
+                "text": "Relics, bosses, Commanders and a handful of units were retuned from thousands of simulated fights. The start page no longer offers to continue a run that has ended."
             }
         ]
     },

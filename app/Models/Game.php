@@ -92,6 +92,16 @@ class Game extends Model
         return $this->hasMany(GameEvent::class);
     }
 
+    /** The uuid of a Gauntlet run that can still be played (a run that has ended is not offered again), or null. */
+    public static function playableRun(?string $uuid): ?string
+    {
+        if ($uuid === null || $uuid === '') {
+            return null;
+        }
+
+        return self::query()->where('uuid', $uuid)->where('game_type', self::TYPE_GAUNTLET)->where('status', '!=', self::FINISHED)->value('uuid');
+    }
+
     public function isLobby(): bool
     {
         return $this->status === self::LOBBY;

@@ -726,3 +726,29 @@ it('reads relics and bosses that are valid and refuses ones that are not', funct
     expect(fn () => new Relics([['id' => 'x', 'name' => 'X', 'text' => 'x', 'bonus' => ['gold' => 1]]], [['id' => 'b', 'name' => 'B', 'text' => 'b', 'bonus' => ['hp_pct' => 1]]]))->toThrow(InvalidArgumentException::class);
     expect(fn () => new Relics([['id' => 'x', 'name' => 'X', 'text' => 'x']], [['id' => 'b', 'name' => 'B', 'text' => 'b', 'bonus' => ['hp_pct' => 1]]]))->toThrow(InvalidArgumentException::class);
 });
+
+it('caps what a lost fight costs and never ends a run with health left on the first big hit', function () {
+    expect(Rules::fightDamage(4, 1))->toBe(3)->and(Rules::fightDamage(30, 40))->toBe(2 + 6 + Rules::MAX_SURVIVOR_DAMAGE);
+    expect(Rules::healthAfter(30, 12))->toBe(18)->and(Rules::healthAfter(9, 31))->toBe(1)->and(Rules::healthAfter(1, 3))->toBe(0)->and(Rules::healthAfter(0, 3))->toBe(0);
+
+    $state = picked()->toArray();
+    $state['hp'] = 5;
+    $state['round'] = 25;
+    $state['board'] = [];
+    $state['opponent']['units'] = [['unit' => 'the-returned', 'hex' => '0,-2', 'star' => 3]];
+    $run = RunEngine::fromArray($state);
+    $run->act(RunEngine::SEAT, ['type' => 'ready']);
+    expect($run->hp)->toBe(1)->and($run->status)->toBe('shop')->and($run->history[0]['damage'])->toBe(4);
+    $run->act(RunEngine::SEAT, ['type' => 'ready']);
+    expect($run->status)->toBe('lost');
+});
+
+it('lets the smart bot test its board against made-up opponents without ever touching the real one', function () {
+    $run = picked(seed: 5);
+    $bot = new RunBot(UnitRegistry::default(), skill: 'smart');
+    $real = $run->opponent;
+    for ($i = 0; $i < 80 && $run->round === 1 && ! $run->isFinished(); $i++) {
+        $run->act(RunEngine::SEAT, $bot->nextAction($run));
+    }
+    expect($run->round)->toBe(2)->and($run->history[0]['opponent'])->toBe($real['label']);
+});

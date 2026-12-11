@@ -674,8 +674,9 @@ final class RunEngine implements GameEngine
         $damage = 0;
         if ($result->winner === 'b') {
             $tiers = array_sum(array_map(fn (array $s) => $this->registry->unit($s['unit'])['tier'], $result->survivors));
-            $damage = Rules::fightDamage($this->round, $tiers);
-            $this->hp = max(0, $this->hp - $damage);
+            $left = Rules::healthAfter($this->hp, Rules::fightDamage($this->round, $tiers));
+            $damage = $this->hp - $left;
+            $this->hp = $left;
         }
         $this->streak = match ($result->winner) {
             'a' => max(1, $this->streak + 1),
@@ -727,9 +728,9 @@ final class RunEngine implements GameEngine
      * @param  ?array<string, array{unit: string, star: int}>  $board  tile => unit
      * @param  ?list<string>  $walls
      */
-    public function rehearse(?array $board = null, ?array $walls = null): BattleResult
+    public function rehearse(?array $board = null, ?array $walls = null, ?array $against = null): BattleResult
     {
-        $opponent = $this->opponent ?? throw new RuleViolation('No opponent is waiting.');
+        $opponent = $against ?? $this->opponent ?? throw new RuleViolation('No opponent is waiting.');
         $map = Arena::standard();
         foreach ([...($walls ?? $this->walls), ...$opponent['walls']] as $edge) {
             [$a, $b] = $this->hexes($edge);
@@ -739,14 +740,14 @@ final class RunEngine implements GameEngine
 
         // a Coach that weakens the enemy takes that much health and attack off every unit it fights
         $weaken = $this->effect('enemy_weaken');
-        $against = $this->pickBlock('enemy');
+        $debuff = $this->pickBlock('enemy');
         if ($weaken > 0) {
-            $against['hp_pct'] = ($against['hp_pct'] ?? 0) - $weaken;
-            $against['attack_pct'] = ($against['attack_pct'] ?? 0) - $weaken;
+            $debuff['hp_pct'] = ($debuff['hp_pct'] ?? 0) - $weaken;
+            $debuff['attack_pct'] = ($debuff['attack_pct'] ?? 0) - $weaken;
         }
-        $enemy = array_map(function (array $u) use ($against) {
+        $enemy = array_map(function (array $u) use ($debuff) {
             $bonus = $u['bonus'] ?? [];
-            foreach ($against as $key => $amount) {
+            foreach ($debuff as $key => $amount) {
                 $bonus[$key] = ($bonus[$key] ?? 0) + $amount;
             }
 

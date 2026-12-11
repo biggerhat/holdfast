@@ -230,3 +230,18 @@ it('says how the opponent looks beside your board, and what a fight paid', funct
     holding($game, $seat->token)->get(route('gauntlet.runs.show', $game).'?'.http_build_query(['_']), ['X-Inertia' => 'true', 'X-Inertia-Partial-Component' => 'Gauntlet/Run', 'X-Inertia-Partial-Data' => 'lastFight', 'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(request())])
         ->assertJsonPath('props.lastFight.round', 1)->assertJsonPath('props.lastFight.income', fn ($income) => is_int($income) && $income >= 5);
 });
+
+it('offers a way back only to a run that can still be played', function () {
+    [$game] = newRun();
+    $with = fn () => test()->withCookie('gauntlet_run', $game->uuid);
+
+    $with()->get(route('gauntlet.index'))->assertInertia(fn (Assert $p) => $p->where('last', $game->uuid));
+    $with()->get('/')->assertInertia(fn (Assert $p) => $p->where('lastRun', $game->uuid));
+
+    $game->forceFill(['status' => Game::FINISHED])->save();
+    $with()->get(route('gauntlet.index'))->assertInertia(fn (Assert $p) => $p->where('last', null));
+    $with()->get('/')->assertInertia(fn (Assert $p) => $p->where('lastRun', null));
+
+    // a cookie that names nothing, or a game of the other kind, offers nothing
+    test()->withCookie('gauntlet_run', 'not-a-run')->get(route('gauntlet.index'))->assertInertia(fn (Assert $p) => $p->where('last', null));
+});

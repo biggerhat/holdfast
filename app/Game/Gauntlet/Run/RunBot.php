@@ -49,6 +49,17 @@ final class RunBot
         return $this->skill === 'oracle';
     }
 
+    /** 'smart' is a fair strong player: it tests swaps of its units against made-up opponents of the round, never the real one. */
+    private function smart(): bool
+    {
+        return $this->skill === 'smart';
+    }
+
+    /** How many made-up opponents the smart bot tests against, and how many swaps it may make. */
+    private const SMART_OPPONENTS = 2;
+
+    private const SMART_CHANGES = 2;
+
     /** Gold kept back from the shop for interest. */
     private function reserve(RunEngine $run): int
     {
@@ -146,7 +157,7 @@ final class RunBot
             }
         }
 
-        if (($this->oracle() || $run->effect('rehearsals') > 0) && ! $this->planned) {
+        if (($this->oracle() || $this->smart() || $run->effect('rehearsals') > 0) && ! $this->planned) {
             // the shop is done: rehearse the fight, and if it would be lost try walls and other places for the units
             $this->planned = true;
             $this->queue = $this->plan($run);
@@ -172,13 +183,18 @@ final class RunBot
         $board = $run->board;
         $walls = $run->walls;
         // the oracle may try anything; a Coach's test fights allow only so many tries, spent on changes picked at random
-        $tests = $this->oracle() ? PHP_INT_MAX : $run->effect('rehearsals');
-        $best = $this->score($run->rehearse($board, $walls));
+        $smart = $this->smart() && ! $this->oracle() && $run->effect('rehearsals') === 0;
+        $tests = $this->oracle() || $smart ? PHP_INT_MAX : $run->effect('rehearsals');
+        // the smart bot cannot see its opponent: it tries made-up ones of the round (a boss is on show, so it is the real one)
+        $against = $smart ? $this->samples($run) : [null];
+        $score = fn (array $b, array $w): int => array_sum(array_map(fn ($opp) => $this->score($run->rehearse($b, $w, $opp)), $against));
+        $best = $score($board, $walls);
         $tests--;
         $actions = [];
-        for ($change = 0; $change < self::MAX_CHANGES && $best < self::WON && $tests > 0; $change++) {
+        $changes = $smart ? self::SMART_CHANGES : self::MAX_CHANGES;
+        for ($change = 0; $change < $changes && $best < self::WON * count($against) && $tests > 0; $change++) {
             $pick = null;
-            $candidates = [...$this->candidates($run, $board, $walls)];
+            $candidates = [...$this->candidates($run, $board, $walls, swapsOnly: $smart)];
             if ($tests < count($candidates)) {
                 $sample = [];
                 for ($i = 0; $i < $tests; $i++) {
@@ -188,9 +204,9 @@ final class RunBot
             }
             foreach ($candidates as [$action, $nextBoard, $nextWalls]) {
                 $tests--;
-                $score = $this->score($run->rehearse($nextBoard, $nextWalls));
-                if ($score > $best) {
-                    $best = $score;
+                $value = $score($nextBoard, $nextWalls);
+                if ($value > $best) {
+                    $best = $value;
                     $pick = [$action, $nextBoard, $nextWalls];
                 }
             }
@@ -259,6 +275,24 @@ final class RunBot
         return in_array($def['attack']['kind'] ?? 'normal', ['heal_ally', 'ward_ally', 'charge_ally'], true) ? max($base, 2) : $base;
     }
 
+    /**
+     * Made-up opponents for this round, as strong as a real one (`BotBoard`, other seeds). A boss is the one opponent known in advance.
+     *
+     * @return list<?array<string, mixed>>
+     */
+    private function samples(RunEngine $run): array
+    {
+        if (isset($run->opponent['boss'])) {
+            return [null];
+        }
+        $out = [];
+        for ($k = 1; $k <= self::SMART_OPPONENTS; $k++) {
+            $out[] = BotBoard::build($run->seed + 7919 * $k + 17, $run->round, $this->registry);
+        }
+
+        return $out;
+    }
+
     /** A fight won is worth more than any amount of health left in a lost one. */
     private function score(BattleResult $result): int
     {
@@ -278,10 +312,10 @@ final class RunBot
      * @param  list<string>  $walls
      * @return iterable<array{0: array<string, mixed>, 1: array<string, array{unit: string, star: int}>, 2: list<string>}>
      */
-    private function candidates(RunEngine $run, array $board, array $walls): iterable
+    private function candidates(RunEngine $run, array $board, array $walls, bool $swapsOnly = false): iterable
     {
         $zone = array_map(fn (Hex $h) => $h->key(), Arena::zone('a'));
-        if (count($walls) < $run->wallsAllowed()) {
+        if (! $swapsOnly && count($walls) < $run->wallsAllowed()) {
             $edges = [];
             foreach (Arena::zone('a') as $hex) {
                 foreach ($hex->neighbors() as $next) {
@@ -305,7 +339,7 @@ final class RunBot
                 [$next[$from], $next[$to]] = [$board[$to], $board[$from]];
                 yield [['type' => 'move', 'from' => ['zone' => 'board', 'ref' => $from], 'to' => ['zone' => 'board', 'ref' => $to]], $next, $walls];
             }
-            foreach ($zone as $free) {
+            foreach ($swapsOnly ? [] : $zone as $free) {
                 if (! isset($board[$free])) {
                     $next = $board;
                     unset($next[$from]);

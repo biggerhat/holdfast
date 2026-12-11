@@ -5,7 +5,7 @@
             "id": "swarm-mother",
             "name": "The Swarm Mother",
             "text": "Attacks much faster, and faster still with every ally beside it.",
-            "bonus": { "attack_speed_pct": 25, "swarm_pct": 2 }
+            "bonus": { "attack_speed_pct": 15, "swarm_pct": 1 }
         },
         {
             "id": "dread-marksman",
@@ -17,7 +17,7 @@
             "id": "phantom-regent",
             "name": "The Phantom Regent",
             "text": "Dodges attacks and opens the fight fast.",
-            "bonus": { "evade_pct": 20, "opening_haste": 40, "attack_speed_pct": 10 }
+            "bonus": { "evade_pct": 10, "opening_haste": 20, "attack_speed_pct": 5 }
         },
         {
             "id": "siege-titan",
@@ -29,7 +29,7 @@
             "id": "overmind",
             "name": "The Overmind",
             "text": "Starts with Energy, steals life, and is stronger all round.",
-            "bonus": { "opening_energy": 40, "lifesteal_pct": 10, "hp_pct": 15, "attack_pct": 15 }
+            "bonus": { "opening_energy": 25, "lifesteal_pct": 6, "hp_pct": 10, "attack_pct": 10 }
         }
     ]
 }
