@@ -79,16 +79,16 @@ final class Relics
         return $offer;
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $list
-     * @param  array<string, list<string>>  $blocks  block name => the keys it may hold
-     */
     /** @return list<string> */
     private static function counts(): array
     {
         return array_map(fn (string $id) => UnitRegistry::COUNTS.$id, array_keys(UnitRegistry::default()->traits()));
     }
 
+    /**
+     * @param  list<array<string, mixed>>  $list
+     * @param  array<string, list<string>>  $blocks  block name => the keys it may hold
+     */
     private function check(array $list, string $what, array $blocks): void
     {
         $ids = array_column($list, 'id');

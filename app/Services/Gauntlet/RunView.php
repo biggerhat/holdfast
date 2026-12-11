@@ -138,8 +138,8 @@ final class RunView
     {
         $units = [];
         foreach ($run->board as $hex => $held) {
-            foreach ([...$this->registry->unit($held['unit'])['traits'], ...($held['star'] >= 2 && isset($this->registry->traits()[UnitRegistry::VETERAN]) ? [UnitRegistry::VETERAN] : [])] as $trait) {
-                $units[$trait][$trait === UnitRegistry::VETERAN ? $hex : $held['unit']] = true;
+            foreach ($this->registry->traitsFor($held['unit'], $held['star']) as $trait) {
+                $units[$trait][UnitRegistry::countKey($trait, $hex, $held['unit'])] = true;
             }
         }
         $extra = [];

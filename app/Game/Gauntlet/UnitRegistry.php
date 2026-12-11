@@ -22,6 +22,20 @@ final class UnitRegistry
     /** Not carried by a unit: every unit of two stars or more has it, and it is counted by those units (not by distinct unit ids). */
     public const VETERAN = 'veteran';
 
+    /** A unit's traits at its star level: Veteran is added from two stars (if the trait exists). @return list<string> */
+    public function traitsFor(string $unit, int $star): array
+    {
+        $traits = $this->unit($unit)['traits'];
+
+        return $star >= 2 && isset($this->traits[self::VETERAN]) ? [...$traits, self::VETERAN] : $traits;
+    }
+
+    /** What a trait counts: Veteran counts every unit (by its slot), any other trait counts distinct unit ids. */
+    public static function countKey(string $trait, string|int $slot, string $unit): string|int
+    {
+        return $trait === self::VETERAN ? $slot : $unit;
+    }
+
     public const ROLES = ['tank', 'bruiser', 'assassin', 'marksman', 'caster', 'support'];
 
     /** The whole-number parameters each effect needs, besides its target. */
