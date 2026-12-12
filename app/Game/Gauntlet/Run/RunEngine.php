@@ -36,6 +36,9 @@ final class RunEngine implements GameEngine
     /** Wins in a row (positive) or losses in a row (negative). */
     public int $streak = 0;
 
+    /** @var array<string, int> copies of each unit that fallen rivals gave back to the pool, which a Scavenger buys for less */
+    public array $salvage = [];
+
     /** @var list<?string> unit ids on offer, null where one was bought */
     public array $shop = [];
 
@@ -242,6 +245,11 @@ final class RunEngine implements GameEngine
                 continue;
             }
             if ($r['out'] !== null) {
+                foreach ([...$e->bench, ...array_values($e->board)] as $held) {
+                    if ($held !== null) {
+                        $this->salvage[$held['unit']] = ($this->salvage[$held['unit']] ?? 0) + Rules::copies($held['star']);
+                    }
+                }
                 $e->release();
             } else {
                 $e->payRound($won[$r['id']] ?? null);
@@ -343,6 +351,10 @@ final class RunEngine implements GameEngine
         foreach ($this->pickBlock('bonus') as $key => $amount) {
             $bonus[$key] = ($bonus[$key] ?? 0) + $amount;
         }
+        // an Underdog Fund makes every loss in a row worth more health (up to three)
+        if ($this->streak < 0 && $this->effect('underdog_hp') > 0) {
+            $bonus['hp_pct'] = ($bonus['hp_pct'] ?? 0) + $this->effect('underdog_hp') * min(3, -$this->streak);
+        }
 
         return $bonus;
     }
@@ -405,7 +417,10 @@ final class RunEngine implements GameEngine
         $tier = $this->registry->unit($unit)['tier'];
 
         // the units a Sponsor discounts are the ones from tier 4, or from the tier its `discount_from` names
-        return $tier >= ($this->effect('discount_from') ?: 4) ? max(1, $tier - $this->effect('tier_discount')) : $tier;
+        $cost = $tier >= ($this->effect('discount_from') ?: 4) ? max(1, $tier - $this->effect('tier_discount')) : $tier;
+
+        // a Scavenger buys what fallen rivals gave back to the pool for less
+        return ($this->salvage[$unit] ?? 0) > 0 ? max(1, $cost - $this->effect('salvage')) : $cost;
     }
 
     public function boardSize(): int
@@ -513,6 +528,9 @@ final class RunEngine implements GameEngine
             throw new RuleViolation('The bench is full.');
         }
         $this->gold -= $tier;
+        if (($this->salvage[$unit] ?? 0) > 0) {
+            $this->salvage[$unit]--;
+        }
         $this->shop[$slot] = null;
         $events = [new Event('buy', ['unit' => $unit, 'slot' => $slot, 'cost' => $tier, 'gold' => $this->gold])];
         $free = $this->freeBench();
@@ -755,7 +773,12 @@ final class RunEngine implements GameEngine
             $merged = false;
             foreach ($this->registry->units() as $id => $_) {
                 foreach ([1, 2] as $star) {
-                    if ($this->copies($id, $star) >= 3) {
+                    // Fusion: two copies of a one-star unit up to the tier it names will do, if the pool has the third to spare
+                    if ($star === 1 && $this->registry->unit($id)['tier'] <= $this->effect('fusion') && $this->copies($id, 1) === 2 && $this->pool->take($id, 1) === 1) {
+                        $this->mergeThree($id, 1, extra: true);
+                        $events[] = new Event('merge', ['unit' => $id, 'star' => 2]);
+                        $merged = true;
+                    } elseif ($this->copies($id, $star) >= 3) {
                         $this->mergeThree($id, $star);
                         $events[] = new Event('merge', ['unit' => $id, 'star' => $star + 1]);
                         $merged = true;
@@ -1275,7 +1298,7 @@ final class RunEngine implements GameEngine
             'pool' => $withPool ? $this->pool->toArray() : [], 'headless' => $this->headless, 'opponent' => $this->opponent, 'status' => $this->status, 'history' => $this->history,
             'picks' => $this->picks, 'free_rerolls' => $this->freeRerolls,
             'relics' => $this->relics, 'offer' => $this->offer, 'event' => $this->event, 'rating' => $this->rating,
-            'rivals' => $this->rivals, 'pairs' => $this->pairs, 'pending' => $this->pending, 'stats' => $this->stats, 'last_stats' => $this->lastStats, 'recent' => $this->recent, 'wins' => $this->wins, 'losses' => $this->losses, 'placement' => $this->placement,
+            'salvage' => $this->salvage, 'rivals' => $this->rivals, 'pairs' => $this->pairs, 'pending' => $this->pending, 'stats' => $this->stats, 'last_stats' => $this->lastStats, 'recent' => $this->recent, 'wins' => $this->wins, 'losses' => $this->losses, 'placement' => $this->placement,
         ];
     }
 
@@ -1295,7 +1318,7 @@ final class RunEngine implements GameEngine
         $run->offer = $d['offer'] ?? null;
         $run->rating = $d['rating'] ?? null;
         $run->event = $d['event'] ?? null;
-        foreach (['rivals' => [], 'pairs' => [], 'pending' => null, 'stats' => [], 'recent' => [], 'wins' => 0, 'losses' => 0, 'placement' => null] as $field => $default) {
+        foreach (['salvage' => [], 'rivals' => [], 'pairs' => [], 'pending' => null, 'stats' => [], 'recent' => [], 'wins' => 0, 'losses' => 0, 'placement' => null] as $field => $default) {
             $run->{$field} = $d[$field] ?? $default;
         }
         $run->lastStats = $d['last_stats'] ?? [];

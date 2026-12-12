@@ -128,9 +128,9 @@
         {
             "id": "gravimetrist",
             "name": "Gravimetrist",
-            "text": "2 more experience every round.",
+            "text": "Fusion: two copies of a unit up to tier 3 are enough to make it 2-star (the pool gives the third).",
             "effects": {
-                "xp_round": 2
+                "fusion": 3
             }
         },
         {
@@ -159,12 +159,13 @@
         {
             "id": "machine-oracle",
             "name": "Machine Oracle",
-            "text": "Rerolls cost 1 less. Foresight: your units see attacks coming, and 18% of the attacks against them miss.",
+            "text": "Rerolls cost 1 less, and units that fallen rivals gave back to the pool cost 1 less. Foresight: your units see attacks coming, and 25% of the attacks against them miss.",
             "effects": {
-                "reroll_discount": 1
+                "reroll_discount": 1,
+                "salvage": 1
             },
             "bonus": {
-                "evade_pct": 18
+                "evade_pct": 25
             }
         }
     ],
@@ -172,9 +173,10 @@
         {
             "id": "helix-dynamics",
             "name": "Helix Dynamics",
-            "text": "1 more gold every round.",
+            "text": "1 more gold every round. Underdog Fund: every loss in a row (up to three) gives your units 4% more health for the next fight.",
             "effects": {
-                "income": 1
+                "income": 1,
+                "underdog_hp": 4
             }
         },
         {

@@ -945,8 +945,53 @@ it('gives the Ghost Operator an ambush and the Machine Oracle foresight', functi
     $oracle = Picks::default()->find('coaches', 'machine-oracle');
 
     expect($ghost['enemy'])->toBe(['opening_stun' => 6])->and($ghost['bonus'])->toHaveKey('opening_haste')
-        ->and($oracle['bonus'])->toBe(['evade_pct' => 18])->and($oracle['effects'])->not->toHaveKey('extra_wall');
+        ->and($oracle['bonus'])->toBe(['evade_pct' => 25])->and($oracle['effects'])->not->toHaveKey('extra_wall');
 
     $run = picked(coach: 'machine-oracle');
-    expect($run->bonusFor())->toMatchArray(['evade_pct' => 18]);
+    expect($run->bonusFor())->toMatchArray(['evade_pct' => 25]);
+});
+
+it('lets a Gravimetrist make a 2-star from two copies, taking the third from the pool', function () {
+    $held = fn (string $coach) => (function () use ($coach) {
+        $state = picked(coach: $coach)->toArray();
+        $state['shop'] = ['husk', null, null, null, null];
+        $state['bench'][0] = ['unit' => 'husk', 'star' => 1];
+        $state['gold'] = 20;
+        $run = RunEngine::fromArray($state);
+        $pool = $run->toArray()['pool']['husk'] ?? null;
+        $run->act(1, ['type' => 'buy', 'slot' => 0]);
+
+        return [$run, $pool];
+    })();
+
+    [$fusion, $before] = $held('gravimetrist');
+    [$plain] = $held('commander');
+    $stars = fn (RunEngine $r) => array_values(array_filter(array_map(fn ($u) => $u['star'] ?? null, [...$r->bench, ...array_values($r->board)])));
+
+    expect($stars($fusion))->toBe([2])->and($stars($plain))->toBe([1, 1])
+        // the third copy came out of the pool
+        ->and($fusion->toArray()['pool']['husk'])->toBe($before - 1);
+});
+
+it('sells a Machine Oracle what fallen rivals gave back for 1 less', function () {
+    $run = picked(coach: 'machine-oracle');
+    $tier = fn (string $u) => $run->unitCost($u);
+    $base = $tier('husk');
+    $run->salvage = ['husk' => 2];
+
+    expect($run->unitCost('husk'))->toBe(max(1, $base - 1))->and($run->unitCost('ram-frame'))->toBe($tier('ram-frame'));
+    $run->salvage = [];
+    expect($run->unitCost('husk'))->toBe($base);
+});
+
+it('gives Helix Dynamics health for each loss in a row, up to three', function () {
+    $run = picked(sponsor: 'helix-dynamics');
+    $hp = function (int $streak) use ($run) {
+        $run->streak = $streak;
+
+        return (new ReflectionMethod($run, 'commanderBonus'))->invoke($run, 'husk')['hp_pct'] ?? 0;
+    };
+    $none = $hp(0);
+
+    expect($hp(-1))->toBe($none + 4)->and($hp(-3))->toBe($none + 12)->and($hp(-7))->toBe($none + 12)->and($hp(2))->toBe($none);
 });

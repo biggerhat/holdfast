@@ -1,7 +1,7 @@
 [
     {
         "date": "2026-12-12",
-        "title": "No more walls or test fights; Ghost Operator and Machine Oracle change the fight",
+        "title": "No walls or test fights; Ghost Operator, Machine Oracle, Gravimetrist and Helix change how you play",
         "summary": "Players no longer put up walls or run test fights, and two Coaches that only gave information now do something in the fight itself.",
         "items": [
             {
@@ -18,7 +18,15 @@
             },
             {
                 "tag": "Balance",
-                "text": "Machine Oracle: Foresight. 18% of the attacks against your units miss. Rerolls still cost 1 less; the extra wall and the test fights are gone."
+                "text": "Machine Oracle: Foresight. 25% of the attacks against your units miss, rerolls cost 1 less, and units that fallen rivals gave back to the pool cost 1 less. The extra wall and the test fights are gone."
+            },
+            {
+                "tag": "Balance",
+                "text": "Gravimetrist: Fusion. Two copies of a unit up to tier 3 are enough to make it 2-star, and the pool gives the third. It no longer gives extra experience."
+            },
+            {
+                "tag": "Balance",
+                "text": "Helix Dynamics: Underdog Fund. Besides 1 more gold a round, each loss in a row (up to three) gives your units 4% more health for the next fight."
             }
         ]
     },
