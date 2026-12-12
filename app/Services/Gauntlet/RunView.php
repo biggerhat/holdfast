@@ -70,7 +70,7 @@ final class RunView
                 'maxInterest' => $run->maxInterest(),
                 'income' => Rules::BASE_INCOME + $run->effect('income'),
                 'winBonus' => 1 + $run->effect('win_bonus'),
-                'benchSize' => Rules::BENCH_SIZE,
+                'benchSize' => count($run->bench),
             ],
         ];
     }

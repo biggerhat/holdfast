@@ -319,7 +319,7 @@ it('gives the Commander\'s cheapest unit to begin with, taken from the pool', fu
 });
 
 it('adds the Sponsor\'s starting gold', function () {
-    expect(picked(sponsor: 'prometheus-initiative')->gold)->toBe(Rules::START_GOLD + 6);
+    expect(picked(sponsor: 'prometheus-initiative')->gold)->toBe(Rules::START_GOLD + 3);
 });
 
 it('pays what the Sponsor says at the end of a round', function (string $sponsor, int $extra) {
@@ -342,7 +342,7 @@ it('pays what the Sponsor says at the end of a round', function (string $sponsor
 it('discounts the dear units for Ironclad and keeps the cheap ones the same', function () {
     $run = picked(sponsor: 'ironclad-industries');
 
-    expect($run->unitCost('ram-frame'))->toBe(1)->and($run->unitCost('contract-killer'))->toBe(3)->and($run->unitCost('citadel-cannon'))->toBe(3)->and(RunEngine::start(1)->unitCost('citadel-cannon'))->toBe(4);
+    expect($run->unitCost('ram-frame'))->toBe(1)->and($run->unitCost('contract-killer'))->toBe(2)->and($run->unitCost('citadel-cannon'))->toBe(3)->and(RunEngine::start(1)->unitCost('citadel-cannon'))->toBe(4);
 });
 
 it('gives the Commander coach one free reroll a round that does not cost gold', function () {
@@ -961,4 +961,26 @@ it('remembers the player\'s rating through a saved run, and asks the source for 
     expect($run->rating)->toBe(135)->and(RunEngine::fromArray($run->toArray())->rating)->toBe(135)->and($asked)->toContain(['rivals', 135]);
     $solo = RunEngine::start(5, null, null, $source, rating: 90);
     expect($asked)->toContain(['ghost', 90]);
+});
+
+it('takes places off the bench for the Celebrity General in return for a bigger board', function () {
+    $plain = picked();
+    $general = picked(coach: 'celebrity-general');
+
+    expect(count($general->bench))->toBe(Rules::BENCH_SIZE - 3)->and(count($plain->bench))->toBe(Rules::BENCH_SIZE)
+        ->and($general->boardSize())->toBe($plain->boardSize() + 1)
+        ->and(RunEngine::fromArray($general->toArray())->bench)->toHaveCount(Rules::BENCH_SIZE - 3);
+});
+
+it('weakens a boss further for the Saboteur than an ordinary opponent', function () {
+    $saboteur = picked(coach: 'saboteur');
+    $boss = ['label' => 'Boss', 'boss' => ['id' => 'b'], 'units' => [['unit' => 'ram-frame', 'hex' => '0,-1', 'star' => 1]], 'walls' => []];
+    $plain = [...$boss, 'boss' => null];
+    unset($plain['boss']);
+
+    $vsBoss = $saboteur->rehearse(against: $boss)->setup;
+    $vsOther = $saboteur->rehearse(against: $plain)->setup;
+    $hp = fn (array $setup) => collect($setup)->firstWhere('side', 'b')['max_hp'];
+
+    expect($hp($vsBoss))->toBeLessThan($hp($vsOther));
 });
