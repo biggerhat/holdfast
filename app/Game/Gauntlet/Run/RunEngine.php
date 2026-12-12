@@ -106,9 +106,6 @@ final class RunEngine implements GameEngine
     /** Rerolls the Coach still gives this round. */
     public int $freeRerolls = 0;
 
-    /** Test fights the Coach still allows this round. */
-    public int $rehearsalsLeft = 0;
-
     private static ?Picks $catalogue = null;
 
     /** Events for the site's own records (a snapshot for the ghosts): sent to no player and kept out of the log. */
@@ -491,7 +488,6 @@ final class RunEngine implements GameEngine
             'sell' => $this->sell($this->spot($action['from'] ?? null)),
             'move' => $this->move($this->spot($action['from'] ?? null), $this->spot($action['to'] ?? null)),
             'reroll' => $this->reroll(),
-            'rehearse' => $this->testFight(),
             'buy_xp' => $this->buyXp(),
             'ready' => $this->ready(),
             'fight' => $this->fight(),
@@ -806,30 +802,6 @@ final class RunEngine implements GameEngine
 
     // --- the round -----------------------------------------------------------------------------------------------
 
-    /**
-     * A test fight: the coming fight played out and shown, changing nothing but the number of tests left this round.
-     *
-     * @return list<Event>
-     */
-    private function testFight(): array
-    {
-        $this->assertAnswered();
-        if ($this->effect('rehearsals') === 0) {
-            throw new RuleViolation('Your Coach does not offer test fights.');
-        }
-        if ($this->rehearsalsLeft <= 0) {
-            throw new RuleViolation('No test fights left this round.');
-        }
-        $this->assertFightable();
-        $this->rehearsalsLeft--;
-        $result = $this->rehearse();
-
-        return [new Event('rehearsal', [
-            'round' => $this->round, 'opponent' => $this->opponent['label'], 'winner' => $result->winner, 'rehearsal' => true, 'left' => $this->rehearsalsLeft,
-            'walls' => array_values(array_unique([...$this->walls, ...$this->opponent['walls']])), 'setup' => $result->setup, 'events' => $result->events,
-        ])];
-    }
-
     /** Fight this round's opponent, take or deal the damage, and start the next round (or end the run): `fight` and `collect` in one go. @return list<Event> */
     private function ready(): array
     {
@@ -975,7 +947,6 @@ final class RunEngine implements GameEngine
     private function beginRound(): void
     {
         $this->freeRerolls = $this->effect('free_reroll');
-        $this->rehearsalsLeft = $this->effect('rehearsals');
         $this->refreshShop();
         if ($this->headless) {
             return;
@@ -1302,7 +1273,7 @@ final class RunEngine implements GameEngine
             'seed' => $this->seed, 'draws' => $this->draws, 'round' => $this->round, 'hp' => $this->hp, 'gold' => $this->gold, 'level' => $this->level,
             'xp' => $this->xp, 'streak' => $this->streak, 'shop' => $this->shop, 'bench' => $this->bench, 'board' => $this->board, 'walls' => $this->walls,
             'pool' => $withPool ? $this->pool->toArray() : [], 'headless' => $this->headless, 'opponent' => $this->opponent, 'status' => $this->status, 'history' => $this->history,
-            'picks' => $this->picks, 'free_rerolls' => $this->freeRerolls, 'rehearsals_left' => $this->rehearsalsLeft,
+            'picks' => $this->picks, 'free_rerolls' => $this->freeRerolls,
             'relics' => $this->relics, 'offer' => $this->offer, 'event' => $this->event, 'rating' => $this->rating,
             'rivals' => $this->rivals, 'pairs' => $this->pairs, 'pending' => $this->pending, 'stats' => $this->stats, 'last_stats' => $this->lastStats, 'recent' => $this->recent, 'wins' => $this->wins, 'losses' => $this->losses, 'placement' => $this->placement,
         ];
@@ -1320,7 +1291,6 @@ final class RunEngine implements GameEngine
         }
         $run->picks = $d['picks'] ?? null;
         $run->freeRerolls = $d['free_rerolls'] ?? 0;
-        $run->rehearsalsLeft = $d['rehearsals_left'] ?? 0;
         $run->relics = $d['relics'] ?? [];
         $run->offer = $d['offer'] ?? null;
         $run->rating = $d['rating'] ?? null;

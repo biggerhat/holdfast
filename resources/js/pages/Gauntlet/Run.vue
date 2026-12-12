@@ -201,7 +201,7 @@ const placed = computed(() => Object.keys(props.run.board).length);
  * The server plays a fight and holds its result (`fight`); health, gold and the table only change when the replay has ended and
  * the screen asks for them (`collect`), so nothing is given away before the winner shows.
  */
-const stage = ref<'off' | 'real' | 'test' | 'again'>('off');
+const stage = ref<'off' | 'real' | 'again'>('off');
 const paid = ref(false);
 const shopOpen = ref(false);
 const statsOpen = ref(false);
@@ -221,10 +221,6 @@ const startReal = () => {
     shopOpen.value = false;
     clear();
 };
-const testFight = () =>
-    !props.run.offer &&
-    !props.run.event &&
-    send({ type: 'rehearse' }, { only: ['run', 'lastFight'], after: () => ((stage.value = 'test'), (shopOpen.value = false), clear()) });
 const ready = () =>
     !props.run.offer &&
     !props.run.event &&
@@ -266,7 +262,6 @@ watch(
 const verdict = computed(() => {
     const f = props.lastFight;
     if (!f) return '';
-    if (f.rehearsal) return f.winner === 'a' ? 'Would win' : f.winner === 'b' ? 'Would lose' : 'Would draw';
     if (f.winner === 'a') return 'Won';
     return f.winner === 'b' ? `Lost: ${f.damage} damage` : 'Drawn';
 });
@@ -529,16 +524,6 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                             @click="selected && send({ type: 'sell', from: selected }, { after: clear })"
                         >
                             Sell{{ selectedUnit ? ` · ${sellValue}` : '' }}
-                        </button>
-                        <button
-                            v-if="run.rules.rehearsals > 0"
-                            type="button"
-                            class="rounded-sm border border-slate-600 px-3 py-2 text-sm uppercase hover:bg-slate-800 disabled:opacity-40"
-                            :disabled="over || busy || run.rules.rehearsalsLeft === 0 || placed === 0"
-                            data-testid="test-fight"
-                            @click="testFight"
-                        >
-                            Test fight · {{ run.rules.rehearsalsLeft }} left
                         </button>
                         <button
                             v-if="run.history.length && !over"

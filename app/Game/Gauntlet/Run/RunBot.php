@@ -202,7 +202,7 @@ final class RunBot
             }
         }
 
-        if (($this->oracle() || $this->smart() || $run->effect('rehearsals') > 0) && ! $this->planned) {
+        if (($this->oracle() || $this->smart()) && ! $this->planned) {
             // the shop is done: rehearse the fight, and if it would be lost try other places for the units
             $this->planned = true;
             $this->queue = $this->plan($run);
@@ -227,9 +227,9 @@ final class RunBot
         }
         $board = $run->board;
         $walls = $run->walls;
-        // the oracle may try anything; a Coach's test fights allow only so many tries, spent on changes picked at random
-        $smart = $this->smart() && ! $this->oracle() && $run->effect('rehearsals') === 0;
-        $tests = $this->oracle() || $smart ? PHP_INT_MAX : $run->effect('rehearsals');
+        // the oracle and the smart bot may try anything (a ceiling for placement, not a fair player)
+        $smart = $this->smart() && ! $this->oracle();
+        $tests = PHP_INT_MAX;
         // the smart bot cannot see its opponent: it tries made-up ones of the round (a boss is on show, so it is the real one)
         $against = $smart ? $this->samples($run) : [null];
         $score = fn (array $b, array $w): int => array_sum(array_map(fn ($opp) => $this->score($run->rehearse($b, $w, $opp)), $against));

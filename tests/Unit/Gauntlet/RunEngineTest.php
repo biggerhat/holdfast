@@ -528,32 +528,7 @@ it('says so when a Commander rises, and only a run with picks has one', function
         ->and($round(null))->not->toContain('commander_rank');
 });
 
-// --- test fights and a weakened enemy ---------------------------------------------------------------------------------
-
-it('lets only the Ghost Operator test the coming fight, a few times a round, and shows the same fight', function () {
-    expect(fn () => picked()->act(1, ['type' => 'rehearse']))->toThrow(RuleViolation::class, 'does not offer');
-
-    $run = picked(coach: 'ghost-operator');
-    $state = $run->toArray();
-    $state['board'] = ['-3,1' => ['unit' => 'ram-frame', 'star' => 1]];
-    $run = RunEngine::fromArray($state);
-    $before = $run->toArray();
-
-    $tests = $run->effect('rehearsals');
-    $first = $run->act(1, ['type' => 'rehearse'])[0];
-
-    expect($tests)->toBeGreaterThanOrEqual(2)->and($first->type)->toBe('rehearsal')->and($first->data['left'])->toBe($tests - 1)->and($first->data['rehearsal'])->toBeTrue();
-    // nothing but the count of tests changed
-    $after = $run->toArray();
-    expect([...$after, 'rehearsals_left' => $tests])->toBe($before);
-    foreach (range(2, $tests) as $_) {
-        $run->act(1, ['type' => 'rehearse']);
-    }
-    expect(fn () => $run->act(1, ['type' => 'rehearse']))->toThrow(RuleViolation::class, 'No test fights left');
-
-    $fight = collect($run->act(1, ['type' => 'ready']))->firstWhere('type', 'fight')->data;
-    expect($fight['events'])->toBe($first->data['events'])->and($run->rehearsalsLeft)->toBe($tests);
-});
+// --- a weakened enemy ------------------------------------------------------------------------------------------------
 
 it('has the Saboteur weaken every enemy unit in the fight', function () {
     $hp = function (string $coach) {
