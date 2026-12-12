@@ -77,6 +77,13 @@ final class Rules
     public const XP_TO_LEVEL = [2 => 2, 3 => 6, 4 => 10, 5 => 20, 6 => 36, 7 => 48, 8 => 80];
 
     /** Copies of each unit in the pool, by tier: the pool of a table of eight. */
+    /**
+     * Gold a made-up rival earns less each round than a player would. Rivals shop like the bot and play with a Commander, Coach and Sponsor
+     * of their own, so equal pay makes each as good as the player and the player wins the table about one run in four; two less brings it
+     * back to about the 58% the bot wins against made-up boards (measured with `gauntlet:simulate --picks`).
+     */
+    public const RIVAL_INCOME_PENALTY = 2;
+
     public const POOL_COPIES = [1 => 29, 2 => 22, 3 => 18, 4 => 12, 5 => 10];
 
     /**

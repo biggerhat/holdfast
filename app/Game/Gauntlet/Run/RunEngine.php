@@ -52,7 +52,7 @@ final class RunEngine implements GameEngine
     /** @var ?array{label: string, units: list<array{unit: string, hex: string, star: int}>, walls: list<string>, taken: array<string, int>} */
     public ?array $opponent = null;
 
-    /** @var 'shop'|'won'|'lost' */
+    /** @var 'shop'|'won'|'lost'|'out' (a rival that fell) */
     public string $status = 'shop';
 
     /** The Commander, Coach and Sponsor this run chose, or null for a plain run. @var ?array{commander: string, coach: string, sponsor: string} */
@@ -82,6 +82,12 @@ final class RunEngine implements GameEngine
 
     /** The round the player went out in, and where they finished, once the run is over. */
     public ?int $placement = null;
+
+    /** A rival's own run: it shops, levels and fields a board like a player but fights only at the table, never an opponent of its own. */
+    public bool $headless = false;
+
+    /** @var array<int, self> the rivals' runs built from their saved state, by rival id (runtime only: the state lives in the rival) */
+    private array $engines = [];
 
     /** @var array<int, ?array<string, mixed>> the boards of this round, by rival id (made up again when asked, so never saved) */
     private array $boards = [];
@@ -128,10 +134,153 @@ final class RunEngine implements GameEngine
         if ($lobby) {
             $commanders = array_map(fn (array $c) => ['id' => $c['id'], 'name' => $c['name']], $run->catalogue()->all('commanders'));
             $run->rivals = Lobby::create($seed, $source, $commanders);
+            // every made-up rival plays a run of its own, from the same pool of copies as the player
+            foreach ($run->rivals as $i => $r) {
+                if ($r['kind'] === 'bot') {
+                    $run->engines[$r['id']] = self::rival($r['seed'], $registry, $run->pool, $run->picksFor($r));
+                    $run->rivals[$i]['skill'] = $r['scale'] >= self::STARS_FROM_SCALE ? 'stars' : 'basic';
+                    $run->saveEngine($r['id']);
+                }
+            }
         }
         $run->beginRound();
 
         return $run;
+    }
+
+    /** A rival with this scale (percent) or more plays for merges, as the best bot does; the rest shop plainly. */
+    private const STARS_FROM_SCALE = 120;
+
+    /** Most actions a rival may take shopping in a round. */
+    private const RIVAL_ACTIONS = 60;
+
+    /** A made-up player's run: no Commander, no opponent of its own, dealt from the given (shared) pool. */
+    private static function rival(int $seed, UnitRegistry $registry, Pool $pool, ?array $picks = null): self
+    {
+        $run = new self($seed, $pool, $registry);
+        $run->headless = true;
+        if ($picks !== null) {
+            $run->choose($picks);
+        }
+        $run->beginRound();
+
+        return $run;
+    }
+
+    /**
+     * The Commander a made-up rival is shown with, and a Coach and Sponsor drawn from its seed: it plays with their buffs as a player does.
+     *
+     * @param  array<string, mixed>  $rival
+     * @return array{commander: string, coach: string, sponsor: string}
+     */
+    private function picksFor(array $rival): array
+    {
+        $catalogue = $this->catalogue();
+        $commanders = $catalogue->all('commanders');
+        $named = array_values(array_filter($commanders, fn (array $c) => $c['name'] === $rival['commander']));
+        $coaches = $catalogue->all('coaches');
+        $sponsors = $catalogue->all('sponsors');
+
+        return [
+            'commander' => ($named[0] ?? $commanders[Rand::draw($rival['seed'], 1, count($commanders))])['id'],
+            'coach' => $coaches[Rand::draw($rival['seed'], 2, count($coaches))]['id'],
+            'sponsor' => $sponsors[Rand::draw($rival['seed'], 3, count($sponsors))]['id'],
+        ];
+    }
+
+    /** The run of a made-up rival, built from what is saved in the rival, or null for a rival that has none (a run saved before they had). */
+    private function engineOf(int $id): ?self
+    {
+        if (isset($this->engines[$id])) {
+            return $this->engines[$id];
+        }
+        $state = $this->rivals[$id - 1]['engine'] ?? null;
+
+        return $state === null ? null : $this->engines[$id] = self::fromArray($state, $this->registry, null, $this->pool);
+    }
+
+    /** Keep a rival's run in the rival, so it is saved with this one. */
+    private function saveEngine(int $id): void
+    {
+        $this->rivals[$id - 1]['engine'] = $this->engines[$id]->toArray(withPool: false);
+    }
+
+    /** Every rival still in shops for the round (it has the gold and shop its own run has dealt it). */
+    private function shopRivals(): void
+    {
+        foreach ($this->rivals as $r) {
+            $e = $r['out'] === null ? $this->engineOf($r['id']) : null;
+            if ($e === null) {
+                continue;
+            }
+            $bot = new RunBot($this->registry, skill: $r['skill'] ?? 'basic');
+            for ($i = 0; $i < self::RIVAL_ACTIONS; $i++) {
+                try {
+                    $action = $bot->nextAction($e);
+                    if ($action['type'] === 'ready') {
+                        break;
+                    }
+                    $e->act(self::SEAT, $action);
+                } catch (RuleViolation) {
+                    break;
+                }
+            }
+            $this->saveEngine($r['id']);
+        }
+    }
+
+    /**
+     * The round is over for a rival: it was paid like a player is (nothing for a draw or a bye), and a rival that is out puts everything it held back in the pool.
+     *
+     * @param  array<int, ?bool>  $won  who won, by rival id
+     */
+    private function closeRivalRounds(array $won): void
+    {
+        foreach ($this->rivals as $r) {
+            $e = $this->engineOf($r['id']);
+            if ($e === null || $e->status === 'out') {
+                continue;
+            }
+            if ($r['out'] !== null) {
+                $e->release();
+            } else {
+                $e->payRound($won[$r['id']] ?? null);
+            }
+            $this->saveEngine($r['id']);
+        }
+    }
+
+    /** A rival's run moves to the next round: income, experience and a new shop. */
+    private function payRound(?bool $won): void
+    {
+        $this->streak = match ($won) {
+            true => max(1, $this->streak + 1),
+            false => min(-1, $this->streak - 1),
+            default => $this->streak,
+        };
+        $this->gold += max(0, Rules::BASE_INCOME + Rules::interest($this->gold, $this->maxInterest()) + Rules::streakBonus($this->streak) + ($won === true ? 1 : 0) - Rules::RIVAL_INCOME_PENALTY);
+        $this->round++;
+        $this->gainXp(Rules::XP_PER_ROUND);
+        $this->beginRound();
+    }
+
+    /** A rival that is out: everything it held goes back in the pool. */
+    private function release(): void
+    {
+        foreach ($this->shop as $unit) {
+            if ($unit !== null) {
+                $this->pool->give($unit);
+            }
+        }
+        foreach ([...$this->bench, ...array_values($this->board)] as $held) {
+            if ($held !== null) {
+                $this->pool->give($held['unit'], Rules::copies($held['star']));
+            }
+        }
+        $this->shop = array_fill(0, Rules::SHOP_SIZE, null);
+        $this->bench = array_fill(0, Rules::BENCH_SIZE, null);
+        $this->board = [];
+        $this->status = 'out';
     }
 
     // --- the Commander, Coach and Sponsor ------------------------------------------------------------------------
@@ -862,8 +1011,12 @@ final class RunEngine implements GameEngine
         $this->freeRerolls = $this->effect('free_reroll');
         $this->rehearsalsLeft = $this->effect('rehearsals');
         $this->refreshShop();
+        if ($this->headless) {
+            return;
+        }
         if ($this->rivals !== []) {
             $this->boards = [];
+            $this->shopRivals();
             foreach ($this->rivals as $i => $r) {
                 // a ghost whose run never got this far is out
                 if ($r['out'] === null && $r['kind'] === 'ghost' && $this->rivalBoard($r['id']) === null) {
@@ -907,7 +1060,7 @@ final class RunEngine implements GameEngine
             $opponent = $this->source?->ghost($this->round, $this->power(), $this->seed) ?? BotBoard::build($this->seed, $this->round, $this->registry);
         }
         $taken = [];
-        foreach ($opponent['units'] as $u) {
+        foreach ($opponent['owned'] ?? false ? [] : $opponent['units'] as $u) {
             $taken[$u['unit']] = ($taken[$u['unit']] ?? 0) + $this->pool->take($u['unit'], Rules::copies($u['star']));
         }
         $this->opponent = [...$opponent, 'taken' => $taken];
@@ -956,7 +1109,20 @@ final class RunEngine implements GameEngine
     /** @return ?array<string, mixed> a rival's board this round, on side B */
     private function rivalBoard(int $id): ?array
     {
-        return $this->boards[$id] ??= Lobby::board($this->rivals[$id - 1], $this->round, $this->registry, $this->source);
+        return $this->boards[$id] ??= $this->boardOfRival($id);
+    }
+
+    /** @return ?array<string, mixed> */
+    private function boardOfRival(int $id): ?array
+    {
+        $e = $this->engineOf($id);
+        if ($e === null || $e->board === []) {
+            return Lobby::board($this->rivals[$id - 1], $this->round, $this->registry, $this->source);
+        }
+        $units = array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'hex' => $hex, 'star' => $u['star'], 'bonus' => $e->commanderBonus($u['unit'])], array_keys($e->board), array_values($e->board));
+
+        // its units are its own, taken out of the pool already
+        return [...Lobby::flip(['units' => $units, 'walls' => $e->walls]), 'label' => Lobby::label($this->rivals[$id - 1]), 'owned' => true];
     }
 
     /** The fights the player is not in, played out: who beat whom, and what it cost the loser. @return list<array{a: int, b: int, winner: string, damage: int}> */
@@ -1013,6 +1179,11 @@ final class RunEngine implements GameEngine
         $this->wins += $p['winner'] === 'a' ? 1 : 0;
         $this->losses += $p['winner'] === 'b' ? 1 : 0;
         $partner = $opponent['rival'] ?? null;
+        /** @var array<int, ?bool> $won who won, by rival id (null for a draw or a bye) */
+        $won = [];
+        if ($partner !== null && $p['winner'] !== 'draw') {
+            $won[$partner] = $p['winner'] === 'b';
+        }
         $results[] = ['a' => 'You', 'b' => $opponent['label'], 'winner' => $p['winner'], 'damage' => $p['winner'] === 'b' ? $p['damage'] : $p['rival_damage']];
         if ($partner !== null) {
             $this->rivals[$partner - 1]['wins'] += $p['winner'] === 'b' ? 1 : 0;
@@ -1023,6 +1194,10 @@ final class RunEngine implements GameEngine
         }
         foreach ($p['others'] as $o) {
             $results[] = ['a' => $name($o['a']), 'b' => $name($o['b']), 'winner' => $o['winner'], 'damage' => $o['winner'] === 'draw' ? 0 : $o['damage']];
+            if ($o['winner'] !== 'draw') {
+                $won[$o['a']] = $o['winner'] === 'a';
+                $won[$o['b']] = $o['winner'] === 'b';
+            }
             if ($o['winner'] === 'a') {
                 $this->rivals[$o['a'] - 1]['wins']++;
                 $this->rivals[$o['b'] - 1]['losses']++;
@@ -1034,6 +1209,7 @@ final class RunEngine implements GameEngine
             }
         }
         $this->recent = $results;
+        $this->closeRivalRounds($won);
 
         return [new Event('standings', ['round' => $this->round, 'results' => $results, 'table' => $this->standings()])];
     }
@@ -1160,12 +1336,12 @@ final class RunEngine implements GameEngine
 
     // --- saving --------------------------------------------------------------------------------------------------
 
-    public function toArray(): array
+    public function toArray(bool $withPool = true): array
     {
         return [
             'seed' => $this->seed, 'draws' => $this->draws, 'round' => $this->round, 'hp' => $this->hp, 'gold' => $this->gold, 'level' => $this->level,
             'xp' => $this->xp, 'streak' => $this->streak, 'shop' => $this->shop, 'bench' => $this->bench, 'board' => $this->board, 'walls' => $this->walls,
-            'pool' => $this->pool->toArray(), 'opponent' => $this->opponent, 'status' => $this->status, 'history' => $this->history,
+            'pool' => $withPool ? $this->pool->toArray() : [], 'headless' => $this->headless, 'opponent' => $this->opponent, 'status' => $this->status, 'history' => $this->history,
             'picks' => $this->picks, 'free_rerolls' => $this->freeRerolls, 'rehearsals_left' => $this->rehearsalsLeft,
             'relics' => $this->relics, 'offer' => $this->offer, 'event' => $this->event,
             'rivals' => $this->rivals, 'pairs' => $this->pairs, 'pending' => $this->pending, 'stats' => $this->stats, 'last_stats' => $this->lastStats, 'recent' => $this->recent, 'wins' => $this->wins, 'losses' => $this->losses, 'placement' => $this->placement,
@@ -1173,10 +1349,11 @@ final class RunEngine implements GameEngine
     }
 
     /** @param  array<string, mixed>  $d */
-    public static function fromArray(array $d, ?UnitRegistry $registry = null, ?OpponentSource $source = null): self
+    public static function fromArray(array $d, ?UnitRegistry $registry = null, ?OpponentSource $source = null, ?Pool $pool = null): self
     {
         $registry ??= UnitRegistry::default();
-        $run = new self($d['seed'], Pool::fromArray($d['pool'], $registry), $registry);
+        $run = new self($d['seed'], $pool ?? Pool::fromArray($d['pool'], $registry), $registry);
+        $run->headless = $d['headless'] ?? false;
         $run->source = $source;
         foreach (['draws', 'round', 'hp', 'gold', 'level', 'xp', 'streak', 'shop', 'bench', 'board', 'walls', 'opponent', 'status', 'history'] as $field) {
             $run->{$field} = $d[$field];
