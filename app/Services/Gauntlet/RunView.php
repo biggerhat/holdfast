@@ -2,6 +2,7 @@
 
 namespace App\Services\Gauntlet;
 
+use App\Game\Gauntlet\Run\Events;
 use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\Run\Relics;
 use App\Game\Gauntlet\Run\Rules;
@@ -48,6 +49,7 @@ final class RunView
             'relics' => array_map(fn (string $id) => $this->relicView($id), $run->relics),
             'offer' => $run->offer === null ? null : array_map(fn (string $id) => $this->relicView($id), $run->offer),
             'skipGold' => Rules::RELIC_SKIP_GOLD,
+            'event' => $run->event === null ? null : $this->eventView($run),
             // a Coach that scouts shows what the opponent fields
             'matchup' => $this->matchup($run),
             'scouted' => $run->effect('scout') > 0 ? array_map(fn (array $u) => ['unit' => $u['unit'], 'star' => $u['star'], 'role' => $this->registry->unit($u['unit'])['role'] ?? null], $run->opponent['units'] ?? []) : null,
@@ -107,6 +109,15 @@ final class RunView
     }
 
     /** @return array{id: string, name: string, text: string} */
+    /** @return array{id: string, name: string, text: string, choices: list<array{label: string, text: string, problem: ?string}>} */
+    private function eventView(RunEngine $run): array
+    {
+        $e = Events::default()->event((string) $run->event);
+
+        return ['id' => $e['id'], 'name' => $e['name'], 'text' => $e['text'],
+            'choices' => array_map(fn (array $c) => ['label' => $c['label'], 'text' => $c['text'], 'problem' => $run->eventProblem($c)], $e['choices'])];
+    }
+
     private function relicView(string $id): array
     {
         $r = Relics::default()->relic($id);

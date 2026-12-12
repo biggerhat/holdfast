@@ -41,6 +41,16 @@ final class Rules
         return $round % self::BOSS_EVERY === 0;
     }
 
+    /** From this round on, every this many rounds the camp meets someone before the shop opens (rounds 3, 8, 13...). */
+    public const EVENT_EVERY = 5;
+
+    public const EVENT_FROM = 3;
+
+    public static function isEventRound(int $round): bool
+    {
+        return $round >= self::EVENT_FROM && ($round - self::EVENT_FROM) % self::EVENT_EVERY === 0;
+    }
+
     public const SHOP_SIZE = 5;
 
     public const BENCH_SIZE = 9;

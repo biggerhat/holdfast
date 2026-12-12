@@ -94,8 +94,19 @@ export default async function ({ a, base, OUT }) {
     ok('the unit stats dialog opens after a fight and closes with Esc');
 
     // lose on purpose with an empty board until the run is over, then start again with the same team
+    let metVisitor = false;
     for (let i = 0; i < 60 && !(await a.locator('[data-testid="run-over"]').count()); i++) {
         await idle();
+        // the camp's visitor (round 3 and every fifth round after) is answered before the shop opens or a fight can start
+        if (await a.locator('[data-testid="event-dialog"]').count()) {
+            expect((await a.locator('[data-testid="ready"]').isDisabled()) === true, 'no fight before the visitor is answered');
+            await a.click('[data-event-choice]:not([disabled]) >> nth=0');
+            await a.waitForSelector('[data-testid="event-dialog"]', { state: 'detached' });
+            metVisitor = true;
+            await a.waitForSelector('[data-testid="shop-dialog"]');
+            await a.click('[data-testid="shop-done"]');
+            await a.waitForFunction(() => !document.querySelector('[data-testid="shop-dialog"]'));
+        }
         await a.click('[data-testid="ready"]');
         await a.waitForSelector('[data-testid="fight"]');
         await a.click('[data-testid="skip-fight"]');
@@ -106,6 +117,8 @@ export default async function ({ a, base, OUT }) {
         await a.waitForFunction(() => !document.querySelector('[data-testid="fight"]'));
         if (await a.locator('[data-testid="shop-done"]').count()) await a.click('[data-testid="shop-done"]');
     }
+    expect(metVisitor, 'a visitor came to the camp before the run ended');
+    ok('a visitor at the camp is answered before the shop opens and a fight can start');
     await a.waitForSelector('[data-testid="run-over"]');
     expect((await a.locator('[data-testid="new-run"]').getAttribute('href')).endsWith('/gauntlet'), 'New run goes to the team picker');
     await a.click('[data-testid="same-team"]');

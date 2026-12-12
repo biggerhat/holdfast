@@ -121,6 +121,35 @@ final class BotBoard
         return ['label' => (Picks::default()->find('commanders', $theme)['name'] ?? ucfirst($theme)).' squad', 'units' => $units, 'walls' => self::walls($seed, $round, $key)];
     }
 
+    /**
+     * The walls a boss puts across its half: this many different edges between its tiles, the same for the same seed and round.
+     *
+     * @return list<string>
+     */
+    public static function bossWalls(int $seed, int $round, int $count): array
+    {
+        $zone = array_map(fn (Hex $h) => $h->key(), Arena::zone('b'));
+        $edges = [];
+        foreach (Arena::zone('b') as $hex) {
+            foreach (range(0, 5) as $dir) {
+                $next = $hex->neighbor($dir);
+                if (in_array($next->key(), $zone, true)) {
+                    $edges[HexMap::edgeKey($hex, $next)] = true;
+                }
+            }
+        }
+        $edges = array_keys($edges);
+        sort($edges);
+        $out = [];
+        for ($i = 0; $i < $count && $edges !== []; $i++) {
+            $at = Rand::draw($seed, $round * 100 + 200 + $i, count($edges));
+            $out[] = $edges[$at];
+            array_splice($edges, $at, 1);
+        }
+
+        return $out;
+    }
+
     /** @return list<string> */
     private static function walls(int $seed, int $round, int $key): array
     {

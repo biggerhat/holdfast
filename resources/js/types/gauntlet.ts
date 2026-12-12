@@ -100,6 +100,8 @@ export interface RunState {
     boss: { id: string; name: string; text: string } | null;
     bossEvery: number;
     relics: Relic[];
+    /** the camp's visitor, waiting for an answer before the shop opens (some answers cannot be taken: `problem` says why) */
+    event: { id: string; name: string; text: string; choices: { label: string; text: string; problem: string | null }[] } | null;
     /** the relics on offer after a boss, until one is taken */
     offer: Relic[] | null;
     skipGold: number;
