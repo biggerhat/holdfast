@@ -23,16 +23,21 @@ final class GhostBook implements OpponentSource
     /** Boards kept for each round; the oldest go first. */
     public const KEEP_PER_ROUND = 60;
 
+    /** What a board with no rating (a guest's) is taken to be: 12 rounds, in tenths. */
+    public const AVERAGE_RATING = 120;
+
     /** How many of the closest boards a run may be given, one of them by the seed. */
     public const CANDIDATES = 3;
 
     public function __construct(private readonly UnitRegistry $registry, private readonly Picks $picks) {}
 
-    public function ghost(int $round, int $power, int $seed): ?array
+    public function ghost(int $round, int $power, int $seed, ?int $rating = null): ?array
     {
         $rows = GauntletGhost::query()
             ->where('round', $round)
             ->where('seed', '!=', $seed)
+            // players of a like rating first (a board with no rating counts as an average player), then the closest in power
+            ->when($rating !== null, fn ($q) => $q->orderByRaw('abs(coalesce(rating, ?) - ?)', [self::AVERAGE_RATING, $rating]))
             // power is an unsigned column: subtracting a bigger number from it overflows on MySQL, so never go below zero
             ->orderByRaw('case when power >= ? then power - ? else ? - power end', [$power, $power, $power])
             ->orderBy('id')
@@ -60,10 +65,12 @@ final class GhostBook implements OpponentSource
         ];
     }
 
-    public function rivals(int $count, int $seed): array
+    public function rivals(int $count, int $seed, ?int $rating = null): array
     {
-        // the runs that got furthest, a different few for every seed
-        $games = GauntletGhost::query()->where('seed', '!=', $seed)->whereNotNull('game_id')->selectRaw('game_id, max(round) as rounds')->groupBy('game_id')->orderByDesc('rounds')->orderBy('game_id')->limit(self::CANDIDATES * 8)->pluck('game_id')->all();
+        // the runs of players like this one that got furthest, a different few for every seed
+        $games = GauntletGhost::query()->where('seed', '!=', $seed)->whereNotNull('game_id')->selectRaw('game_id, max(round) as rounds')->groupBy('game_id')
+            ->when($rating !== null, fn ($q) => $q->orderByRaw('abs(coalesce(max(rating), ?) - ?)', [self::AVERAGE_RATING, $rating]))
+            ->orderByDesc('rounds')->orderBy('game_id')->limit(self::CANDIDATES * 8)->pluck('game_id')->all();
         usort($games, fn (int $a, int $b) => [crc32($seed.'|rival|'.$a), $a] <=> [crc32($seed.'|rival|'.$b), $b]);
         $out = [];
         foreach ($games as $game) {
@@ -90,12 +97,12 @@ final class GhostBook implements OpponentSource
     /**
      * How the boards this run fought with did against other runs, by round.
      *
-     * @return list<array{round: int, fights: int, wins: int}>
+     * @return list<array{round: int, fights: int, wins: int, watch: bool}>
      */
     public function record(Game $game): array
     {
-        return GauntletGhost::query()->where('game_id', $game->id)->where('fights', '>', 0)->orderBy('round')->get(['round', 'fights', 'wins'])
-            ->map(fn (GauntletGhost $g) => ['round' => $g->round, 'fights' => $g->fights, 'wins' => $g->wins])->all();
+        return GauntletGhost::query()->where('game_id', $game->id)->where('fights', '>', 0)->orderBy('round')->selectRaw('round, fights, wins, (last_fight is not null) as watch')->get()
+            ->map(fn (GauntletGhost $g) => ['round' => $g->round, 'fights' => $g->fights, 'wins' => $g->wins, 'watch' => (bool) $g->getAttribute('watch')])->all();
     }
 
     /** React to what a run just did: keep the board it fought with, and the result when it ended. @param  list<\App\Game\Engine\Event>  $events */
@@ -110,8 +117,9 @@ final class GhostBook implements OpponentSource
             if ($event->type === 'snapshot' && $event->data['units'] !== []) {
                 $this->keep($game, $name, $seat?->user_id, $event->data);
             } elseif ($event->type === 'fight' && ($event->data['ghost'] ?? null) !== null) {
-                // the board that was met: it won if the run lost, and a draw is neither
+                // the board that was met: it won if the run lost, and a draw is neither; its owner can watch the latest of these fights
                 GauntletGhost::query()->whereKey($event->data['ghost'])->increment('fights', 1, $event->data['winner'] === 'b' ? ['wins' => DB::raw('wins + 1')] : []);
+                $this->keepFight($event->data['ghost'], $name, $event->data);
             } elseif ($event->type === 'run_end') {
                 GauntletResult::query()->updateOrCreate(['game_id' => $game->id], [
                     'user_id' => $seat?->user_id, 'name' => $name, 'rounds' => $event->data['round'], 'won' => $event->data['status'] === 'won',
@@ -122,10 +130,31 @@ final class GhostBook implements OpponentSource
     }
 
     /** @param  array<string, mixed>  $data */
+    private function keepFight(int $ghost, string $challenger, array $data): void
+    {
+        $fight = ['round' => $data['round'], 'challenger' => $challenger, 'winner' => $data['winner'], 'walls' => $data['walls'], 'setup' => $data['setup'], 'events' => $data['events']];
+        GauntletGhost::query()->whereKey($ghost)->update(['last_fight' => base64_encode((string) gzcompress(json_encode($fight, JSON_THROW_ON_ERROR), 6))]);
+    }
+
+    /**
+     * The latest fight someone had against this run's board in a round, as the board's owner watches it: side `a` is the challenger,
+     * side `b` the board. Null when no one has met it.
+     *
+     * @return ?array{round: int, challenger: string, winner: string, walls: list<string>, setup: list<array<string, mixed>>, events: list<array<string, mixed>>}
+     */
+    public function fightOf(Game $game, int $round): ?array
+    {
+        $raw = GauntletGhost::query()->where('game_id', $game->id)->where('round', $round)->value('last_fight');
+        $json = $raw === null ? false : @gzuncompress((string) base64_decode($raw, true));
+
+        return $json === false ? null : json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    /** @param  array<string, mixed>  $data */
     private function keep(Game $game, string $name, ?int $userId, array $data): void
     {
         GauntletGhost::query()->updateOrCreate(['game_id' => $game->id, 'round' => $data['round']], [
-            'seed' => $data['seed'], 'user_id' => $userId, 'name' => $name, 'power' => $data['power'],
+            'seed' => $data['seed'], 'user_id' => $userId, 'name' => $name, 'power' => $data['power'], 'rating' => GauntletResult::rating($userId),
             'units' => $data['units'], 'walls' => $data['walls'], 'picks' => $data['picks'],
         ]);
         $excess = GauntletGhost::query()->where('round', $data['round'])->orderByDesc('id')->skip(self::KEEP_PER_ROUND)->take(PHP_INT_MAX)->pluck('id');

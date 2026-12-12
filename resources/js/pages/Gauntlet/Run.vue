@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BenchStrip from '@/components/gauntlet/BenchStrip.vue';
 import EventDialog from '@/components/gauntlet/EventDialog.vue';
+import GhostFightDialog from '@/components/gauntlet/GhostFightDialog.vue';
 import FightStage from '@/components/gauntlet/FightStage.vue';
 import ReplayBoard from '@/components/gauntlet/ReplayBoard.vue';
 import RunHud from '@/components/gauntlet/RunHud.vue';
@@ -14,7 +15,7 @@ import SiteLayout from '@/components/site/SiteLayout.vue';
 import { useReplay } from '@/composables/useReplay';
 import { starText } from '@/lib/gauntlet';
 import { distance, edgeKey, parseKey } from '@/lib/hex';
-import type { UnitState } from '@/lib/replay';
+import type { BattleEvent, SetupUnit, UnitState } from '@/lib/replay';
 import type { Fight, Held, PickInfo, RunState, Spot, TraitInfo, UnitInfo } from '@/types/gauntlet';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -24,13 +25,15 @@ const props = defineProps<{
     /** when the round's clock runs out, for a paced run */
     deadline: string | null;
     /** how the boards you fought with did when other runs met them */
-    ghostRecord: { round: number; fights: number; wins: number }[];
+    ghostRecord: { round: number; fights: number; wins: number; watch: boolean }[];
     run: RunState;
     units: Record<string, UnitInfo>;
     traitInfo: Record<string, TraitInfo>;
     picks: { commanders: PickInfo[]; coaches: PickInfo[]; sponsors: PickInfo[] };
     cells: { key: string; q: number; r: number; terrain: string }[];
     lastFight?: Fight | null;
+    /** a fight another run had against one of your boards, when asked for */
+    ghostFight?: { round: number; challenger: string; winner: 'a' | 'b' | 'draw'; walls: string[]; setup: SetupUnit[]; events: BattleEvent[] } | null;
 }>();
 
 const page = usePage();
@@ -226,6 +229,10 @@ const stage = ref<'off' | 'real' | 'test' | 'again'>('off');
 const paid = ref(false);
 const shopOpen = ref(false);
 const statsOpen = ref(false);
+const watchingGhost = ref(false);
+function watchGhost(round: number) {
+    router.reload({ only: ['ghostFight'], data: { ghost_round: round }, onSuccess: () => (watchingGhost.value = true) });
+}
 const fightSetup = computed(() => props.lastFight?.setup ?? []);
 const fightEvents = computed(() => props.lastFight?.events ?? []);
 const replay = useReplay(fightSetup, fightEvents);
@@ -596,6 +603,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                     :picks="picks"
                     :team="team"
                     :ghost-record="ghostRecord"
+                    @watch-ghost="watchGhost"
                     :over="over"
                     :hidden-result="fighting && !revealed"
                 />
@@ -617,6 +625,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
             :busy="busy"
             @choose="(index) => send({ type: 'event', index })"
         />
+        <GhostFightDialog v-if="watchingGhost && ghostFight" :fight="ghostFight" :cells="cells" :themes="themes" @close="watchingGhost = false" />
 
         <UnitStatsDialog v-if="statsOpen" :stats="run.unitStats" :units="units" @close="statsOpen = false" />
 

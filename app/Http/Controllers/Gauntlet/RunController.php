@@ -60,6 +60,8 @@ class RunController extends Controller
             'cells' => $this->cells(),
             // the last fight is large, so it comes only when asked for (after "ready", or to watch it again)
             'lastFight' => Inertia::optional(fn () => $this->lastFight($game)),
+            // a fight someone had against one of this run's boards, only when asked for (`ghost_round`)
+            'ghostFight' => Inertia::optional(fn () => app(GhostBook::class)->fightOf($game, (int) $request->query('ghost_round'))),
         ]);
     }
 

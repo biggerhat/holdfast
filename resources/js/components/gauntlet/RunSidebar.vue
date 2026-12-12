@@ -11,11 +11,12 @@ const props = defineProps<{
     traitInfo: Record<string, TraitInfo>;
     picks: { commanders: PickInfo[]; coaches: PickInfo[]; sponsors: PickInfo[] };
     team: { title: string; pick?: PickInfo }[];
-    ghostRecord: { round: number; fights: number; wins: number }[];
+    ghostRecord: { round: number; fights: number; wins: number; watch: boolean }[];
     over: boolean;
     /** a fight is on screen and has not shown its winner yet: the table must not give it away */
     hiddenResult?: boolean;
 }>();
+const emit = defineEmits<{ watchGhost: [round: number] }>();
 const traitNames = computed(() => Object.fromEntries(Object.entries(props.traitInfo).map(([id, t]) => [id, t.name])));
 const name = (id: string) => props.units[id]?.name ?? id;
 /** A unit's theme is its Commander's id; players see the Commander's name. */
@@ -79,6 +80,15 @@ const traitBonus = (id: string, reached: number, next: number | null) => {
             <ul class="mt-1 space-y-0.5 text-sm text-slate-300" data-testid="ghost-record">
                 <li v-for="g in ghostRecord" :key="g.round">
                     Round {{ g.round }}: met {{ g.fights }} {{ g.fights === 1 ? 'time' : 'times' }}, won {{ g.wins }}
+                    <button
+                        v-if="g.watch"
+                        type="button"
+                        class="ml-1 rounded-sm border border-slate-600 px-1.5 text-xs uppercase hover:bg-slate-800"
+                        :data-ghost-watch="g.round"
+                        @click="emit('watchGhost', g.round)"
+                    >
+                        Watch the latest
+                    </button>
                 </li>
             </ul>
         </section>

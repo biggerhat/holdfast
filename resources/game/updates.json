@@ -1,6 +1,21 @@
 [
     {
         "date": "2026-12-11",
+        "title": "Ghosts match your skill, and you can watch fights against your boards",
+        "summary": "Rivals and ghost boards now come from players who do about as well as you, and your own boards' latest fights can be watched.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Your Gauntlet rating is the average number of rounds your last ten runs reached. The seven rivals at your table, and the boards you meet when playing alone, come first from players with a rating near yours, then by how far they got."
+            },
+            {
+                "tag": "Screen",
+                "text": "The panel \"Your boards against other runs\" has a Watch the latest button for each round: replay the most recent fight another run had against your board."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-11",
         "title": "Visitors come to the camp",
         "summary": "Every few rounds someone arrives before the shop opens, and you answer one of two ways.",
         "items": [
