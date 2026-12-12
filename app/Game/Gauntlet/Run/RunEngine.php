@@ -36,6 +36,12 @@ final class RunEngine implements GameEngine
     /** Wins in a row (positive) or losses in a row (negative). */
     public int $streak = 0;
 
+    /** The run modifier's id: a rule for the whole table all run (null in a run saved before they existed). */
+    public ?string $modifier = null;
+
+    /** Keep this shop for the next round instead of dealing a new one. */
+    public bool $shopLocked = false;
+
     /** @var array<string, int> copies of each unit that fallen rivals gave back to the pool, which a Scavenger buys for less */
     public array $salvage = [];
 
@@ -131,6 +137,7 @@ final class RunEngine implements GameEngine
         $run = new self($seed, Pool::full($registry), $registry);
         $run->source = $source;
         $run->rating = $rating;
+        $run->modifier = Modifiers::default()->idFor($seed);
         if ($picks !== null) {
             $run->choose($picks);
         }
@@ -140,7 +147,7 @@ final class RunEngine implements GameEngine
             // every made-up rival plays a run of its own, from the same pool of copies as the player
             foreach ($run->rivals as $i => $r) {
                 if ($r['kind'] === 'bot') {
-                    $run->engines[$r['id']] = self::rival($r['seed'], $registry, $run->pool, $run->picksFor($r));
+                    $run->engines[$r['id']] = self::rival($r['seed'], $registry, $run->pool, $run->picksFor($r), $run->modifier);
                     $run->rivals[$i]['skill'] = $r['scale'] >= self::STARS_FROM_SCALE ? 'stars' : 'basic';
                     $run->saveEngine($r['id']);
                 }
@@ -158,10 +165,11 @@ final class RunEngine implements GameEngine
     private const RIVAL_ACTIONS = 60;
 
     /** A made-up player's run: no Commander, no opponent of its own, dealt from the given (shared) pool. */
-    private static function rival(int $seed, UnitRegistry $registry, Pool $pool, ?array $picks = null): self
+    private static function rival(int $seed, UnitRegistry $registry, Pool $pool, ?array $picks = null, ?string $modifier = null): self
     {
         $run = new self($seed, $pool, $registry);
         $run->headless = true;
+        $run->modifier = $modifier;
         if ($picks !== null) {
             $run->choose($picks);
         }
@@ -321,10 +329,14 @@ final class RunEngine implements GameEngine
     /** What the Coach and Sponsor add up to for one effect. */
     public function effect(string $key): int
     {
-        if ($this->picks === null) {
-            return 0;
+        // the run's modifier and any augments held count too, with or without picks
+        $total = ($this->modifier === null ? 0 : Modifiers::default()->find($this->modifier)['effects'][$key] ?? 0);
+        foreach ($this->relics as $id) {
+            $total += Relics::default()->relic($id)['effects'][$key] ?? 0;
         }
-        $total = 0;
+        if ($this->picks === null) {
+            return $total;
+        }
         foreach ([['coaches', 'coach'], ['sponsors', 'sponsor']] as [$kind, $slot]) {
             $total += $this->catalogue()->find($kind, $this->picks[$slot])['effects'][$key] ?? 0;
         }
@@ -381,6 +393,9 @@ final class RunEngine implements GameEngine
         }
         foreach ($this->relics as $id) {
             $add(Relics::default()->relic($id)[$block] ?? []);
+        }
+        if ($block === 'bonus' && $this->modifier !== null) {
+            $add(Modifiers::default()->find($this->modifier)['bonus'] ?? []);
         }
 
         return $total;
@@ -504,6 +519,7 @@ final class RunEngine implements GameEngine
             'move' => $this->move($this->spot($action['from'] ?? null), $this->spot($action['to'] ?? null)),
             'reroll' => $this->reroll(),
             'buy_xp' => $this->buyXp(),
+            'lock_shop' => $this->lockShop(),
             'ready' => $this->ready(),
             'fight' => $this->fight(),
             'collect' => $this->collect(),
@@ -543,6 +559,14 @@ final class RunEngine implements GameEngine
         }
 
         return [...$events, ...$this->mergeAll()];
+    }
+
+    /** Keep this shop for the next round (press again to take it back). @return list<Event> */
+    private function lockShop(): array
+    {
+        $this->shopLocked = ! $this->shopLocked;
+
+        return [new Event('lock', ['locked' => $this->shopLocked])];
     }
 
     /** @return list<Event> */
@@ -953,9 +977,15 @@ final class RunEngine implements GameEngine
             $debuff['hp_pct'] = ($debuff['hp_pct'] ?? 0) - $weaken;
             $debuff['attack_pct'] = ($debuff['attack_pct'] ?? 0) - $weaken;
         }
-        $enemy = array_map(function (array $u) use ($debuff) {
+        // the run's modifier holds for the other side too (a rival's own units already carry it)
+        $shared = ($opponent['owned'] ?? false) || $this->modifier === null ? [] : (Modifiers::default()->find($this->modifier)['bonus'] ?? []);
+        $enemy = array_map(function (array $u) use ($debuff, $shared) {
             $bonus = $u['bonus'] ?? [];
-            foreach ($debuff as $key => $amount) {
+            foreach ([...$debuff] as $key => $amount) {
+                $bonus[$key] = ($bonus[$key] ?? 0) + $amount;
+            }
+
+            foreach ($shared as $key => $amount) {
                 $bonus[$key] = ($bonus[$key] ?? 0) + $amount;
             }
 
@@ -970,9 +1000,16 @@ final class RunEngine implements GameEngine
     private function beginRound(): void
     {
         $this->freeRerolls = $this->effect('free_reroll');
-        $this->refreshShop();
+        // a locked shop is kept as it is (what is left of it) for this round, once
+        if (! $this->shopLocked || ! array_filter($this->shop)) {
+            $this->refreshShop();
+        }
+        $this->shopLocked = false;
         if ($this->headless) {
             return;
+        }
+        if (Rules::isAugmentRound($this->round) && $this->offer === null) {
+            $this->offer = Relics::default()->augmentOffer($this->seed, $this->round, $this->relics);
         }
         if ($this->rivals !== []) {
             $this->boards = [];
@@ -1298,7 +1335,7 @@ final class RunEngine implements GameEngine
             'pool' => $withPool ? $this->pool->toArray() : [], 'headless' => $this->headless, 'opponent' => $this->opponent, 'status' => $this->status, 'history' => $this->history,
             'picks' => $this->picks, 'free_rerolls' => $this->freeRerolls,
             'relics' => $this->relics, 'offer' => $this->offer, 'event' => $this->event, 'rating' => $this->rating,
-            'salvage' => $this->salvage, 'rivals' => $this->rivals, 'pairs' => $this->pairs, 'pending' => $this->pending, 'stats' => $this->stats, 'last_stats' => $this->lastStats, 'recent' => $this->recent, 'wins' => $this->wins, 'losses' => $this->losses, 'placement' => $this->placement,
+            'salvage' => $this->salvage, 'modifier' => $this->modifier, 'shop_locked' => $this->shopLocked, 'rivals' => $this->rivals, 'pairs' => $this->pairs, 'pending' => $this->pending, 'stats' => $this->stats, 'last_stats' => $this->lastStats, 'recent' => $this->recent, 'wins' => $this->wins, 'losses' => $this->losses, 'placement' => $this->placement,
         ];
     }
 
@@ -1318,6 +1355,8 @@ final class RunEngine implements GameEngine
         $run->offer = $d['offer'] ?? null;
         $run->rating = $d['rating'] ?? null;
         $run->event = $d['event'] ?? null;
+        $run->modifier = $d['modifier'] ?? null;
+        $run->shopLocked = $d['shop_locked'] ?? false;
         foreach (['salvage' => [], 'rivals' => [], 'pairs' => [], 'pending' => null, 'stats' => [], 'recent' => [], 'wins' => 0, 'losses' => 0, 'placement' => null] as $field => $default) {
             $run->{$field} = $d[$field] ?? $default;
         }

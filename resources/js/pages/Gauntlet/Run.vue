@@ -345,6 +345,7 @@ function onKey(e: KeyboardEvent) {
     else if (k === 's' && selected.value) send({ type: 'sell', from: selected.value }, { after: clear });
     else if (!shopOpen.value) return;
     else if (k === 'r' && props.run.gold >= props.run.rules.rerollCost) send({ type: 'reroll' });
+    else if (k === 'k') send({ type: 'lock_shop' });
     else if (k === 'l' && props.run.xpToNext && props.run.gold >= props.run.rules.xpCost) send({ type: 'buy_xp' });
     else if (/^[1-5]$/.test(k) && props.run.shop[Number(k) - 1] && props.run.gold >= (props.run.costs[Number(k) - 1] ?? 0))
         send({ type: 'buy', slot: Number(k) - 1 });
@@ -561,6 +562,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
             v-if="run.offer && !over && stage === 'off' && !fighting"
             :offer="run.offer"
             :skip-gold="run.skipGold"
+            :augment="run.offerAugment"
             :busy="busy"
             @take="(index) => send({ type: 'relic', index })"
             @skip="send({ type: 'skip_relic' })"
@@ -595,6 +597,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
             @inspect="(unit) => (inspecting = unit)"
             @buy="(slot) => send({ type: 'buy', slot })"
             @reroll="send({ type: 'reroll' })"
+            @lock="send({ type: 'lock_shop' })"
             @xp="send({ type: 'buy_xp' })"
         />
 

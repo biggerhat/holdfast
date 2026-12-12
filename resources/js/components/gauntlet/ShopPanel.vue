@@ -3,7 +3,7 @@ import UnitCard from '@/components/gauntlet/UnitCard.vue';
 import type { Held, RunState, TraitInfo, UnitInfo } from '@/types/gauntlet';
 import { computed } from 'vue';
 const props = defineProps<{ run: RunState; units: Record<string, UnitInfo>; traitInfo: Record<string, TraitInfo>; over: boolean }>();
-const emit = defineEmits<{ buy: [slot: number]; reroll: []; xp: []; inspect: [unit: string] }>();
+const emit = defineEmits<{ buy: [slot: number]; reroll: []; lock: []; xp: []; inspect: [unit: string] }>();
 
 const name = (id: string) => props.units[id]?.name ?? id;
 const traitNames = computed(() => Object.fromEntries(Object.entries(props.traitInfo).map(([id, t]) => [id, t.name])));
@@ -41,6 +41,17 @@ const freeBench = computed(() => props.run.bench.filter((b) => b === null).lengt
                     @click="emit('reroll')"
                 >
                     Reroll · {{ run.rules.rerollCost === 0 ? 'free' : run.rules.rerollCost }}
+                </button>
+                <button
+                    type="button"
+                    class="rounded-sm border px-3 py-1 text-xs uppercase hover:bg-slate-800 disabled:opacity-40"
+                    :class="run.shopLocked ? 'border-amber-300 text-amber-300' : 'border-slate-600'"
+                    :disabled="over"
+                    :aria-pressed="run.shopLocked"
+                    data-testid="lock-shop"
+                    @click="emit('lock')"
+                >
+                    {{ run.shopLocked ? 'Locked' : 'Lock' }}
                 </button>
                 <button
                     type="button"

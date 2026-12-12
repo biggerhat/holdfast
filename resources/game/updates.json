@@ -1,6 +1,25 @@
 [
     {
         "date": "2026-12-12",
+        "title": "Augments, run modifiers and a shop lock",
+        "summary": "Every run now has a rule for the whole table, you choose augments as you go, and you can keep a shop for the next round.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Run modifier: every run draws one rule that holds for you and everyone you fight, such as Static Field (every unit starts shielded) or Glass Cannons (more attack, less health). It is shown at the top of the run page."
+            },
+            {
+                "tag": "Rules",
+                "text": "Augments: at the start of rounds 2, 7, 12 and 17 you choose one of three augments (or take gold instead). They stay for the run: economy, stats and opening effects, often with a price."
+            },
+            {
+                "tag": "Screen",
+                "text": "Lock the shop (button or K) to keep what is left of it for next round. It works once, and the copies stay out of the pool while you hold them."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-12",
         "title": "No walls or test fights; Ghost Operator, Machine Oracle, Gravimetrist and Helix change how you play",
         "summary": "Players no longer put up walls or run test fights, and two Coaches that only gave information now do something in the fight itself.",
         "items": [

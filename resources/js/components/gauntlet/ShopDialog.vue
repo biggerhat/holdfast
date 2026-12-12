@@ -5,7 +5,7 @@ import { onMounted, ref } from 'vue';
 
 /** The shop, in a dialog that opens after every round and from the Shop button. Esc, the backdrop and Done close it. */
 defineProps<{ run: RunState; units: Record<string, UnitInfo>; traitInfo: Record<string, TraitInfo>; over: boolean }>();
-const emit = defineEmits<{ close: []; buy: [slot: number]; reroll: []; xp: []; inspect: [unit: string] }>();
+const emit = defineEmits<{ close: []; buy: [slot: number]; reroll: []; lock: []; xp: []; inspect: [unit: string] }>();
 const dialog = ref<HTMLDialogElement | null>(null);
 onMounted(() => dialog.value?.showModal());
 /** a click on the backdrop (the dialog element itself, outside its box) closes it */
@@ -35,11 +35,12 @@ const onClick = (e: MouseEvent) => {
             :over="over"
             @buy="(slot) => emit('buy', slot)"
             @reroll="emit('reroll')"
+            @lock="emit('lock')"
             @xp="emit('xp')"
             @inspect="(unit) => emit('inspect', unit)"
         />
         <form method="dialog" class="mt-2 flex items-center justify-between gap-3 border-t border-slate-700 pt-2">
-            <span class="text-xs text-slate-300">1-5 buy · R reroll · L level up · B reopens this</span>
+            <span class="text-xs text-slate-300">1-5 buy · R reroll · K lock the shop · L level up · B reopens this</span>
             <button
                 class="rounded-sm bg-fuchsia-400 px-5 py-1.5 text-sm font-bold uppercase text-slate-950 hover:bg-fuchsia-300"
                 data-testid="shop-done"

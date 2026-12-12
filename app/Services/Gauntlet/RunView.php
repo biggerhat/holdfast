@@ -3,6 +3,7 @@
 namespace App\Services\Gauntlet;
 
 use App\Game\Gauntlet\Run\Events;
+use App\Game\Gauntlet\Run\Modifiers;
 use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\Run\Relics;
 use App\Game\Gauntlet\Run\Rules;
@@ -47,7 +48,10 @@ final class RunView
             'bossEvery' => Rules::BOSS_EVERY,
             'relics' => array_map(fn (string $id) => $this->relicView($id), $run->relics),
             'offer' => $run->offer === null ? null : array_map(fn (string $id) => $this->relicView($id), $run->offer),
+            'offerAugment' => $run->offer !== null && (Relics::default()->relic($run->offer[0])['augment'] ?? false),
             'skipGold' => Rules::RELIC_SKIP_GOLD,
+            'modifier' => $run->modifier === null ? null : (fn (array $m) => ['id' => $m['id'], 'name' => $m['name'], 'text' => $m['text']])(Modifiers::default()->find($run->modifier)),
+            'shopLocked' => $run->shopLocked,
             'event' => $run->event === null ? null : $this->eventView($run),
             // a Coach that scouts shows what the opponent fields
             'matchup' => $this->matchup($run),
@@ -119,7 +123,7 @@ final class RunView
     {
         $r = Relics::default()->relic($id);
 
-        return ['id' => $r['id'], 'name' => $r['name'], 'text' => $r['text']];
+        return ['id' => $r['id'], 'name' => $r['name'], 'text' => $r['text'], 'augment' => $r['augment'] ?? false];
     }
 
     /** @return array<string, array<string, mixed>> every unit, for names, costs, stats and abilities */

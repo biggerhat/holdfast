@@ -23,7 +23,7 @@ final class Relics
     /** @param  list<array<string, mixed>>  $relics @param  list<array<string, mixed>>  $bosses */
     public function __construct(private readonly array $relics, private readonly array $bosses)
     {
-        $this->check($relics, 'relic', ['bonus' => [...UnitRegistry::BUFFS, ...UnitRegistry::RULES, ...self::counts()], 'enemy' => UnitRegistry::BUFFS]);
+        $this->check($relics, 'relic', ['bonus' => [...UnitRegistry::BUFFS, ...UnitRegistry::RULES, ...self::counts()], 'enemy' => UnitRegistry::BUFFS, 'effects' => Picks::EFFECTS]);
         $this->check($bosses, 'boss', ['bonus' => [...UnitRegistry::BUFFS, ...UnitRegistry::RULES]]);
         $registry = UnitRegistry::default();
         foreach ($bosses as $boss) {
@@ -85,10 +85,30 @@ final class Relics
      */
     public function offer(int $seed, int $round, array $owned): array
     {
-        $pool = array_values(array_filter(array_column($this->relics, 'id'), fn (string $id) => ! in_array($id, $owned, true)));
+        return $this->draw($seed, 900000 + $round * 10, $owned, false);
+    }
+
+    /**
+     * Three augments to choose from, none the run already holds: a pure function of the seed and the round.
+     *
+     * @param  list<string>  $owned
+     * @return list<string>
+     */
+    public function augmentOffer(int $seed, int $round, array $owned): array
+    {
+        return $this->draw($seed, 700000 + $round * 10, $owned, true);
+    }
+
+    /**
+     * @param  list<string>  $owned
+     * @return list<string>
+     */
+    private function draw(int $seed, int $key, array $owned, bool $augments): array
+    {
+        $pool = array_values(array_filter(array_column(array_filter($this->relics, fn (array $r) => ($r['augment'] ?? false) === $augments), 'id'), fn (string $id) => ! in_array($id, $owned, true)));
         $offer = [];
         for ($i = 0; $i < Rules::RELIC_CHOICES && $pool !== []; $i++) {
-            $at = Rand::draw($seed, 900000 + $round * 10 + $i, count($pool));
+            $at = Rand::draw($seed, $key + $i, count($pool));
             $offer[] = $pool[$at];
             array_splice($pool, $at, 1);
         }
@@ -123,7 +143,7 @@ final class Relics
                     }
                 }
             }
-            if (($item['bonus'] ?? []) === [] && ($item['enemy'] ?? []) === []) {
+            if (($item['bonus'] ?? []) === [] && ($item['enemy'] ?? []) === [] && ($item['effects'] ?? []) === []) {
                 throw new InvalidArgumentException("{$what} {$item['id']} does nothing.");
             }
         }

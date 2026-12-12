@@ -3,7 +3,7 @@ import type { Relic } from '@/types/gauntlet';
 import { onMounted, ref } from 'vue';
 
 /** The reward for a boss: take one of the relics, or the gold instead. It stays open until one is chosen (Esc does not close it). */
-defineProps<{ offer: Relic[]; skipGold: number; busy: boolean }>();
+defineProps<{ offer: Relic[]; skipGold: number; busy: boolean; augment?: boolean }>();
 const emit = defineEmits<{ take: [index: number]; skip: [] }>();
 const dialog = ref<HTMLDialogElement | null>(null);
 onMounted(() => dialog.value?.showModal());
@@ -17,8 +17,16 @@ onMounted(() => dialog.value?.showModal());
         data-testid="relic-dialog"
         @cancel.prevent
     >
-        <h2 id="relic-title" class="text-xl font-bold uppercase tracking-wide text-fuchsia-300">Choose a relic</h2>
-        <p class="mt-1 text-sm text-slate-300">The boss is beaten. A relic stays with you for the rest of the run.</p>
+        <h2 id="relic-title" class="text-xl font-bold uppercase tracking-wide text-fuchsia-300">
+            {{ augment ? 'Choose an augment' : 'Choose a relic' }}
+        </h2>
+        <p class="mt-1 text-sm text-slate-300">
+            {{
+                augment
+                    ? 'A new round begins. An augment stays with you for the rest of the run.'
+                    : 'The boss is beaten. A relic stays with you for the rest of the run.'
+            }}
+        </p>
         <ul class="mt-3 grid gap-2 sm:grid-cols-3">
             <li v-for="(r, i) in offer" :key="r.id">
                 <button
