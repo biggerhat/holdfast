@@ -882,6 +882,7 @@ it('reads events that are valid and refuses ones that are not', function () {
         ->and(fn () => new Events($event(['unit_tier' => 9])))->toThrow(InvalidArgumentException::class)
         ->and(fn () => new Events($event(['gamble' => ['pct' => 0, 'win' => 1, 'lose' => 1]])))->toThrow(InvalidArgumentException::class)
         ->and(fn () => new Events([['id' => 'e', 'name' => 'E', 'text' => 'e', 'choices' => [['label' => 'a', 'text' => 'a']]]]))->toThrow(InvalidArgumentException::class);
+});
 
 it('gives each boss the units and walls its data says, on its own half, the same every time', function () {
     $run = picked(seed: 11);
@@ -914,6 +915,7 @@ it('refuses a boss that adds a unit that does not exist or too much', function (
         ->and(fn () => new Relics($relic, $boss(['adds' => ['husk', 'husk', 'husk', 'husk']])))->toThrow(InvalidArgumentException::class)
         ->and(fn () => new Relics($relic, $boss(['walls' => 9])))->toThrow(InvalidArgumentException::class)
         ->and(new Relics($relic, $boss(['adds' => ['husk'], 'walls' => 2])))->toBeInstanceOf(Relics::class);
+});
 
 it('plays whole runs with the merge-seeking bot, ends them, and keeps the ledger of every fight', function () {
     $registry = UnitRegistry::default();
