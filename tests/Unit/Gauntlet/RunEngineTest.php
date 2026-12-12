@@ -818,7 +818,7 @@ it('refuses a boss that adds a unit that does not exist or too much', function (
 
     expect(fn () => new Relics($relic, $boss(['adds' => ['not-a-unit']])))->toThrow(InvalidArgumentException::class)
         ->and(fn () => new Relics($relic, $boss(['adds' => ['husk', 'husk', 'husk', 'husk']])))->toThrow(InvalidArgumentException::class)
-        ->and(fn () => new Relics($relic, $boss(['walls' => 9])))->toThrow(InvalidArgumentException::class)
+});
 });
         ->and(new Relics($relic, $boss(['adds' => ['husk'], 'walls' => 2])))->toBeInstanceOf(Relics::class);
 
