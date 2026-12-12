@@ -2,7 +2,6 @@
 
 namespace App\Game\Gauntlet\Run;
 
-use App\Game\Board\HexMap;
 use App\Game\Contracts\GameEngine;
 use App\Game\Engine\Event;
 use App\Game\Engine\RuleViolation;
@@ -432,13 +431,6 @@ final class RunEngine implements GameEngine
         }
     }
 
-    public function wallsAllowed(): int
-    {
-        $base = Rules::wallsAllowed($this->round);
-
-        return $base === 0 ? 0 : $base + $this->effect('extra_wall');
-    }
-
     public function maxInterest(): int
     {
         return Rules::MAX_INTEREST + $this->effect('max_interest');
@@ -501,8 +493,6 @@ final class RunEngine implements GameEngine
             'reroll' => $this->reroll(),
             'rehearse' => $this->testFight(),
             'buy_xp' => $this->buyXp(),
-            'place_wall' => $this->placeWall($this->edge($action)),
-            'remove_wall' => $this->removeWall($this->edge($action)),
             'ready' => $this->ready(),
             'fight' => $this->fight(),
             'collect' => $this->collect(),
@@ -797,41 +787,6 @@ final class RunEngine implements GameEngine
         foreach (array_slice($found, 1) as $spot) {
             $this->put($spot, null);
         }
-    }
-
-    // --- walls ---------------------------------------------------------------------------------------------------
-
-    /** @return list<Event> */
-    private function placeWall(string $edge): array
-    {
-        if (count($this->walls) >= $this->wallsAllowed()) {
-            throw new RuleViolation($this->wallsAllowed() === 0 ? 'Walls come in from round 3.' : 'You already have all the walls you may.');
-        }
-        [$a, $b] = $this->hexes($edge);
-        $own = fn (Hex $h) => Arena::inZone('a', $h) && Arena::standard()->grid->contains($h);
-        if (! $own($a) || ! $own($b) || $a->distanceTo($b) !== 1) {
-            throw new RuleViolation('A wall goes between two neighbouring tiles of your own half.');
-        }
-        $key = HexMap::edgeKey($a, $b);
-        if (in_array($key, $this->walls, true)) {
-            throw new RuleViolation('There is a wall there already.');
-        }
-        $this->walls[] = $key;
-
-        return [new Event('wall', ['edge' => $key, 'walls' => $this->walls])];
-    }
-
-    /** @return list<Event> */
-    private function removeWall(string $edge): array
-    {
-        [$a, $b] = $this->hexes($edge);
-        $key = HexMap::edgeKey($a, $b);
-        if (! in_array($key, $this->walls, true)) {
-            throw new RuleViolation('There is no wall there.');
-        }
-        $this->walls = array_values(array_diff($this->walls, [$key]));
-
-        return [new Event('wall', ['edge' => $key, 'walls' => $this->walls])];
     }
 
     /** @return array{Hex, Hex} */
@@ -1323,12 +1278,6 @@ final class RunEngine implements GameEngine
     private function int(array $action, string $key): int
     {
         return is_int($action[$key] ?? null) ? $action[$key] : throw new RuleViolation("The action needs a whole number called {$key}.");
-    }
-
-    /** @param  array<string, mixed>  $action */
-    private function edge(array $action): string
-    {
-        return is_string($action['edge'] ?? null) ? $action['edge'] : throw new RuleViolation('The action needs an edge.');
     }
 
     /** @return array{zone: string, ref: string|int} */

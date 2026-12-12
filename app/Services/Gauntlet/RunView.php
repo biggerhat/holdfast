@@ -35,7 +35,6 @@ final class RunView
             'boardSize' => $run->boardSize(),
             'boardRoom' => $run->boardRoom(),
             'walls' => $run->walls,
-            'wallsAllowed' => $run->wallsAllowed(),
             'opponent' => $run->opponent['label'] ?? null,
             'boss' => $run->opponent['boss'] ?? null,
             // 'fighting' from the moment a fight is played until the screen has shown it and collected it

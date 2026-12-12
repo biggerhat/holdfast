@@ -86,7 +86,6 @@ export interface RunState {
     /** units that may stand on the board while shopping (a fight needs boardSize or fewer) */
     boardRoom: number;
     walls: string[];
-    wallsAllowed: number;
     opponent: string | null;
     /** 'fighting' from the moment a fight is played until the screen has shown it and collected it */
     phase: 'shop' | 'fighting';

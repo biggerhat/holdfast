@@ -15,7 +15,7 @@ final class Picks
     private static ?self $shared = null;
 
     /** Effects a Coach or Sponsor may carry. */
-    public const EFFECTS = ['free_reroll', 'reroll_discount', 'xp_round', 'scout', 'extra_slot', 'extra_wall', 'income', 'tier_discount', 'max_interest', 'win_bonus', 'start_gold', 'streak_bonus', 'enemy_weaken', 'rehearsals', 'bench_cut', 'boss_weaken', 'discount_from'];
+    public const EFFECTS = ['free_reroll', 'reroll_discount', 'xp_round', 'scout', 'extra_slot', 'income', 'tier_discount', 'max_interest', 'win_bonus', 'start_gold', 'streak_bonus', 'enemy_weaken', 'rehearsals', 'bench_cut', 'boss_weaken', 'discount_from'];
 
     /** @param array{commanders: list<array<string, mixed>>, coaches: list<array<string, mixed>>, sponsors: list<array<string, mixed>>} $data */
     public function __construct(private readonly array $data, ?UnitRegistry $units = null)
@@ -43,8 +43,8 @@ final class Picks
                     throw new InvalidArgumentException("picks.json: {$p['id']} has unknown effect {$key}.");
                 }
             }
-            // `bonus`: buffs and rules for every unit of yours in a fight; `enemy`: buffs (usually negative) for every unit you fight
-            foreach (['bonus' => [...UnitRegistry::BUFFS, ...UnitRegistry::RULES], 'enemy' => UnitRegistry::BUFFS] as $block => $allowed) {
+            // `bonus`: buffs and rules for every unit of yours in a fight; `enemy`: buffs (usually negative) and a few rules for every unit you fight
+            foreach (['bonus' => [...UnitRegistry::BUFFS, ...UnitRegistry::RULES], 'enemy' => [...UnitRegistry::BUFFS, ...UnitRegistry::ENEMY_RULES]] as $block => $allowed) {
                 foreach ($p[$block] ?? [] as $key => $amount) {
                     if (! in_array($key, $allowed, true) || ! is_int($amount)) {
                         throw new InvalidArgumentException("picks.json: {$p['id']} {$block} has unknown or non-whole {$key}.");

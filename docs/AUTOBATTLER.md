@@ -19,7 +19,7 @@ Rounds of **shop phase → automatic fight against a ghost → damage to the los
 
 ## What is Holdfast about it
 
-- **Edge walls** (`HexMap::addWall`): each round the player places one or two Barricade segments on tile edges in their half. Nothing walks or shoots across a wall.
+- **Edge walls** (`HexMap::addWall`): nothing walks or shoots across a wall. Players no longer place them (removed: they were a chore and a weak lever); bosses bring their own (`bosses.json` `walls`), and a future unit may build one. A run saved with walls still loads them.
 - **Terrain objectives** (`Terrain`): the Reactor Core charges the ability of whoever stands on it, Forests slow movement, Mountains block movement and sight.
 - **Sudden death:** a long fight escalates damage to everything on the board. (Later: the Overload rule, where the side holding fewer tiles takes the damage.)
 
@@ -118,7 +118,7 @@ A pure function of the two boards and the map: **no randomness**, so the same in
 `App\Game\Gauntlet\Run`: `RunEngine` (the `GameEngine`), `Rules` (every number of the economy in one place), `Pool`, `Rand`, `BotBoard` (the made-up opponent for a round), `RunBot` and `RunBotDriver` (a plain shop player).
 
 - **Randomness is not a stream.** The nth draw is a pure function of the run's seed and n (`Rand::draw`), and a run stores only the count, so a saved run reloads and carries on exactly as it would have. This is also what will make ghosts replayable.
-- **Actions:** `buy`, `sell`, `move` (bench and board, swapping when the tile is taken), `reroll`, `buy_xp`, `place_wall`, `remove_wall`, `ready`. `ready` fights the round's opponent and logs the whole fight (setup and events) as a `fight` event, so any past fight can be watched again on the replay page.
+- **Actions:** `buy`, `sell`, `move` (bench and board, swapping when the tile is taken), `reroll`, `buy_xp`, `ready`. `ready` fights the round's opponent and logs the whole fight (setup and events) as a `fight` event, so any past fight can be watched again on the replay page.
 - **Copies are conserved.** Units in the shop, on the bench or board, and with this round's opponent are all out of the pool; selling and unsold shop offers put copies back (checked by a test every round).
 - **Numbers (first guesses):** 40 health, 5 starting gold, start at level 2, +2 experience a round, 4 gold buys 4 experience, rerolls cost 2, interest 1 per 10 gold up to 5, streak bonus up to 3, a lost fight costs `2 + round/3 + the tiers of the winner's survivors`, 30 rounds to win.
 - **`GameType` `gauntlet`** loads a run, and the generic `GameService` plays a stored run (act, log, save, finish) with no Holdfast code. Covered by `GauntletRunTest`.
@@ -133,7 +133,7 @@ A pure function of the two boards and the map: **no randomness**, so the same in
 ## The run screen (phase 4, first part)
 
 - **Routes:** `/gauntlet` (landing, start a run), `POST /gauntlet/runs`, `/gauntlet/runs/{uuid}` (the run) and `POST .../actions`; the fight test bench moved to `/gauntlet/replay`. A run is held by the same seat cookie as a Holdfast game, plus a `gauntlet_run` cookie for "Continue your last run".
-- **Page:** `Gauntlet/Run.vue` shows health, gold, level and the results so far, the board (click a unit, then a tile or bench slot), bench, shop, trait counts and a unit card. The fight plays in a dialog (`useReplay`, shared with the replay page) and the last fight can be watched again. Walls are placed in a mode that takes two neighbouring tiles.
+- **Page:** `Gauntlet/Run.vue` shows health, gold, level and the results so far, the board (click a unit, then a tile or bench slot), bench, shop, trait counts and a unit card. The fight plays in a dialog (`useReplay`, shared with the replay page) and the last fight can be watched again. 
 - `RunView` builds what the page sees; the last fight is an optional Inertia prop, sent only after "Fight" or "Watch last fight".
 - **Not yet:** a browser test (e2e cannot run in this environment, so the page is covered by feature tests, `vue-tsc` and a production build only).
 
@@ -142,7 +142,7 @@ A pure function of the two boards and the map: **no randomness**, so the same in
 `resources/game/gauntlet/picks.json` holds the 8 Commanders, 6 Coaches and 6 Sponsors; `Run\Picks` validates and reads it, and `RunEngine::start($seed, $registry, $picks)` applies a run's three picks, which are saved with the run. A run started with no picks plays exactly as before.
 
 - **Commander** (id = the Champion id = the unit theme): the cheapest unit of its theme starts on the bench, that theme turns up twice as often in the shop (weights, not extra draws), and in a fight its units get a buff (`theme`) and every unit a smaller one (`all`). A Commander's `theme` and `all` may hold any buff (`UnitRegistry::BUFFS`) or any rule (`UnitRegistry::RULES`: `evade_pct`, `opening_haste`, `opening_energy`, `regen_pm`, `low_ward_pct`, `swarm_pct`...). They are passed to the battle as a per-unit `bonus`; `Battle::setup` adds the stats to the unit's own and the rules to the ones it already has. Veteran ranks (below) scale every number, rules included.
-- **Coach** (`free_reroll`, `reroll_discount`, `xp_round`, `scout`, `extra_slot`, `extra_wall`): decisions. `scout` shows the units (and roles) of the opponent you face. A Coach or Sponsor may also carry a **`bonus`** block (buffs or rules for every unit of yours in a fight, such as `opening_energy`, `armor`, `regen_pm`, `crit_pct`; not scaled by the Commander's veteran rank) and an **`enemy`** block (buffs, usually negative, for every unit you fight: Saboteur's `-4` health and attack and `-6` armor). Enemy armor is clamped at 0. `Picks` validates both blocks.
+- **Coach** (`free_reroll`, `reroll_discount`, `xp_round`, `scout`, `extra_slot`): decisions. `scout` shows the units (and roles) of the opponent you face. A Coach or Sponsor may also carry a **`bonus`** block (buffs or rules for every unit of yours in a fight, such as `opening_energy`, `armor`, `regen_pm`, `crit_pct`; not scaled by the Commander's veteran rank) and an **`enemy`** block (buffs, usually negative, for every unit you fight: Saboteur's `-4` health and attack and `-6` armor). Enemy armor is clamped at 0. `Picks` validates both blocks.
 - **Sponsor** (`income`, `tier_discount`, `max_interest`, `win_bonus`, `start_gold`, `streak_bonus`): money. There is deliberately no sell bonus: buying a 1-gold unit and selling it for 2 would loop.
 - `gauntlet:simulate --picks` cycles every pick through the runs and reports an average round and win rate for each.
 
@@ -291,3 +291,9 @@ A boss in `bosses.json` may have `adds` (up to `Relics::MAX_ADDS` unit ids) and 
 - **Changes:** Celebrity General trades 3 bench places (`bench_cut`) for its extra board slot; Commander's opening Energy 10 → 5; Gravimetrist 1 → 2 experience a round; Saboteur −8% enemy health and attack and −8 armor, and a further −12% against bosses (`boss_weaken`); Machine Oracle keeps 3 test fights; Prometheus Initiative 6 → 3 start gold; Ironclad Industries discounts from tier 3 (`discount_from`) with 8 armor; Black Ledger 1 → 2 gold a win; Galaxy Entertainment streak bonus 1 → 2. New effect keys are in `Picks::EFFECTS`.
 - **Measured** with three bot styles (`gauntlet:simulate --picks --bot=basic|stars|economy`, 300 runs each; `economy` is new and keeps a large reserve and buys experience early, and is a weak player overall, so it is read for the relative order of picks only). Share of runs won by pick, averaged over the three styles: Coaches ranged 36–61% before and 47–58% after; Sponsors 35–56% before and 46–58% after. With about 48 runs per pick per style, a single cell is good to about ±7 points: compare the average, not one cell.
 - **Not done:** the 36 Coach-and-Sponsor pairings have not been measured (`--only=coach:x,sponsor:y` now takes several picks for it), and the bot cannot use scouting or placement, so Ghost Operator and Machine Oracle are probably stronger in a person's hands than here.
+
+### Ambush and Foresight (no player walls)
+
+- **Walls:** players cannot place walls any more (`place_wall`, `remove_wall`, `Rules::wallsAllowed`, `extra_wall` and the made-up boards' walls are gone). Boss walls stay.
+- **Ghost Operator** keeps scouting and 4 test fights and adds **Ambush**: its `enemy` block gives every unit you fight `opening_stun: 15` (stunned for 1.5 s before the first tick, a rule `Picks` allows only on the enemy block via `UnitRegistry::ENEMY_RULES`), and its `bonus` gives your units `opening_haste: 12`.
+- **Machine Oracle** keeps 3 test fights and cheaper rerolls and adds **Foresight**: `evade_pct: 10` for your units.

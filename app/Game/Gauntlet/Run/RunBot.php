@@ -2,7 +2,6 @@
 
 namespace App\Game\Gauntlet\Run;
 
-use App\Game\Board\HexMap;
 use App\Game\Gauntlet\Battle\Arena;
 use App\Game\Gauntlet\Battle\BattleResult;
 use App\Game\Gauntlet\UnitRegistry;
@@ -40,7 +39,7 @@ final class RunBot
 
     /**
      * 'basic' shops sensibly. 'oracle' shops the same and then, knowing who it will fight, rehearses the fight and
-     * rearranges its board and walls until it wins: a ceiling for what perfect placement is worth, not a fair player.
+     * rearranges its board until it wins: a ceiling for what perfect placement is worth, not a fair player.
      */
     public function __construct(private readonly UnitRegistry $registry, private readonly int $maxRerolls = 2, private readonly string $skill = 'basic') {}
 
@@ -204,7 +203,7 @@ final class RunBot
         }
 
         if (($this->oracle() || $this->smart() || $run->effect('rehearsals') > 0) && ! $this->planned) {
-            // the shop is done: rehearse the fight, and if it would be lost try walls and other places for the units
+            // the shop is done: rehearse the fight, and if it would be lost try other places for the units
             $this->planned = true;
             $this->queue = $this->plan($run);
             if ($this->queue !== []) {
@@ -216,7 +215,7 @@ final class RunBot
     }
 
     /**
-     * Fight the coming opponent in rehearsal. When that is lost, try every wall and every swap or move of a unit, keep
+     * Fight the coming opponent in rehearsal. When that is lost, try every swap or move of a unit, keep
      * the single best change, and go on from there (up to three changes) until the fight is won.
      *
      * @return list<array<string, mixed>>
@@ -352,7 +351,7 @@ final class RunBot
     }
 
     /**
-     * Every single change worth trying: a wall on any edge between two of our tiles, any two units swapped, any unit moved to a free tile.
+     * Every single change worth trying: any two units swapped, any unit moved to a free tile.
      *
      * @param  array<string, array{unit: string, star: int}>  $board
      * @param  list<string>  $walls
@@ -361,23 +360,6 @@ final class RunBot
     private function candidates(RunEngine $run, array $board, array $walls, bool $swapsOnly = false): iterable
     {
         $zone = array_map(fn (Hex $h) => $h->key(), Arena::zone('a'));
-        if (! $swapsOnly && count($walls) < $run->wallsAllowed()) {
-            $edges = [];
-            foreach (Arena::zone('a') as $hex) {
-                foreach ($hex->neighbors() as $next) {
-                    if (in_array($next->key(), $zone, true)) {
-                        $edges[HexMap::edgeKey($hex, $next)] = true;
-                    }
-                }
-            }
-            $edges = array_keys($edges);
-            sort($edges);
-            foreach ($edges as $edge) {
-                if (! in_array($edge, $walls, true)) {
-                    yield [['type' => 'place_wall', 'edge' => $edge], $board, [...$walls, $edge]];
-                }
-            }
-        }
         $tiles = array_keys($board);
         foreach ($tiles as $i => $from) {
             foreach (array_slice($tiles, $i + 1) as $to) {
