@@ -1,6 +1,21 @@
 [
     {
         "date": "2026-12-11",
+        "title": "Bosses bring their own units and walls",
+        "summary": "Each boss round now has a trick, not just bigger numbers.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Every boss fields units of its own: Ironhide a Bulwark Turret, the Swarm Mother two Gnat Swarms, the Dread Marksman a Spotter, the Phantom Regent a Nightwatch, the Siege Titan a Bulwark Turret and the Overmind a Drone Carrier. They take the places of the board's weakest units, so a boss changes how the fight plays, not how big it is."
+            },
+            {
+                "tag": "Rules",
+                "text": "Ironhide and the Siege Titan also put walls across their half of the board."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-11",
         "title": "Over-populate the board, unit stats, and experience in the shop",
         "summary": "Shop with a crowded board, see how each unit performs, and see how close the next level is.",
         "items": [

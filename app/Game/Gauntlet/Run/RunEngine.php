@@ -868,8 +868,25 @@ final class RunEngine implements GameEngine
             // a boss is the round's made-up board with the boss's own strengths on every unit; a ghost never stands in for one
             $boss = Relics::default()->bossFor($this->seed, $this->round);
             $board = BotBoard::build($this->seed, $this->round, $this->registry);
+            // what the boss brings of its own takes the places of the weakest units of the round's board (so it changes the fight's
+            // kind, not its size) and stands where they stood
+            $units = $board['units'];
+            $brought = [];
+            foreach ($boss['adds'] ?? [] as $unit) {
+                $left = array_diff_key($units, $brought);
+                if ($left === []) {
+                    break;
+                }
+                // the lowest tier, then the lowest star, that is not already one of the boss's own
+                $order = array_keys($left);
+                usort($order, fn (int $x, int $y) => [$this->registry->unit($left[$x]['unit'])['tier'], $left[$x]['star'], $x] <=> [$this->registry->unit($left[$y]['unit'])['tier'], $left[$y]['star'], $y]);
+                $at = $order[0];
+                $units[$at] = ['unit' => $unit, 'hex' => $units[$at]['hex'], 'star' => 1];
+                $brought[$at] = true;
+            }
             $opponent = [...$board, 'label' => 'Boss: '.$boss['name'], 'boss' => ['id' => $boss['id'], 'name' => $boss['name'], 'text' => $boss['text']],
-                'units' => array_map(fn (array $u) => [...$u, 'bonus' => Rules::bossBonus($boss['bonus'], $this->round)], $board['units'])];
+                'walls' => array_values(array_unique([...$board['walls'], ...BotBoard::bossWalls($this->seed, $this->round, $boss['walls'] ?? 0)])),
+                'units' => array_map(fn (array $u) => [...$u, 'bonus' => Rules::bossBonus($boss['bonus'], $this->round)], $units)];
         } elseif ($this->rivals !== []) {
             // the rival the table pairs the player with; with no one to fight, a passing squad of the round's strength
             $partner = $this->partnerOf(0);
