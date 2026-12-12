@@ -366,7 +366,7 @@ function onKey(e: KeyboardEvent) {
     if (inspecting.value || statsOpen.value) return;
     if (e.key === 'Escape') return clear();
     const k = e.key.toLowerCase();
-    if (k === 't' && !fighting.value && !shopOpen.value && !e.ctrlKey && !e.metaKey) return void (statsOpen.value = true);
+    if (k === 't' && !shopOpen.value && !e.ctrlKey && !e.metaKey) return void (statsOpen.value = true);
     if (over.value || fighting.value) return;
     if (k === 'b') shopOpen.value = !shopOpen.value;
     // a fight cannot be taken back, so it takes Shift as well
@@ -471,6 +471,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                         :themes="themes"
                         :replay="replay"
                         @continue="leaveStage"
+                        @stats="statsOpen = true"
                     />
                     <p v-else-if="fighting" class="text-sm text-slate-300" data-testid="fight-loading">Setting up the fight…</p>
                     <div
@@ -688,6 +689,14 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                     @click="shopOpen = true"
                 >
                     Shop
+                </button>
+                <button
+                    type="button"
+                    class="rounded-sm border border-slate-600 px-3 py-2 text-xs font-bold uppercase text-slate-200"
+                    data-testid="mobile-stats"
+                    @click="statsOpen = true"
+                >
+                    Stats
                 </button>
                 <button
                     type="button"

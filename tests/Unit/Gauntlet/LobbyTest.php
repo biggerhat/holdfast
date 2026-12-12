@@ -153,3 +153,106 @@ it('still plays a run saved before lobbies one opponent at a time', function () 
     $run->act(RunEngine::SEAT, ['type' => 'ready']);
     expect($run->round)->toBe(2);
 });
+
+it('ends a run won as soon as the saved runs it faces have all ended, not one fight later', function () {
+    $run = lobbyRun(5, savedRuns(array_fill_keys(range(101, 107), 2)));
+    expect(collect($run->rivals)->where('kind', 'ghost')->count())->toBe(7);
+
+    $bot = new RunBotDriver(UnitRegistry::default());
+    for ($guard = 0; ! $run->isFinished() && $guard < 12; $guard++) {
+        $bot->act($run);
+    }
+    $events = $bot->takeEvents();
+    $end = collect($events)->firstWhere('type', 'run_end');
+
+    // the player is alive at round 3 (every saved run ended at 2): the run is over then, with no third fight
+    if ($run->hp > 0) {
+        expect($run->status)->toBe('won')->and($run->round)->toBeLessThanOrEqual(3)->and($end->data['placement'])->toBe(1)->and($run->history)->toHaveCount(2);
+    }
+});
+
+/** Every copy of every unit in the run: the pool, the player's shop, bench and board, each rival's, and the opponent's units that are borrowed. */
+function copiesInPlay(RunEngine $run): int
+{
+    $state = $run->toArray();
+    $count = function (array $s) {
+        $n = count(array_filter($s['shop']));
+        foreach ([...$s['bench'], ...array_values($s['board'])] as $held) {
+            $n += $held === null ? 0 : Rules::copies($held['star']);
+        }
+
+        return $n;
+    };
+    $total = array_sum($state['pool']) + $count($state) + array_sum($state['opponent']['taken'] ?? []);
+    foreach ($state['rivals'] as $r) {
+        $total += isset($r['engine']) ? $count($r['engine']) : 0;
+    }
+
+    return $total;
+}
+
+it('gives every made-up rival a run of its own that shops and grows with the rounds', function () {
+    $run = lobbyRun(5);
+    $bots = collect($run->rivals)->where('kind', 'bot');
+    expect($bots)->not->toBeEmpty()->and($bots->every(fn ($r) => isset($r['engine']) && $r['engine']['headless']))->toBeTrue();
+
+    $bot = new RunBotDriver(UnitRegistry::default());
+    while ($run->round < 6 && ! $run->isFinished()) {
+        $bot->act($run);
+    }
+    $held = collect($run->rivals)->where('kind', 'bot')->where('out', null)->map(fn ($r) => count($r['engine']['board']) + count(array_filter($r['engine']['bench'])));
+
+    expect($held->max())->toBeGreaterThan(2)->and(collect($run->rivals)->where('kind', 'bot')->where('out', null)->first()['engine']['round'])->toBe($run->round);
+});
+
+it('draws every player from one pool: no copy is made or lost as rivals buy, sell and fall', function () {
+    $run = lobbyRun(9);
+    $all = copiesInPlay($run);
+    $bot = new RunBotDriver(UnitRegistry::default());
+    for ($guard = 0; ! $run->isFinished() && $guard < 30; $guard++) {
+        $bot->act($run);
+        expect(copiesInPlay($run))->toBe($all);
+    }
+    // the pool really is shared: what the rivals hold is out of it
+    expect(array_sum(UnitRegistry::default()->units() ? array_map(fn ($u) => Rules::POOL_COPIES[$u['tier']], UnitRegistry::default()->units()) : []))->toBe($all);
+});
+
+it('puts everything a fallen rival held back in the pool', function () {
+    $run = lobbyRun(5);
+    $bot = new RunBotDriver(UnitRegistry::default());
+    for ($guard = 0; ! $run->isFinished() && $guard < 40 && collect($run->rivals)->where('out', '!==', null)->isEmpty(); $guard++) {
+        $bot->act($run);
+    }
+    $fallen = collect($run->rivals)->first(fn ($r) => $r['out'] !== null && isset($r['engine']));
+    if ($fallen !== null) {
+        expect($fallen['engine']['status'])->toBe('out')->and($fallen['engine']['board'])->toBe([])->and(array_filter($fallen['engine']['bench']))->toBe([]);
+    }
+});
+
+it('plays on the same from a saved run: the rivals are saved with it', function () {
+    $a = lobbyRun(5);
+    $b = lobbyRun(5);
+    [$botA, $botB] = [new RunBotDriver(UnitRegistry::default()), new RunBotDriver(UnitRegistry::default())];
+    for ($i = 0; $i < 4; $i++) {
+        $botA->act($a);
+        $botB->act($b);
+        $b = RunEngine::fromArray($b->toArray());
+    }
+
+    expect($b->toArray())->toBe($a->toArray());
+});
+
+it('still plays a lobby run saved before rivals had runs of their own', function () {
+    $run = lobbyRun(5);
+    $state = $run->toArray();
+    foreach ($state['rivals'] as $i => $r) {
+        unset($state['rivals'][$i]['engine'], $state['rivals'][$i]['skill']);
+    }
+    $old = RunEngine::fromArray($state);
+    $bot = new RunBotDriver(UnitRegistry::default());
+    for ($guard = 0; ! $old->isFinished() && $guard < 40; $guard++) {
+        $bot->act($old);
+    }
+
+    expect($old->isFinished())->toBeTrue()->and(collect($old->toArray()['rivals'])->every(fn ($r) => ! isset($r['engine'])))->toBeTrue();
+});

@@ -1,5 +1,35 @@
 [
     {
+        "date": "2026-12-12",
+        "title": "Rivals play real runs from the same pool",
+        "summary": "The other players at your table now shop, level and field boards the way you do, from the same pool of copies.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Each made-up rival has a Commander, Coach and Sponsor and plays its own run: it buys from the shared pool, grows its board with its gold and level, and fights at the table. What it holds is out of the pool for you, and a rival that falls puts it all back."
+            },
+            {
+                "tag": "Balance",
+                "text": "Rivals earn 2 less gold a round than you do, so they are about as strong as the table was before."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-11",
+        "title": "Winning when everyone else is out, and stats during a fight",
+        "summary": "A run is won the moment the last rival drops out, and the unit stats are within reach on a phone and in a fight.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "When every other player at your table is out, the run ends as a win at once, rather than after one more fight against a passing squad."
+            },
+            {
+                "tag": "Screen",
+                "text": "The Stats button is on the fight screen (during and after the fight) and on the phone's bottom bar; the T key opens it during a fight too."
+            }
+        ]
+    },
+    {
         "date": "2026-12-11",
         "title": "Ghosts match your skill, and you can watch fights against your boards",
         "summary": "Rivals and ghost boards now come from players who do about as well as you, and your own boards' latest fights can be watched.",
