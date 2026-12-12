@@ -15,7 +15,7 @@ final class Picks
     private static ?self $shared = null;
 
     /** Effects a Coach or Sponsor may carry. */
-    public const EFFECTS = ['free_reroll', 'reroll_discount', 'xp_round', 'scout', 'extra_slot', 'extra_wall', 'income', 'tier_discount', 'max_interest', 'win_bonus', 'start_gold', 'streak_bonus', 'enemy_weaken', 'rehearsals'];
+    public const EFFECTS = ['free_reroll', 'reroll_discount', 'xp_round', 'scout', 'extra_slot', 'extra_wall', 'income', 'tier_discount', 'max_interest', 'win_bonus', 'start_gold', 'streak_bonus', 'enemy_weaken', 'rehearsals', 'bench_cut', 'boss_weaken', 'discount_from'];
 
     /** @param array{commanders: list<array<string, mixed>>, coaches: list<array<string, mixed>>, sponsors: list<array<string, mixed>>} $data */
     public function __construct(private readonly array $data, ?UnitRegistry $units = null)

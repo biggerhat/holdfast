@@ -282,7 +282,7 @@ final class RunEngine implements GameEngine
             }
         }
         $this->shop = array_fill(0, Rules::SHOP_SIZE, null);
-        $this->bench = array_fill(0, Rules::BENCH_SIZE, null);
+        $this->bench = array_fill(0, count($this->bench), null);
         $this->board = [];
         $this->status = 'out';
     }
@@ -298,6 +298,8 @@ final class RunEngine implements GameEngine
         $catalogue->find('sponsors', (string) ($picks['sponsor'] ?? ''));
         $this->picks = ['commander' => $picks['commander'], 'coach' => $picks['coach'], 'sponsor' => $picks['sponsor']];
         $this->gold += $this->effect('start_gold');
+        // a Coach that asks for a bigger board may take places off the bench
+        $this->bench = array_fill(0, Rules::BENCH_SIZE - $this->effect('bench_cut'), null);
 
         // the Commander brings the cheapest unit of its theme
         $own = array_values(array_filter($this->registry->units(), fn (array $u) => $u['theme'] === $commander['id']));
@@ -406,7 +408,8 @@ final class RunEngine implements GameEngine
     {
         $tier = $this->registry->unit($unit)['tier'];
 
-        return $tier >= 4 ? max(1, $tier - $this->effect('tier_discount')) : $tier;
+        // the units a Sponsor discounts are the ones from tier 4, or from the tier its `discount_from` names
+        return $tier >= ($this->effect('discount_from') ?: 4) ? max(1, $tier - $this->effect('tier_discount')) : $tier;
     }
 
     public function boardSize(): int
@@ -992,6 +995,10 @@ final class RunEngine implements GameEngine
         // a Coach that weakens the enemy takes that much health and attack off every unit it fights
         $weaken = $this->effect('enemy_weaken');
         $debuff = $this->pickBlock('enemy');
+        // and one that hunts bosses weakens a boss further
+        if (isset($opponent['boss'])) {
+            $weaken += $this->effect('boss_weaken');
+        }
         if ($weaken > 0) {
             $debuff['hp_pct'] = ($debuff['hp_pct'] ?? 0) - $weaken;
             $debuff['attack_pct'] = ($debuff['attack_pct'] ?? 0) - $weaken;

@@ -63,6 +63,12 @@ final class RunBot
         return false;
     }
 
+    /** 'economy' plays for interest and levels: it keeps a big reserve, buys experience before the board is full, and rerolls little. */
+    private function economy(): bool
+    {
+        return $this->skill === 'economy';
+    }
+
     private function oracle(): bool
     {
         return $this->skill === 'oracle';
@@ -82,6 +88,10 @@ final class RunBot
     /** Gold kept back from the shop for interest. */
     private function reserve(RunEngine $run): int
     {
+        if ($this->economy()) {
+            return $run->round >= 3 ? 30 : 10;
+        }
+
         return $run->round >= 5 ? 10 : 0;
     }
 
@@ -175,7 +185,7 @@ final class RunBot
             return ['type' => 'buy', 'slot' => $best[1]];
         }
         // 4. spare gold goes into levels, then into looking at more units
-        if ($run->level < Rules::MAX_LEVEL && $run->gold >= $run->xpCost() + $reserve && count($run->board) >= $run->boardSize()) {
+        if ($run->level < Rules::MAX_LEVEL && $run->gold >= $run->xpCost() + $reserve && (count($run->board) >= $run->boardSize() || $this->economy())) {
             return ['type' => 'buy_xp'];
         }
         // a reroll that costs nothing is always worth a look; a paid one only with gold to spare

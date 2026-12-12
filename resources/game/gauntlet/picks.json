@@ -104,31 +104,33 @@
         {
             "id": "commander",
             "name": "Commander",
-            "text": "One free reroll every round, and your units start every fight with 10 Energy.",
+            "text": "One free reroll every round, and your units start every fight with 5 Energy.",
             "effects": {
                 "free_reroll": 1
             },
             "bonus": {
-                "opening_energy": 10
+                "opening_energy": 5
             }
         },
         {
             "id": "saboteur",
             "name": "Saboteur",
-            "text": "Enemy units fight 4% weaker in health and attack and have 6 less armor.",
-            "effects": {},
+            "text": "Enemy units fight 8% weaker in health and attack and have 8 less armor; bosses a further 12% weaker.",
+            "effects": {
+                "boss_weaken": 12
+            },
             "enemy": {
-                "hp_pct": -4,
-                "attack_pct": -4,
-                "armor": -6
+                "hp_pct": -8,
+                "attack_pct": -8,
+                "armor": -8
             }
         },
         {
             "id": "gravimetrist",
             "name": "Gravimetrist",
-            "text": "1 more experience every round.",
+            "text": "2 more experience every round.",
             "effects": {
-                "xp_round": 1
+                "xp_round": 2
             }
         },
         {
@@ -143,9 +145,10 @@
         {
             "id": "celebrity-general",
             "name": "Celebrity General",
-            "text": "Your board holds one more unit than your level.",
+            "text": "Your board holds one more unit than your level, but your bench has 3 fewer places.",
             "effects": {
-                "extra_slot": 1
+                "extra_slot": 1,
+                "bench_cut": 3
             }
         },
         {
@@ -171,12 +174,13 @@
         {
             "id": "ironclad-industries",
             "name": "Ironclad Industries",
-            "text": "Units of tier 4 and up cost 1 less, and every unit has 5 more armor.",
+            "text": "Units of tier 3 and up cost 1 less, and every unit has 8 more armor.",
             "effects": {
-                "tier_discount": 1
+                "tier_discount": 1,
+                "discount_from": 3
             },
             "bonus": {
-                "armor": 5
+                "armor": 8
             }
         },
         {
@@ -194,17 +198,17 @@
         {
             "id": "black-ledger",
             "name": "The Black Ledger",
-            "text": "1 more gold for every fight you win.",
+            "text": "2 more gold for every fight you win.",
             "effects": {
-                "win_bonus": 1
+                "win_bonus": 2
             }
         },
         {
             "id": "prometheus-initiative",
             "name": "Prometheus Initiative",
-            "text": "Start with 6 more gold, and every unit crits 5% more often.",
+            "text": "Start with 3 more gold, and every unit crits 5% more often.",
             "effects": {
-                "start_gold": 6
+                "start_gold": 3
             },
             "bonus": {
                 "crit_pct": 5
@@ -213,9 +217,9 @@
         {
             "id": "galaxy-entertainment",
             "name": "Galaxy Entertainment Network",
-            "text": "Streaks pay 1 more gold, wins and losses alike.",
+            "text": "Streaks pay 2 more gold, wins and losses alike.",
             "effects": {
-                "streak_bonus": 1
+                "streak_bonus": 2
             }
         }
     ]

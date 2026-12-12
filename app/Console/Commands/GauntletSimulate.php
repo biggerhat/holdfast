@@ -15,8 +15,8 @@ class GauntletSimulate extends Command
     protected $signature = 'gauntlet:simulate
         {--runs=200 : Runs to play with the shop bot}
         {--seed=1 : The first run seed; run n uses seed + n}
-        {--bot=basic : How well the shop bot plays: basic, stars (plays for merges), smart (tests swaps against made-up opponents: fair, slow) or oracle (rehearses the real fight and rearranges: a ceiling, slow)}
-        {--only= : With --picks, give every run this one pick (like commander:graviton) and cycle the other two kinds, so picks are compared on the same seeds}
+        {--bot=basic : How well the shop bot plays: basic, stars (plays for merges), economy (plays for interest and levels), smart (tests swaps against made-up opponents: fair, slow) or oracle (rehearses the real fight and rearranges: a ceiling, slow)}
+        {--only= : With --picks, give every run this pick, or these picks separated by commas (like commander:graviton or coach:saboteur,sponsor:helix-dynamics) and cycle the other two kinds, so picks are compared on the same seeds}
         {--solo : Play one opponent a round as before, with no table of eight}
         {--picks : Give each run a Commander, Coach and Sponsor (cycling through them all) and report how each does}';
 
@@ -45,8 +45,11 @@ class GauntletSimulate extends Command
                 'sponsor' => $catalogue->ids('sponsors')[(intdiv($n, 3) + $n) % 6],
             ] : null;
             if ($picks !== null && $this->option('only')) {
-                [$kind, $id] = explode(':', (string) $this->option('only'));
-                $picks[$kind] = $id;
+                // one or several (`coach:saboteur,sponsor:helix-dynamics`) picks held fixed
+                foreach (explode(',', (string) $this->option('only')) as $one) {
+                    [$kind, $id] = explode(':', $one);
+                    $picks[$kind] = $id;
+                }
             }
             $run = RunEngine::start($first + $n, $registry, $picks, lobby: ! $this->option('solo'));
             $bot = new RunBotDriver($registry, (string) $this->option('bot'));

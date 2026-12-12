@@ -1,6 +1,32 @@
 [
     {
         "date": "2026-12-12",
+        "title": "Coaches and Sponsors rebalanced: a style each, not a best pick",
+        "summary": "Each Coach and Sponsor now has one clear upside and a price, and the strongest ones were trimmed while the weakest were lifted.",
+        "items": [
+            {
+                "tag": "Balance",
+                "text": "Celebrity General keeps its extra board slot but your bench has 3 fewer places. Commander's free reroll stays but its opening Energy is 5. Gravimetrist gives 2 experience a round. Saboteur weakens enemies by 8% (and 12% more for bosses). Machine Oracle keeps 3 test fights."
+            },
+            {
+                "tag": "Balance",
+                "text": "Prometheus Initiative starts you with 3 more gold, not 6. Ironclad Industries discounts units from tier 3 and gives 8 armor. The Black Ledger pays 2 gold a win, and Galaxy Entertainment pays 2 more on every streak."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-12",
+        "title": "Unit cards list only traits",
+        "summary": "A unit's role (Marksman, Tank...) no longer sits among its traits on the card.",
+        "items": [
+            {
+                "tag": "Screen",
+                "text": "Unit cards show a unit's traits only. The role the fight AI gives a unit is no longer shown beside them, since it is not a trait and looked like one."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-12",
         "title": "Rivals play real runs from the same pool",
         "summary": "The other players at your table now shop, level and field boards the way you do, from the same pool of copies.",
         "items": [

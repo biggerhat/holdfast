@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
-import { ATTACK_LABEL, ROLE_LABEL, ruleText, TIER_BORDER, TIER_TEXT } from '@/lib/gauntlet';
+import { ATTACK_LABEL, ruleText, TIER_BORDER, TIER_TEXT } from '@/lib/gauntlet';
 import type { UnitInfo } from '@/types/gauntlet';
 import { computed } from 'vue';
 
 /**
- * One unit, always laid out the same way so cards can be compared at a glance: a header (icon, name, badge), the role and
- * traits, six stats in a fixed grid, then Attack, Passive and Ultimate in that order, the star perks, and a footer slot.
+ * One unit, always laid out the same way so cards can be compared at a glance: a header (icon, name, badge), the
+ * traits (only traits: a unit's role is not one), six stats in a fixed grid, then Attack, Passive and Ultimate in that order, the star perks, and a footer slot.
  * Rows that a unit lacks still show ("Basic attack", "None"), so a card never changes shape.
  */
 const props = withDefaults(
@@ -67,9 +67,6 @@ const perkLines = computed(() => Object.entries(props.unit.star_perks ?? {}).map
         </header>
 
         <div class="flex flex-wrap gap-1" :class="text">
-            <span v-if="unit.role" class="rounded-sm bg-slate-700 px-1.5 py-0.5 font-bold text-slate-100">{{
-                ROLE_LABEL[unit.role] ?? unit.role
-            }}</span>
             <span v-for="t in unit.traits" :key="t" class="rounded-sm border border-cyan-700 px-1.5 py-0.5 text-cyan-200">{{
                 traitNames[t] ?? t
             }}</span>
