@@ -20,6 +20,8 @@ defineProps<{
         odds: Record<string, number[]>;
         upgrades: Record<string, number>;
         bossEvery: number;
+        eventFrom: number;
+        eventEvery: number;
         relicChoices: number;
         skipGold: number;
     };
@@ -74,6 +76,11 @@ defineProps<{
                         <strong>Bosses.</strong> Every {{ rules.bossEvery }}th round the opponent is a boss: a strong board with its own strengths,
                         shown above your board. Beat it and pick one of {{ rules.relicChoices }} relics (a bonus for your whole team that lasts the
                         run), or take {{ rules.skipGold }} gold instead.
+                    </li>
+                    <li>
+                        <strong>Camp visitors.</strong> From round {{ rules.eventFrom }}, and every {{ rules.eventEvery }}th round after, someone
+                        comes to the camp before the shop opens: pick one of two answers (gold, experience, health, free rerolls or a free unit). The
+                        fight waits until you answer.
                     </li>
                     <li><strong>Merge.</strong> Three copies of a unit become one ★ unit, three of those a ★★: much stronger.</li>
                     <li>

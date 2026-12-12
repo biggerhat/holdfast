@@ -106,6 +106,23 @@ final class RunBot
             $this->arranged = false;
             $this->queue = [];
         }
+        if ($run->event !== null) {
+            // the answer worth most (gold counts one each, experience a little less, health by how hurt it is, a unit by its tier)
+            $best = [null, -1.0];
+            foreach (Events::default()->event($run->event)['choices'] as $i => $choice) {
+                if ($run->eventProblem($choice) !== null) {
+                    continue;
+                }
+                $gamble = isset($choice['gamble']) ? ($choice['gamble']['pct'] * $choice['gamble']['win'] + (100 - $choice['gamble']['pct']) * $choice['gamble']['lose']) / 100 : 0;
+                $hurt = 1 + (Rules::START_HP - $run->hp) / 10;
+                $value = ($choice['gold'] ?? 0) + $gamble + 0.7 * ($choice['xp'] ?? 0) + $hurt * 0.5 * ($choice['hp'] ?? 0) + 4 * ($choice['unit_tier'] ?? 0) + 1.2 * ($choice['rerolls'] ?? 0);
+                if ($value > $best[1]) {
+                    $best = [$i, $value];
+                }
+            }
+
+            return ['type' => 'event', 'index' => $best[0] ?? 0];
+        }
         if ($run->offer !== null) {
             // the best of the relics on offer, by the score each carries in relics.json
             $scores = array_map(fn (string $id) => Relics::default()->relic($id)['score'] ?? 0, $run->offer);

@@ -1,0 +1,58 @@
+{
+    "events": [
+        {
+            "id": "travelling-merchant",
+            "name": "A travelling merchant",
+            "text": "A cart rolls up to the camp. The merchant offers a spare soldier, for a price.",
+            "choices": [
+                { "label": "Buy a recruit", "text": "Pay 3 gold: a free tier 2 unit joins your bench.", "gold": -3, "unit_tier": 2 },
+                { "label": "Haggle", "text": "Sell them your old kit: gain 2 gold.", "gold": 2 }
+            ]
+        },
+        {
+            "id": "old-veteran",
+            "name": "An old veteran",
+            "text": "A retired sergeant offers to drill your troops, if you can spare the time.",
+            "choices": [
+                { "label": "Train hard", "text": "Gain 6 experience, lose 2 health.", "xp": 6, "hp": -2 },
+                { "label": "Share a drink", "text": "Gain 3 gold.", "gold": 3 }
+            ]
+        },
+        {
+            "id": "supply-cache",
+            "name": "A supply cache",
+            "text": "Your scouts find a buried cache of the last war.",
+            "choices": [
+                { "label": "Cash it in", "text": "Gain 4 gold.", "gold": 4 },
+                { "label": "Take the stock", "text": "Three free rerolls this round.", "rerolls": 3 }
+            ]
+        },
+        {
+            "id": "stray-recruit",
+            "name": "A stray recruit",
+            "text": "A lone fighter asks to join the cause.",
+            "choices": [
+                { "label": "Take them in", "text": "A free tier 1 unit joins your bench.", "unit_tier": 1 },
+                { "label": "Send them off with coin", "text": "Gain 1 experience and 1 gold.", "xp": 1, "gold": 1 }
+            ]
+        },
+        {
+            "id": "gambler",
+            "name": "A gambler",
+            "text": "Dice rattle in a cup. \"Double or nothing?\"",
+            "choices": [
+                { "label": "Roll the dice", "text": "An even chance: gain 6 gold, or lose 3.", "gamble": { "pct": 50, "win": 6, "lose": -3 } },
+                { "label": "Walk away", "text": "Gain 1 gold.", "gold": 1 }
+            ]
+        },
+        {
+            "id": "field-medic",
+            "name": "A field medic",
+            "text": "A medic offers to patch up the company.",
+            "choices": [
+                { "label": "Patch us up", "text": "Heal 6 health.", "hp": 6 },
+                { "label": "Sell the supplies", "text": "Gain 3 gold.", "gold": 3 }
+            ]
+        }
+    ]
+}
