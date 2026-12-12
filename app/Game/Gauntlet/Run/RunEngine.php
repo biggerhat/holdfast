@@ -98,6 +98,9 @@ final class RunEngine implements GameEngine
     /** @var ?list<string> relics on offer after a boss, until one is taken (or the gold instead) */
     public ?array $offer = null;
 
+    /** How well this player has been doing (see GauntletResult::rating): ghosts and rivals are matched to it. Null for a player with no finished run. */
+    public ?int $rating = null;
+
     /** The shop event waiting for an answer (its id), until a choice is made: no fight before that. */
     public ?string $event = null;
 
@@ -123,17 +126,18 @@ final class RunEngine implements GameEngine
     }
 
     /** @param  ?array{commander: string, coach: string, sponsor: string}  $picks */
-    public static function start(int $seed, ?UnitRegistry $registry = null, ?array $picks = null, ?OpponentSource $source = null, bool $lobby = false): self
+    public static function start(int $seed, ?UnitRegistry $registry = null, ?array $picks = null, ?OpponentSource $source = null, bool $lobby = false, ?int $rating = null): self
     {
         $registry ??= UnitRegistry::default();
         $run = new self($seed, Pool::full($registry), $registry);
         $run->source = $source;
+        $run->rating = $rating;
         if ($picks !== null) {
             $run->choose($picks);
         }
         if ($lobby) {
             $commanders = array_map(fn (array $c) => ['id' => $c['id'], 'name' => $c['name']], $run->catalogue()->all('commanders'));
-            $run->rivals = Lobby::create($seed, $source, $commanders);
+            $run->rivals = Lobby::create($seed, $source, $commanders, $rating);
             // every made-up rival plays a run of its own, from the same pool of copies as the player
             foreach ($run->rivals as $i => $r) {
                 if ($r['kind'] === 'bot') {
@@ -1057,7 +1061,7 @@ final class RunEngine implements GameEngine
                 ? [...$board, 'rival' => $partner]
                 : [...BotBoard::build($this->seed, $this->round, $this->registry), 'label' => 'A passing squad', 'rival' => null];
         } else {
-            $opponent = $this->source?->ghost($this->round, $this->power(), $this->seed) ?? BotBoard::build($this->seed, $this->round, $this->registry);
+            $opponent = $this->source?->ghost($this->round, $this->power(), $this->seed, $this->rating) ?? BotBoard::build($this->seed, $this->round, $this->registry);
         }
         $taken = [];
         foreach ($opponent['owned'] ?? false ? [] : $opponent['units'] as $u) {
@@ -1343,7 +1347,7 @@ final class RunEngine implements GameEngine
             'xp' => $this->xp, 'streak' => $this->streak, 'shop' => $this->shop, 'bench' => $this->bench, 'board' => $this->board, 'walls' => $this->walls,
             'pool' => $withPool ? $this->pool->toArray() : [], 'headless' => $this->headless, 'opponent' => $this->opponent, 'status' => $this->status, 'history' => $this->history,
             'picks' => $this->picks, 'free_rerolls' => $this->freeRerolls, 'rehearsals_left' => $this->rehearsalsLeft,
-            'relics' => $this->relics, 'offer' => $this->offer, 'event' => $this->event,
+            'relics' => $this->relics, 'offer' => $this->offer, 'event' => $this->event, 'rating' => $this->rating,
             'rivals' => $this->rivals, 'pairs' => $this->pairs, 'pending' => $this->pending, 'stats' => $this->stats, 'last_stats' => $this->lastStats, 'recent' => $this->recent, 'wins' => $this->wins, 'losses' => $this->losses, 'placement' => $this->placement,
         ];
     }
@@ -1363,6 +1367,7 @@ final class RunEngine implements GameEngine
         $run->rehearsalsLeft = $d['rehearsals_left'] ?? 0;
         $run->relics = $d['relics'] ?? [];
         $run->offer = $d['offer'] ?? null;
+        $run->rating = $d['rating'] ?? null;
         $run->event = $d['event'] ?? null;
         foreach (['rivals' => [], 'pairs' => [], 'pending' => null, 'stats' => [], 'recent' => [], 'wins' => 0, 'losses' => 0, 'placement' => null] as $field => $default) {
             $run->{$field} = $d[$field] ?? $default;

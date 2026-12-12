@@ -1,5 +1,6 @@
 <?php
 
+use App\Game\Engine\Event;
 use App\Game\Gauntlet\Run\Rules;
 use App\Game\Gauntlet\Run\RunBotDriver;
 use App\Game\Gauntlet\Run\RunEngine;
@@ -7,7 +8,9 @@ use App\Game\Gauntlet\UnitRegistry;
 use App\Models\Game;
 use App\Models\GauntletGhost;
 use App\Models\GauntletResult;
+use App\Models\User;
 use App\Services\Game\GameService;
+use App\Services\Game\SeatResolver;
 use App\Services\Gauntlet\GhostBook;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -180,6 +183,61 @@ it('counts how a board did against the runs that met it', function () {
 
     $ghost->refresh();
     expect($ghost->fights)->toBe(2)->and($ghost->wins)->toBe(1);
-    expect(app(GhostBook::class)->record(Game::query()->find($ghost->game_id)))->toBe([['round' => 2, 'fights' => 2, 'wins' => 1]])
+    expect(app(GhostBook::class)->record(Game::query()->find($ghost->game_id)))->toBe([['round' => 2, 'fights' => 2, 'wins' => 1, 'watch' => true]])
         ->and($beaten->state['history'])->toHaveCount(1);
+});
+
+it('rates a player by the rounds their latest runs reached, in tenths', function () {
+    $user = User::factory()->create();
+    expect(GauntletResult::rating($user->id))->toBeNull()->and(GauntletResult::rating(null))->toBeNull();
+    foreach ([10, 14] as $rounds) {
+        $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::FINISHED, 'max_players' => 1, 'game_type' => Game::TYPE_GAUNTLET]);
+        GauntletResult::create(['game_id' => $game->id, 'user_id' => $user->id, 'name' => 'Ada', 'rounds' => $rounds, 'won' => false, 'hp' => 0]);
+    }
+
+    expect(GauntletResult::rating($user->id))->toBe(120);
+});
+
+it('gives a run a board of a player like it before one closer in power', function () {
+    $like = collect([150, 155, 160])->map(fn (int $rating) => ghostRow(['power' => 30, 'rating' => $rating])->id)->all();
+    ghostRow(['power' => 6, 'rating' => 40]);
+    ghostRow(['power' => 6, 'rating' => 300]);
+    $book = app(GhostBook::class);
+
+    // the three boards of players nearest in rating are the choice, whatever their power
+    $chosen = collect(range(1, 24))->map(fn ($seed) => $book->ghost(1, 6, $seed, 150)['ghost'])->unique();
+    expect($chosen->diff($like)->all())->toBe([])->and($chosen->count())->toBeGreaterThan(1);
+    // with no rating to match, power decides as before: the boards close in power are in the choice too
+    expect(collect(range(1, 24))->map(fn ($seed) => $book->ghost(1, 6, $seed, null)['ghost'])->unique()->diff($like)->isNotEmpty())->toBeTrue();
+});
+
+it('keeps the latest fight against a board for its owner to watch, and nobody else\'s', function () {
+    [$game, $seat] = app(GameService::class)->startRun('Bo', null, 7, TEAM);
+    $mine = GauntletGhost::create(['game_id' => $game->id, 'seed' => 7, 'name' => 'Bo', 'round' => 1, 'power' => 3, 'units' => [['unit' => 'husk', 'hex' => '0,1', 'star' => 1]], 'walls' => [], 'picks' => TEAM]);
+    $other = ghostRow(['round' => 1]);
+    $book = app(GhostBook::class);
+    expect($book->fightOf($game, 1))->toBeNull();
+
+    [$challenger] = app(GameService::class)->startRun('Cy', null, 8, TEAM);
+    $fight = new Event('fight', ['round' => 1, 'opponent' => 'Bo', 'ghost' => $mine->id, 'winner' => 'b', 'damage' => 2, 'hp' => 38, 'walls' => ['0,1|0,2'], 'setup' => [['id' => 1, 'side' => 'a', 'unit' => 'husk', 'star' => 1]], 'events' => [['t' => 0, 'type' => 'end', 'winner' => 'b']]]);
+    $book->observe($challenger, [$fight]);
+
+    $seen = $book->fightOf($game, 1);
+    expect($seen['challenger'])->toBe('A guest')->and($seen['winner'])->toBe('b')->and($seen['events'])->toHaveCount(1)
+        ->and($book->record($game)[0])->toMatchArray(['round' => 1, 'fights' => 1, 'wins' => 1, 'watch' => true])
+        ->and($book->fightOf($game, 2))->toBeNull()
+        ->and($book->fightOf(Game::query()->findOrFail($other->game_id), 1))->toBeNull();
+});
+
+it('hands a fight to the run page only when asked for, and only for its own run', function () {
+    [$game, $seat] = app(GameService::class)->startRun('Bo', null, 7, TEAM);
+    $mine = GauntletGhost::create(['game_id' => $game->id, 'seed' => 7, 'name' => 'Bo', 'round' => 1, 'power' => 3, 'units' => [['unit' => 'husk', 'hex' => '0,1', 'star' => 1]], 'walls' => [], 'picks' => TEAM]);
+    [$challenger] = app(GameService::class)->startRun('Cy', null, 8, TEAM);
+    app(GhostBook::class)->observe($challenger, [new Event('fight', ['round' => 1, 'opponent' => 'Bo', 'ghost' => $mine->id, 'winner' => 'a', 'damage' => 0, 'hp' => 40, 'walls' => [], 'setup' => [], 'events' => [['t' => 0, 'type' => 'end', 'winner' => 'a']]])]);
+    $this->get(route('gauntlet.runs.show', [$game, 'ghost_round' => 1]))->assertForbidden();
+    $holding = fn () => $this->withCookie(SeatResolver::cookieName($game), $seat->token);
+
+    $first = $holding()->get(route('gauntlet.runs.show', $game))->assertOk()->assertInertia(fn (Assert $page) => $page->where('ghostRecord.0.watch', true)->missing('ghostFight'));
+    $holding()->get(route('gauntlet.runs.show', [$game, 'ghost_round' => 1]), ['X-Inertia' => 'true', 'X-Inertia-Version' => $first->viewData('page')['version'], 'X-Inertia-Partial-Component' => 'Gauntlet/Run', 'X-Inertia-Partial-Data' => 'ghostFight'])
+        ->assertOk()->assertJsonPath('props.ghostFight.challenger', 'A guest')->assertJsonPath('props.ghostFight.winner', 'a');
 });

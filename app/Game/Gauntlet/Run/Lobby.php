@@ -21,10 +21,10 @@ final class Lobby
      * @param  list<array{id: string, name: string}>  $commanders
      * @return list<array<string, mixed>>
      */
-    public static function create(int $seed, ?OpponentSource $source, array $commanders): array
+    public static function create(int $seed, ?OpponentSource $source, array $commanders, ?int $rating = null): array
     {
         $rivals = [];
-        foreach ($source?->rivals(self::RIVALS, $seed) ?? [] as $found) {
+        foreach ($source?->rivals(self::RIVALS, $seed, $rating) ?? [] as $found) {
             $rivals[] = ['kind' => 'ghost', 'game' => $found['game'], 'name' => $found['name'], 'commander' => $found['commander']];
         }
         // two runs by the same name (two guests) are told apart

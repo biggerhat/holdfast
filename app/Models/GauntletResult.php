@@ -51,6 +51,23 @@ class GauntletResult extends Model
         ];
     }
 
+    /** How many of a player's latest finished runs say how well they are doing. */
+    public const RATING_RUNS = 10;
+
+    /**
+     * A player's Gauntlet rating: the average number of rounds their latest runs reached, in tenths (so 12.5 rounds is 125),
+     * or null for a player with no finished run. Ghosts are matched to players of a like rating.
+     */
+    public static function rating(?int $userId): ?int
+    {
+        if ($userId === null) {
+            return null;
+        }
+        $rounds = self::query()->where('user_id', $userId)->orderByDesc('id')->limit(self::RATING_RUNS)->pluck('rounds');
+
+        return $rounds->isEmpty() ? null : (int) round($rounds->avg() * 10);
+    }
+
     protected function casts(): array
     {
         return ['won' => 'boolean', 'picks' => 'array'];
