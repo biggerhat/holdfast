@@ -791,38 +791,6 @@ it('keeps what each kind of unit did, for the last fight and the whole run, and 
     expect($again->stats['husk:1']['fights'])->toBe(2)->and($again->stats['husk:1']['damage'])->toBeGreaterThanOrEqual($first['damage']);
 });
 
-it('remembers the player\'s rating through a saved run, and asks the source for boards near it', function () {
-    $asked = [];
-    $source = new class($asked) implements OpponentSource
-    {
-        public function __construct(public array &$asked) {}
-
-        public function ghost(int $round, int $power, int $seed, ?int $rating = null): ?array
-        {
-            $this->asked[] = ['ghost', $rating];
-
-            return null;
-        }
-
-        public function rivals(int $count, int $seed, ?int $rating = null): array
-        {
-            $this->asked[] = ['rivals', $rating];
-
-            return [];
-        }
-
-        public function rival(int $game, int $round): ?array
-        {
-            return null;
-        }
-    };
-
-    $run = RunEngine::start(5, null, null, $source, lobby: true, rating: 135);
-    expect($run->rating)->toBe(135)->and(RunEngine::fromArray($run->toArray())->rating)->toBe(135)->and($asked)->toContain(['rivals', 135]);
-    $solo = RunEngine::start(5, null, null, $source, rating: 90);
-    expect($asked)->toContain(['ghost', 90]);
-});
-
 /** A run at the start of a round, with that round's opponent and shop event made. */
 function atRound(int $round, int $seed = 11, array $change = []): RunEngine
 {
@@ -961,4 +929,36 @@ it('plays whole runs with the merge-seeking bot, ends them, and keeps the ledger
     expect($run->isFinished())->toBeTrue()
         ->and(max(array_column($run->stats, 'fights')))->toBeGreaterThan(0)
         ->and(array_sum(array_column($run->stats, 'damage')))->toBeGreaterThan(0);
+});
+
+it('remembers the player\'s rating through a saved run, and asks the source for boards near it', function () {
+    $asked = [];
+    $source = new class($asked) implements OpponentSource
+    {
+        public function __construct(public array &$asked) {}
+
+        public function ghost(int $round, int $power, int $seed, ?int $rating = null): ?array
+        {
+            $this->asked[] = ['ghost', $rating];
+
+            return null;
+        }
+
+        public function rivals(int $count, int $seed, ?int $rating = null): array
+        {
+            $this->asked[] = ['rivals', $rating];
+
+            return [];
+        }
+
+        public function rival(int $game, int $round): ?array
+        {
+            return null;
+        }
+    };
+
+    $run = RunEngine::start(5, null, null, $source, lobby: true, rating: 135);
+    expect($run->rating)->toBe(135)->and(RunEngine::fromArray($run->toArray())->rating)->toBe(135)->and($asked)->toContain(['rivals', 135]);
+    $solo = RunEngine::start(5, null, null, $source, rating: 90);
+    expect($asked)->toContain(['ghost', 90]);
 });

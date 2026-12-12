@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BenchStrip from '@/components/gauntlet/BenchStrip.vue';
-import GhostFightDialog from '@/components/gauntlet/GhostFightDialog.vue';
 import EventDialog from '@/components/gauntlet/EventDialog.vue';
+import GhostFightDialog from '@/components/gauntlet/GhostFightDialog.vue';
 import FightStage from '@/components/gauntlet/FightStage.vue';
 import ReplayBoard from '@/components/gauntlet/ReplayBoard.vue';
 import RunHud from '@/components/gauntlet/RunHud.vue';
@@ -619,13 +619,13 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
             @skip="send({ type: 'skip_relic' })"
         />
 
-        <GhostFightDialog v-if="watchingGhost && ghostFight" :fight="ghostFight" :cells="cells" :themes="themes" @close="watchingGhost = false" />
         <EventDialog
             v-if="run.event && !run.offer && !over && stage === 'off' && !fighting"
             :event="run.event"
             :busy="busy"
             @choose="(index) => send({ type: 'event', index })"
         />
+        <GhostFightDialog v-if="watchingGhost && ghostFight" :fight="ghostFight" :cells="cells" :themes="themes" @close="watchingGhost = false" />
 
         <UnitStatsDialog v-if="statsOpen" :stats="run.unitStats" :units="units" @close="statsOpen = false" />
 
