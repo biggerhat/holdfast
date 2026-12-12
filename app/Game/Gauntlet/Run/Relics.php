@@ -15,11 +15,28 @@ final class Relics
 {
     private static ?self $default = null;
 
+    /** What a boss may bring besides its stats: units of its own, and walls across its half. */
+    public const MAX_ADDS = 3;
+
+    public const MAX_BOSS_WALLS = 3;
+
     /** @param  list<array<string, mixed>>  $relics @param  list<array<string, mixed>>  $bosses */
     public function __construct(private readonly array $relics, private readonly array $bosses)
     {
         $this->check($relics, 'relic', ['bonus' => [...UnitRegistry::BUFFS, ...UnitRegistry::RULES, ...self::counts()], 'enemy' => UnitRegistry::BUFFS]);
         $this->check($bosses, 'boss', ['bonus' => [...UnitRegistry::BUFFS, ...UnitRegistry::RULES]]);
+        $registry = UnitRegistry::default();
+        foreach ($bosses as $boss) {
+            // a boss may bring a few more units of its own (`adds`) and put walls across its half (`walls`)
+            foreach ($boss['adds'] ?? [] as $unit) {
+                if (! is_string($unit) || ! isset($registry->units()[$unit])) {
+                    throw new InvalidArgumentException("boss {$boss['id']} adds a unit that does not exist.");
+                }
+            }
+            if (count($boss['adds'] ?? []) > self::MAX_ADDS || ! is_int($boss['walls'] ?? 0) || ($boss['walls'] ?? 0) < 0 || ($boss['walls'] ?? 0) > self::MAX_BOSS_WALLS) {
+                throw new InvalidArgumentException("boss {$boss['id']} has too many adds or walls.");
+            }
+        }
     }
 
     public static function default(): self

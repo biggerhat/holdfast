@@ -882,4 +882,48 @@ it('reads events that are valid and refuses ones that are not', function () {
         ->and(fn () => new Events($event(['unit_tier' => 9])))->toThrow(InvalidArgumentException::class)
         ->and(fn () => new Events($event(['gamble' => ['pct' => 0, 'win' => 1, 'lose' => 1]])))->toThrow(InvalidArgumentException::class)
         ->and(fn () => new Events([['id' => 'e', 'name' => 'E', 'text' => 'e', 'choices' => [['label' => 'a', 'text' => 'a']]]]))->toThrow(InvalidArgumentException::class);
+
+it('gives each boss the units and walls its data says, on its own half, the same every time', function () {
+    $run = picked(seed: 11);
+    foreach ([5, 10, 15, 20, 25, 30] as $round) {
+        $state = $run->toArray();
+        $state['round'] = $round;
+        $make = function () use ($state) {
+            $began = RunEngine::fromArray($state);
+            (new ReflectionMethod($began, 'beginRound'))->invoke($began);
+
+            return $began->opponent;
+        };
+        $opp = $make();
+        $boss = Relics::default()->bossFor(11, $round);
+        $plain = BotBoard::build(11, $round, UnitRegistry::default());
+
+        expect($opp)->toBe($make())
+            ->and(count($opp['units']))->toBe(count($plain['units']))
+            ->and(count(array_filter(array_column($opp['units'], 'unit'), fn (string $u) => in_array($u, $boss['adds'] ?? [], true))))->toBeGreaterThanOrEqual(count($boss['adds'] ?? []))
+            ->and(count(array_unique(array_column($opp['units'], 'hex'))))->toBe(count($opp['units']))
+            ->and(count($opp['walls']))->toBeGreaterThanOrEqual($boss['walls'] ?? 0);
+    }
+});
+
+it('refuses a boss that adds a unit that does not exist or too much', function () {
+    $relic = [['id' => 'x', 'name' => 'X', 'text' => 'x', 'bonus' => ['hp_pct' => 1]]];
+    $boss = fn (array $more) => [['id' => 'b', 'name' => 'B', 'text' => 'b', 'bonus' => ['hp_pct' => 1], ...$more]];
+
+    expect(fn () => new Relics($relic, $boss(['adds' => ['not-a-unit']])))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new Relics($relic, $boss(['adds' => ['husk', 'husk', 'husk', 'husk']])))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new Relics($relic, $boss(['walls' => 9])))->toThrow(InvalidArgumentException::class)
+        ->and(new Relics($relic, $boss(['adds' => ['husk'], 'walls' => 2])))->toBeInstanceOf(Relics::class);
+
+it('plays whole runs with the merge-seeking bot, ends them, and keeps the ledger of every fight', function () {
+    $registry = UnitRegistry::default();
+    $run = RunEngine::start(11, $registry, lobby: true);
+    $bot = new RunBotDriver($registry, 'stars');
+    for ($guard = 0; ! $run->isFinished() && $guard < Rules::MAX_ROUNDS + 5; $guard++) {
+        $bot->act($run);
+    }
+
+    expect($run->isFinished())->toBeTrue()
+        ->and(max(array_column($run->stats, 'fights')))->toBeGreaterThan(0)
+        ->and(array_sum(array_column($run->stats, 'damage')))->toBeGreaterThan(0);
 });

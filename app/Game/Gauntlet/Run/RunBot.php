@@ -44,6 +44,25 @@ final class RunBot
      */
     public function __construct(private readonly UnitRegistry $registry, private readonly int $maxRerolls = 2, private readonly string $skill = 'basic') {}
 
+    /** 'stars' shops like 'basic' but plays for merges: copies it already holds count three times as much, and it rerolls more while it holds a pair. */
+    private function stars(): bool
+    {
+        return $this->skill === 'stars';
+    }
+
+    /** True when two copies of one unit are held, so the third is worth looking for. */
+    private function holdsPair(RunEngine $run): bool
+    {
+        $seen = [];
+        foreach ([...$run->bench, ...array_values($run->board)] as $held) {
+            if ($held !== null && $held['star'] === 1 && ($seen[$held['unit']] = ($seen[$held['unit']] ?? 0) + 1) >= 2) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function oracle(): bool
     {
         return $this->skill === 'oracle';
@@ -147,7 +166,7 @@ final class RunBot
             if (! $fits || ($owned === 0 && ! $onPlan && count($run->board) >= $run->boardSize()) || ($owned === 0 && $room <= 0 && ! $better) || $run->gold < $run->unitCost($def['id']) || ($run->gold - $run->unitCost($def['id']) < $reserve && $owned === 0 && count($run->board) >= $run->boardSize())) {
                 continue;
             }
-            $score = $owned * 10 + $this->sharedTraits($run, $def) * 2 + ($def['theme'] === $focus ? self::FOCUS_BONUS : 0) + $def['tier'] * 2 + intdiv($this->rating($unit), 40) + (count($run->board) < $run->boardSize() ? 5 : 0);
+            $score = $owned * ($this->stars() ? 30 : 10) + $this->sharedTraits($run, $def) * 2 + ($def['theme'] === $focus ? self::FOCUS_BONUS : 0) + $def['tier'] * 2 + intdiv($this->rating($unit), 40) + (count($run->board) < $run->boardSize() ? 5 : 0);
             if ($best === null || $score > $best[0]) {
                 $best = [$score, $slot];
             }
@@ -160,7 +179,7 @@ final class RunBot
             return ['type' => 'buy_xp'];
         }
         // a reroll that costs nothing is always worth a look; a paid one only with gold to spare
-        if ($run->rerollCost() === 0 || ($this->rerolls < $this->maxRerolls && $run->gold >= $run->rerollCost() + $reserve + self::REROLL_SPARE)) {
+        if ($run->rerollCost() === 0 || ($this->rerolls < $this->maxRerolls + ($this->stars() && $this->holdsPair($run) ? 4 : 0) && $run->gold >= $run->rerollCost() + $reserve + ($this->stars() && $this->holdsPair($run) ? 0 : self::REROLL_SPARE))) {
             $this->rerolls++;
 
             return ['type' => 'reroll'];

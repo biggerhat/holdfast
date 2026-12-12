@@ -49,11 +49,16 @@ final class UnitLedger
             }
         };
         $real = fn (mixed $id): bool => isset($kind[$id]);
+        // a shield counts for what it soaked up, credited to whoever last shielded that unit (not for what was handed out)
+        $warder = [];
         foreach ($events as $e) {
             $id = $e['id'] ?? null;
             switch ($e['type'] ?? null) {
                 case 'damage':
                     $credit($e['from'] ?? null, 'damage', (int) ($e['amount'] ?? 0));
+                    if (isset($warder[$id])) {
+                        $credit($warder[$id], 'shielding', (int) ($e['absorbed'] ?? 0));
+                    }
                     if ($real($id)) {
                         $credit($id, 'taken', (int) ($e['amount'] ?? 0));
                     }
@@ -62,7 +67,7 @@ final class UnitLedger
                     $credit($e['from'] ?? $id, 'healing', empty($e['revive']) ? (int) $e['amount'] : 0);
                     break;
                 case 'ward':
-                    $credit($e['from'] ?? $id, 'shielding', (int) $e['amount']);
+                    $warder[$id] = $e['from'] ?? $id;
                     break;
                 case 'cast':
                     if ($real($id)) {
