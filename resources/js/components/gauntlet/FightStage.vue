@@ -18,7 +18,7 @@ const props = defineProps<{
     themes: Record<string, string>;
     replay: ReturnType<typeof useReplay>;
 }>();
-const emit = defineEmits<{ continue: [] }>();
+const emit = defineEmits<{ continue: []; stats: [] }>();
 
 const { speed } = props.replay;
 const floaters = computed<Floater[]>(() => props.replay.fx.value.floaters);
@@ -100,6 +100,14 @@ const sides = computed(() => {
                 @click="replay.skipToEnd()"
             >
                 Skip
+            </button>
+            <button
+                type="button"
+                class="rounded-sm border border-slate-600 px-3 py-1 text-sm uppercase hover:bg-slate-800"
+                data-testid="fight-stats"
+                @click="emit('stats')"
+            >
+                Stats
             </button>
             <button
                 type="button"

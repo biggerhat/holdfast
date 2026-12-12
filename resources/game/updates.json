@@ -1,6 +1,21 @@
 [
     {
         "date": "2026-12-11",
+        "title": "Winning when everyone else is out, and stats during a fight",
+        "summary": "A run is won the moment the last rival drops out, and the unit stats are within reach on a phone and in a fight.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "When every other player at your table is out, the run ends as a win at once, rather than after one more fight against a passing squad."
+            },
+            {
+                "tag": "Screen",
+                "text": "The Stats button is on the fight screen (during and after the fight) and on the phone's bottom bar; the T key opens it during a fight too."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-11",
         "title": "Visitors come to the camp",
         "summary": "Every few rounds someone arrives before the shop opens, and you answer one of two ways.",
         "items": [

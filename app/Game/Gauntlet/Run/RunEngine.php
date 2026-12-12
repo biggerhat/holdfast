@@ -806,6 +806,15 @@ final class RunEngine implements GameEngine
         }
         array_push($events, ...$this->gainXp(Rules::XP_PER_ROUND + $this->effect('xp_round')));
         $this->beginRound();
+        // the saved runs the player was up against may all have ended before this round: no one is left, so the run is won now
+        // rather than after one more fight against a passing squad
+        if ($this->rivals !== [] && $this->standing() === []) {
+            $this->returnOpponent();
+            $this->opponent = [...($this->opponent ?? []), 'taken' => []];
+            $this->status = 'won';
+            $this->placement = $this->placeOf(null);
+            $events[] = new Event('run_end', ['status' => 'won', 'round' => $this->round - 1, 'hp' => $this->hp, 'placement' => $this->placement]);
+        }
 
         return $events;
     }

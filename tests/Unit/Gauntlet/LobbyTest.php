@@ -153,3 +153,20 @@ it('still plays a run saved before lobbies one opponent at a time', function () 
     $run->act(RunEngine::SEAT, ['type' => 'ready']);
     expect($run->round)->toBe(2);
 });
+
+it('ends a run won as soon as the saved runs it faces have all ended, not one fight later', function () {
+    $run = lobbyRun(5, savedRuns(array_fill_keys(range(101, 107), 2)));
+    expect(collect($run->rivals)->where('kind', 'ghost')->count())->toBe(7);
+
+    $bot = new RunBotDriver(UnitRegistry::default());
+    for ($guard = 0; ! $run->isFinished() && $guard < 12; $guard++) {
+        $bot->act($run);
+    }
+    $events = $bot->takeEvents();
+    $end = collect($events)->firstWhere('type', 'run_end');
+
+    // the player is alive at round 3 (every saved run ended at 2): the run is over then, with no third fight
+    if ($run->hp > 0) {
+        expect($run->status)->toBe('won')->and($run->round)->toBeLessThanOrEqual(3)->and($end->data['placement'])->toBe(1)->and($run->history)->toHaveCount(2);
+    }
+});

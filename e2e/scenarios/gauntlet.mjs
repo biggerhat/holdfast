@@ -75,6 +75,12 @@ export default async function ({ a, base, OUT }) {
     // the fight plays on the board, and nothing says who won until it has ended
     expect((await a.locator('[data-testid="fight-result"]').count()) === 0, 'no verdict while the fight plays');
     expect((await a.locator('[data-testid="standings"]').count()) === 0, 'the table is hidden while the fight plays');
+    // the stats can be opened during the fight too, and say nothing of it yet
+    await a.click('[data-testid="fight-stats"]');
+    await a.waitForSelector('[data-testid="stats-dialog"]');
+    await a.keyboard.press('Escape');
+    await a.waitForFunction(() => !document.querySelector('[data-testid="stats-dialog"]'));
+    expect((await a.locator('[data-testid="fight-result"]').count()) === 0, 'opening the stats mid-fight shows no verdict');
     await a.click('[data-testid="skip-fight"]');
     await a.waitForSelector('[data-testid="fight-result"]');
     await a.waitForFunction(() => !document.querySelector('[data-testid="continue"]').disabled);
