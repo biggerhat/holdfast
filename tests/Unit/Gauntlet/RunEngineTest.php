@@ -820,4 +820,16 @@ it('refuses a boss that adds a unit that does not exist or too much', function (
         ->and(fn () => new Relics($relic, $boss(['adds' => ['husk', 'husk', 'husk', 'husk']])))->toThrow(InvalidArgumentException::class)
         ->and(fn () => new Relics($relic, $boss(['walls' => 9])))->toThrow(InvalidArgumentException::class)
         ->and(new Relics($relic, $boss(['adds' => ['husk'], 'walls' => 2])))->toBeInstanceOf(Relics::class);
+
+it('plays whole runs with the merge-seeking bot, ends them, and keeps the ledger of every fight', function () {
+    $registry = UnitRegistry::default();
+    $run = RunEngine::start(11, $registry, lobby: true);
+    $bot = new RunBotDriver($registry, 'stars');
+    for ($guard = 0; ! $run->isFinished() && $guard < Rules::MAX_ROUNDS + 5; $guard++) {
+        $bot->act($run);
+    }
+
+    expect($run->isFinished())->toBeTrue()
+        ->and(max(array_column($run->stats, 'fights')))->toBeGreaterThan(0)
+        ->and(array_sum(array_column($run->stats, 'damage')))->toBeGreaterThan(0);
 });

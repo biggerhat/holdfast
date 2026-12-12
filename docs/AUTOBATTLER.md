@@ -256,3 +256,12 @@ A unit's `theme` is a Commander's **id**, and two ids are not what players see: 
 ### Bosses with their own units and walls
 
 A boss in `bosses.json` may have `adds` (up to `Relics::MAX_ADDS` unit ids) and `walls` (up to `Relics::MAX_BOSS_WALLS`). The adds take the places of the round board's weakest units (lowest tier, then star; one each, never one of the boss's own) and stand where those stood; the walls are different edges between the boss's own tiles (`BotBoard::bossWalls`, the same for a seed and round). Measured, 300 runs with picks, basic bot: adding the units on top of the board made the bosses too hard (round 5 won 44% against 71%, the whole run 35% against 50%), replacing the weakest units kept the run at 52% won with the bosses at rounds 10 and 15 about 8 points under their neighbours (74 and 78% against 82 and 80%) and round 5 level with round 4 (84%).
+
+### Balance measured after the identity pass (300 runs with picks, basic bot, seed 1)
+
+`gauntlet:simulate` now reports `unit_stats` (per unit and star: damage, damage taken, healing, shield soaked, kills, casts, falls, per appearance) from `UnitLedger`, and `--bot=stars` plays for merges (copies already held count three times, more rerolls while it holds a pair). Compared with `8b4cc78` (the table, before the identity pass):
+
+- Overall about the same: 149 of 300 won against 152, average placement 2.99 against 2.77. The new traits are inside the band of the old ones (Engineer 82.5%, Caster 82.9%, Machine 81.6%, Organic 81.9%, every trait 80 to 84%); every unit's win rate is 79 to 88%, the new ones included (Plague Drone 78.6% lowest, Briar Sower 87.7% highest). Nothing needed tuning.
+- The early game got harder: rounds 2 to 5 won 69.7, 84.7, 84.7, 71.3% against 77.7, 89, 94.7, 77.7%, and the tenth-percentile run ends at round 12 against 15. A test with `POWER_BASE` 1 (weaker early opponents) won 68.7% of round 1 and restored round 3 and 4, but lifted the whole win rate to 178 of 300 (59%), so it was not kept: how hard the first rounds should be is a design choice.
+- Three-star units are almost out of reach: of about 39,000 unit appearances, 97 (basic bot) or 135 (`stars` bot) were three stars. The `stars` bot wins more (173 of 300) mostly through two-star units (28,600 two-star appearances against 25,600).
+- Shields count for the damage they soaked up (not what was handed out), credited to whoever last shielded that unit: handed-out shields made support units look like the best units by an order of magnitude.
