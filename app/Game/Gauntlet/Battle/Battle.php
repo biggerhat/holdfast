@@ -4,6 +4,7 @@ namespace App\Game\Gauntlet\Battle;
 
 use App\Game\Board\HexMap;
 use App\Game\Board\Terrain;
+use App\Game\Gauntlet\Run\Items;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Hex\Hex;
 use InvalidArgumentException;
@@ -63,7 +64,7 @@ final class Battle
         return $battle->fight();
     }
 
-    /** @param  list<array{unit: string, hex: string, star?: int, bonus?: array<string, int>}>  $board */
+    /** @param  list<array{unit: string, hex: string, star?: int, bonus?: array<string, int>, items?: array<string, string>}>  $board */
     private function setup(string $side, array $board): void
     {
         $reached = $this->reachedTiers($board);
@@ -82,7 +83,12 @@ final class Battle
             $carried = array_fill_keys(UnitRegistry::BUFFS, 0);
             // buffs from outside the board's traits, such as a Commander's
             $bonusRules = [];
-            foreach ($placed['bonus'] ?? [] as $key => $amount) {
+            // what the unit carries counts like any other bonus
+            $given = $placed['bonus'] ?? [];
+            foreach (Items::default()->bonusOf($placed['items'] ?? []) as $key => $amount) {
+                $given[$key] = ($given[$key] ?? 0) + $amount;
+            }
+            foreach ($given as $key => $amount) {
                 if (isset($carried[$key])) {
                     $carried[$key] += $amount;
                 } elseif (str_starts_with($key, UnitRegistry::COUNTS)) {
@@ -90,6 +96,14 @@ final class Battle
                 } else {
                     $bonusRules[$key] = $amount; // a rule (evade, opening haste...) the Commander grants
                 }
+            }
+            // where it stands decides a few of a unit's buffs: row 1 is the front (nearest the enemy), row 3 the back
+            $row = self::relative($side, $hex)[1];
+            foreach (['front_armor' => ['armor', $row <= 1], 'front_hp_pct' => ['hp_pct', $row <= 1], 'back_attack_pct' => ['attack_pct', $row >= 3], 'back_haste_pct' => ['attack_speed_pct', $row >= 3]] as $rule => [$buff, $here]) {
+                if ($here) {
+                    $carried[$buff] += $bonusRules[$rule] ?? 0;
+                }
+                unset($bonusRules[$rule]);
             }
             foreach ($this->registry->traitsFor($def['id'], $star) as $trait) {
                 foreach ($buffs[$trait] ?? [] as $key => $amount) {
@@ -1005,6 +1019,22 @@ final class Battle
             $stun = $c->rules['opening_stun'] ?? 0;
             if ($stun > 0) {
                 $this->status($c, 'stun', $stun, 0);
+            }
+        }
+        // a unit that pushes shoves the enemy nearest it back before anything moves
+        foreach ($this->units as $c) {
+            $push = $c->rules['opening_push'] ?? 0;
+            if ($push <= 0) {
+                continue;
+            }
+            $near = null;
+            foreach ($this->units as $other) {
+                if ($other->side !== $c->side && $other->alive() && ($near === null || $c->hex->distanceTo($other->hex) < $c->hex->distanceTo($near->hex))) {
+                    $near = $other;
+                }
+            }
+            if ($near !== null) {
+                $this->displace($c, $near, $push, away: true, t: 0);
             }
         }
         $leapers = array_values(array_filter($this->units, fn (Combatant $c) => ($c->rules['leap'] ?? 0) > 0));

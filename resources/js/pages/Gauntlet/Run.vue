@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BenchStrip from '@/components/gauntlet/BenchStrip.vue';
+import ItemTray from '@/components/gauntlet/ItemTray.vue';
 import EventDialog from '@/components/gauntlet/EventDialog.vue';
 import GhostFightDialog from '@/components/gauntlet/GhostFightDialog.vue';
 import FightStage from '@/components/gauntlet/FightStage.vue';
@@ -75,17 +76,28 @@ function send(action: Payload, options: { only?: string[]; after?: () => void } 
 
 // --- picking things up and putting them down -------------------------------------------------------------------
 const selected = ref<Spot | null>(null);
+/** A stashed item picked up, waiting for the unit that will wear it. */
+const selectedItem = ref<number | null>(null);
 const ownTiles = computed(() => props.cells.filter((c) => c.r >= 1).map((c) => c.key));
 const heldAt = (s: Spot): Held | null => (s.zone === 'bench' ? props.run.bench[s.ref] : (props.run.board[s.ref] ?? null));
 const selectedUnit = computed(() => (selected.value ? heldAt(selected.value) : null));
 const sellValue = computed(() => (selectedUnit.value ? props.units[selectedUnit.value.unit].tier * 3 ** (selectedUnit.value.star - 1) : 0));
 const clear = () => {
     selected.value = null;
+    selectedItem.value = null;
 };
+
+/** If an item is picked up, the unit at this spot wears it. True when that was what the click was for. */
+function wear(to: Spot): boolean {
+    if (selectedItem.value === null) return false;
+    if (heldAt(to)) send({ type: 'equip', item: selectedItem.value, to }, { after: clear });
+    return true;
+}
 
 function onBench(i: number) {
     if (over.value || dragged()) return;
     const here: Spot = { zone: 'bench', ref: i };
+    if (wear(here)) return;
     if (!selected.value) {
         if (props.run.bench[i]) selected.value = here;
         return;
@@ -97,6 +109,7 @@ function onBench(i: number) {
 
 function onHex(key: string) {
     if (over.value || dragged() || !ownTiles.value.includes(key)) return;
+    if (wear({ zone: 'board', ref: key })) return;
     if (selected.value) {
         const from = selected.value;
         if (from.zone === 'board' && from.ref === key) return clear();
@@ -489,6 +502,18 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                         <BenchStrip :run="run" :units="units" :selected="selected" @bench="onBench" @quick="quickPlace" />
                     </div>
 
+                    <ItemTray
+                        v-if="stage === 'off' && !fighting"
+                        :run="run"
+                        :selected-item="selectedItem"
+                        :unit="selectedUnit"
+                        :unit-name="selectedUnit ? name(selectedUnit.unit) : null"
+                        :disabled="over || busy"
+                        @pick="(i) => ((selectedItem = selectedItem === i ? null : i), (selected = null))"
+                        @sell="(i) => send({ type: 'sell_item', item: i }, { after: clear })"
+                        @unequip="(slot) => selected && send({ type: 'unequip', from: selected, itemSlot: slot })"
+                    />
+
                     <div v-if="stage === 'off' && !fighting" class="flex flex-wrap items-center gap-2">
                         <button
                             type="button"
@@ -598,6 +623,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
             @buy="(slot) => send({ type: 'buy', slot })"
             @reroll="send({ type: 'reroll' })"
             @lock="send({ type: 'lock_shop' })"
+            @buy-item="(slot) => send({ type: 'buy_item', slot })"
             @xp="send({ type: 'buy_xp' })"
         />
 

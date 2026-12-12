@@ -14,6 +14,8 @@ final class UnitRegistry
         'revive_pct', 'leap', 'swarm_pct', 'cast_stun', 'melee_guard', 'regen_pm', 'thorns_pct', 'opening_ward_pct', 'splash_pct',
         'pierce_pct', 'wounded_bonus_pct', 'wound_on_hit', 'kill_attack_pct', 'ramp_pct', 'lifesteal_pct', 'low_ward_pct',
         'aura_guard_pct', 'opening_energy', 'evade_pct', 'opening_haste', 'aura_energy', 'opening_crit', 'cast_refund', 'slow_aura_pct', 'summon_pct', 'summon_extra', 'opening_stun',
+        // where a unit stands decides these: the front row is the one nearest the enemy, the back row the one farthest
+        'front_armor', 'front_hp_pct', 'back_attack_pct', 'back_haste_pct', 'opening_push',
     ];
 
     /** The rules a Coach or Sponsor may also put on every unit you fight. */

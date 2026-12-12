@@ -1,0 +1,171 @@
+{
+    "items": [
+        {
+            "id": "plasma-blade",
+            "name": "Plasma Blade",
+            "slot": "weapon",
+            "text": "Hits 12% harder.",
+            "bonus": {
+                "attack_pct": 12
+            }
+        },
+        {
+            "id": "rapid-coil",
+            "name": "Rapid Coil",
+            "slot": "weapon",
+            "text": "Attacks 12% faster.",
+            "bonus": {
+                "attack_speed_pct": 12
+            }
+        },
+        {
+            "id": "sniper-optic",
+            "name": "Sniper Optic",
+            "slot": "weapon",
+            "text": "Crits 12% more often and crits hit 15% harder.",
+            "bonus": {
+                "crit_pct": 12,
+                "crit_dmg_pct": 15
+            }
+        },
+        {
+            "id": "long-barrel",
+            "name": "Long Barrel",
+            "slot": "weapon",
+            "text": "Hits 25% harder while standing in the back row.",
+            "bonus": {
+                "back_attack_pct": 25
+            }
+        },
+        {
+            "id": "venom-edge",
+            "name": "Venom Edge",
+            "slot": "weapon",
+            "text": "Hits 4% harder, and its hits halve the target's healing for 3 seconds.",
+            "bonus": {
+                "attack_pct": 4,
+                "wound_on_hit": 30
+            }
+        },
+        {
+            "id": "breaker-ram",
+            "name": "Breaker Ram",
+            "slot": "weapon",
+            "text": "Hits 6% harder. At the start of the fight it pushes the nearest enemy back a tile.",
+            "bonus": {
+                "attack_pct": 6,
+                "opening_push": 1
+            }
+        },
+        {
+            "id": "plate-vest",
+            "name": "Plate Vest",
+            "slot": "armor",
+            "text": "10 more armor and 4% more health.",
+            "bonus": {
+                "armor": 10,
+                "hp_pct": 4
+            }
+        },
+        {
+            "id": "bulwark-shield",
+            "name": "Bulwark Shield",
+            "slot": "armor",
+            "text": "16 more armor while standing in the front row.",
+            "bonus": {
+                "front_armor": 16
+            }
+        },
+        {
+            "id": "reactive-mesh",
+            "name": "Reactive Mesh",
+            "slot": "armor",
+            "text": "Reflects 25% of the melee damage it takes.",
+            "bonus": {
+                "thorns_pct": 25
+            }
+        },
+        {
+            "id": "regen-weave",
+            "name": "Regen Weave",
+            "slot": "armor",
+            "text": "Heals 1.2% of its health a second.",
+            "bonus": {
+                "regen_pm": 12
+            }
+        },
+        {
+            "id": "phase-cloak",
+            "name": "Phase Cloak",
+            "slot": "armor",
+            "text": "12% of the attacks against it miss.",
+            "bonus": {
+                "evade_pct": 12
+            }
+        },
+        {
+            "id": "vanguard-harness",
+            "name": "Vanguard Harness",
+            "slot": "armor",
+            "text": "25% more health while standing in the front row.",
+            "bonus": {
+                "front_hp_pct": 25
+            }
+        },
+        {
+            "id": "energy-cell",
+            "name": "Energy Cell",
+            "slot": "accessory",
+            "text": "Starts the fight with 15 Energy.",
+            "bonus": {
+                "opening_energy": 15
+            }
+        },
+        {
+            "id": "haste-charm",
+            "name": "Haste Charm",
+            "slot": "accessory",
+            "text": "Attacks 25% faster for the first five seconds.",
+            "bonus": {
+                "opening_haste": 25
+            }
+        },
+        {
+            "id": "field-generator",
+            "name": "Field Generator",
+            "slot": "accessory",
+            "text": "Starts the fight with a shield of 18% of its health.",
+            "bonus": {
+                "opening_ward_pct": 18
+            }
+        },
+        {
+            "id": "vamp-fang",
+            "name": "Vamp Fang",
+            "slot": "accessory",
+            "text": "Heals 12% of the damage it deals.",
+            "bonus": {
+                "lifesteal_pct": 12
+            }
+        },
+        {
+            "id": "targeting-chip",
+            "name": "Targeting Chip",
+            "slot": "accessory",
+            "text": "Crits 6% more often, and its first attack always crits.",
+            "bonus": {
+                "crit_pct": 6,
+                "opening_crit": 1
+            }
+        },
+        {
+            "id": "overclocker",
+            "name": "Overclocker",
+            "slot": "accessory",
+            "text": "Attacks 20% faster while standing in the back row.",
+            "bonus": {
+                "back_haste_pct": 20
+            }
+        }
+    ]
+}

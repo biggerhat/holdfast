@@ -42,16 +42,25 @@ final class RunEngine implements GameEngine
     /** Keep this shop for the next round instead of dealing a new one. */
     public bool $shopLocked = false;
 
+    /** @var list<string> items bought or taken off units that no unit wears yet */
+    public array $stash = [];
+
+    /** @var list<?string> item ids on sale this round, null where one was bought */
+    public array $armory = [];
+
+    /** How many armory items have been drawn this round (so a reroll shows new ones). */
+    public int $itemDraws = 0;
+
     /** @var array<string, int> copies of each unit that fallen rivals gave back to the pool, which a Scavenger buys for less */
     public array $salvage = [];
 
     /** @var list<?string> unit ids on offer, null where one was bought */
     public array $shop = [];
 
-    /** @var list<?array{unit: string, star: int}> */
+    /** @var list<?array{unit: string, star: int, items?: array<string, string>}> */
     public array $bench;
 
-    /** @var array<string, array{unit: string, star: int}> tile key => unit, on the player's half */
+    /** @var array<string, array{unit: string, star: int, items?: array<string, string>}> tile key => unit, on the player's half */
     public array $board = [];
 
     /** @var list<string> edge keys of the walls the player has put up */
@@ -520,6 +529,10 @@ final class RunEngine implements GameEngine
             'reroll' => $this->reroll(),
             'buy_xp' => $this->buyXp(),
             'lock_shop' => $this->lockShop(),
+            'buy_item' => $this->buyItem($this->int($action, 'slot')),
+            'equip' => $this->equip($this->int($action, 'item'), $this->spot($action['to'] ?? null)),
+            'unequip' => $this->unequip($this->spot($action['from'] ?? null), (string) ($action['itemSlot'] ?? '')),
+            'sell_item' => $this->sellItem($this->int($action, 'item')),
             'ready' => $this->ready(),
             'fight' => $this->fight(),
             'collect' => $this->collect(),
@@ -561,6 +574,67 @@ final class RunEngine implements GameEngine
         return [...$events, ...$this->mergeAll()];
     }
 
+    /** @return list<Event> */
+    private function buyItem(int $slot): array
+    {
+        $id = $this->armory[$slot] ?? throw new RuleViolation('Nothing to buy there.');
+        if ($this->gold < Rules::ITEM_COST) {
+            throw new RuleViolation('An item costs '.Rules::ITEM_COST.' gold.');
+        }
+        if (count($this->stash) >= Rules::STASH_SIZE) {
+            throw new RuleViolation('Your item stash is full: put one on a unit or sell it.');
+        }
+        $this->gold -= Rules::ITEM_COST;
+        $this->armory[$slot] = null;
+        $this->stash[] = $id;
+
+        return [new Event('buy_item', ['item' => $id, 'gold' => $this->gold])];
+    }
+
+    /** Put a stashed item on a unit (one of each slot; what it wore there goes back to the stash). @param  array{zone: string, ref: string|int}  $to @return list<Event> */
+    private function equip(int $index, array $to): array
+    {
+        $id = $this->stash[$index] ?? throw new RuleViolation('There is no such item.');
+        $this->assertSpot($to);
+        $unit = $this->look($to) ?? throw new RuleViolation('There is no unit there.');
+        $slot = Items::default()->find($id)['slot'];
+        $old = $unit['items'][$slot] ?? null;
+        array_splice($this->stash, $index, 1);
+        if ($old !== null) {
+            $this->stash[] = $old;
+        }
+        $unit['items'][$slot] = $id;
+        $this->put($to, $unit);
+
+        return [new Event('equip', ['item' => $id, 'unit' => $unit['unit']])];
+    }
+
+    /** @param  array{zone: string, ref: string|int}  $from @return list<Event> */
+    private function unequip(array $from, string $slot): array
+    {
+        $this->assertSpot($from);
+        $unit = $this->look($from) ?? throw new RuleViolation('There is no unit there.');
+        $id = $unit['items'][$slot] ?? throw new RuleViolation('There is nothing on that slot.');
+        if (count($this->stash) >= Rules::STASH_SIZE) {
+            throw new RuleViolation('Your item stash is full.');
+        }
+        unset($unit['items'][$slot]);
+        $this->put($from, $unit);
+        $this->stash[] = $id;
+
+        return [new Event('unequip', ['item' => $id, 'unit' => $unit['unit']])];
+    }
+
+    /** @return list<Event> */
+    private function sellItem(int $index): array
+    {
+        $id = $this->stash[$index] ?? throw new RuleViolation('There is no such item.');
+        array_splice($this->stash, $index, 1);
+        $this->gold += Rules::ITEM_SELL;
+
+        return [new Event('sell_item', ['item' => $id, 'gold' => $this->gold])];
+    }
+
     /** Keep this shop for the next round (press again to take it back). @return list<Event> */
     private function lockShop(): array
     {
@@ -581,6 +655,7 @@ final class RunEngine implements GameEngine
         }
         $this->gold -= $cost;
         $this->refreshShop();
+        $this->refreshArmory();
 
         return [new Event('reroll', ['gold' => $this->gold, 'shop' => $this->shop])];
     }
@@ -617,6 +692,14 @@ final class RunEngine implements GameEngine
     }
 
     /** Return the unsold offers to the pool and deal a fresh shop. */
+    private function refreshArmory(): void
+    {
+        $this->armory = [];
+        for ($i = 0; $i < Rules::ARMORY_SIZE; $i++) {
+            $this->armory[] = Items::default()->draw($this->seed, $this->round, $this->itemDraws++);
+        }
+    }
+
     private function refreshShop(): void
     {
         foreach ($this->shop as $unit) {
@@ -684,6 +767,7 @@ final class RunEngine implements GameEngine
         $tier = $this->registry->unit($held['unit'])['tier'];
         $this->gold += Rules::sellValue($tier, $held['star']);
         $this->pool->give($held['unit'], Rules::copies($held['star']));
+        array_push($this->stash, ...array_values(array_filter($held['items'] ?? [])));
 
         return [new Event('sell', ['unit' => $held['unit'], 'star' => $held['star'], 'gold' => $this->gold])];
     }
@@ -731,13 +815,13 @@ final class RunEngine implements GameEngine
         return Arena::inZone('a', $hex) && Arena::standard()->grid->contains($hex);
     }
 
-    /** @param  array{zone: string, ref: string|int}  $spot @return ?array{unit: string, star: int} */
+    /** @param  array{zone: string, ref: string|int}  $spot @return ?array{unit: string, star: int, items?: array<string, string>} */
     private function look(array $spot): ?array
     {
         return $spot['zone'] === 'bench' ? ($this->bench[$spot['ref']] ?? null) : ($this->board[(string) $spot['ref']] ?? null);
     }
 
-    /** @param  array{zone: string, ref: string|int}  $spot @param  ?array{unit: string, star: int}  $unit */
+    /** @param  array{zone: string, ref: string|int}  $spot @param  ?array{unit: string, star: int, items?: array<string, string>}  $unit */
     private function put(array $spot, ?array $unit): void
     {
         if ($spot['zone'] === 'bench') {
@@ -752,7 +836,7 @@ final class RunEngine implements GameEngine
         }
     }
 
-    /** @param  array{zone: string, ref: string|int}  $spot @return array{unit: string, star: int} */
+    /** @param  array{zone: string, ref: string|int}  $spot @return array{unit: string, star: int, items?: array<string, string>} */
     private function take(array $spot): array
     {
         $this->assertSpot($spot);
@@ -826,7 +910,18 @@ final class RunEngine implements GameEngine
         }
         $found = array_values(array_filter($spots, fn (array $s) => ($u = $this->look($s)) !== null && $u['unit'] === $unit && $u['star'] === $star));
         $found = array_slice($found, 0, $extra ? 2 : 3);
-        $this->put($found[0], ['unit' => $unit, 'star' => $star + 1]);
+        // the merged unit keeps the items of the copies it came from, one of each slot; the rest go to the stash
+        $worn = [];
+        foreach ($found as $spot) {
+            foreach ($this->look($spot)['items'] ?? [] as $slot => $id) {
+                if (isset($worn[$slot])) {
+                    $this->stash[] = $id;
+                } else {
+                    $worn[$slot] = $id;
+                }
+            }
+        }
+        $this->put($found[0], ['unit' => $unit, 'star' => $star + 1] + ($worn === [] ? [] : ['items' => $worn]));
         foreach (array_slice($found, 1) as $spot) {
             $this->put($spot, null);
         }
@@ -873,7 +968,7 @@ final class RunEngine implements GameEngine
         $this->assertFightable();
         $snapshot = new Event('snapshot', [
             'round' => $this->round, 'power' => $this->power(), 'seed' => $this->seed, 'picks' => $this->picks, 'walls' => $this->walls,
-            'units' => array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'hex' => $hex, 'star' => $u['star']], array_keys($this->board), array_values($this->board)),
+            'units' => array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'hex' => $hex, 'star' => $u['star']] + (($u['items'] ?? []) === [] ? [] : ['items' => $u['items']]), array_keys($this->board), array_values($this->board)),
         ], only: self::SERVICE);
         $result = $this->rehearse();
 
@@ -953,7 +1048,7 @@ final class RunEngine implements GameEngine
      * The fight against this round's opponent, played out for a board and walls (the ones held now unless others are
      * given) without changing anything. It is the very fight `ready` has, so it says what would happen.
      *
-     * @param  ?array<string, array{unit: string, star: int}>  $board  tile => unit
+     * @param  ?array<string, array{unit: string, star: int, items?: array<string, string>}>  $board  tile => unit
      * @param  ?list<string>  $walls
      */
     public function rehearse(?array $board = null, ?array $walls = null, ?array $against = null): BattleResult
@@ -964,7 +1059,7 @@ final class RunEngine implements GameEngine
             [$a, $b] = $this->hexes($edge);
             $map->addWall($a, $b);
         }
-        $mine = array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'hex' => $hex, 'star' => $u['star'], 'bonus' => $this->commanderBonus($u['unit'])], array_keys($board ?? $this->board), array_values($board ?? $this->board));
+        $mine = array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'hex' => $hex, 'star' => $u['star'], 'items' => $u['items'] ?? [], 'bonus' => $this->commanderBonus($u['unit'])], array_keys($board ?? $this->board), array_values($board ?? $this->board));
 
         // a Coach that weakens the enemy takes that much health and attack off every unit it fights
         $weaken = $this->effect('enemy_weaken');
@@ -1003,6 +1098,7 @@ final class RunEngine implements GameEngine
         // a locked shop is kept as it is (what is left of it) for this round, once
         if (! $this->shopLocked || ! array_filter($this->shop)) {
             $this->refreshShop();
+            $this->refreshArmory();
         }
         $this->shopLocked = false;
         if ($this->headless) {
@@ -1116,7 +1212,7 @@ final class RunEngine implements GameEngine
         if ($e === null || $e->board === []) {
             return Lobby::board($this->rivals[$id - 1], $this->round, $this->registry, $this->source);
         }
-        $units = array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'hex' => $hex, 'star' => $u['star'], 'bonus' => $e->commanderBonus($u['unit'])], array_keys($e->board), array_values($e->board));
+        $units = array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'hex' => $hex, 'star' => $u['star'], 'items' => $u['items'] ?? [], 'bonus' => $e->commanderBonus($u['unit'])], array_keys($e->board), array_values($e->board));
 
         // its units are its own, taken out of the pool already
         return [...Lobby::flip(['units' => $units, 'walls' => $e->walls]), 'label' => Lobby::label($this->rivals[$id - 1]), 'owned' => true];
@@ -1335,7 +1431,7 @@ final class RunEngine implements GameEngine
             'pool' => $withPool ? $this->pool->toArray() : [], 'headless' => $this->headless, 'opponent' => $this->opponent, 'status' => $this->status, 'history' => $this->history,
             'picks' => $this->picks, 'free_rerolls' => $this->freeRerolls,
             'relics' => $this->relics, 'offer' => $this->offer, 'event' => $this->event, 'rating' => $this->rating,
-            'salvage' => $this->salvage, 'modifier' => $this->modifier, 'shop_locked' => $this->shopLocked, 'rivals' => $this->rivals, 'pairs' => $this->pairs, 'pending' => $this->pending, 'stats' => $this->stats, 'last_stats' => $this->lastStats, 'recent' => $this->recent, 'wins' => $this->wins, 'losses' => $this->losses, 'placement' => $this->placement,
+            'stash' => $this->stash, 'armory' => $this->armory, 'item_draws' => $this->itemDraws, 'salvage' => $this->salvage, 'modifier' => $this->modifier, 'shop_locked' => $this->shopLocked, 'rivals' => $this->rivals, 'pairs' => $this->pairs, 'pending' => $this->pending, 'stats' => $this->stats, 'last_stats' => $this->lastStats, 'recent' => $this->recent, 'wins' => $this->wins, 'losses' => $this->losses, 'placement' => $this->placement,
         ];
     }
 
@@ -1355,6 +1451,9 @@ final class RunEngine implements GameEngine
         $run->offer = $d['offer'] ?? null;
         $run->rating = $d['rating'] ?? null;
         $run->event = $d['event'] ?? null;
+        $run->stash = $d['stash'] ?? [];
+        $run->armory = $d['armory'] ?? [];
+        $run->itemDraws = $d['item_draws'] ?? 0;
         $run->modifier = $d['modifier'] ?? null;
         $run->shopLocked = $d['shop_locked'] ?? false;
         foreach (['salvage' => [], 'rivals' => [], 'pairs' => [], 'pending' => null, 'stats' => [], 'recent' => [], 'wins' => 0, 'losses' => 0, 'placement' => null] as $field => $default) {

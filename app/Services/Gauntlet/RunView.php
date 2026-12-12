@@ -3,6 +3,7 @@
 namespace App\Services\Gauntlet;
 
 use App\Game\Gauntlet\Run\Events;
+use App\Game\Gauntlet\Run\Items;
 use App\Game\Gauntlet\Run\Modifiers;
 use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\Run\Relics;
@@ -50,6 +51,10 @@ final class RunView
             'offer' => $run->offer === null ? null : array_map(fn (string $id) => $this->relicView($id), $run->offer),
             'offerAugment' => $run->offer !== null && (Relics::default()->relic($run->offer[0])['augment'] ?? false),
             'skipGold' => Rules::RELIC_SKIP_GOLD,
+            'stash' => $run->stash,
+            'armory' => $run->armory,
+            'itemInfo' => collect(Items::default()->all())->mapWithKeys(fn (array $i) => [$i['id'] => ['id' => $i['id'], 'name' => $i['name'], 'slot' => $i['slot'], 'text' => $i['text']]])->all(),
+            'itemRules' => ['cost' => Rules::ITEM_COST, 'sell' => Rules::ITEM_SELL, 'stash' => Rules::STASH_SIZE],
             'modifier' => $run->modifier === null ? null : (fn (array $m) => ['id' => $m['id'], 'name' => $m['name'], 'text' => $m['text']])(Modifiers::default()->find($run->modifier)),
             'shopLocked' => $run->shopLocked,
             'event' => $run->event === null ? null : $this->eventView($run),
