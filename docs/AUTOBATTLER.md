@@ -295,6 +295,6 @@ A boss in `bosses.json` may have `adds` (up to `Relics::MAX_ADDS` unit ids) and 
 ### Ambush and Foresight (no player walls)
 
 - **Walls:** players cannot place walls any more (`place_wall`, `remove_wall`, `Rules::wallsAllowed`, `extra_wall` and the made-up boards' walls are gone). Boss walls stay.
-- **Ghost Operator** keeps scouting and 4 test fights and adds **Ambush**: its `enemy` block gives every unit you fight `opening_stun: 15` (stunned for 1.5 s before the first tick, a rule `Picks` allows only on the enemy block via `UnitRegistry::ENEMY_RULES`), and its `bonus` gives your units `opening_haste: 12`.
-- **Machine Oracle** keeps 3 test fights and cheaper rerolls and adds **Foresight**: `evade_pct: 10` for your units.
+- **Ghost Operator** keeps scouting and adds **Ambush**: its `enemy` block gives every unit you fight `opening_stun: 6` (stunned for 0.6 s before the first tick, a rule `Picks` allows only on the enemy block via `UnitRegistry::ENEMY_RULES`), and its `bonus` gives your units `opening_haste: 8`.
+- **Machine Oracle** keeps cheaper rerolls and adds **Foresight**: `evade_pct: 18` for your units.
 - **Test fights removed:** the `rehearse` action, `rehearsals` effect, Test fight button and `rehearsal` events are gone, so Ghost Operator is scouting plus Ambush and Machine Oracle is cheaper rerolls plus Foresight. `RunEngine::rehearse` stays as a method for the simulator's `oracle` and `smart` bots (a placement ceiling, not a player feature).

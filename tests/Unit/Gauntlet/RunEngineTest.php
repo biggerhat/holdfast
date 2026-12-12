@@ -944,9 +944,9 @@ it('gives the Ghost Operator an ambush and the Machine Oracle foresight', functi
     $ghost = Picks::default()->find('coaches', 'ghost-operator');
     $oracle = Picks::default()->find('coaches', 'machine-oracle');
 
-    expect($ghost['enemy'])->toBe(['opening_stun' => 15])->and($ghost['bonus'])->toHaveKey('opening_haste')
-        ->and($oracle['bonus'])->toBe(['evade_pct' => 10])->and($oracle['effects'])->not->toHaveKey('extra_wall');
+    expect($ghost['enemy'])->toBe(['opening_stun' => 6])->and($ghost['bonus'])->toHaveKey('opening_haste')
+        ->and($oracle['bonus'])->toBe(['evade_pct' => 18])->and($oracle['effects'])->not->toHaveKey('extra_wall');
 
     $run = picked(coach: 'machine-oracle');
-    expect($run->bonusFor())->toMatchArray(['evade_pct' => 10]);
+    expect($run->bonusFor())->toMatchArray(['evade_pct' => 18]);
 });

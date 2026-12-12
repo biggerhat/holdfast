@@ -136,15 +136,15 @@
         {
             "id": "ghost-operator",
             "name": "Ghost Operator",
-            "text": "See the units (and roles) of the opponent you face. Ambush: enemy units start every fight stunned for 1.5 seconds, and yours open 12% faster for five seconds.",
+            "text": "See the units (and roles) of the opponent you face. Ambush: enemy units start every fight stunned for 0.6 seconds, and yours open 8% faster for five seconds.",
             "effects": {
                 "scout": 1
             },
             "bonus": {
-                "opening_haste": 12
+                "opening_haste": 8
             },
             "enemy": {
-                "opening_stun": 15
+                "opening_stun": 6
             }
         },
         {
@@ -159,12 +159,12 @@
         {
             "id": "machine-oracle",
             "name": "Machine Oracle",
-            "text": "Rerolls cost 1 less. Foresight: your units see attacks coming, and 10% of the attacks against them miss.",
+            "text": "Rerolls cost 1 less. Foresight: your units see attacks coming, and 18% of the attacks against them miss.",
             "effects": {
                 "reroll_discount": 1
             },
             "bonus": {
-                "evade_pct": 10
+                "evade_pct": 18
             }
         }
     ],

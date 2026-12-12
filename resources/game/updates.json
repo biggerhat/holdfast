@@ -14,11 +14,11 @@
             },
             {
                 "tag": "Balance",
-                "text": "Ghost Operator: Ambush. Enemy units start every fight stunned for 1.5 seconds and your units open 12% faster for five seconds. It still shows the enemy's units."
+                "text": "Ghost Operator: Ambush. Enemy units start every fight stunned for 0.6 seconds and your units open 8% faster for five seconds. It still shows the enemy's units."
             },
             {
                 "tag": "Balance",
-                "text": "Machine Oracle: Foresight. 10% of the attacks against your units miss. Rerolls still cost 1 less; the extra wall and the test fights are gone."
+                "text": "Machine Oracle: Foresight. 18% of the attacks against your units miss. Rerolls still cost 1 less; the extra wall and the test fights are gone."
             }
         ]
     },
