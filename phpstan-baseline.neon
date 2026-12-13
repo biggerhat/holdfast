@@ -241,12 +241,6 @@ parameters:
 			path: app/Game/Engine/GameMatch.php
 
 		-
-			message: '#^Readonly property App\\Game\\Engine\\GameMatch\:\:\$board is assigned outside of the constructor\.$#'
-			identifier: property.readOnlyAssignNotInConstructor
-			count: 1
-			path: app/Game/Engine/GameMatch.php
-
-		-
 			message: '#^Strict comparison using \=\=\= between App\\Game\\Engine\\Phase\:\:Respawn and App\\Game\\Engine\\Phase\:\:Respawn will always evaluate to true\.$#'
 			identifier: identical.alwaysTrue
 			count: 1
@@ -269,12 +263,6 @@ parameters:
 			identifier: variable.undefined
 			count: 1
 			path: app/Game/Engine/GameMatch.php
-
-		-
-			message: '#^Readonly property App\\Game\\Engine\\PlayerState\:\:\$deck is assigned outside of the constructor\.$#'
-			identifier: property.readOnlyAssignNotInConstructor
-			count: 1
-			path: app/Game/Engine/PlayerState.php
 
 		-
 			message: '#^Offset ''min'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
