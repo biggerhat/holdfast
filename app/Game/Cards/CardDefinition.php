@@ -55,6 +55,8 @@ final readonly class CardDefinition
         public ?array $struggleWin = null,
         /** Once the card has resolved, the player's turn is over: no more cards, no more walking. */
         public bool $endsTurn = false,
+        /** A line of story (docs/LORE.md). Not in toArray(): the reference pages add it, so a match's payload stays small. */
+        public ?string $flavor = null,
     ) {}
 
     /** @param  array<string, mixed>  $d */
@@ -125,7 +127,7 @@ final readonly class CardDefinition
             }
         }
 
-        return new self($id, $d['name'] ?? $id, $type, $cost, $contest, $target, $effects, $d['text'] ?? '', $d['range'] ?? null, $d['subtype'] ?? null, $d['trigger'] ?? null, $d['answers'] ?? null, $struggle, $equipment, $pitch, (bool) ($d['unblockable'] ?? false), (bool) ($d['from_drone'] ?? false), (bool) ($d['drone_target'] ?? false), (bool) ($d['covert'] ?? false), (bool) ($d['pierce'] ?? false), self::clause($id, $d['struggle_win'] ?? null), (bool) ($d['ends_turn'] ?? false));
+        return new self($id, $d['name'] ?? $id, $type, $cost, $contest, $target, $effects, $d['text'] ?? '', $d['range'] ?? null, $d['subtype'] ?? null, $d['trigger'] ?? null, $d['answers'] ?? null, $struggle, $equipment, $pitch, (bool) ($d['unblockable'] ?? false), (bool) ($d['from_drone'] ?? false), (bool) ($d['drone_target'] ?? false), (bool) ($d['covert'] ?? false), (bool) ($d['pierce'] ?? false), self::clause($id, $d['struggle_win'] ?? null), (bool) ($d['ends_turn'] ?? false), isset($d['flavor']) ? (string) $d['flavor'] : null);
     }
 
     /** @return array<string, mixed> */

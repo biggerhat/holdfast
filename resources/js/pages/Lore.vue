@@ -19,6 +19,11 @@ defineProps<{ lore: { intro: string; sections: Section[] } }>();
                 <p class="text-sm uppercase tracking-[0.3em] text-cyan-300">The world of Holdfast</p>
                 <h1 class="text-4xl font-bold uppercase tracking-wider">Moor</h1>
                 <p class="text-lg text-slate-200" data-testid="lore-intro">{{ lore.intro }}</p>
+                <p class="text-slate-300">
+                    Play to find more:
+                    <Link :href="route('archive')" class="text-cyan-300 underline underline-offset-4 hover:text-cyan-200">the Archive</Link>
+                    unlocks documents from the Claims Office, the sponsors and GEN's vaults.
+                </p>
                 <nav aria-label="On this page" class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                     <a
                         v-for="s in lore.sections"

@@ -7,6 +7,7 @@ use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Rules\RuleSet;
 use App\Models\Game;
+use App\Services\Lore\Archive;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -100,6 +101,12 @@ class ReferenceController extends Controller
         return Inertia::render('Updates', ['entries' => $entries]);
     }
 
+    /** The Archive: story documents that unlock as the signed-in player plays (resources/game/archive.json). */
+    public function archive(Request $request): Response
+    {
+        return Inertia::render('Archive', ['archive' => Archive::default()->view($request->user())]);
+    }
+
     /** The world and its story (resources/game/lore.json; the long version is docs/LORE.md). */
     public function lore(): Response
     {
@@ -113,7 +120,8 @@ class ReferenceController extends Controller
         $cards = $this->cardMap();
         $count = [];
         $unitIcons = json_decode((string) file_get_contents(resource_path('game/unit_icon_credits.json')), true)['icons'];
-        foreach ([...$data['icons'], ...$unitIcons] as $icon) {
+        $traitIcons = json_decode((string) file_get_contents(resource_path('game/trait_icon_credits.json')), true)['icons'];
+        foreach ([...$data['icons'], ...$unitIcons, ...$traitIcons] as $icon) {
             $count[$icon['author']] = ($count[$icon['author']] ?? 0) + 1;
         }
 
@@ -123,6 +131,7 @@ class ReferenceController extends Controller
             'authors' => array_map(fn ($a) => [...$a, 'icons' => $count[$a['id']] ?? 0], $data['authors']),
             'cardCount' => count($cards),
             'unitCount' => count($unitIcons),
+            'traitCount' => count($traitIcons),
         ]);
     }
 
@@ -138,6 +147,6 @@ class ReferenceController extends Controller
     /** @return array<string, array<string, mixed>> */
     private function cardMap(): array
     {
-        return array_map(fn ($c) => $c->toArray(), $this->registry->cards());
+        return array_map(fn ($c) => [...$c->toArray(), 'flavor' => $c->flavor], $this->registry->cards());
     }
 }

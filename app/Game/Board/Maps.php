@@ -157,13 +157,31 @@ final class Maps
             $board->addWall(...$t);
         }
         // never wall the two starts apart: take random walls down until they can walk to each other, and every open tile can be reached
-        $loose = array_values(array_filter($pairs, fn ($p) => ! $p[2]));
-        $loose = array_merge($loose, array_values(array_filter($pairs, fn ($p) => $p[2])));
+        // walls come off the end of this list: the random ones first, the keep's last
+        $loose = array_merge(array_values(array_filter($pairs, fn ($p) => $p[2])), array_values(array_filter($pairs, fn ($p) => ! $p[2])));
         while (! self::walkable($board, $starts) && $loose !== []) {
+            // the fortress keeps its keep: once only keep walls are left, a mountain sealing a gate turns to forest instead
+            if ($keep && end($loose)[2] && self::clearMountains($board)) {
+                continue;
+            }
             [$e, $t] = array_pop($loose);
             $board->removeWall(...$e);
             $board->removeWall(...$t);
         }
+    }
+
+    /** Turns every mountain into forest (terrain is laid in mirrored pairs, so this keeps the board symmetric); false if there were none. */
+    private static function clearMountains(Board $board): bool
+    {
+        $cleared = false;
+        foreach ($board->grid->cells() as $h) {
+            if ($board->terrainAt($h) === Terrain::Mountain) {
+                $board->setTerrain($h, Terrain::Forest);
+                $cleared = true;
+            }
+        }
+
+        return $cleared;
     }
 
     /** Every open tile can be reached from the first start, walking round walls. */

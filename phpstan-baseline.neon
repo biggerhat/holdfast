@@ -325,28 +325,10 @@ parameters:
 			path: app/Game/Gauntlet/Run/Picks.php
 
 		-
-			message: '#^Offset ''boss'' on array\{label\: string, units\: list\<array\{unit\: string, hex\: string, star\: int\}\>, walls\: list\<string\>, taken\: array\<string, int\>\}\|null in isset\(\) does not exist\.$#'
-			identifier: isset.offset
-			count: 1
-			path: app/Game/Gauntlet/Run/RunBot.php
-
-		-
 			message: '#^Parameter \#1 \$array \(list\<App\\Game\\Hex\\Hex\>\) of array_values is already a list, call has no effect\.$#'
 			identifier: arrayValues.list
 			count: 1
 			path: app/Game/Gauntlet/Run/RunBot.php
-
-		-
-			message: '#^Left side of && is always false\.$#'
-			identifier: booleanAnd.leftAlwaysFalse
-			count: 1
-			path: app/Game/Gauntlet/Run/RunEngine.php
-
-		-
-			message: '#^Offset ''boss'' on array\{label\: string, units\: list\<array\{unit\: string, hex\: string, star\: int\}\>, walls\: list\<string\>, taken\: array\<string, int\>\} in isset\(\) does not exist\.$#'
-			identifier: isset.offset
-			count: 1
-			path: app/Game/Gauntlet/Run/RunEngine.php
 
 		-
 			message: '#^Offset ''coach'' on array\{commander\: string, coach\: string, sponsor\: string\} on left side of \?\? always exists and is not nullable\.$#'
@@ -361,32 +343,8 @@ parameters:
 			path: app/Game/Gauntlet/Run/RunEngine.php
 
 		-
-			message: '#^Offset ''ghost'' on array\{label\: string, units\: list\<array\{unit\: string, hex\: string, star\: int\}\>, walls\: list\<string\>, taken\: array\<string, int\>\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Game/Gauntlet/Run/RunEngine.php
-
-		-
-			message: '#^Offset ''rival'' on array\{label\: string, units\: list\<array\{unit\: string, hex\: string, star\: int\}\>, walls\: list\<string\>, taken\: array\<string, int\>\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Game/Gauntlet/Run/RunEngine.php
-
-		-
 			message: '#^Offset ''sponsor'' on array\{commander\: string, coach\: string, sponsor\: string\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Game/Gauntlet/Run/RunEngine.php
-
-		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
-			count: 2
-			path: app/Game/Gauntlet/Run/RunEngine.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between null and null will always evaluate to false\.$#'
-			identifier: notIdentical.alwaysFalse
 			count: 1
 			path: app/Game/Gauntlet/Run/RunEngine.php
 
@@ -545,12 +503,6 @@ parameters:
 			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Services/Game/GameView.php
-
-		-
-			message: '#^Offset ''boss'' on array\{label\: string, units\: list\<array\{unit\: string, hex\: string, star\: int\}\>, walls\: list\<string\>, taken\: array\<string, int\>\}\|null on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/Gauntlet/RunView.php
 
 		-
 			message: '#^Parameter \#1 \$array \(list\<array\{champion\: string, games\: int\<1, max\>, wins\: int\<0, max\>\}\>\) of array_values is already a list, call has no effect\.$#'

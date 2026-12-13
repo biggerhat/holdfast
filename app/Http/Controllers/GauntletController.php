@@ -45,13 +45,13 @@ class GauntletController extends Controller
             'shopSize' => Rules::SHOP_SIZE, 'bench' => Rules::BENCH_SIZE, 'rerollCost' => Rules::REROLL_COST, 'xpCost' => Rules::XP_COST, 'xpBought' => Rules::XP_BOUGHT,
             'income' => Rules::BASE_INCOME, 'interestPer' => Rules::INTEREST_PER, 'maxInterest' => Rules::MAX_INTEREST,
             'odds' => Rules::SHOP_ODDS, 'upgrades' => Rules::COMMANDER_UPGRADES,
-            'players' => Lobby::RIVALS + 1, 'augmentRounds' => Rules::AUGMENT_ROUNDS, 'itemCost' => Rules::ITEM_COST, 'armorySize' => Rules::ARMORY_SIZE, 'stashSize' => Rules::STASH_SIZE, 'itemSell' => Rules::ITEM_SELL,
+            'players' => Lobby::RIVALS + 1, 'augmentRounds' => Rules::AUGMENT_ROUNDS, 'bossDrops' => Rules::BOSS_DROPS, 'knockoutDrops' => Rules::KNOCKOUT_DROPS, 'stashSize' => Rules::STASH_SIZE, 'itemSell' => Rules::ITEM_SELL,
         ], 'lists' => [
             'coaches' => array_map(fn (array $p) => ['name' => $p['name'], 'text' => $p['text']], $picks->all('coaches')),
             'sponsors' => array_map(fn (array $p) => ['name' => $p['name'], 'text' => $p['text']], $picks->all('sponsors')),
-            'modifiers' => array_map(fn (array $m) => ['name' => $m['name'], 'text' => $m['text']], Modifiers::default()->all()),
+            'modifiers' => array_map(fn (array $m) => ['name' => $m['name'], 'text' => $m['text'], 'flavor' => $m['flavor'] ?? null], Modifiers::default()->all()),
             'augments' => array_values(array_map(fn (array $r) => ['name' => $r['name'], 'text' => $r['text']], array_filter(Relics::default()->relics(), fn (array $r) => $r['augment'] ?? false))),
-            'items' => array_map(fn (string $slot) => ['slot' => $slot, 'list' => array_values(array_map(fn (array $i) => ['name' => $i['name'], 'text' => $i['text']], array_filter(Items::default()->all(), fn (array $i) => $i['slot'] === $slot)))], Items::SLOTS),
+            'items' => array_map(fn (string $slot) => ['slot' => $slot, 'list' => array_values(array_map(fn (array $i) => ['name' => $i['name'], 'text' => $i['text'], 'flavor' => $i['flavor'] ?? null], array_filter(Items::default()->all(), fn (array $i) => $i['slot'] === $slot)))], Items::SLOTS),
         ]]);
     }
 
@@ -93,7 +93,8 @@ class GauntletController extends Controller
         }
 
         return Inertia::render('Gauntlet/Replay', [
-            'units' => array_values(array_map(fn (array $u) => ['id' => $u['id'], 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits']], $registry->units())),
+            // the beasts too, so a boss's headliner can be tried on the bench
+            'units' => array_values(array_map(fn (array $u) => ['id' => $u['id'], 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits']], [...$registry->units(), ...$registry->beasts()])),
             'a' => $a,
             'b' => $b,
             'wallSpec' => $walls,

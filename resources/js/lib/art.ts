@@ -16,8 +16,11 @@
  *   resources/art/cards/<card id>.png                               card illustration, 8:5
  *   resources/art/units/<unit id>/<idle|move|hit>.webp            a Gauntlet unit's animated sprite, laid out as the champion sprites,
  *   resources/art/units/<unit id>/attack-<u|ur|r|dr|d>.webp      with its attack turned five ways (up the screen to down)
- *   resources/art/units/<unit id>/aim.json                         and where each of those fires from (render.py --aim)
+ *   resources/art/units/<unit id>/aim.json                         and where each of those fires from (render.py --aim; a beast's also
+ *                                                                  says how much larger it is drawn, `scale`)
+ *   resources/art/units/<unit id>/portrait.webp                    a unit's profile picture, 120:140 (tools/sprites/profile.py --units)
  *   resources/art/unit-icons/<unit id>.svg                          Gauntlet unit icon, white on black, square (game-icons.net, CC BY 3.0: see /credits)
+ *   resources/art/trait-icons/<trait id>.svg                        Gauntlet trait icon, white, square (game-icons.net, CC BY 3.0: see /credits)
  *   resources/art/card-icons/<card id>.svg                          card icon, white on black, square (game-icons.net, CC BY 3.0: see /credits)
  */
 const files = import.meta.glob('/resources/art/**/*.{png,webp,jpg,jpeg,avif,svg}', { eager: true, query: '?url', import: 'default' }) as Record<
@@ -30,6 +33,7 @@ const terrain: Record<string, string> = {};
 const cards: Record<string, string> = {};
 const cardIcons: Record<string, string> = {};
 const unitIcons: Record<string, string> = {};
+const traitIcons: Record<string, string> = {};
 const structures: Record<string, string> = {};
 const traps: Record<string, string> = {};
 const unitSprites: Record<string, string> = {};
@@ -46,6 +50,7 @@ for (const [path, url] of Object.entries(files)) {
     else if (seg[0] === 'cards' && seg.length === 2) cards[seg[1]] = url;
     else if (seg[0] === 'card-icons' && seg.length === 2) cardIcons[seg[1]] = url;
     else if (seg[0] === 'unit-icons' && seg.length === 2) unitIcons[seg[1]] = url;
+    else if (seg[0] === 'trait-icons' && seg.length === 2) traitIcons[seg[1]] = url;
     else if (seg[0] === 'structures' && seg.length === 2) structures[seg[1]] = url;
     else if (seg[0] === 'traps' && seg.length === 2) traps[seg[1]] = url;
     else if (seg[0] === 'units' && seg.length === 3) unitSprites[`${seg[1]}/${seg[2]}`] = url;
@@ -76,6 +81,8 @@ interface SpriteAim {
     fire: number | null;
     /** where that frame fires from, per direction, as fractions of the frame from its top left */
     muzzle: Record<AimKey, [number, number]> | null;
+    /** how much larger than a unit it is drawn (a boss's beast); 1 when not said */
+    scale?: number;
 }
 /** An animated board sprite: idle, move and hit, and the attack turned five ways (render.py --board --aim). */
 export interface AimedSprite extends SpriteAim {
@@ -92,7 +99,7 @@ function aimedSprites(found: Record<string, string>, folder: string): Record<str
         const sheets = Object.fromEntries(SHEETS.map((k) => [k, found[`${id}/${k}`]]));
         const aim = aimFiles[`/resources/art/${folder}/${id}/aim.json`];
         if (aim && Object.values(sheets).every(Boolean))
-            out[id] = { sheets: sheets as Record<SpriteSheet, string>, fire: aim.fire, muzzle: aim.muzzle };
+            out[id] = { sheets: sheets as Record<SpriteSheet, string>, fire: aim.fire, muzzle: aim.muzzle, scale: aim.scale ?? 1 };
     }
     return out;
 }
@@ -117,6 +124,10 @@ export const wallArt = (): string | undefined => wall;
 export const cardIcon = (id: string): string | undefined => cardIcons[id];
 /** A Gauntlet unit's single-colour icon (white on black, from game-icons.net), drawn in a side or trait colour. */
 export const unitIcon = (id: string): string | undefined => unitIcons[id];
+/** A Gauntlet unit's (or beast's) rendered profile picture, 120:140, if there is one. */
+export const unitPortrait = (id: string): string | undefined => unitSprites[`${id}/portrait`];
+/** A Gauntlet trait's icon (white on transparent), if there is one. */
+export const traitIcon = (id: string): string | undefined => traitIcons[id];
 export const cardIllustration = (id: string): string | undefined => cards[id];
 
 /** For the art checklist: everything that was found. */

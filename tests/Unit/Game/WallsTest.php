@@ -142,6 +142,23 @@ describe('the generated maps', function () {
             ->and($board->hasWall(new Hex(-1, 0), new Hex(-2, 0)))->toBeFalse();
     });
 
+    it('keeps the whole Fortress keep standing, clearing a mountain that would seal a gate instead', function () {
+        $core = new Hex(0, 0);
+        // seeds 150, 292 and 858 used to roll mountains that sealed the keep, which was then torn down
+        foreach ([150, 216, 292, 608, 610, 784, 858, ...range(1, 60)] as $seed) {
+            $layout = Maps::layout('fortress', 2, 3, $seed);
+            $board = new Board($layout['grid']);
+            Maps::decorate($board, $layout['starts'], $seed, 'fortress');
+            $keep = 0;
+            foreach ($board->walls() as $edge) {
+                [$a, $b] = array_map(Hex::fromKey(...), explode('|', $edge));
+                $keep += [$a->distanceTo($core), $b->distanceTo($core)] === [1, 2] || [$a->distanceTo($core), $b->distanceTo($core)] === [2, 1] ? 1 : 0;
+            }
+            expect($keep)->toBe(14, "fortress seed {$seed}")
+                ->and(Maps::walkable($board, $layout['starts']))->toBeTrue("fortress seed {$seed}");
+        }
+    });
+
     it('puts walls beside the lanes of the classic board from ring 4 out, the same from every corner', function () {
         $board = new Board(HexGrid::hexagon(5));
         MapGenerator::apply($board, 5);

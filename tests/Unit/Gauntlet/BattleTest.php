@@ -4,6 +4,8 @@ use App\Game\Board\HexMap;
 use App\Game\Board\Terrain;
 use App\Game\Gauntlet\Battle\Arena;
 use App\Game\Gauntlet\Battle\Battle;
+use App\Game\Gauntlet\Run\BotBoard;
+use App\Game\Gauntlet\Run\Lobby;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Hex\Hex;
 use App\Game\Hex\HexGrid;
@@ -355,4 +357,36 @@ it('pushes the nearest enemy back at the start when a unit carries a Breaker Ram
     $pushed = collect(ofType($r->events, 'displace'))->first(fn ($e) => $e['t'] === 0 && $e['id'] === 2);
 
     expect($pushed)->not->toBeNull()->and($pushed['from'])->toBe('0,-1');
+});
+
+it('keeps units busy: one whose target is hemmed in by other units hits what is in reach or goes for another enemy', function () {
+    $registry = UnitRegistry::default();
+    $units = 0;
+    $idle = 0;
+    foreach (range(1, 25) as $seed) {
+        foreach ([8, 14] as $round) {
+            $a = Lobby::flip(BotBoard::build($seed, $round, $registry));
+            $b = BotBoard::build($seed + 999, $round, $registry);
+            $result = Battle::run(Arena::standard(), $a['units'], $b['units'], $registry, $seed);
+            $end = collect($result->events)->firstWhere('type', 'end')['t'];
+            $last = array_fill_keys(array_column($result->setup, 'id'), 0);
+            $gap = [];
+            foreach ($result->events as $e) {
+                if (isset($e['id'], $last[$e['id']]) && in_array($e['type'], ['attack', 'cast', 'move'], true)) {
+                    $gap[$e['id']] = max($gap[$e['id']] ?? 0, $e['t'] - $last[$e['id']]);
+                    $last[$e['id']] = $e['t'];
+                }
+                if ($e['type'] === 'death' && isset($last[$e['id']])) {
+                    $end_of[$e['id']] = $e['t'];
+                }
+            }
+            foreach ($last as $id => $t) {
+                $units++;
+                $idle += max($gap[$id] ?? 0, ($end_of[$id] ?? $end) - $t) >= 30 ? 1 : 0;
+            }
+            $end_of = [];
+        }
+    }
+    // 7.6% of units stood for 30 ticks or more while they waited for a tile next to their target to clear
+    expect($idle / $units)->toBeLessThan(0.03);
 });

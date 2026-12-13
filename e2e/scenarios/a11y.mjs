@@ -11,7 +11,19 @@ export const solo = true;
  */
 const KNOWN = {};
 
-const PAGES = ['/', '/holdfast', '/gauntlet', '/gauntlet/units', '/gauntlet/rules', '/rules', '/characters', '/lore', '/cards', '/updates'];
+const PAGES = [
+    '/',
+    '/holdfast',
+    '/gauntlet',
+    '/gauntlet/units',
+    '/gauntlet/rules',
+    '/rules',
+    '/characters',
+    '/lore',
+    '/archive',
+    '/cards',
+    '/updates',
+];
 const SIZES = [
     ['phone', 390, 844],
     ['desktop', 1280, 860],

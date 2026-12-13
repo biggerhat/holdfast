@@ -28,12 +28,34 @@ final class Rules
 
     public const BOSS_STEP_PCT = 8;
 
-    /** @return array<string, int> a boss's `bonus` as it stands in this round: the later the boss, the more of it */
-    public static function bossBonus(array $bonus, int $round): array
+    /** A boss's beast is one star until this round and two from it (it already leads the round's board: three stars ran away with the fight). */
+    public const BEAST_TWO_STARS = 30;
+
+    /** The beast leads its board: on top of the boss's strengths it has this much more health and attack (percent). */
+    public const BEAST_BONUS_PCT = 45;
+
+    /** How many stars a boss's beast has in a round. */
+    public static function beastStar(int $round): int
+    {
+        return $round >= self::BEAST_TWO_STARS ? 2 : 1;
+    }
+
+    /**
+     * @param  array<string, int>  $bonus
+     * @return array<string, int> a boss's `bonus` as it stands in this round (the later the boss, the more of it), with
+     *                            BEAST_BONUS_PCT more health and attack for its beast
+     */
+    public static function bossBonus(array $bonus, int $round, bool $beast = false): array
     {
         $percent = self::BOSS_BASE_PCT + self::BOSS_STEP_PCT * (intdiv($round, self::BOSS_EVERY) - 1);
+        $out = array_map(fn (int $amount) => intdiv($amount * $percent, 100), $bonus);
+        if ($beast) {
+            foreach (['hp_pct', 'attack_pct'] as $key) {
+                $out[$key] = ($out[$key] ?? 0) + self::BEAST_BONUS_PCT;
+            }
+        }
 
-        return array_map(fn (int $amount) => intdiv($amount * $percent, 100), $bonus);
+        return $out;
     }
 
     /** The rounds that open with a choice of three augments (never a boss round). */
@@ -61,10 +83,10 @@ final class Rules
 
     public const SHOP_SIZE = 5;
 
-    /** Items: what one costs, how many the armory shows, how many a player may keep unworn, and what selling one pays. */
-    public const ITEM_COST = 3;
+    /** Items are not sold: a boss beaten drops this many, a rival knocked out this many. How many may be kept unworn, and what selling one pays. */
+    public const BOSS_DROPS = 2;
 
-    public const ARMORY_SIZE = 2;
+    public const KNOCKOUT_DROPS = 1;
 
     public const STASH_SIZE = 6;
 

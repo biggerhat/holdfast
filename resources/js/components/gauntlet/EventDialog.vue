@@ -19,6 +19,7 @@ onMounted(() => dialog.value?.showModal());
     >
         <h2 id="event-title" class="text-xl font-bold uppercase tracking-wide text-fuchsia-300">{{ event.name }}</h2>
         <p class="mt-1 text-sm text-slate-200">{{ event.text }}</p>
+        <p v-if="event.flavor" class="mt-1 text-xs italic text-slate-300" data-testid="event-flavor">{{ event.flavor }}</p>
         <ul class="mt-3 grid gap-2 sm:grid-cols-2">
             <li v-for="(c, i) in event.choices" :key="i">
                 <button

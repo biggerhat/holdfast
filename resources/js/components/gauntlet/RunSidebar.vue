@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TraitIcon from '@/components/gauntlet/TraitIcon.vue';
 import StandingsTable from '@/components/gauntlet/StandingsTable.vue';
 import UnitCard from '@/components/gauntlet/UnitCard.vue';
 import { ROLE_LABEL, starText, tierText } from '@/lib/gauntlet';
@@ -117,7 +118,7 @@ const traitBonus = (id: string, reached: number, next: number | null) => {
                     :class="t.reached ? 'border-cyan-400/60 text-cyan-200' : 'border-slate-700 text-slate-400'"
                 >
                     <span class="min-w-0">
-                        <span class="block">{{ traitInfo[t.id]?.name ?? t.id }}</span>
+                        <span class="flex items-center gap-1.5"><TraitIcon :id="t.id" :size="15" />{{ traitInfo[t.id]?.name ?? t.id }}</span>
                         <span v-if="traitBonus(t.id, t.reached, t.next).now" class="block text-[11px] text-cyan-200">{{
                             traitBonus(t.id, t.reached, t.next).now
                         }}</span>

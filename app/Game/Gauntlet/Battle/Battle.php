@@ -326,15 +326,81 @@ final class Battle
         if ($target === null) {
             return ['kind' => 'wait', 'target' => null, 'step' => null];
         }
+        $taunted = $target->tauntUntil > $this->now;
+        $diver = $c->role === 'assassin' || $c->role === 'marksman';
+        // a unit chasing a target out of reach does not walk past an enemy it could hit now (an assassin or a marksman still
+        // goes for the weak one while there is a way to it)
+        if (! $this->canAttack($c, $target) && ! $taunted && ! $diver && ($near = $this->inReach($c)) !== null) {
+            $target = $near;
+            $c->target = $near->id;
+        }
         if ($this->canAttack($c, $target)) {
-            $ready = $c->ability !== null && $c->maxEnergy > 0 && $c->energy >= $c->maxEnergy;
-
-            return ['kind' => $ready ? 'cast' : 'attack', 'target' => $target, 'step' => null];
+            return $this->strikeIntent($c, $target);
         }
         // a barricade or a turret stays where it was put
-        $step = $c->summoned && $c->moveInterval <= 0 ? null : $this->stepToward($c, $target);
+        if ($c->summoned && $c->moveInterval <= 0) {
+            return ['kind' => 'wait', 'target' => $target, 'step' => null];
+        }
+        $step = $this->stepToward($c, $target);
+        if ($step === null) {
+            // the target is walled in by other units: hit what is in reach, or go for the nearest enemy there is a way to,
+            // rather than stand and wait for the crowd to clear
+            if (($near = $this->inReach($c)) !== null) {
+                $c->target = $near->id;
+
+                return $this->strikeIntent($c, $near);
+            }
+            foreach ($this->enemiesByDistance($c) as $other) {
+                if ($other !== $target && ($step = $this->stepToward($c, $other, around: true)) !== null) {
+                    $c->target = $other->id;
+
+                    return ['kind' => 'move', 'target' => $other, 'step' => $step];
+                }
+            }
+        }
 
         return $step === null ? ['kind' => 'wait', 'target' => $target, 'step' => null] : ['kind' => 'move', 'target' => $target, 'step' => $step];
+    }
+
+    /** @return array{kind: 'cast'|'attack', target: Combatant, step: null} */
+    private function strikeIntent(Combatant $c, Combatant $target): array
+    {
+        $ready = $c->ability !== null && $c->maxEnergy > 0 && $c->energy >= $c->maxEnergy;
+
+        return ['kind' => $ready ? 'cast' : 'attack', 'target' => $target, 'step' => null];
+    }
+
+    /** The enemy this unit can hit from where it stands (the weakest for an assassin or a marksman, else the nearest), or null. */
+    private function inReach(Combatant $c): ?Combatant
+    {
+        $diver = $c->role === 'assassin' || $c->role === 'marksman';
+        $best = null;
+        foreach ($this->units as $other) {
+            if ($other->side === $c->side || ! $other->alive() || ! $this->canAttack($c, $other)) {
+                continue;
+            }
+            $dist = $c->hex->distanceTo($other->hex);
+            $key = $diver ? [$other->hp, $dist, ...self::relative($c->side, $other->hex)] : [$dist, $other->hp, ...self::relative($c->side, $other->hex)];
+            if ($best === null || $key < $best[0]) {
+                $best = [$key, $other];
+            }
+        }
+
+        return $best[1] ?? null;
+    }
+
+    /** @return list<Combatant> enemies standing, nearest first */
+    private function enemiesByDistance(Combatant $c): array
+    {
+        $keyed = [];
+        foreach ($this->units as $other) {
+            if ($other->side !== $c->side && $other->alive()) {
+                $keyed[] = [[$c->hex->distanceTo($other->hex), ...self::relative($c->side, $other->hex)], $other];
+            }
+        }
+        usort($keyed, fn (array $x, array $y) => $x[0] <=> $y[0]);
+
+        return array_column($keyed, 1);
     }
 
     private function carryOut(Combatant $c, Combatant $target, string $kind, int $t): void
@@ -483,10 +549,17 @@ final class Battle
         return $this->map->grid->hasLineOfSight($c->hex, $target->hex, fn (Hex $h) => $this->map->terrainAt($h)->blocksSight());
     }
 
-    /** The free neighbouring tile that is closest to the target by walking, or null when there is none better. */
-    private function stepToward(Combatant $c, Combatant $target): ?Hex
+    /**
+     * The free neighbouring tile that is closest to the target by walking, or null when there is none better. The way goes
+     * around other units where there is one; where units block every way, it goes by the ground alone (so a unit still closes
+     * in behind the crowd), unless $around asks for a way that is open now.
+     */
+    private function stepToward(Combatant $c, Combatant $target, bool $around = false): ?Hex
     {
-        $dist = $this->walkingDistances($target->hex);
+        $dist = $this->walkingDistances($target->hex, $c);
+        if (! isset($dist[$c->hex->key()]) && ! $around) {
+            $dist = $this->walkingDistances($target->hex);
+        }
         $here = $dist[$c->hex->key()] ?? null;
         if ($here === null) {
             return null;
@@ -516,11 +589,12 @@ final class Battle
     }
 
     /**
-     * Walking distance from $goal to every tile, around walls and impassable ground. Units do not block it.
+     * Walking distance from $goal to every tile, around walls and impassable ground, and around every unit but $mover when one
+     * is given (without one, units do not block it).
      *
      * @return array<string, int>
      */
-    private function walkingDistances(Hex $goal): array
+    private function walkingDistances(Hex $goal, ?Combatant $mover = null): array
     {
         $dist = [$goal->key() => 0];
         $queue = [$goal];
@@ -528,6 +602,9 @@ final class Battle
             $hex = $queue[$i];
             foreach ($this->map->grid->neighbors($hex) as $n) {
                 if (isset($dist[$n->key()]) || ! $this->canStep($hex, $n)) {
+                    continue;
+                }
+                if ($mover !== null && isset($this->occupied[$n->key()]) && $this->occupied[$n->key()] !== $mover->id) {
                     continue;
                 }
                 $dist[$n->key()] = $dist[$hex->key()] + 1;
