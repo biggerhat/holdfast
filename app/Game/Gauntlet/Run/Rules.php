@@ -36,6 +36,14 @@ final class Rules
         return array_map(fn (int $amount) => intdiv($amount * $percent, 100), $bonus);
     }
 
+    /** The rounds that open with a choice of three augments (never a boss round). */
+    public const AUGMENT_ROUNDS = [2, 7, 12, 17];
+
+    public static function isAugmentRound(int $round): bool
+    {
+        return in_array($round, self::AUGMENT_ROUNDS, true);
+    }
+
     public static function isBoss(int $round): bool
     {
         return $round % self::BOSS_EVERY === 0;

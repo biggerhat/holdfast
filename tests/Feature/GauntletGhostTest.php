@@ -125,6 +125,7 @@ it('records how a run ended and ranks the best first', function () {
     $state = $game->state;
     $state['hp'] = 1;
     $state['board'] = [];
+    $state['offer'] = null;
     $game->update(['state' => $state]);
     app(GameService::class)->act($game, $seat, ['type' => 'ready']);
 

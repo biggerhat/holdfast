@@ -207,6 +207,154 @@
                 "counts_flight": 1
             },
             "score": 7
+        },
+        {
+            "id": "heavy-purse",
+            "name": "Heavy Purse",
+            "text": "Interest pays up to 3 more gold a round.",
+            "augment": true,
+            "effects": {
+                "max_interest": 3
+            },
+            "score": 7
+        },
+        {
+            "id": "cheap-labour",
+            "name": "Cheap Labour",
+            "text": "Units of tier 4 and up cost 1 less.",
+            "augment": true,
+            "effects": {
+                "tier_discount": 1
+            },
+            "score": 7
+        },
+        {
+            "id": "night-school",
+            "name": "Night School",
+            "text": "2 more experience every round.",
+            "augment": true,
+            "effects": {
+                "xp_round": 2
+            },
+            "score": 8
+        },
+        {
+            "id": "tithe",
+            "name": "Tithe",
+            "text": "Wins pay 1 more gold, and streaks pay 1 more.",
+            "augment": true,
+            "effects": {
+                "win_bonus": 1,
+                "streak_bonus": 1
+            },
+            "score": 7
+        },
+        {
+            "id": "wide-formation",
+            "name": "Wide Formation",
+            "text": "The board holds one more unit, but every unit has 6% less health.",
+            "augment": true,
+            "effects": {
+                "extra_slot": 1
+            },
+            "bonus": {
+                "hp_pct": -6
+            },
+            "score": 9
+        },
+        {
+            "id": "field-hospital",
+            "name": "Field Hospital",
+            "text": "Every unit heals 1% of its health a second.",
+            "augment": true,
+            "bonus": {
+                "regen_pm": 10
+            },
+            "score": 6
+        },
+        {
+            "id": "berserkers",
+            "name": "Berserkers",
+            "text": "Every unit hits 14% harder and has 6 less armor.",
+            "augment": true,
+            "bonus": {
+                "attack_pct": 14,
+                "armor": -6
+            },
+            "score": 9
+        },
+        {
+            "id": "bulwark",
+            "name": "Bulwark",
+            "text": "Every unit has 12 more armor and attacks 4% slower.",
+            "augment": true,
+            "bonus": {
+                "armor": 12,
+                "attack_speed_pct": -4
+            },
+            "score": 8
+        },
+        {
+            "id": "lucky-charms",
+            "name": "Lucky Charms",
+            "text": "Every unit crits 10% more often, and crits hit 20% harder.",
+            "augment": true,
+            "bonus": {
+                "crit_pct": 10,
+                "crit_dmg_pct": 20
+            },
+            "score": 8
+        },
+        {
+            "id": "first-strike-order",
+            "name": "First Strike Order",
+            "text": "Every unit opens the fight 25% faster for five seconds.",
+            "augment": true,
+            "bonus": {
+                "opening_haste": 25
+            },
+            "score": 7
+        },
+        {
+            "id": "shielded-start",
+            "name": "Shielded Start",
+            "text": "Every unit starts the fight with a shield of 15% of its health.",
+            "augment": true,
+            "bonus": {
+                "opening_ward_pct": 15
+            },
+            "score": 8
+        },
+        {
+            "id": "demolition",
+            "name": "Demolition",
+            "text": "Enemy units have 10 less armor and 5% less health.",
+            "augment": true,
+            "enemy": {
+                "armor": -10,
+                "hp_pct": -5
+            },
+            "score": 7
+        },
+        {
+            "id": "reroll-engine",
+            "name": "Reroll Engine",
+            "text": "One more free reroll every round.",
+            "augment": true,
+            "effects": {
+                "free_reroll": 1
+            },
+            "score": 8
+        },
+        {
+            "id": "capacitors",
+            "name": "Capacitors",
+            "text": "Every unit starts the fight with 8 Energy.",
+            "augment": true,
+            "bonus": {
+                "opening_energy": 8
+            },
+            "score": 7
         }
     ]
 }

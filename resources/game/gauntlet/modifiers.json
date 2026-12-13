@@ -1,0 +1,87 @@
+{
+    "modifiers": [
+        {
+            "id": "static-field",
+            "name": "Static Field",
+            "text": "Every unit starts the fight with a shield of 12% of its health.",
+            "bonus": {
+                "opening_ward_pct": 12
+            }
+        },
+        {
+            "id": "quick-draw",
+            "name": "Quick Draw",
+            "text": "Every unit opens the fight 25% faster for five seconds.",
+            "bonus": {
+                "opening_haste": 25
+            }
+        },
+        {
+            "id": "field-medics",
+            "name": "Field Medics",
+            "text": "Every unit heals 1% of its health a second.",
+            "bonus": {
+                "regen_pm": 10
+            }
+        },
+        {
+            "id": "glass-cannons",
+            "name": "Glass Cannons",
+            "text": "Every unit hits 15% harder and has 12% less health.",
+            "bonus": {
+                "attack_pct": 15,
+                "hp_pct": -12
+            }
+        },
+        {
+            "id": "heavy-plating",
+            "name": "Heavy Plating",
+            "text": "Every unit has 10 more armor and attacks 5% slower.",
+            "bonus": {
+                "armor": 10,
+                "attack_speed_pct": -5
+            }
+        },
+        {
+            "id": "sharpshooters",
+            "name": "Sharpshooters",
+            "text": "Every unit crits 12% more often and crits hit 25% harder.",
+            "bonus": {
+                "crit_pct": 12,
+                "crit_dmg_pct": 25
+            }
+        },
+        {
+            "id": "overcharge",
+            "name": "Overcharge",
+            "text": "Every unit starts the fight with 10 Energy.",
+            "bonus": {
+                "opening_energy": 10
+            }
+        },
+        {
+            "id": "duelists",
+            "name": "Duelists",
+            "text": "Every unit dodges 12% of attacks.",
+            "bonus": {
+                "evade_pct": 12
+            }
+        },
+        {
+            "id": "fire-sale",
+            "name": "Fire Sale",
+            "text": "Rerolls cost 1 less, for you and everyone else.",
+            "effects": {
+                "reroll_discount": 1
+            }
+        },
+        {
+            "id": "academy",
+            "name": "Academy",
+            "text": "Everyone gets 1 more experience a round.",
+            "effects": {
+                "xp_round": 1
+            }
+        }
+    ]
+}

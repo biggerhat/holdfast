@@ -4,6 +4,7 @@ use App\Game\Engine\RuleViolation;
 use App\Game\Gauntlet\Battle\Arena;
 use App\Game\Gauntlet\Run\BotBoard;
 use App\Game\Gauntlet\Run\Events;
+use App\Game\Gauntlet\Run\Modifiers;
 use App\Game\Gauntlet\Run\OpponentSource;
 use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\Run\Rand;
@@ -217,6 +218,7 @@ it('loses health to a lost fight and ends the run at zero', function () {
     $run->act(1, ['type' => 'ready']); // an empty board cannot win
     expect($run->history[0]['winner'])->toBe('b')->and($run->hp)->toBeLessThan(Rules::START_HP)->and($run->streak)->toBe(-1);
 
+    $run->act(1, ['type' => 'skip_relic']); // round 2 opens with a choice of augments
     $run->hp = 1;
     $run->act(1, ['type' => 'ready']);
     expect($run->status)->toBe('lost')->and($run->isFinished())->toBeTrue()->and($run->winnerSeat())->toBeNull();
@@ -670,7 +672,7 @@ it('takes gold instead of a relic, and offers nothing a run already holds', func
     $run->act(RunEngine::SEAT, ['type' => 'skip_relic']);
     expect($run->gold)->toBe($gold + Rules::RELIC_SKIP_GOLD)->and($run->relics)->toBe([]);
 
-    $all = array_column(Relics::default()->relics(), 'id');
+    $all = array_column(array_filter(Relics::default()->relics(), fn ($r) => ! ($r['augment'] ?? false)), 'id');
     $offer = Relics::default()->offer(1, 5, array_slice($all, 0, count($all) - 2));
     expect($offer)->toHaveCount(2)->and(array_diff($offer, array_slice($all, -2)))->toBe([]);
 });
@@ -742,6 +744,7 @@ it('keeps what each kind of unit did, for the last fight and the whole run, and 
 
     $again = RunEngine::fromArray($run->toArray());
     expect($again->stats)->toBe($run->stats)->and($again->lastStats)->toBe($run->lastStats);
+    $again->act(1, ['type' => 'skip_relic']);
     $again->act(1, ['type' => 'ready']);
     expect($again->stats['husk:1']['fights'])->toBe(2)->and($again->stats['husk:1']['damage'])->toBeGreaterThanOrEqual($first['damage']);
 });
@@ -994,4 +997,67 @@ it('gives Helix Dynamics health for each loss in a row, up to three', function (
     $none = $hp(0);
 
     expect($hp(-1))->toBe($none + 4)->and($hp(-3))->toBe($none + 12)->and($hp(-7))->toBe($none + 12)->and($hp(2))->toBe($none);
+});
+
+// --- augments, run modifiers and the shop lock ------------------------------------------------------------------------
+
+it('offers three augments at the start of rounds 2, 7, 12 and 17, that stay for the run and count as effects', function () {
+    $run = picked();
+    $run->act(1, ['type' => 'ready']);
+    $offer = $run->offer;
+
+    expect($run->round)->toBe(2)->and($offer)->toHaveCount(3)
+        ->and(array_filter($offer, fn ($id) => ! (Relics::default()->relic($id)['augment'] ?? false)))->toBe([])
+        ->and(fn () => $run->act(1, ['type' => 'ready']))->toThrow(RuleViolation::class, 'reward');
+
+    $run->act(1, ['type' => 'relic', 'index' => 0]);
+    expect($run->relics)->toBe([$offer[0]])->and($run->offer)->toBeNull()
+        // a later boss never offers an augment
+        ->and(array_filter(Relics::default()->offer(1, 5, []), fn ($id) => Relics::default()->relic($id)['augment'] ?? false))->toBe([])
+        ->and(Relics::default()->augmentOffer(1, 7, []))->not->toBe(Relics::default()->augmentOffer(1, 12, []));
+    expect(Rules::AUGMENT_ROUNDS)->each->not->toBeIn([3, 5, 8, 10, 13, 15]);
+});
+
+it('counts an augment\'s effects and bonus', function () {
+    $run = picked();
+    $base = $run->effect('xp_round');
+    $run->relics = ['night-school'];
+    expect($run->effect('xp_round'))->toBe($base + 2);
+
+    $before = $run->bonusFor();
+    $run->relics = ['berserkers'];
+    expect($run->bonusFor()['attack_pct'])->toBe(($before['attack_pct'] ?? 0) + 14)->and($run->bonusFor()['armor'])->toBe(($before['armor'] ?? 0) - 6);
+});
+
+it('gives every run a modifier from its seed that holds for the rivals too, and still loads a run saved without one', function () {
+    $run = RunEngine::start(7, null, ['commander' => 'warden', 'coach' => 'commander', 'sponsor' => 'helix-dynamics'], null, true);
+    expect($run->modifier)->toBe(Modifiers::default()->idFor(7))
+        ->and(RunEngine::start(7)->modifier)->toBe($run->modifier);
+
+    $state = $run->toArray();
+    unset($state['modifier'], $state['shop_locked']);
+    $old = RunEngine::fromArray($state);
+    expect($old->modifier)->toBeNull()->and($old->shopLocked)->toBeFalse();
+
+    // each modifier's bonus reaches your own units
+    $mod = Modifiers::default()->find('quick-draw');
+    $state = picked()->toArray();
+    $state['modifier'] = 'quick-draw';
+    expect(RunEngine::fromArray($state)->bonusFor())->toMatchArray($mod['bonus']);
+});
+
+it('keeps a locked shop for the next round once, and gives the copies it holds back otherwise', function () {
+    $run = picked();
+    $shop = $run->shop;
+    $run->act(1, ['type' => 'lock_shop']);
+    expect($run->shopLocked)->toBeTrue();
+    $run->act(1, ['type' => 'ready']);
+    expect($run->shop)->toBe($shop)->and($run->shopLocked)->toBeFalse();
+    $run->act(1, ['type' => 'skip_relic']);
+    $run->act(1, ['type' => 'ready']);
+    expect($run->shop)->not->toBe($shop);
+
+    $run->act(1, ['type' => 'lock_shop']);
+    $run->act(1, ['type' => 'lock_shop']);
+    expect($run->shopLocked)->toBeFalse();
 });

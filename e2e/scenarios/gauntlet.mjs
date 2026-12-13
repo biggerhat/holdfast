@@ -36,6 +36,12 @@ export default async function ({ a, base, OUT }) {
     await idle();
     ok('buying from the shop spends gold');
     expect(/Level \d+ · \d+ \/ \d+ XP/.test(await a.textContent('[data-testid="xp-progress"]')), 'the shop shows experience towards the next level');
+    expect((await a.textContent('[data-testid="modifier"]')).length > 10, 'the run shows its modifier');
+    await a.click('[data-testid="lock-shop"]');
+    await a.waitForFunction(() => document.querySelector('[data-testid="lock-shop"]')?.getAttribute('aria-pressed') === 'true');
+    ok('the run shows its modifier and the shop can be locked');
+    await a.click('[data-testid="lock-shop"]');
+    await a.waitForFunction(() => document.querySelector('[data-testid="lock-shop"]')?.getAttribute('aria-pressed') === 'false');
     await a.click('[data-testid="shop-done"]');
     await a.waitForFunction(() => !document.querySelector('[data-testid="shop-dialog"]'));
     await a.click('[data-testid="open-shop"]');
@@ -91,6 +97,10 @@ export default async function ({ a, base, OUT }) {
     await a.waitForSelector('[data-testid="fight-result"]');
     await a.waitForFunction(() => !document.querySelector('[data-testid="continue"]').disabled);
     await a.click('[data-testid="continue"]');
+    // round 2 opens with a choice of augments, taken before the shop opens
+    await a.waitForSelector('[data-testid="relic-dialog"]');
+    expect((await a.textContent('#relic-title')).includes('augment'), 'round 2 offers augments');
+    await a.click('[data-relic="0"]');
     await a.waitForSelector('[data-testid="shop-dialog"]');
     expect((await a.textContent('[data-testid="round"]')).trim().startsWith('2'), 'the next round has begun');
     await a.click('[data-testid="shop-done"]');
@@ -109,16 +119,26 @@ export default async function ({ a, base, OUT }) {
     let metVisitor = false;
     for (let i = 0; i < 60 && !(await a.locator('[data-testid="run-over"]').count()); i++) {
         await idle();
-        // the camp's visitor (round 3 and every fifth round after) is answered before the shop opens or a fight can start
-        if (await a.locator('[data-testid="event-dialog"]').count()) {
-            expect((await a.locator('[data-testid="ready"]').isDisabled()) === true, 'no fight before the visitor is answered');
-            await a.click('[data-event-choice]:not([disabled]) >> nth=0');
-            await a.waitForSelector('[data-testid="event-dialog"]', { state: 'detached' });
-            metVisitor = true;
-            await a.waitForSelector('[data-testid="shop-dialog"]');
-            await a.click('[data-testid="shop-done"]');
-            await a.waitForFunction(() => !document.querySelector('[data-testid="shop-dialog"]'));
+        // answer whatever is open (augment or relic offer, camp visitor, shop) until the board is free
+        for (let guard = 0; guard < 10; guard++) {
+            if (await a.locator('[data-testid="run-over"]').count()) break;
+            if (await a.locator('[data-testid="relic-dialog"]').count()) {
+                await a.click('[data-testid="skip-relic"]');
+                await a.waitForSelector('[data-testid="relic-dialog"]', { state: 'detached' });
+            } else if (await a.locator('[data-testid="event-dialog"]').count()) {
+                expect((await a.locator('[data-testid="ready"]').isDisabled()) === true, 'no fight before the visitor is answered');
+                await a.click('[data-event-choice]:not([disabled]) >> nth=0');
+                await a.waitForSelector('[data-testid="event-dialog"]', { state: 'detached' });
+                metVisitor = true;
+            } else if (await a.locator('[data-testid="shop-done"]').count()) {
+                await a.click('[data-testid="shop-done"]');
+                await a.waitForFunction(() => !document.querySelector('[data-testid="shop-dialog"]'));
+            } else {
+                await a.waitForTimeout(250);
+                if (!(await a.locator('[data-testid="relic-dialog"], [data-testid="event-dialog"], [data-testid="shop-done"]').count())) break;
+            }
         }
+        if (await a.locator('[data-testid="run-over"]').count()) break;
         await a.click('[data-testid="ready"]');
         await a.waitForSelector('[data-testid="fight"]');
         await a.click('[data-testid="skip-fight"]');

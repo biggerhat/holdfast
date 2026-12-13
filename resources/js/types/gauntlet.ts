@@ -62,6 +62,7 @@ export interface Relic {
     id: string;
     name: string;
     text: string;
+    augment?: boolean;
 }
 export interface RunState {
     status: 'shop' | 'won' | 'lost';
@@ -103,6 +104,12 @@ export interface RunState {
     event: { id: string; name: string; text: string; choices: { label: string; text: string; problem: string | null }[] } | null;
     /** the relics on offer after a boss, until one is taken */
     offer: Relic[] | null;
+    /** the offer is a choice of augments (not a boss's relics) */
+    offerAugment: boolean;
+    /** the run's rule for the whole table */
+    modifier: { id: string; name: string; text: string } | null;
+    /** the shop is kept for the next round */
+    shopLocked: boolean;
     skipGold: number;
     /** the waiting opponent against your board: a rough read by unit tiers */
     matchup: string | null;
