@@ -5,7 +5,7 @@ import { onMounted, ref } from 'vue';
 
 /** The shop, in a dialog that opens after every round and from the Shop button. Esc, the backdrop and Done close it. */
 defineProps<{ run: RunState; units: Record<string, UnitInfo>; traitInfo: Record<string, TraitInfo>; over: boolean }>();
-const emit = defineEmits<{ close: []; buy: [slot: number]; reroll: []; lock: []; xp: []; inspect: [unit: string] }>();
+const emit = defineEmits<{ close: []; buy: [slot: number]; reroll: []; lock: []; buyItem: [slot: number]; xp: []; inspect: [unit: string] }>();
 const dialog = ref<HTMLDialogElement | null>(null);
 onMounted(() => dialog.value?.showModal());
 /** a click on the backdrop (the dialog element itself, outside its box) closes it */
@@ -36,6 +36,7 @@ const onClick = (e: MouseEvent) => {
             @buy="(slot) => emit('buy', slot)"
             @reroll="emit('reroll')"
             @lock="emit('lock')"
+            @buy-item="(slot) => emit('buyItem', slot)"
             @xp="emit('xp')"
             @inspect="(unit) => emit('inspect', unit)"
         />

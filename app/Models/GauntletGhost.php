@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $name
  * @property int $round
  * @property int $power
- * @property list<array{unit: string, hex: string, star: int}> $units
+ * @property list<array{unit: string, hex: string, star: int, items?: array<string, string>}> $units
  * @property list<string> $walls
  * @property ?array{commander: string, coach: string, sponsor: string} $picks
  */

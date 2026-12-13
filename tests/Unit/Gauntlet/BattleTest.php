@@ -335,3 +335,24 @@ it('lets 10 in 100 attacks miss a unit with evade 10, from the seed', function (
 
     expect($misses)->toBeGreaterThan(0)->toBeLessThan(count($hits) / 3);
 });
+
+it('counts what a unit carries, and where it stands decides the positional buffs', function () {
+    $reg = registryOf([unitDef('grunt'), unitDef('dummy', ['stats' => ['hp' => 5000, 'attack' => 0]])]);
+    $maxHp = fn (array $unit) => Battle::run(Arena::standard(), [$unit], [put('dummy', '0,-1')], $reg)->setup[0]['max_hp'];
+
+    $plain = $maxHp(put('grunt', '0,1'));
+    $vested = $maxHp([...put('grunt', '0,1'), 'items' => ['armor' => 'vanguard-harness']]);
+    $backed = $maxHp([...put('grunt', '0,3'), 'items' => ['armor' => 'vanguard-harness']]);
+    $plate = $maxHp([...put('grunt', '0,3'), 'items' => ['armor' => 'plate-vest']]);
+
+    // +25% health in the front row only, plain +4% anywhere
+    expect($vested)->toBe(intdiv($plain * 125, 100))->and($backed)->toBe($plain)->and($plate)->toBe(intdiv($plain * 104, 100));
+});
+
+it('pushes the nearest enemy back at the start when a unit carries a Breaker Ram', function () {
+    $reg = registryOf([unitDef('grunt'), unitDef('dummy', ['stats' => ['hp' => 5000, 'attack' => 0]])]);
+    $r = Battle::run(Arena::standard(), [[...put('grunt', '0,1'), 'items' => ['weapon' => 'breaker-ram']]], [put('dummy', '0,-1')], $reg);
+    $pushed = collect(ofType($r->events, 'displace'))->first(fn ($e) => $e['t'] === 0 && $e['id'] === 2);
+
+    expect($pushed)->not->toBeNull()->and($pushed['from'])->toBe('0,-1');
+});

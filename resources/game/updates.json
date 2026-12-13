@@ -1,6 +1,29 @@
 [
     {
         "date": "2026-12-12",
+        "title": "Items and positioning",
+        "summary": "Units now carry gear, and where a unit stands matters more.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Items: every unit wears up to three, one weapon, one armor and one accessory. Buy them in the Armory row of the shop (3 gold each, two on sale a round), pick one up, then pick the unit to put it on. Take an item off to reuse it, or sell it for 1 gold. A sold unit gives its gear back, and a merged unit keeps the gear of the copies it came from."
+            },
+            {
+                "tag": "Rules",
+                "text": "Positioning: some items work only in the front row (health, armor) or the back row (attack, attack speed), and the Breaker Ram pushes the nearest enemy back a tile as the fight starts. Opponents carry gear from round 4 on."
+            },
+            {
+                "tag": "Screen",
+                "text": "The Items tray under the bench lists what you hold unworn and, for the unit you have picked up, its three slots."
+            },
+            {
+                "tag": "Screen",
+                "text": "The Gauntlet rules page now covers the table and the shared pool, the run's rule, augments, items and positioning, and lists every Coach and Sponsor."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-12",
         "title": "Augments, run modifiers and a shop lock",
         "summary": "Every run now has a rule for the whole table, you choose augments as you go, and you can keep a shop for the next round.",
         "items": [

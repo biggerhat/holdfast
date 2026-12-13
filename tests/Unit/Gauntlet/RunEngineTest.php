@@ -4,6 +4,7 @@ use App\Game\Engine\RuleViolation;
 use App\Game\Gauntlet\Battle\Arena;
 use App\Game\Gauntlet\Run\BotBoard;
 use App\Game\Gauntlet\Run\Events;
+use App\Game\Gauntlet\Run\Items;
 use App\Game\Gauntlet\Run\Modifiers;
 use App\Game\Gauntlet\Run\OpponentSource;
 use App\Game\Gauntlet\Run\Picks;
@@ -1060,4 +1061,75 @@ it('keeps a locked shop for the next round once, and gives the copies it holds b
     $run->act(1, ['type' => 'lock_shop']);
     $run->act(1, ['type' => 'lock_shop']);
     expect($run->shopLocked)->toBeFalse();
+});
+
+// --- items ---------------------------------------------------------------------------------------------------------
+
+function withHusk(array $change = []): RunEngine
+{
+    $state = picked()->toArray();
+    $state['board'] = ['0,1' => ['unit' => 'husk', 'star' => 1]];
+    $state['gold'] = 20;
+    $state['armory'] = ['plasma-blade', 'plate-vest'];
+
+    return RunEngine::fromArray([...$state, ...$change]);
+}
+
+it('buys an item into the stash, puts one of each slot on a unit, and swaps what is worn', function () {
+    $run = withHusk();
+    $run->act(1, ['type' => 'buy_item', 'slot' => 0]);
+    $run->act(1, ['type' => 'buy_item', 'slot' => 1]);
+    expect($run->gold)->toBe(20 - 2 * Rules::ITEM_COST)->and($run->stash)->toBe(['plasma-blade', 'plate-vest'])->and($run->armory)->toBe([null, null])
+        ->and(fn () => $run->act(1, ['type' => 'buy_item', 'slot' => 0]))->toThrow(RuleViolation::class);
+
+    $run->act(1, ['type' => 'equip', 'item' => 0, 'to' => ['zone' => 'board', 'ref' => '0,1']]);
+    $run->act(1, ['type' => 'equip', 'item' => 0, 'to' => ['zone' => 'board', 'ref' => '0,1']]);
+    expect($run->board['0,1']['items'])->toBe(['weapon' => 'plasma-blade', 'armor' => 'plate-vest'])->and($run->stash)->toBe([]);
+
+    $run->stash = ['rapid-coil'];
+    $run->act(1, ['type' => 'equip', 'item' => 0, 'to' => ['zone' => 'board', 'ref' => '0,1']]);
+    expect($run->board['0,1']['items']['weapon'])->toBe('rapid-coil')->and($run->stash)->toBe(['plasma-blade']);
+
+    $run->act(1, ['type' => 'unequip', 'from' => ['zone' => 'board', 'ref' => '0,1'], 'itemSlot' => 'armor']);
+    expect($run->stash)->toBe(['plasma-blade', 'plate-vest'])->and(isset($run->board['0,1']['items']['armor']))->toBeFalse();
+
+    $run->act(1, ['type' => 'sell_item', 'item' => 0]);
+    expect($run->stash)->toBe(['plate-vest'])->and($run->gold)->toBe(20 - 2 * Rules::ITEM_COST + Rules::ITEM_SELL);
+
+    $again = RunEngine::fromArray($run->toArray());
+    expect($again->board['0,1']['items'])->toBe($run->board['0,1']['items'])->and($again->stash)->toBe($run->stash);
+});
+
+it('refuses a full stash, an empty tile and a unit sold with its gear lost', function () {
+    $run = withHusk(['stash' => array_fill(0, Rules::STASH_SIZE, 'plate-vest')]);
+    expect(fn () => $run->act(1, ['type' => 'buy_item', 'slot' => 0]))->toThrow(RuleViolation::class, 'stash is full')
+        ->and(fn () => $run->act(1, ['type' => 'equip', 'item' => 0, 'to' => ['zone' => 'board', 'ref' => '1,1']]))->toThrow(RuleViolation::class, 'no unit');
+
+    $run = withHusk();
+    $run->stash = ['plasma-blade'];
+    $run->act(1, ['type' => 'equip', 'item' => 0, 'to' => ['zone' => 'board', 'ref' => '0,1']]);
+    $run->act(1, ['type' => 'sell', 'from' => ['zone' => 'board', 'ref' => '0,1']]);
+    expect($run->stash)->toBe(['plasma-blade']);
+});
+
+it('keeps the gear of the copies a merge joins, and sends what does not fit to the stash', function () {
+    $state = picked()->toArray();
+    $state['bench'][0] = ['unit' => 'husk', 'star' => 1, 'items' => ['weapon' => 'plasma-blade', 'armor' => 'plate-vest']];
+    $state['bench'][1] = ['unit' => 'husk', 'star' => 1, 'items' => ['weapon' => 'rapid-coil']];
+    $state['bench'][2] = ['unit' => 'husk', 'star' => 1];
+    $run = RunEngine::fromArray($state);
+    $reflect = new ReflectionMethod($run, 'mergeAll');
+    $reflect->invoke($run);
+    $held = array_values(array_filter($run->bench));
+
+    expect($held)->toHaveCount(1)->and($held[0]['star'])->toBe(2)->and($held[0]['items'])->toBe(['weapon' => 'plasma-blade', 'armor' => 'plate-vest'])->and($run->stash)->toBe(['rapid-coil']);
+});
+
+it('has every item in a slot, with a bonus the battle understands', function () {
+    $items = Items::default()->all();
+    expect(count($items))->toBeGreaterThanOrEqual(18);
+    foreach (Items::SLOTS as $slot) {
+        expect(count(array_filter($items, fn ($i) => $i['slot'] === $slot)))->toBeGreaterThanOrEqual(6);
+    }
+    expect(Items::default()->bonusOf(['weapon' => 'plasma-blade', 'armor' => 'plate-vest']))->toBe(['attack_pct' => 12, 'armor' => 10, 'hp_pct' => 4]);
 });

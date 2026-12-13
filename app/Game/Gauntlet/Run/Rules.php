@@ -61,6 +61,15 @@ final class Rules
 
     public const SHOP_SIZE = 5;
 
+    /** Items: what one costs, how many the armory shows, how many a player may keep unworn, and what selling one pays. */
+    public const ITEM_COST = 3;
+
+    public const ARMORY_SIZE = 2;
+
+    public const STASH_SIZE = 6;
+
+    public const ITEM_SELL = 1;
+
     public const BENCH_SIZE = 9;
 
     /** Units past the level's limit that may stand on the board between fights (to shop and compare): a fight needs them gone. */

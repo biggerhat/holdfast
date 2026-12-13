@@ -11,9 +11,18 @@ export interface UnitStat {
     deaths: number;
 }
 
+export type ItemSlot = 'weapon' | 'armor' | 'accessory';
+export interface ItemInfo {
+    id: string;
+    name: string;
+    slot: ItemSlot;
+    text: string;
+}
 export interface Held {
     unit: string;
     star: number;
+    /** what it wears, by slot */
+    items?: Partial<Record<ItemSlot, string>>;
 }
 export type Spot = { zone: 'bench'; ref: number } | { zone: 'board'; ref: string };
 export interface UnitInfo {
@@ -102,6 +111,11 @@ export interface RunState {
     relics: Relic[];
     /** the camp's visitor, waiting for an answer before the shop opens (some answers cannot be taken: `problem` says why) */
     event: { id: string; name: string; text: string; choices: { label: string; text: string; problem: string | null }[] } | null;
+    /** items kept unworn, and the ones on sale this round (null where one was bought) */
+    stash: string[];
+    armory: (string | null)[];
+    itemInfo: Record<string, ItemInfo>;
+    itemRules: { cost: number; sell: number; stash: number };
     /** the relics on offer after a boss, until one is taken */
     offer: Relic[] | null;
     /** the offer is a choice of augments (not a boss's relics) */

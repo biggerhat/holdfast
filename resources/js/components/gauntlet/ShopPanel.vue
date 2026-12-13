@@ -3,7 +3,7 @@ import UnitCard from '@/components/gauntlet/UnitCard.vue';
 import type { Held, RunState, TraitInfo, UnitInfo } from '@/types/gauntlet';
 import { computed } from 'vue';
 const props = defineProps<{ run: RunState; units: Record<string, UnitInfo>; traitInfo: Record<string, TraitInfo>; over: boolean }>();
-const emit = defineEmits<{ buy: [slot: number]; reroll: []; lock: []; xp: []; inspect: [unit: string] }>();
+const emit = defineEmits<{ buy: [slot: number]; reroll: []; lock: []; buyItem: [slot: number]; xp: []; inspect: [unit: string] }>();
 
 const name = (id: string) => props.units[id]?.name ?? id;
 const traitNames = computed(() => Object.fromEntries(Object.entries(props.traitInfo).map(([id, t]) => [id, t.name])));
@@ -119,6 +119,33 @@ const freeBench = computed(() => props.run.bench.filter((b) => b === null).lengt
                     Sold
                 </div>
             </template>
+        </div>
+        <div class="mt-1" data-testid="armory">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Armory
+                <span class="ml-2 normal-case tracking-normal text-slate-300">gear for one unit: a weapon, an armor and an accessory each</span>
+            </h3>
+            <ul class="mt-1 grid gap-2 sm:grid-cols-2">
+                <li v-for="(id, slot) in run.armory" :key="slot">
+                    <button
+                        v-if="id"
+                        type="button"
+                        class="flex h-full w-full flex-col gap-0.5 rounded-md border border-slate-600 bg-slate-900 p-2 text-left hover:border-fuchsia-300 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-fuchsia-300 disabled:opacity-40"
+                        :disabled="over || run.gold < run.itemRules.cost || run.stash.length >= run.itemRules.stash"
+                        :aria-label="`Buy ${run.itemInfo[id].name} for ${run.itemRules.cost} gold`"
+                        :data-armory="slot"
+                        @click="emit('buyItem', slot)"
+                    >
+                        <span class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-slate-50">{{ run.itemInfo[id].name }}</span>
+                            <span class="rounded-sm border border-amber-300 px-1.5 text-xs text-amber-300">{{ run.itemRules.cost }}g</span>
+                        </span>
+                        <span class="text-[11px] uppercase text-slate-300">{{ run.itemInfo[id].slot }}</span>
+                        <span class="text-xs text-slate-200">{{ run.itemInfo[id].text }}</span>
+                    </button>
+                    <span v-else class="block rounded-md border border-dashed border-slate-700 p-2 text-center text-xs text-slate-300">Sold</span>
+                </li>
+            </ul>
         </div>
     </div>
 </template>

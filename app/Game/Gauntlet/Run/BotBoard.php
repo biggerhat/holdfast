@@ -118,7 +118,30 @@ final class BotBoard
             $units[] = ['unit' => $pick['unit'], 'hex' => $zone[$i]->key(), 'star' => $pick['star']];
         }
 
+        $units = self::equip($units, $seed, $round, $key, $scalePct);
+
         return ['label' => (Picks::default()->find('commanders', $theme)['name'] ?? ucfirst($theme)).' squad', 'units' => $units, 'walls' => []];
+    }
+
+    /**
+     * Gear for a made-up board: from round 4 a few items, one slot at a time across the units (weapons first), about as many
+     * as a player has bought by then.
+     *
+     * @param  list<array{unit: string, hex: string, star: int}>  $units
+     * @return list<array<string, mixed>>
+     */
+    private static function equip(array $units, int $seed, int $round, int $key, int $scale): array
+    {
+        $count = intdiv(max(0, $round * 6 - 20) * $scale, 1000);
+        $count = min($count, count($units) * count(Items::SLOTS));
+        for ($n = 0; $n < $count && $units !== []; $n++) {
+            $i = $n % count($units);
+            $slot = Items::SLOTS[intdiv($n, count($units))];
+            $of = array_values(array_filter(Items::default()->all(), fn (array $item) => $item['slot'] === $slot));
+            $units[$i]['items'][$slot] = $of[Rand::draw($seed, $key + 500 + $n, count($of))]['id'];
+        }
+
+        return $units;
     }
 
     /**
