@@ -1101,11 +1101,12 @@ final class RunEngine implements GameEngine
             $this->refreshArmory();
         }
         $this->shopLocked = false;
-        if ($this->headless) {
-            return;
-        }
+        // everyone at the table chooses augments, the made-up players too (their bot takes the best by score)
         if (Rules::isAugmentRound($this->round) && $this->offer === null) {
             $this->offer = Relics::default()->augmentOffer($this->seed, $this->round, $this->relics);
+        }
+        if ($this->headless) {
+            return;
         }
         if ($this->rivals !== []) {
             $this->boards = [];
