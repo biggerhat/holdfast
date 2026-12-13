@@ -1,9 +1,21 @@
 <script setup lang="ts">
-import { droneArt, terrainArt, tokenArt } from '@/lib/art';
+import {
+    droneArt,
+    droneGlow,
+    SPRITE_FEET,
+    SPRITE_FRAMES,
+    spriteArt,
+    structureArt,
+    structureGlow,
+    terrainArt,
+    tokenArt,
+    trapArt,
+    type SpriteAction,
+} from '@/lib/art';
 import { EMBLEMS, FILLED } from '@/lib/emblems';
 import { distance, hexCenter, hexPoints, parseKey } from '@/lib/hex';
 import { seatColour, type Cell, type PlayerInfo } from '@/types/game';
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import HexCanvas from './HexCanvas.vue';
 
 const props = defineProps<{
@@ -61,7 +73,9 @@ const champions = computed(() =>
             const { q, r } = parseKey((shown[p.seat] ?? p.hex) as string);
             const c = hexCenter(q, r, SIZE);
             return { ...p, x: c.x, y: c.y };
-        }),
+        })
+        // a Champion lower on the board stands in front of one above it
+        .sort((a, b) => a.y - b.y),
 );
 
 // A walk is replayed one tile at a time (a step per STEP_MS) so every move can be followed, yours and the bots'.
@@ -70,14 +84,14 @@ const shown = reactive<Record<number, string>>({});
 const lastMove: Record<number, number> = {};
 for (const [seat, list] of Object.entries(props.moves ?? {})) lastMove[Number(seat)] = Math.max(0, ...list.map((m) => m.id));
 const walkers: Record<number, ReturnType<typeof setTimeout>[]> = {};
-function walk(seat: number, from: string | null, to: string | null) {
+function walk(seat: number, from: string | null, to: string | null): number {
     const fresh = (props.moves?.[seat] ?? []).filter((m) => m.id > (lastMove[seat] ?? 0));
     if (fresh.length) lastMove[seat] = Math.max(...fresh.map((m) => m.id));
     const steps = fresh.flatMap((m) => m.path);
     walkers[seat]?.forEach(clearTimeout);
     if (!from || !to || steps.length < 2 || steps[steps.length - 1] !== to) {
         delete shown[seat];
-        return;
+        return 0;
     }
     glideMs[seat] = Math.round(STEP_MS * 0.85);
     shown[seat] = from; // start where the walk began, then take each step in turn
@@ -90,6 +104,7 @@ function walk(seat: number, from: string | null, to: string | null) {
             STEP_MS * (i + 1),
         ),
     );
+    return steps.length;
 }
 
 // --- motion -------------------------------------------------------------------------------------
@@ -119,7 +134,8 @@ watch(
             const last = seen[p.seat];
             if (last && p.hex && last.hex && p.hex !== last.hex) {
                 glideMs[p.seat] = Math.min(160 + 130 * distance(last.hex, p.hex), 800);
-                walk(p.seat, last.hex, p.hex);
+                const steps = walk(p.seat, last.hex, p.hex);
+                act(p.seat, 'move', steps ? STEP_MS * steps : glideMs[p.seat]);
             }
             if (last && p.health !== last.health && p.hex) {
                 const c = parseKey(p.hex);
@@ -131,6 +147,15 @@ watch(
                 if (delta < 0) {
                     flashing[p.seat] = id;
                     later(() => flashing[p.seat] === id && delete flashing[p.seat], 600);
+                    act(p.seat, 'hit');
+                    // the player whose turn it is struck the blow: their Champion attacks, facing the one it hit
+                    const striker = props.players.find((s) => s.seat === props.activeSeat);
+                    if (striker?.hex && striker.seat !== p.seat) {
+                        act(striker.seat, 'attack');
+                        const from = parseKey(striker.hex);
+                        const dx = at.x - hexCenter(from.q, from.r, SIZE).x;
+                        if (dx !== 0) facing[striker.seat] = dx > 0 ? 1 : -1;
+                    }
                 }
             }
             seen[p.seat] = { hex: p.hex, health: p.health };
@@ -169,7 +194,75 @@ const TILE_W = 2 * (SIZE - 1.5);
 const TILE_H = Math.sqrt(3) * (SIZE - 1.5);
 const tileArt = (c: Cell): string | undefined => terrainArt(c.terrain);
 const drone = droneArt();
+const droneMask = droneGlow();
+/** Rendered pieces and their glow masks: the mask is white where the piece glows, and is filled with the owner's colour. */
+const STRUCTURE_BOX = { x: -22, y: -30, w: 44, h: 44 };
+const DRONE_BOX = { x: -15, y: -17, w: 30, h: 30 };
+const TRAP_BOX = { x: -11, y: -12, w: 22, h: 22 };
+const structureKinds = (['tower', 'depot'] as const).filter((k) => structureArt(k));
+const uid = `hb${Math.random().toString(36).slice(2, 7)}`;
 const token = (seat: number): string | undefined => (props.emblems?.[seat] ? tokenArt(props.emblems[seat]) : undefined);
+
+// --- animated sprites -----------------------------------------------------------------------------
+// A Champion with a rendered sprite stands on its tile instead of the round token: it idles, walks while it moves,
+// attacks when it deals damage on its turn and flinches when hurt. The sheets hold the frames side by side with a
+// white glow mask under them, filled with the seat colour through an SVG mask (as the structures and drones are).
+// Sprites face right; each turns towards where it last went or struck. With reduced motion they stand still.
+const sprite = (seat: number) => (props.emblems?.[seat] ? spriteArt(props.emblems[seat]) : undefined);
+const spriteSets = computed(() => {
+    const ids = new Set(Object.values(props.emblems ?? {}));
+    return [...ids].flatMap((id) => {
+        const sheets = spriteArt(id);
+        return sheets
+            ? (Object.keys(SPRITE_FRAMES) as SpriteAction[]).map((a) => ({ id, action: a, href: sheets[a], frames: SPRITE_FRAMES[a] }))
+            : [];
+    });
+});
+const SPRITE = 80;
+const SPRITE_FOOT_Y = 12; // where the feet stand, below the centre of the tile
+const SPRITE_BOX = { x: -SPRITE / 2, y: SPRITE_FOOT_Y - SPRITE * SPRITE_FEET, w: SPRITE, h: SPRITE };
+const FPS = 10;
+const tick = ref(0);
+const motion = reactive<Record<number, { action: SpriteAction; start: number; until: number }>>({});
+const facing = reactive<Record<number, 1 | -1>>({});
+function act(seat: number, action: SpriteAction, ms = (SPRITE_FRAMES[action] * 1000) / FPS) {
+    // a hit does not cut a walk short; an attack or a new walk replaces whatever was playing
+    const now = motion[seat];
+    if (action === 'hit' && now?.action === 'move' && now.until > Date.now()) return;
+    motion[seat] = { action, start: tick.value, until: Date.now() + ms };
+}
+function spriteFrame(seat: number): { action: SpriteAction; frame: number } {
+    const m = motion[seat];
+    if (!m || m.until <= Date.now() || reducedMotion) return { action: 'idle', frame: reducedMotion ? 0 : tick.value % SPRITE_FRAMES.idle };
+    const n = SPRITE_FRAMES[m.action];
+    const t = tick.value - m.start;
+    return { action: m.action, frame: m.action === 'move' ? t % n : Math.min(t, n - 1) };
+}
+// turn towards the way a Champion moves; a new one faces the middle of the board
+const lastX: Record<number, number> = {};
+watch(
+    () => champions.value.map((c) => `${c.seat}:${c.x}`).join('|'),
+    () => {
+        for (const c of champions.value) {
+            const dx = lastX[c.seat] === undefined ? -c.x : c.x - lastX[c.seat];
+            if (dx !== 0 && (lastX[c.seat] !== undefined || facing[c.seat] === undefined)) facing[c.seat] = dx > 0 ? 1 : -1;
+            lastX[c.seat] = c.x;
+        }
+    },
+    { immediate: true },
+);
+const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+let clock: ReturnType<typeof setInterval> | undefined;
+let mounted = false;
+const runClock = () => {
+    if (mounted && !clock && !reducedMotion && spriteSets.value.length) clock = setInterval(() => tick.value++, 1000 / FPS);
+};
+watch(() => spriteSets.value.length, runClock);
+onMounted(() => {
+    mounted = true;
+    runClock();
+});
+onBeforeUnmount(() => clock && clearInterval(clock));
 
 const TERRAIN_NAMES: Record<Cell['terrain'], string> = {
     plain: 'Open ground',
@@ -211,6 +304,44 @@ const healthColour = (ratio: number): string => (ratio > 0.5 ? '#4ade80' : ratio
         <template #defs>
             <clipPath id="hex-clip"><polygon :points="outline" /></clipPath>
             <clipPath id="token-clip"><circle r="15" /></clipPath>
+            <mask
+                v-for="k in structureKinds"
+                :id="`${uid}-${k}`"
+                :key="k"
+                maskUnits="userSpaceOnUse"
+                maskContentUnits="userSpaceOnUse"
+                :x="STRUCTURE_BOX.x"
+                :y="STRUCTURE_BOX.y"
+                :width="STRUCTURE_BOX.w"
+                :height="STRUCTURE_BOX.h"
+            >
+                <image :href="structureGlow(k)" :x="STRUCTURE_BOX.x" :y="STRUCTURE_BOX.y" :width="STRUCTURE_BOX.w" :height="STRUCTURE_BOX.h" />
+            </mask>
+            <mask
+                v-if="droneMask"
+                :id="`${uid}-drone`"
+                maskUnits="userSpaceOnUse"
+                maskContentUnits="userSpaceOnUse"
+                :x="DRONE_BOX.x"
+                :y="DRONE_BOX.y"
+                :width="DRONE_BOX.w"
+                :height="DRONE_BOX.h"
+            >
+                <image :href="droneMask" :x="DRONE_BOX.x" :y="DRONE_BOX.y" :width="DRONE_BOX.w" :height="DRONE_BOX.h" />
+            </mask>
+            <mask
+                v-for="sp in spriteSets"
+                :id="`${uid}-sp-${sp.id}-${sp.action}`"
+                :key="`${sp.id}-${sp.action}`"
+                maskUnits="userSpaceOnUse"
+                maskContentUnits="userSpaceOnUse"
+                x="0"
+                y="0"
+                :width="sp.frames"
+                height="1"
+            >
+                <image :href="sp.href" x="0" y="-1" :width="sp.frames" height="2" preserveAspectRatio="none" />
+            </mask>
         </template>
 
         <template #tile="{ cell: c }">
@@ -311,20 +442,58 @@ const healthColour = (ratio: number): string => (ratio > 0.5 ? '#4ade80' : ratio
                 :data-testid="`structure-${structures[c.key].kind}`"
             >
                 <title>{{ structureTitle(c) }}</title>
-                <rect x="-13" y="-13" width="9" height="9" rx="1.5" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.4" />
-                <text x="-8.5" y="-5.5" text-anchor="middle" class="fill-slate-100 text-[8px] font-bold">
-                    {{ structures[c.key].kind === 'tower' ? 'T' : 'D' }}
-                </text>
+                <template v-if="structureArt(structures[c.key].kind)">
+                    <image
+                        :href="structureArt(structures[c.key].kind)"
+                        :x="STRUCTURE_BOX.x"
+                        :y="STRUCTURE_BOX.y"
+                        :width="STRUCTURE_BOX.w"
+                        :height="STRUCTURE_BOX.h"
+                    />
+                    <rect
+                        v-if="structureGlow(structures[c.key].kind)"
+                        :x="STRUCTURE_BOX.x"
+                        :y="STRUCTURE_BOX.y"
+                        :width="STRUCTURE_BOX.w"
+                        :height="STRUCTURE_BOX.h"
+                        :fill="seatColour(structures[c.key].owner)"
+                        :mask="`url(#${uid}-${structures[c.key].kind})`"
+                    />
+                </template>
+                <template v-else>
+                    <rect x="-13" y="-13" width="9" height="9" rx="1.5" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.4" />
+                    <text x="-8.5" y="-5.5" text-anchor="middle" class="fill-slate-100 text-[8px] font-bold">
+                        {{ structures[c.key].kind === 'tower' ? 'T' : 'D' }}
+                    </text>
+                </template>
             </g>
             <g v-if="traps?.[c.key]" class="pointer-events-none">
                 <title>Your hidden {{ traps[c.key] === 'mine' ? 'mine' : 'snare' }}: only you can see it</title>
-                <circle r="9" fill="none" stroke="#f43f5e" stroke-width="2" stroke-dasharray="3 2" />
-                <text y="4" text-anchor="middle" class="fill-rose-400 text-[11px] font-bold">{{ traps[c.key] === 'mine' ? '✹' : '#' }}</text>
+                <circle :r="trapArt(traps[c.key]) ? 13 : 9" fill="none" stroke="#f43f5e" stroke-width="2" stroke-dasharray="3 2" />
+                <image
+                    v-if="trapArt(traps[c.key])"
+                    :href="trapArt(traps[c.key])"
+                    :x="TRAP_BOX.x"
+                    :y="TRAP_BOX.y"
+                    :width="TRAP_BOX.w"
+                    :height="TRAP_BOX.h"
+                />
+                <text v-else y="4" text-anchor="middle" class="fill-rose-400 text-[11px] font-bold">{{ traps[c.key] === 'mine' ? '✹' : '#' }}</text>
             </g>
             <g v-if="spotted?.[c.key]" class="pointer-events-none">
                 <title>Enemy {{ spotted[c.key] }} spotted by your Communications Array</title>
-                <circle r="9" fill="none" stroke="#fb923c" stroke-width="2" />
-                <text y="4" text-anchor="middle" class="fill-orange-400 text-[11px] font-bold">{{ spotted[c.key] === 'mine' ? '✹' : '#' }}</text>
+                <circle :r="trapArt(spotted[c.key]) ? 13 : 9" fill="none" stroke="#fb923c" stroke-width="2" />
+                <image
+                    v-if="trapArt(spotted[c.key])"
+                    :href="trapArt(spotted[c.key])"
+                    :x="TRAP_BOX.x"
+                    :y="TRAP_BOX.y"
+                    :width="TRAP_BOX.w"
+                    :height="TRAP_BOX.h"
+                />
+                <text v-else y="4" text-anchor="middle" class="fill-orange-400 text-[11px] font-bold">{{
+                    spotted[c.key] === 'mine' ? '✹' : '#'
+                }}</text>
             </g>
             <polygon
                 v-if="pulsing[c.key]"
@@ -376,7 +545,18 @@ const healthColour = (ratio: number): string => (ratio > 0.5 ? '#4ade80' : ratio
             >
                 <circle v-if="droneTargets?.has(d.key)" r="14" fill="none" stroke="#f59e0b" stroke-width="3" />
                 <circle v-if="d.selected" r="14" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 2" />
-                <image v-if="drone" :href="drone" x="-13" y="-13" width="26" height="26" class="pointer-events-none" data-testid="drone-art" />
+                <g v-if="drone" class="pointer-events-none" data-testid="drone-art">
+                    <image :href="drone" :x="DRONE_BOX.x" :y="DRONE_BOX.y" :width="DRONE_BOX.w" :height="DRONE_BOX.h" />
+                    <rect
+                        v-if="droneMask"
+                        :x="DRONE_BOX.x"
+                        :y="DRONE_BOX.y"
+                        :width="DRONE_BOX.w"
+                        :height="DRONE_BOX.h"
+                        :fill="seatColour(d.seat)"
+                        :mask="`url(#${uid}-drone)`"
+                    />
+                </g>
                 <g v-else data-sprite="drone" :stroke="seatColour(d.seat)" stroke-linecap="round">
                     <path d="M-6,-6 L6,6 M6,-6 L-6,6" stroke-width="1.8" />
                     <circle
@@ -397,64 +577,141 @@ const healthColour = (ratio: number): string => (ratio > 0.5 ? '#4ade80' : ratio
                 </g>
             </g>
 
-            <g
-                v-for="ch in champions"
-                :key="ch.seat"
-                :data-champion="ch.seat"
-                class="champion-token"
-                :style="{ transform: `translate(${ch.x}px, ${ch.y}px)`, transitionDuration: `${glideMs[ch.seat] ?? 250}ms` }"
-                :class="targetSeats.has(ch.seat) ? 'cursor-crosshair' : ''"
-                @click.stop="emit('champion', ch.seat)"
-            >
-                <circle v-if="flashing[ch.seat]" :key="flashing[ch.seat]" r="16" class="hurt-flash pointer-events-none" fill="#fb7185" />
-                <circle
-                    v-if="ch.seat === activeSeat"
-                    r="21"
-                    fill="none"
-                    :stroke="seatColour(ch.seat)"
-                    stroke-width="2"
-                    stroke-opacity="0.7"
-                    class="animate-pulse"
-                />
-                <circle v-if="targetSeats.has(ch.seat)" r="24" fill="none" stroke="#f59e0b" stroke-width="3" />
-                <circle r="16" fill="#05080f" :stroke="seatColour(ch.seat)" :stroke-width="ch.seat === you ? 3.5 : 2.2" />
-                <image
-                    v-if="token(ch.seat)"
-                    :href="token(ch.seat)"
-                    x="-15"
-                    y="-15"
-                    width="30"
-                    height="30"
-                    preserveAspectRatio="xMidYMid slice"
-                    clip-path="url(#token-clip)"
-                    class="pointer-events-none"
-                    data-testid="token-art"
-                />
-                <path
-                    v-else-if="emblems?.[ch.seat] && EMBLEMS[emblems[ch.seat]]"
-                    :d="EMBLEMS[emblems[ch.seat]]"
-                    transform="scale(0.78)"
-                    :fill="FILLED.has(emblems[ch.seat]) ? seatColour(ch.seat) : 'none'"
-                    :fill-opacity="0.35"
-                    :stroke="seatColour(ch.seat)"
-                    stroke-width="1.8"
-                    stroke-linejoin="round"
-                    stroke-linecap="round"
-                    class="pointer-events-none"
-                />
-                <text v-else y="5" text-anchor="middle" class="pointer-events-none text-[14px] font-bold" :style="{ fill: seatColour(ch.seat) }">
-                    {{ ch.seat }}
-                </text>
-                <text x="13" y="-9" text-anchor="middle" class="hud-num pointer-events-none fill-slate-100 text-[10px]">{{ ch.seat }}</text>
-                <rect x="-14" y="19" width="28" height="3.5" fill="#10263a" />
-                <rect
-                    x="-14"
-                    y="19"
-                    :width="28 * Math.max(0, ch.health / ch.max_health)"
-                    height="3.5"
-                    :fill="healthColour(ch.health / ch.max_health)"
-                />
-            </g>
+            <template v-for="ch in champions" :key="ch.seat">
+                <!-- the animated figure moves with the Champion but is drawn apart from the clickable group, whose box stays fixed -->
+                <g
+                    v-if="sprite(ch.seat)"
+                    class="champion-token pointer-events-none"
+                    :style="{ transform: `translate(${ch.x}px, ${ch.y}px)`, transitionDuration: `${glideMs[ch.seat] ?? 250}ms` }"
+                >
+                    <ellipse
+                        v-if="ch.seat === activeSeat"
+                        :cy="SPRITE_FOOT_Y"
+                        rx="21"
+                        ry="9"
+                        fill="none"
+                        :stroke="seatColour(ch.seat)"
+                        stroke-width="2"
+                        stroke-opacity="0.7"
+                        class="animate-pulse"
+                    />
+                    <ellipse v-if="targetSeats.has(ch.seat)" :cy="SPRITE_FOOT_Y" rx="24" ry="11" fill="none" stroke="#f59e0b" stroke-width="3" />
+                    <ellipse
+                        :cy="SPRITE_FOOT_Y"
+                        rx="15"
+                        ry="6"
+                        fill="#05080f"
+                        fill-opacity="0.75"
+                        :stroke="seatColour(ch.seat)"
+                        :stroke-width="ch.seat === you ? 3 : 2"
+                    />
+                    <g :transform="facing[ch.seat] === -1 ? 'scale(-1 1)' : undefined" class="pointer-events-none" data-testid="champion-sprite">
+                        <svg
+                            :x="SPRITE_BOX.x"
+                            :y="SPRITE_BOX.y"
+                            :width="SPRITE_BOX.w"
+                            :height="SPRITE_BOX.h"
+                            :viewBox="`${spriteFrame(ch.seat).frame} 0 1 1`"
+                            :data-action="spriteFrame(ch.seat).action"
+                            overflow="hidden"
+                        >
+                            <image
+                                :href="sprite(ch.seat)![spriteFrame(ch.seat).action]"
+                                x="0"
+                                y="0"
+                                :width="SPRITE_FRAMES[spriteFrame(ch.seat).action]"
+                                height="2"
+                                preserveAspectRatio="none"
+                            />
+                            <rect
+                                x="0"
+                                y="0"
+                                :width="SPRITE_FRAMES[spriteFrame(ch.seat).action]"
+                                height="1"
+                                :fill="seatColour(ch.seat)"
+                                :mask="`url(#${uid}-sp-${emblems![ch.seat]}-${spriteFrame(ch.seat).action})`"
+                            />
+                        </svg>
+                    </g>
+                </g>
+                <g
+                    :data-champion="ch.seat"
+                    class="champion-token"
+                    :style="{ transform: `translate(${ch.x}px, ${ch.y}px)`, transitionDuration: `${glideMs[ch.seat] ?? 250}ms` }"
+                    :class="targetSeats.has(ch.seat) ? 'cursor-crosshair' : ''"
+                    @click.stop="emit('champion', ch.seat)"
+                >
+                    <template v-if="sprite(ch.seat)">
+                        <circle
+                            v-if="flashing[ch.seat]"
+                            :key="flashing[ch.seat]"
+                            cy="-12"
+                            r="16"
+                            class="hurt-flash pointer-events-none"
+                            fill="#fb7185"
+                        />
+                        <!-- the click area stays inside the Champion's own tile, so the tile above can still be picked -->
+                        <rect x="-16" y="-26" width="32" height="44" fill="transparent" />
+                        <text x="20" y="18" text-anchor="middle" class="hud-num pointer-events-none fill-slate-100 text-[10px]">{{ ch.seat }}</text>
+                    </template>
+                    <template v-else>
+                        <circle v-if="flashing[ch.seat]" :key="flashing[ch.seat]" r="16" class="hurt-flash pointer-events-none" fill="#fb7185" />
+                        <circle
+                            v-if="ch.seat === activeSeat"
+                            r="21"
+                            fill="none"
+                            :stroke="seatColour(ch.seat)"
+                            stroke-width="2"
+                            stroke-opacity="0.7"
+                            class="animate-pulse"
+                        />
+                        <circle v-if="targetSeats.has(ch.seat)" r="24" fill="none" stroke="#f59e0b" stroke-width="3" />
+                        <circle r="16" fill="#05080f" :stroke="seatColour(ch.seat)" :stroke-width="ch.seat === you ? 3.5 : 2.2" />
+                        <image
+                            v-if="token(ch.seat)"
+                            :href="token(ch.seat)"
+                            x="-15"
+                            y="-15"
+                            width="30"
+                            height="30"
+                            preserveAspectRatio="xMidYMid slice"
+                            clip-path="url(#token-clip)"
+                            class="pointer-events-none"
+                            data-testid="token-art"
+                        />
+                        <path
+                            v-else-if="emblems?.[ch.seat] && EMBLEMS[emblems[ch.seat]]"
+                            :d="EMBLEMS[emblems[ch.seat]]"
+                            transform="scale(0.78)"
+                            :fill="FILLED.has(emblems[ch.seat]) ? seatColour(ch.seat) : 'none'"
+                            :fill-opacity="0.35"
+                            :stroke="seatColour(ch.seat)"
+                            stroke-width="1.8"
+                            stroke-linejoin="round"
+                            stroke-linecap="round"
+                            class="pointer-events-none"
+                        />
+                        <text
+                            v-else
+                            y="5"
+                            text-anchor="middle"
+                            class="pointer-events-none text-[14px] font-bold"
+                            :style="{ fill: seatColour(ch.seat) }"
+                        >
+                            {{ ch.seat }}
+                        </text>
+                        <text x="13" y="-9" text-anchor="middle" class="hud-num pointer-events-none fill-slate-100 text-[10px]">{{ ch.seat }}</text>
+                    </template>
+                    <rect x="-14" y="19" width="28" height="3.5" fill="#10263a" />
+                    <rect
+                        x="-14"
+                        y="19"
+                        :width="28 * Math.max(0, ch.health / ch.max_health)"
+                        height="3.5"
+                        :fill="healthColour(ch.health / ch.max_health)"
+                    />
+                </g>
+            </template>
             <g class="pointer-events-none">
                 <text v-for="f in floaters" :key="f.id" :x="f.x" :y="f.y" text-anchor="middle" class="floater hud-num" :class="f.kind">{{
                     f.text

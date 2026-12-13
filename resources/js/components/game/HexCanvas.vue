@@ -9,6 +9,7 @@
  *
  * Holdfast's own board is `HexBoard.vue`, built on this.
  */
+import { wallArt } from '@/lib/art';
 import { boardBounds, hexCenter, parseKey, type HexCell, type Point } from '@/lib/hex';
 import { computed } from 'vue';
 
@@ -47,6 +48,7 @@ const placed = computed(() =>
 );
 
 const center = (q: number, r: number): Point => hexCenter(q, r, props.size);
+const wall = wallArt();
 
 /** Each wall as a thick line along the shared edge of its two hexes. */
 const wallLines = computed(() =>
@@ -61,7 +63,7 @@ const wallLines = computed(() =>
         const my = (ca.y + cb.y) / 2;
         const px = (-dy / len) * (props.size / 2);
         const py = (dx / len) * (props.size / 2);
-        return { key: edge, x1: mx - px, y1: my - py, x2: mx + px, y2: my + py };
+        return { key: edge, x1: mx - px, y1: my - py, x2: mx + px, y2: my + py, mx, my, angle: (Math.atan2(py, px) * 180) / Math.PI };
     }),
 );
 
@@ -90,18 +92,32 @@ const actionable = (key: string) => props.isActionable?.(key) ?? false;
         </g>
 
         <g v-if="wallLines.length" class="pointer-events-none" data-testid="walls" stroke-linecap="round">
-            <line v-for="w in wallLines" :key="'wall' + w.key" :x1="w.x1" :y1="w.y1" :x2="w.x2" :y2="w.y2" stroke="#0b1220" stroke-width="9" />
-            <line
-                v-for="w in wallLines"
-                :key="'wallc' + w.key"
-                :x1="w.x1"
-                :y1="w.y1"
-                :x2="w.x2"
-                :y2="w.y2"
-                stroke="#e2c27d"
-                stroke-width="4.5"
-                style="filter: drop-shadow(0 0 3px #e2c27d88)"
-            />
+            <template v-if="wall">
+                <!-- the art is a segment seen from above, 4:1, its length running along x: centre it on the edge and turn it -->
+                <image
+                    v-for="w in wallLines"
+                    :key="'wall' + w.key"
+                    data-wall
+                    :href="wall"
+                    :x="-size * 0.64"
+                    :y="-size * 0.16"
+                    :width="size * 1.28"
+                    :height="size * 0.32"
+                    :transform="`translate(${w.mx} ${w.my}) rotate(${w.angle})`"
+                />
+            </template>
+            <g v-for="w in wallLines" v-else :key="'wall' + w.key" data-wall>
+                <line :x1="w.x1" :y1="w.y1" :x2="w.x2" :y2="w.y2" stroke="#0b1220" stroke-width="9" />
+                <line
+                    :x1="w.x1"
+                    :y1="w.y1"
+                    :x2="w.x2"
+                    :y2="w.y2"
+                    stroke="#e2c27d"
+                    stroke-width="4.5"
+                    style="filter: drop-shadow(0 0 3px #e2c27d88)"
+                />
+            </g>
         </g>
 
         <slot name="overlay" :size="size" :center="center" />

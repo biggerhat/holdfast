@@ -33,11 +33,11 @@ export default async function ({ a, b, OUT }) {
     ok('the neighbours a wall can face are highlighted');
     await a.screenshot({ path: `${OUT}/barricade.png` });
 
-    const before = await a.locator('[data-testid="walls"] line').count();
+    const before = await a.locator('[data-testid="walls"] [data-wall]').count();
     await a.click(`[data-hex="${faces[0]}"]`);
-    await a.waitForFunction((n) => document.querySelectorAll('[data-testid="walls"] line').length > n, before, { timeout: 6000 });
+    await a.waitForFunction((n) => document.querySelectorAll('[data-testid="walls"] [data-wall]').length > n, before, { timeout: 6000 });
     ok('the wall appears on the board');
-    await b.waitForFunction((n) => document.querySelectorAll('[data-testid="walls"] line').length > n, before, { timeout: 6000 });
+    await b.waitForFunction((n) => document.querySelectorAll('[data-testid="walls"] [data-wall]').length > n, before, { timeout: 6000 });
     ok('Bo sees it too, over Reverb');
     expect((await a.locator('[data-testid="build-barricade"]').count()) === 0, 'she has used her build for the turn');
     ok('only one build per turn');

@@ -1,6 +1,32 @@
 [
     {
         "date": "2026-12-12",
+        "title": "Champions take the board",
+        "summary": "In Holdfast matches the Champions now stand on the board as animated figures instead of round tokens.",
+        "items": [
+            {
+                "tag": "Art",
+                "text": "Each Champion stands on its tile, its lights in its player's colour: it idles, walks tile by tile when it moves, swings or fires when it deals damage and flinches when hit, turning to face where it went. With reduced motion turned on in your system, they stand still."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-12",
+        "title": "A rendered board",
+        "summary": "The board's terrain, walls and the things players build are now rendered pictures instead of flat drawings.",
+        "items": [
+            {
+                "tag": "Art",
+                "text": "Every terrain tile has a rendered look: open ground, crags, forest, the Reactor Core, Energy Wells and Communications Arrays, on both the Holdfast and the Gauntlet boards."
+            },
+            {
+                "tag": "Art",
+                "text": "Towers, Depots and drones are drawn as models lit in their owner's colour, walls and Barricades as armoured barriers along the tile edges, and your hidden mines and snares as the traps they are."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-12",
         "title": "Items and positioning",
         "summary": "Units now carry gear, and where a unit stands matters more.",
         "items": [

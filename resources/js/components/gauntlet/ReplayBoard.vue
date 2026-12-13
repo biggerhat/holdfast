@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { unitIcon } from '@/lib/art';
+import { terrainArt, unitIcon } from '@/lib/art';
 import { EMBLEMS, FILLED } from '@/lib/emblems';
 import { hexCenter, hexPoints, parseKey, type HexCell } from '@/lib/hex';
 import type { Floater, Strike, UnitState } from '@/lib/replay';
@@ -36,6 +36,10 @@ const emit = defineEmits<{ hex: [key: string] }>();
 
 const SIZE = 34;
 const outline = hexPoints(SIZE - 1.5);
+/** Terrain art is clipped to the hex and sized to its bounding box, as on the Holdfast board. */
+const TILE_W = 2 * (SIZE - 1.5);
+const TILE_H = Math.sqrt(3) * (SIZE - 1.5);
+const clipId = `rb-hex-${Math.random().toString(36).slice(2, 7)}`;
 const sideColour = (side: 'a' | 'b') => seatColour(side === 'a' ? 1 : 2);
 const zoneTint = (c: ArenaCell) => (c.r >= 1 ? seatColour(1) : c.r <= -1 ? seatColour(2) : 'none');
 
@@ -101,8 +105,26 @@ const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 
         :cell-label="(c: ArenaCell) => `Tile ${c.key}`"
         @hex="emit('hex', $event)"
     >
+        <template #defs>
+            <clipPath :id="clipId"><polygon :points="outline" /></clipPath>
+        </template>
+
         <template #tile="{ cell: c }">
             <polygon :points="outline" :fill="TERRAIN[c.terrain]?.fill ?? '#09121f'" stroke="#17485c" stroke-width="1.2" stroke-linejoin="round" />
+            <template v-if="terrainArt(c.terrain)">
+                <image
+                    :href="terrainArt(c.terrain)"
+                    :x="-TILE_W / 2"
+                    :y="-TILE_H / 2"
+                    :width="TILE_W"
+                    :height="TILE_H"
+                    preserveAspectRatio="xMidYMid slice"
+                    :clip-path="`url(#${clipId})`"
+                    class="pointer-events-none"
+                    data-testid="terrain-art"
+                />
+                <polygon :points="outline" fill="none" stroke="#17485c" stroke-width="1.2" stroke-linejoin="round" class="pointer-events-none" />
+            </template>
             <polygon v-if="zoneTint(c) !== 'none'" :points="outline" :fill="zoneTint(c)" fill-opacity="0.13" class="pointer-events-none" />
             <title>{{ TERRAIN[c.terrain]?.label ?? c.terrain }}</title>
             <polygon
@@ -115,22 +137,24 @@ const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 
                 class="pointer-events-none"
             />
             <polygon v-if="selected === c.key" :points="outline" fill="none" stroke="#fff" stroke-width="3" class="pointer-events-none" />
-            <g v-if="c.terrain === 'reactor_core'" fill="none" stroke="#fbbf24" class="pointer-events-none">
-                <circle r="13" stroke-width="1.4" stroke-dasharray="4 3" class="core-spin" />
-                <circle r="7" stroke-width="2" />
-            </g>
-            <g v-else-if="c.terrain === 'forest'" class="pointer-events-none" stroke-linejoin="round">
-                <polygon points="0,-11 8,2 -8,2" fill="#15803d" stroke="#4ade80" stroke-width="1" />
-                <polygon points="0,-5 10,10 -10,10" fill="#166534" stroke="#4ade80" stroke-width="1" />
-            </g>
-            <polygon
-                v-else-if="c.terrain === 'mountain'"
-                points="-14,12 -2,-12 12,12"
-                fill="#16293b"
-                stroke="#8fc0d3"
-                stroke-width="1.4"
-                stroke-linejoin="round"
-            />
+            <template v-if="!terrainArt(c.terrain)">
+                <g v-if="c.terrain === 'reactor_core'" fill="none" stroke="#fbbf24" class="pointer-events-none">
+                    <circle r="13" stroke-width="1.4" stroke-dasharray="4 3" class="core-spin" />
+                    <circle r="7" stroke-width="2" />
+                </g>
+                <g v-else-if="c.terrain === 'forest'" class="pointer-events-none" stroke-linejoin="round">
+                    <polygon points="0,-11 8,2 -8,2" fill="#15803d" stroke="#4ade80" stroke-width="1" />
+                    <polygon points="0,-5 10,10 -10,10" fill="#166534" stroke="#4ade80" stroke-width="1" />
+                </g>
+                <polygon
+                    v-else-if="c.terrain === 'mountain'"
+                    points="-14,12 -2,-12 12,12"
+                    fill="#16293b"
+                    stroke="#8fc0d3"
+                    stroke-width="1.4"
+                    stroke-linejoin="round"
+                />
+            </template>
         </template>
 
         <template #overlay>
