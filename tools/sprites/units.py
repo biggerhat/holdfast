@@ -8,7 +8,7 @@ import math
 import random
 
 from kit import Rig, glide, hover, keyed, mirror, part, rod, spin, TAU
-from characters import FEMALE, GAUNT, HEAVY, LITHE, _flash, boots, bracers, human_body, human_head
+from characters import FEMALE, GAUNT, HEAVY, LITHE, _flash, boots, bracers, human_body, human_head, vesh_head
 
 
 # ---------------------------------------------------------------- Scout Rifle (Bounty Hunter, tier 1): a young tracker
@@ -231,6 +231,30 @@ def person(r, preset, suit, skin, hair='#1d1817/cloth', legs=None, glove='#24262
     h.scale = (head, head, head)
     human_head(h, skin, hair, eyes=eyes)
     return h
+
+
+VESH_SKIN = '#7d8a98/cloth'
+
+
+def vesh_rig():
+    """A Vesh (docs/LORE.md) stands a head taller than a human, with longer limbs."""
+    return Rig(hip_height=0.96, shoulder_x=0.25, shoulder_z=0.58, hip_x=0.11, thigh=0.48, upper_arm=0.31, neck_z=0.72)
+
+
+def vesh(r, suit, legs=None, glove='#15141c/cloth', boot='#2a2e35/cloth', skin=VESH_SKIN, eyes='accent'):
+    """A Vesh body: gaunt, grey, four eyes and a crested skull; returns the head joint."""
+    human_body(r, GAUNT, suit, glove, skin, fore_len=0.29, legs=legs)
+    boots(r, 0.12, 0.24, 0.1, boot, cuff=boot)
+    h = r.j['head']
+    h.scale = (1.15, 1.15, 1.15)
+    vesh_head(h, skin, eyes=eyes)
+    return h
+
+
+def vesh_hood(h, c):
+    """A deep hood over the crest, its point swept back."""
+    part('ball', h, (0, 0.075, 0.2), (0.25, 0.32, 0.37), m=c, smooth=True, outline=0.012)
+    part('cone', h, (0, 0.22, 0.34), (0.1, 0.1, 0.2), rot=(-65, 0, 0), m=c, verts=8, smooth=True)
 
 
 def short_hair(h, c):
@@ -624,7 +648,7 @@ def long_rifle():
 
 
 # ================================================================ Shade units: knives in the dark
-SH_SUIT, SH_WRAP, SH_ARMOR, SH_MASK = '#22202f/cloth', '#302d40/cloth', '#48445f/metal', '#64607e/metal'
+SH_SUIT, SH_WRAP, SH_ARMOR = '#22202f/cloth', '#302d40/cloth', '#48445f/metal'
 
 
 def cutpurse():
@@ -650,13 +674,17 @@ def cutpurse():
 
 
 def backstabber():
-    # low and coiled, a bone-white mask, two long reverse-grip knives and a red scarf streaming behind
-    r = std_rig()
+    # a Vesh working off a tide-house debt: low and coiled, the house's bone-white mask (four eye slits for four eyes),
+    # two long reverse-grip knives and a red scarf streaming behind
+    r = vesh_rig()
     j = r.j
     RED = '#8a1e2a/cloth'
-    h = person(r, LITHE, SH_SUIT, '#9a6e52/cloth', legs=SH_SUIT)
-    hood(h, SH_WRAP, mask='#e4ded0/cloth')
-    mirror(lambda s: part('box', h, (s * 0.05, -0.127, 0.1), (0.05, 0.01, 0.015), rot=(0, 0, -12 * s), m='accent'))   # eye slits
+    h = vesh(r, SH_SUIT, legs=SH_SUIT)
+    vesh_hood(h, SH_WRAP)
+    part('ball', h, (0, -0.075, 0.13), (0.17, 0.1, 0.17), m='#e4ded0/cloth', smooth=True, outline=0.008)        # the white mask
+    for s in (1, -1):                                                                                           # four eye slits
+        part('box', h, (s * 0.05, -0.17, 0.18), (0.055, 0.01, 0.014), rot=(0, 0, -14 * s), m='accent', outline=0)
+        part('box', h, (s * 0.043, -0.17, 0.135), (0.035, 0.01, 0.011), rot=(0, 0, -14 * s), m='accent', outline=0)
     t = j['torso']
     part('ring', t, (0, 0, 0.56), (0.24, 0.22, 0.16), m=RED, minor=0.24)
     for k, ln in ((0, 0.75), (1, 0.6)):                                                                     # the scarf's tails
@@ -732,13 +760,14 @@ def smoke_dancer():
 
 
 def nightblade():
-    # the tallest of the Shades: a horned hood, a long tattered cloak and a two-handed energy greatsword
-    r = Rig(hip_height=1.0, shoulder_x=0.28, shoulder_z=0.6, hip_x=0.12, thigh=0.5, upper_arm=0.32, neck_z=0.72)
+    # a Vesh blade-master (docs/LORE.md), the tallest of the Shades: unmasked, four eyes burning under a crested hood,
+    # bone spurs on the hood, a long tattered cloak and a two-handed energy greatsword
+    r = Rig(hip_height=1.04, shoulder_x=0.28, shoulder_z=0.62, hip_x=0.12, thigh=0.52, upper_arm=0.33, neck_z=0.76)
     j = r.j
-    h = person(r, LITHE, SH_SUIT, '#8a6248/cloth', legs=SH_SUIT, eyes='accent')
-    hood(h, SH_WRAP, mask=SH_MASK)
-    for s in (1, -1):                                                                                       # swept-back horns
-        part('cone', h, (s * 0.12, 0.08, 0.3), (0.06, 0.06, 0.3), rot=(-55, s * 18, 0), m='#c8c2b4/cloth', verts=6)
+    h = vesh(r, SH_SUIT, legs=SH_SUIT)
+    vesh_hood(h, SH_WRAP)
+    for s in (1, -1):                                                                                       # swept-back spurs
+        part('cone', h, (s * 0.13, 0.1, 0.32), (0.05, 0.05, 0.26), rot=(-60, s * 20, 0), m='#c8c2b4/cloth', verts=6)
     t = j['torso']
     part('box', t, (0, -0.1, 0.38), (0.26, 0.05, 0.22), m=SH_ARMOR)
     part('box', t, (0, -0.128, 0.38), (0.12, 0.01, 0.025), m='accent')
