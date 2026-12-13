@@ -10,9 +10,11 @@ const cards = JSON.parse(readFileSync(join(root, 'resources/game/cards.json'), '
 const list = (o) => (Array.isArray(o) ? o : Object.values(o));
 const mark = (b) => (b ? '✓' : '·');
 
-console.log('Champions (portrait / token)');
-for (const c of list(comps.champions))
-    console.log(`  ${mark(has(`champions/${c.id}`, 'portrait'))} ${mark(has(`champions/${c.id}`, 'token'))}  ${c.id}`);
+console.log('Champions (portrait / token / sprite)');
+for (const c of list(comps.champions)) {
+    const sprite = ['idle', 'move', 'attack', 'hit'].every((a) => has(`champions/${c.id}`, a));
+    console.log(`  ${mark(has(`champions/${c.id}`, 'portrait'))} ${mark(has(`champions/${c.id}`, 'token'))} ${mark(sprite)}  ${c.id}`);
+}
 for (const kind of ['coaches', 'sponsors']) {
     console.log(`${kind[0].toUpperCase() + kind.slice(1)} (portrait / emblem)`);
     for (const c of list(comps[kind]))

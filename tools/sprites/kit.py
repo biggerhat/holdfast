@@ -531,6 +531,22 @@ def render_sheet(rig, action, frames, path, tmp):
     save_px(path, sheet)
 
 
+def png_to_webp(path, quality=88):
+    """Re-save a PNG as WebP beside it (same name, .webp) and delete the PNG; returns the new path."""
+    s = bpy.context.scene
+    img = bpy.data.images.load(path, check_existing=False)
+    fmt = s.render.image_settings.file_format
+    s.render.image_settings.file_format = 'WEBP'
+    s.render.image_settings.color_mode = 'RGBA'
+    s.render.image_settings.quality = quality
+    out = os.path.splitext(path)[0] + '.webp'
+    img.save_render(out, scene=s)
+    bpy.data.images.remove(img)
+    s.render.image_settings.file_format = fmt     # the layer renders read PNG back
+    os.remove(path)
+    return out
+
+
 def render_still(path, tmp, layer_pair=True):
     f = os.path.join(tmp, 'still_full.png')
     a = os.path.join(tmp, 'still_acc.png')

@@ -13,5 +13,13 @@ export default async function ({ a, base, OUT }) {
     await a.click('text=Practice vs a bot');
     await a.waitForSelector('[data-sprite="mountain"], [data-sprite="forest"], [data-testid="terrain-art"]');
     ok('the board draws terrain (sprites or tile art)');
+    await a.waitForSelector('[data-testid="champion-sprite"] svg[data-action="idle"]');
+    const frames = new Set();
+    for (let n = 0; n < 8; n++) {
+        frames.add(await a.locator('[data-testid="champion-sprite"] svg').first().getAttribute('viewBox'));
+        await a.waitForTimeout(60);
+    }
+    expect(frames.size > 1, 'the Champion sprite should animate (frames seen: ' + [...frames].join(', ') + ')');
+    ok('the Champions stand on the board as animated sprites');
     await a.screenshot({ path: OUT + '/gfx-board.png' });
 }

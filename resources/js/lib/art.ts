@@ -4,6 +4,8 @@
  *
  *   resources/art/{champions|coaches|sponsors}/<id>/portrait.png   a bust, 3:3.5 (shown in pickers and the draft)
  *   resources/art/{champions|coaches|sponsors}/<id>/token.png      the piece on the board, square, centred
+ *   resources/art/champions/<id>/<idle|move|attack|hit>.webp       animated board sprite: square frames side by side, the lit
+ *                                                                  body on top and a white glow mask below (tools/sprites/render.py)
  *   resources/art/{coaches|sponsors}/<id>/emblem.png                the round badge shown beside a coach or sponsor, square
  *   resources/art/terrain/<plain|mountain|forest|reactor_core|energy_well|comms_array>.png   a hex tile
  *   resources/art/drone.png (+ drone-glow.png)                      a drone on the board; the glow mask takes the owner's colour
@@ -47,10 +49,21 @@ for (const [path, url] of Object.entries(files)) {
 
 /** The bust of a champion, coach or sponsor, if there is one. */
 export const portraitArt = (id: string): string | undefined => parts[`${id}/portrait`];
-/** The piece used on the board for a champion. */
 /** The small round badge of a coach or sponsor (also used for champions where only a badge is shown). */
 export const emblemArt = (id: string): string | undefined => parts[`${id}/emblem`];
+/** The piece used on the board for a champion (a still; the animated sprite wins when there is one). */
 export const tokenArt = (id: string): string | undefined => parts[`${id}/token`];
+
+/** Frames in each sprite sheet (tools/sprites/kit.py ACTIONS). */
+export const SPRITE_FRAMES = { idle: 8, move: 8, attack: 8, hit: 4 } as const;
+export type SpriteAction = keyof typeof SPRITE_FRAMES;
+/** Where the feet sit in a sprite frame, as a fraction of its height. */
+export const SPRITE_FEET = 0.861;
+/** A Champion's animated board sprite (one sheet per action), when every sheet exists. */
+export const spriteArt = (id: string): Record<SpriteAction, string> | undefined => {
+    const sheets = Object.fromEntries((Object.keys(SPRITE_FRAMES) as SpriteAction[]).map((a) => [a, parts[`${id}/${a}`]]));
+    return Object.values(sheets).every(Boolean) ? (sheets as Record<SpriteAction, string>) : undefined;
+};
 export const terrainArt = (terrainName: string): string | undefined => terrain[terrainName];
 export const droneArt = (): string | undefined => drone;
 /** White where a drone glows, filled with its owner's colour on the board. */

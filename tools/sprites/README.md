@@ -24,7 +24,13 @@ traps (`traps/`) and the wall. Pieces that belong to a player also get a `-glow`
 the board. Materials ending in `/glow` are fixed-colour lights (terrain signatures, the wall's rail, trap lights);
 `'accent'` is the part that takes the owner's colour.
 
-## Champion sprites (not wired in yet)
+## Champion sprites (on the Holdfast board)
+
+    blender -b --factory-startup -P tools/sprites/render.py -- --board --out resources/art/champions [--only aeronaut]
+
+`--board` writes exactly what the board plays: `<id>/idle.webp`, `move`, `attack` and `hit`, and no token. `HexBoard`
+shows them in place of the round token (an SVG mask fills the glow row with the seat colour, as for the structures).
+Without `--board` the script writes PNGs of every action, the specials included, plus `token.png`:
 
     blender -b --factory-startup -P tools/sprites/render.py -- --out OUT [--only aeronaut] [--actions idle,attack]
 
