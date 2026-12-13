@@ -4,6 +4,7 @@
             "id": "plated-core",
             "name": "Plated Core",
             "text": "Every unit has 8 more armor.",
+            "flavor": "Armour cut from an Anchor's casing. It never quite cools.",
             "bonus": {
                 "armor": 8
             },
@@ -13,6 +14,7 @@
             "id": "overclock-coil",
             "name": "Overclock Coil",
             "text": "Every unit attacks 4% faster.",
+            "flavor": "Ironclad says it is perfectly safe. Ironclad says that about everything.",
             "bonus": {
                 "attack_speed_pct": 4
             },
@@ -22,6 +24,7 @@
             "id": "hardened-alloys",
             "name": "Hardened Alloys",
             "text": "Every unit has 10% more health.",
+            "flavor": "Smelted from the alloy Frontier Extraction digs out around the Anchors. Nobody asks where the hole is.",
             "bonus": {
                 "hp_pct": 10
             },
@@ -31,6 +34,7 @@
             "id": "weapons-cache",
             "name": "Weapons Cache",
             "text": "Every unit hits 10% harder.",
+            "flavor": "A marshals' armoury from before the Silence, still sealed in the Concord's name.",
             "bonus": {
                 "attack_pct": 10
             },
@@ -40,6 +44,7 @@
             "id": "targeting-lens",
             "name": "Targeting Lens",
             "text": "Every unit crits 15% more often.",
+            "flavor": "An Anchorwright lens. Prometheus has a hundred like it and still can't explain why they focus on what you want.",
             "bonus": {
                 "crit_pct": 15
             },
@@ -49,6 +54,7 @@
             "id": "capacitor",
             "name": "Capacitor",
             "text": "Every unit starts the fight with 12 Energy.",
+            "flavor": "A bank of Anchor current, charged before the fight and spent in the first breath of it.",
             "bonus": {
                 "opening_energy": 12
             },
@@ -58,6 +64,7 @@
             "id": "phase-cloak",
             "name": "Phase Cloak",
             "text": "Every unit dodges 10% of attacks.",
+            "flavor": "Shade crews wear these on jobs. They aren't sure how they work either.",
             "bonus": {
                 "evade_pct": 10
             },
@@ -67,6 +74,7 @@
             "id": "regen-lattice",
             "name": "Regen Lattice",
             "text": "Every unit heals 1.4% of its health a second.",
+            "flavor": "Helix grows it on the skin. It itches for a week, then it heals you forever.",
             "bonus": {
                 "regen_pm": 14
             },
@@ -76,6 +84,7 @@
             "id": "jammer",
             "name": "Jammer",
             "text": "Enemy units have 12 less armor.",
+            "flavor": "A survey relay tuned to scream. Enemy armour forgets its settings.",
             "enemy": {
                 "armor": -12
             },
@@ -85,6 +94,7 @@
             "id": "siege-charges",
             "name": "Siege Charges",
             "text": "Every unit hits wounded enemies (under half health) 25% harder.",
+            "flavor": "Mining charges, sold by the case and used for whatever the buyer likes.",
             "bonus": {
                 "wounded_bonus_pct": 25
             },
@@ -94,6 +104,7 @@
             "id": "thorn-mesh",
             "name": "Thorn Mesh",
             "text": "Every unit returns 40% of the damage it takes to the attacker.",
+            "flavor": "Understory briar woven into a vest. It doesn't hurt the wearer. It remembers who it belongs to.",
             "bonus": {
                 "thorns_pct": 40
             },
@@ -103,6 +114,7 @@
             "id": "safeguard-field",
             "name": "Safeguard Field",
             "text": "Every unit shields 12% of its health once when it drops below half.",
+            "flavor": "A Concord-era emergency field, built to save convoy crews. It still does its job.",
             "bonus": {
                 "low_ward_pct": 12
             },
@@ -112,6 +124,7 @@
             "id": "siphon",
             "name": "Siphon",
             "text": "Every unit heals for 20% of the damage it deals.",
+            "flavor": "Echo technology. Prometheus would like it back.",
             "bonus": {
                 "lifesteal_pct": 20
             },
@@ -121,6 +134,7 @@
             "id": "opening-salvo",
             "name": "Opening Salvo",
             "text": "Every unit attacks 10% faster for the first five seconds.",
+            "flavor": "GEN pays a bonus for a fast first minute. This is how you collect it.",
             "bonus": {
                 "opening_haste": 10
             },
@@ -130,6 +144,7 @@
             "id": "weakening-field",
             "name": "Weakening Field",
             "text": "Enemy units have 5% less health and attack.",
+            "flavor": "Graviton's engineers call it a correction. Everybody else calls it a cheat.",
             "enemy": {
                 "hp_pct": -5,
                 "attack_pct": -5
@@ -140,6 +155,7 @@
             "id": "siege-totem",
             "name": "Siege Banner",
             "text": "Siege counts as one more unit, if you field one.",
+            "flavor": "The marshals' standard. It has flown over the Gate Anchor since before the Silence.",
             "bonus": {
                 "counts_siege": 1
             },
@@ -149,6 +165,7 @@
             "id": "hunter-totem",
             "name": "Hunter's Trophy",
             "text": "Hunter counts as one more unit, if you field one.",
+            "flavor": "A tooth from every warrant the hunter's line has closed.",
             "bonus": {
                 "counts_hunter": 1
             },
@@ -158,6 +175,7 @@
             "id": "shade-totem",
             "name": "Shroud Pin",
             "text": "Shade counts as one more unit, if you field one.",
+            "flavor": "A tide-house pin. Whoever wears it can call on a debt.",
             "bonus": {
                 "counts_shade": 1
             },
@@ -167,6 +185,7 @@
             "id": "control-totem",
             "name": "Gravity Prism",
             "text": "Control counts as one more unit, if you field one.",
+            "flavor": "A shard of a cracked drive core, held in glass. It weighs more than it should.",
             "bonus": {
                 "counts_control": 1
             },
@@ -176,6 +195,7 @@
             "id": "roots-totem",
             "name": "Heartwood Seed",
             "text": "Roots counts as one more unit, if you field one.",
+            "flavor": "A seed of the oldest Understory grove. It is not dormant; it is waiting.",
             "bonus": {
                 "counts_roots": 1
             },
@@ -185,6 +205,7 @@
             "id": "swarm-totem",
             "name": "Hive Beacon",
             "text": "Swarm counts as one more unit, if you field one.",
+            "flavor": "Comb from the Swarm Queen's own hive. The Choir can hear it from across the seam.",
             "bonus": {
                 "counts_swarm": 1
             },
@@ -194,6 +215,7 @@
             "id": "undying-totem",
             "name": "Grave Candle",
             "text": "Undying counts as one more unit, if you field one.",
+            "flavor": "Lit for the dead, so the Anchors know who to play back.",
             "bonus": {
                 "counts_undying": 1
             },
@@ -203,6 +225,7 @@
             "id": "flight-totem",
             "name": "Wind Vane",
             "text": "Flight counts as one more unit, if you field one.",
+            "flavor": "Off the mast of the first glider to fly the survey routes.",
             "bonus": {
                 "counts_flight": 1
             },
@@ -212,6 +235,7 @@
             "id": "heavy-purse",
             "name": "Heavy Purse",
             "text": "Interest pays up to 3 more gold a round.",
+            "flavor": "A GEN sponsorship deal. The small print is very small.",
             "augment": true,
             "effects": {
                 "max_interest": 3
@@ -222,6 +246,7 @@
             "id": "cheap-labour",
             "name": "Cheap Labour",
             "text": "Units of tier 4 and up cost 1 less.",
+            "flavor": "The Silence left a lot of veterans out of work. Some of them are very good and very cheap.",
             "augment": true,
             "effects": {
                 "tier_discount": 1
@@ -232,6 +257,7 @@
             "id": "night-school",
             "name": "Night School",
             "text": "2 more experience every round.",
+            "flavor": "Off-duty drill under the arena lights, after the cameras go home.",
             "augment": true,
             "effects": {
                 "xp_round": 2
@@ -242,6 +268,7 @@
             "id": "tithe",
             "name": "Tithe",
             "text": "Wins pay 1 more gold, and streaks pay 1 more.",
+            "flavor": "Every company in the Proving Grounds pays someone. This time it pays you.",
             "augment": true,
             "effects": {
                 "win_bonus": 1,
@@ -253,6 +280,7 @@
             "id": "wide-formation",
             "name": "Wide Formation",
             "text": "The board holds one more unit, but every unit has 6% less health.",
+            "flavor": "Concord field doctrine: never stand where one shell can find two of you.",
             "augment": true,
             "effects": {
                 "extra_slot": 1
@@ -266,6 +294,7 @@
             "id": "field-hospital",
             "name": "Field Hospital",
             "text": "Every unit heals 1% of its health a second.",
+            "flavor": "A Holdfast clinic tent, with the reprint machines left at home.",
             "augment": true,
             "bonus": {
                 "regen_pm": 10
@@ -276,6 +305,7 @@
             "id": "berserkers",
             "name": "Berserkers",
             "text": "Every unit hits 14% harder and has 6 less armor.",
+            "flavor": "Combat stims cut with Understory sap. Helix denies all knowledge.",
             "augment": true,
             "bonus": {
                 "attack_pct": 14,
@@ -287,6 +317,7 @@
             "id": "bulwark",
             "name": "Bulwark",
             "text": "Every unit has 12 more armor and attacks 4% slower.",
+            "flavor": "The marshals' rule: the front line holds or nothing does.",
             "augment": true,
             "bonus": {
                 "armor": 12,
@@ -298,6 +329,7 @@
             "id": "lucky-charms",
             "name": "Lucky Charms",
             "text": "Every unit crits 10% more often, and crits hit 20% harder.",
+            "flavor": "GEN sells them at the gate. Some of them even work.",
             "augment": true,
             "bonus": {
                 "crit_pct": 10,
@@ -309,6 +341,7 @@
             "id": "first-strike-order",
             "name": "First Strike Order",
             "text": "Every unit opens the fight 25% faster for five seconds.",
+            "flavor": "The Commander's standing order: whoever fires first sets the terms.",
             "augment": true,
             "bonus": {
                 "opening_haste": 25
@@ -319,6 +352,7 @@
             "id": "shielded-start",
             "name": "Shielded Start",
             "text": "Every unit starts the fight with a shield of 15% of its health.",
+            "flavor": "Every unit gets a Concord-surplus shield emitter. Nobody checks the expiry dates.",
             "augment": true,
             "bonus": {
                 "opening_ward_pct": 15
@@ -329,6 +363,7 @@
             "id": "demolition",
             "name": "Demolition",
             "text": "Enemy units have 10 less armor and 5% less health.",
+            "flavor": "The Saboteur's crews pass on what they know about walls.",
             "augment": true,
             "enemy": {
                 "armor": -10,
@@ -340,6 +375,7 @@
             "id": "reroll-engine",
             "name": "Reroll Engine",
             "text": "One more free reroll every round.",
+            "flavor": "A recruiter from the Black Ledger who always has another name on the list.",
             "augment": true,
             "effects": {
                 "free_reroll": 1
@@ -350,6 +386,7 @@
             "id": "capacitors",
             "name": "Capacitors",
             "text": "Every unit starts the fight with 8 Energy.",
+            "flavor": "Ironclad's current banks, one per soldier, billed monthly.",
             "augment": true,
             "bonus": {
                 "opening_energy": 8

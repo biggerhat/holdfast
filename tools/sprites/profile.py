@@ -21,7 +21,7 @@ import characters  # noqa: E402
 ACCENT = '#22d3ee'
 BG = '#070d18'
 # per Champion: (ortho scale, extra height above the head joint, facing in degrees)
-FRAMING = {'warden': (1.3, 0.04, 16), 'graviton': (0.95, 0.06, 20), 'revenant': (0.85, 0.06, 20), 'rootwarden': (0.95, 0.12, 20)}
+FRAMING = {'warden': (1.3, 0.04, 16), 'graviton': (0.95, 0.06, 20), 'revenant': (0.85, 0.06, 20), 'rootwarden': (0.95, 0.12, 20), 'shade': (1.0, 0.1, 20)}
 DEFAULT = (0.8, 0.06, 20)
 # weapons held across the face are left out of the picture (the joint they hang from)
 HIDE = {'marksman': 'gun', 'revenant': 'weapon', 'rootwarden': 'staff'}

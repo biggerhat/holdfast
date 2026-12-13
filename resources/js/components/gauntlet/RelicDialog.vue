@@ -38,6 +38,7 @@ onMounted(() => dialog.value?.showModal());
                 >
                     <span class="font-bold text-slate-50">{{ r.name }}</span>
                     <span class="text-sm text-slate-200">{{ r.text }}</span>
+                    <span v-if="r.flavor" class="text-xs italic text-slate-300">{{ r.flavor }}</span>
                 </button>
             </li>
         </ul>

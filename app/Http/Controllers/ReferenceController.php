@@ -100,6 +100,12 @@ class ReferenceController extends Controller
         return Inertia::render('Updates', ['entries' => $entries]);
     }
 
+    /** The world and its story (resources/game/lore.json; the long version is docs/LORE.md). */
+    public function lore(): Response
+    {
+        return Inertia::render('Lore', ['lore' => json_decode((string) file_get_contents(resource_path('game/lore.json')), true, flags: JSON_THROW_ON_ERROR)]);
+    }
+
     /** Who made the art and under what licence (the card icons from game-icons.net need a credit). */
     public function credits(): Response
     {

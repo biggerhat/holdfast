@@ -1,6 +1,29 @@
 [
     {
         "date": "2026-12-13",
+        "title": "The world of Moor",
+        "summary": "Holdfast has a story: a broken world, a dark Gate and a law that says the ground belongs to whoever walks it.",
+        "items": [
+            {
+                "tag": "Screen",
+                "text": "A new Lore page tells the story of Moor: the Anchors that hold it together, the Silence that cut it off, the peoples who live there and why claims are settled on the board."
+            },
+            {
+                "tag": "Champions",
+                "text": "Every Champion, Coach and Sponsor has new lore tying them to the world. The Shade is now a Vesh, a tall, four-eyed alien, with a new look under the hood and mask; the Gravimetrist is a Vesh too."
+            },
+            {
+                "tag": "Art",
+                "text": "The Shade's portrait and board sprite show their Vesh face: grey skin, a long crested head and four eyes."
+            },
+            {
+                "tag": "Screen",
+                "text": "Every Gauntlet unit, boss and relic has a line of story: on the whole unit card, the boss banner and the relic offer."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-13",
         "title": "Gauntlet units on the board",
         "summary": "Every Gauntlet unit now fights as an animated figure instead of an icon in a circle.",
         "items": [

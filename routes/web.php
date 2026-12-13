@@ -46,6 +46,7 @@ Route::prefix('/gauntlet/runs/{game:uuid}')->name('gauntlet.runs.')->group(funct
     Route::post('/actions', [GauntletRunController::class, 'act'])->name('actions')->middleware('throttle:240,1,gauntlet-actions');
 });
 Route::get('/updates', [ReferenceController::class, 'updates'])->name('updates');
+Route::get('/lore', [ReferenceController::class, 'lore'])->name('lore');
 Route::get('/credits', [ReferenceController::class, 'credits'])->name('credits');
 Route::get('/cards/{card}/print', [ReferenceController::class, 'printCard'])->name('cards.print');
 

@@ -122,6 +122,10 @@ const perkLines = computed(() => Object.entries(props.unit.star_perks ?? {}).map
             </li>
         </ul>
 
+        <p v-if="perks && unit.flavor" class="border-t border-slate-700 pt-1.5 italic text-slate-300" :class="text" data-testid="unit-flavor">
+            {{ unit.flavor }}
+        </p>
+
         <div class="mt-auto empty:hidden">
             <slot />
         </div>

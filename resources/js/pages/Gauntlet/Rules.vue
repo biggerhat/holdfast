@@ -155,6 +155,10 @@ const slotTitle: Record<string, string> = { weapon: 'Weapons', armor: 'Armor', a
                         their own (they shop, level up and merge like you).
                     </li>
                     <li>
+                        In the story, the saved runs are the Galaxy Entertainment Network's archive: real companies' past formations, replayed as
+                        holo-sims. <Link :href="route('lore')" class="text-fuchsia-300 underline">The world</Link>
+                    </li>
+                    <li>
                         <strong>Everyone draws from one pool.</strong> Each unit has a limited number of copies. A copy in someone's shop or on their
                         board is not in yours, and a player who goes out gives theirs back.
                     </li>

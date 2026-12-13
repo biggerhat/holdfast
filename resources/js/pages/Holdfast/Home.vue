@@ -82,6 +82,11 @@ const steps = [
                 <p class="mt-5 max-w-xl text-xl text-slate-300">
                     A fast, card-driven duel for territory. Pick a Champion, move to claim ground, and hold it against everyone else at the table.
                 </p>
+                <p class="mt-3 max-w-xl text-slate-400">
+                    Under the old Charter, every cell of Moor belongs to whoever walks it, and a majority of a sector wins its title. Since the Gate
+                    went dark, the claims are settled on the board.
+                    <Link :href="route('lore')" class="text-cyan-300 underline underline-offset-4 hover:text-cyan-200">The world</Link>
+                </p>
                 <div class="mt-8 flex flex-wrap items-center gap-4">
                     <Link
                         :href="route('games.create')"

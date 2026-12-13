@@ -39,6 +39,11 @@
 - Gauntlet units have icons too: `resources/art/unit-icons/<unit id>.svg` (game-icons.net, credited in `resources/game/unit_icon_credits.json`; `CreditsTest` fails for a unit without one). Drawn by `UnitIcon.vue` (shop, bench, units page) and, for a unit without a rendered sprite, the board token in `ReplayBoard.vue`, falling back to the theme emblem.
 - Card pictures: each card has a game-icons.net icon (`resources/art/card-icons/<id>.svg`, credited on `/credits`); see `docs/ART.md`. Card faces (`CardFace.vue`) are always 5:7 and laid out in container units, so every card is the same size and style at any width.
 
+## Lore
+
+- The story is in `docs/LORE.md` (the world of Moor, the Anchors, the Silence, the peoples, each Champion, Coach and Sponsor). Players read it from the data: `lore` in `components.json`, `resources/game/lore.json` (the `/lore` page, `Lore.vue`) and a `flavor` line on every Gauntlet unit, boss and relic (`tests/Feature/LoreTest.php` checks they exist). New characters, units, bosses and relics need lore that fits the document.
+- The Shade and the Gravimetrist are Vesh (an alien people) and are "they"; the Shade's model uses `vesh_head` (`tools/sprites/characters.py`).
+
 ## Updates page
 
 - `/updates` lists player-facing changes from `resources/game/updates.json` (newest date first; each entry has `date`, `title`, `summary` and `items` of `{tag, text}`). Add an entry (or items to today's) with each PR that changes how the game plays or looks. Tags used: Rules, Cards, Champions, Balance, Screen, Art.

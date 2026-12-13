@@ -2,6 +2,7 @@
     {
         "id": "ram-frame",
         "name": "Ram Frame",
+        "flavor": "Marshal-yard surplus with a ram welded on. It was built to clear rockfalls, and claimants are softer.",
         "theme": "warden",
         "tier": 1,
         "traits": ["siege", "frontline", "machine"],
@@ -71,6 +72,7 @@
     {
         "id": "bulwark-turret",
         "name": "Bulwark Turret",
+        "flavor": "Ironclad bolts a gun to an Anchor bracket and calls it a position. It has never once moved.",
         "theme": "warden",
         "tier": 2,
         "traits": ["siege", "ranged", "machine"],
@@ -130,6 +132,7 @@
     {
         "id": "scout-rifle",
         "name": "Scout Rifle",
+        "flavor": "Fresh off the Claims Office licence list. They know the warrant law by heart and the seams not at all.",
         "theme": "marksman",
         "tier": 1,
         "traits": ["hunter", "ranged"],
@@ -193,6 +196,7 @@
     {
         "id": "contract-killer",
         "name": "Contract Killer",
+        "flavor": "She takes Claims Office bounties at the going rate, and private ones at a better one.",
         "theme": "marksman",
         "tier": 3,
         "traits": ["hunter", "ranged"],
@@ -257,6 +261,7 @@
     {
         "id": "cutpurse",
         "name": "Cutpurse",
+        "flavor": "Holdfast alley crews work for the Shade because the Shade pays, and because the tide-houses hold their debts.",
         "theme": "shade",
         "tier": 1,
         "traits": ["shade", "skirmisher"],
@@ -323,6 +328,7 @@
     {
         "id": "gravity-tech",
         "name": "Gravity Tech",
+        "flavor": "She was trained to calibrate the Anchors. Now she pulls people off their claims with the same gauntlet.",
         "theme": "graviton",
         "tier": 2,
         "traits": ["control", "support", "caster"],
@@ -386,6 +392,7 @@
     {
         "id": "thornkeeper",
         "name": "Thornkeeper",
+        "flavor": "She tends the young Understory the way a medic tends a wound, and the Understory returns the favour.",
         "theme": "rootwarden",
         "tier": 1,
         "traits": ["roots", "frontline", "organic"],
@@ -449,6 +456,7 @@
     {
         "id": "drone-handler",
         "name": "Drone Handler",
+        "flavor": "A human handler with two Choir drones riding her shoulders. Which of them is in charge depends on who you ask.",
         "theme": "swarmkeeper",
         "tier": 2,
         "traits": ["swarm", "ranged", "engineer"],
@@ -515,6 +523,7 @@
     {
         "id": "husk",
         "name": "Husk",
+        "flavor": "A faint Echo: the shape of a claimant the Anchor half remembers. It doesn't know why it fights; it only knows where.",
         "theme": "revenant",
         "tier": 1,
         "traits": ["undying", "frontline", "organic"],
@@ -574,6 +583,7 @@
     {
         "id": "skiff-pilot",
         "name": "Skiff Pilot",
+        "flavor": "Skiffs ride the current that rises over the Anchors. The pilots ride the skiffs, standing, because the seats were sold.",
         "theme": "aeronaut",
         "tier": 2,
         "traits": ["flight", "skirmisher", "machine"],
@@ -635,6 +645,7 @@
     {
         "id": "siege-crawler",
         "name": "Siege Crawler",
+        "flavor": "Built to haul Anchor alloy out of the seams. Somebody worked out it could haul itself through a wall too.",
         "theme": "warden",
         "tier": 3,
         "traits": ["siege", "frontline", "machine"],
@@ -702,6 +713,7 @@
     {
         "id": "citadel-cannon",
         "name": "Citadel Cannon",
+        "flavor": "The Holdfast's old gate gun, carried out of the city in pieces and put back together wherever the marshals need a door shut.",
         "theme": "warden",
         "tier": 4,
         "traits": ["siege", "ranged", "caster"],
@@ -768,6 +780,7 @@
     {
         "id": "spotter",
         "name": "Spotter",
+        "flavor": "Calls the range, marks the target and keeps a little survey drone in the air. The rifles only ever see what the Spotter shows them.",
         "theme": "marksman",
         "tier": 2,
         "traits": ["hunter", "support"],
@@ -843,6 +856,7 @@
     {
         "id": "long-rifle",
         "name": "Long Rifle",
+        "flavor": "A ghillie of dead Understory, a rail rifle as long as a door and the patience of the stone the rifle rests on.",
         "theme": "marksman",
         "tier": 4,
         "traits": ["hunter", "ranged"],
@@ -907,6 +921,7 @@
     {
         "id": "backstabber",
         "name": "Backstabber",
+        "flavor": "The white mask is a tide-house mark: whoever wears it is working off a debt, one job at a time.",
         "theme": "shade",
         "tier": 2,
         "traits": ["shade", "skirmisher"],
@@ -966,6 +981,7 @@
     {
         "id": "smoke-dancer",
         "name": "Smoke Dancer",
+        "flavor": "She trained in the Holdfast's dance halls before the Silence. The smoke was her idea, and so was the exit.",
         "theme": "shade",
         "tier": 3,
         "traits": ["shade", "support"],
@@ -1034,6 +1050,7 @@
     {
         "id": "nightblade",
         "name": "Nightblade",
+        "flavor": "A Vesh blade-master, taller than anyone in the room, who left their tide-house the same night the Shade did.",
         "theme": "shade",
         "tier": 4,
         "traits": ["shade", "skirmisher"],
@@ -1098,6 +1115,7 @@
     {
         "id": "pull-drone",
         "name": "Pull Drone",
+        "flavor": "An Anchor survey drone with its tether reversed. Instead of measuring a pull, it makes one.",
         "theme": "graviton",
         "tier": 1,
         "traits": ["control", "ranged", "caster"],
@@ -1160,6 +1178,7 @@
     {
         "id": "singularity-engine",
         "name": "Singularity Engine",
+        "flavor": "A drive core run until it cracked on purpose. It is the Graviton's accident, made to order.",
         "theme": "graviton",
         "tier": 3,
         "traits": ["control", "support", "caster"],
@@ -1232,6 +1251,7 @@
     {
         "id": "event-horizon",
         "name": "Event Horizon",
+        "flavor": "Nobody has seen the inside of it. The engineers who built it stand well back and take notes.",
         "theme": "graviton",
         "tier": 5,
         "traits": ["control", "ranged", "caster"],
@@ -1297,6 +1317,7 @@
     {
         "id": "grove-guard",
         "name": "Grove Guard",
+        "flavor": "Bark grows over the Grove Guard where armour should be. Nobody planted it there; the Understory chose them.",
         "theme": "rootwarden",
         "tier": 2,
         "traits": ["roots", "support", "organic"],
@@ -1360,6 +1381,7 @@
     {
         "id": "rootbinder",
         "name": "Rootbinder",
+        "flavor": "The roots took her hands first and her face last. She says she can hear the whole seam, all the time.",
         "theme": "rootwarden",
         "tier": 3,
         "traits": ["roots", "ranged", "caster"],
@@ -1431,6 +1453,7 @@
     {
         "id": "elder-warden",
         "name": "Elder Warden",
+        "flavor": "The Understory grew it around a claimant who died in the forest. What walks now remembers being a person, a little.",
         "theme": "rootwarden",
         "tier": 4,
         "traits": ["roots", "frontline", "organic"],
@@ -1497,6 +1520,7 @@
     {
         "id": "gnat-swarm",
         "name": "Gnat Swarm",
+        "flavor": "A cloud of Choir young, with one shared opinion of you.",
         "theme": "swarmkeeper",
         "tier": 1,
         "traits": ["swarm", "skirmisher", "organic"],
@@ -1564,6 +1588,7 @@
     {
         "id": "hive-node",
         "name": "Hive Node",
+        "flavor": "A tower of Choir comb. Cut the line to the hive and the node remembers the swarm until the swarm comes back.",
         "theme": "swarmkeeper",
         "tier": 3,
         "traits": ["swarm", "support", "engineer"],
@@ -1626,6 +1651,7 @@
     {
         "id": "swarm-queen",
         "name": "Swarm Queen",
+        "flavor": "A Choir queen who chose to follow the Swarmkeeper. Her brood follows her, and the sky follows her brood.",
         "theme": "swarmkeeper",
         "tier": 4,
         "traits": ["swarm", "ranged", "engineer"],
@@ -1698,6 +1724,7 @@
     {
         "id": "grave-walker",
         "name": "Grave Walker",
+        "flavor": "An Echo with a hunger. Every hit it lands makes it a little more solid.",
         "theme": "revenant",
         "tier": 2,
         "traits": ["undying", "frontline", "organic"],
@@ -1758,6 +1785,7 @@
     {
         "id": "wraith",
         "name": "Wraith",
+        "flavor": "Each time this Echo is replayed it comes back less certain where its edges are, and so are you.",
         "theme": "revenant",
         "tier": 3,
         "traits": ["undying", "skirmisher", "organic"],
@@ -1825,6 +1853,7 @@
     {
         "id": "the-returned",
         "name": "The Returned",
+        "flavor": "Played back so many times it is nearly whole again. Nearly. It is collecting what it was owed.",
         "theme": "revenant",
         "tier": 5,
         "traits": ["undying", "frontline", "organic"],
@@ -1890,6 +1919,7 @@
     {
         "id": "glider",
         "name": "Glider",
+        "flavor": "Surplus survey gliders with guns where the cameras were. Cheap, fast and nobody's first choice to fly.",
         "theme": "aeronaut",
         "tier": 1,
         "traits": ["flight", "ranged", "machine"],
@@ -1950,6 +1980,7 @@
     {
         "id": "gunship",
         "name": "Gunship",
+        "flavor": "A cargo lifter from the convoy days, bought at a Silence auction and armed by the Aeronaut's crew.",
         "theme": "aeronaut",
         "tier": 3,
         "traits": ["flight", "ranged", "machine"],
@@ -2018,6 +2049,7 @@
     {
         "id": "ace",
         "name": "Ace",
+        "flavor": "There are maybe four pilots on Moor who can fly one of these. Three of them work for the Aeronaut.",
         "theme": "aeronaut",
         "tier": 4,
         "traits": ["flight", "skirmisher", "machine"],
@@ -2083,6 +2115,7 @@
     {
         "id": "plague-drone",
         "name": "Plague Drone",
+        "flavor": "Choir drones bred in the deep ridges carry spores the colony has no name for yet.",
         "theme": "swarmkeeper",
         "tier": 2,
         "traits": ["swarm", "undying", "ranged"],
@@ -2142,6 +2175,7 @@
     {
         "id": "storm-lancer",
         "name": "Storm Lancer",
+        "flavor": "A lance that drinks Anchor current and spits it back. It is the Aeronaut's answer to people who stand still.",
         "theme": "aeronaut",
         "tier": 3,
         "traits": ["flight", "control", "skirmisher"],
@@ -2200,6 +2234,7 @@
     {
         "id": "nightwatch",
         "name": "Nightwatch",
+        "flavor": "Night-shift claim guards learned what to look for in the dark. Then the Shade's crews offered them better pay.",
         "theme": "shade",
         "tier": 2,
         "traits": ["shade", "hunter", "skirmisher"],
@@ -2260,6 +2295,7 @@
     {
         "id": "drone-carrier",
         "name": "Drone Carrier",
+        "flavor": "When the convoys stopped, the carriers had nothing to carry. Now they carry drones.",
         "theme": "aeronaut",
         "tier": 3,
         "traits": ["flight", "support", "engineer"],
@@ -2321,6 +2357,7 @@
     {
         "id": "sapper",
         "name": "Sapper",
+        "flavor": "Marshal engineers dig the line first and argue about it later. Their barricades outlast most of the claims behind them.",
         "theme": "warden",
         "tier": 2,
         "traits": ["siege", "frontline", "engineer"],
@@ -2388,6 +2425,7 @@
     {
         "id": "briar-sower",
         "name": "Briar Sower",
+        "flavor": "Every seed in her basket has already decided where it will grow. She only carries them there.",
         "theme": "rootwarden",
         "tier": 2,
         "traits": ["roots", "support", "engineer"],

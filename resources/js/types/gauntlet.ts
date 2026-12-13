@@ -48,6 +48,8 @@ export interface UnitInfo {
     passive: { name: string; text: string } | null;
     /** the rules each extra star adds, by star (2 and 3) */
     star_perks: Record<string, Record<string, number>>;
+    /** a line of story (docs/LORE.md), shown on the whole card */
+    flavor?: string | null;
     ability: { name: string; text: string } | null;
 }
 export interface Standing {
@@ -72,6 +74,8 @@ export interface Relic {
     name: string;
     text: string;
     augment?: boolean;
+    /** a line of story (docs/LORE.md) */
+    flavor?: string | null;
 }
 export interface RunState {
     status: 'shop' | 'won' | 'lost';
@@ -106,7 +110,7 @@ export interface RunState {
     placement: number | null;
     playersLeft: number | null;
     /** this round's opponent is a boss: a fixed strong board that pays a relic */
-    boss: { id: string; name: string; text: string } | null;
+    boss: { id: string; name: string; text: string; flavor?: string | null } | null;
     bossEvery: number;
     relics: Relic[];
     /** the camp's visitor, waiting for an answer before the shop opens (some answers cannot be taken: `problem` says why) */

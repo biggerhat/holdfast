@@ -64,6 +64,18 @@ final class Relics
         throw new InvalidArgumentException("There is no relic {$id}.");
     }
 
+    /** @return array<string, mixed>|null a boss by id, or null for one that no longer exists */
+    public function boss(string $id): ?array
+    {
+        foreach ($this->bosses as $b) {
+            if ($b['id'] === $id) {
+                return $b;
+            }
+        }
+
+        return null;
+    }
+
     /**
      * The boss of a boss round: every run meets the bosses in its own order, each once before any comes back.
      *

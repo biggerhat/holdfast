@@ -51,7 +51,8 @@ const start = () => router.post(route('gauntlet.runs.start'), { ...chosen, turn_
                 <h1 class="mt-1 text-4xl font-bold uppercase tracking-wider">Gauntlet</h1>
                 <p class="mt-3 max-w-2xl text-lg text-slate-300">
                     Buy and merge units, set them on your half of the hex board and watch them fight on their own. Thirty rounds; lose a fight and you
-                    lose health.
+                    lose health. It is the Galaxy Entertainment Network's Proving Grounds: Champions lead companies of their own people, and all of
+                    Moor is watching.
                     <Link :href="route('gauntlet.rules')" class="text-fuchsia-300 underline">How it works</Link>
                     ·
                     <Link :href="route('gauntlet.units')" class="text-fuchsia-300 underline">Units and traits</Link>

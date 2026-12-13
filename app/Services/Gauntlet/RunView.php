@@ -38,7 +38,7 @@ final class RunView
             'boardRoom' => $run->boardRoom(),
             'walls' => $run->walls,
             'opponent' => $run->opponent['label'] ?? null,
-            'boss' => $run->opponent['boss'] ?? null,
+            'boss' => $this->bossView($run->opponent['boss'] ?? null),
             // 'fighting' from the moment a fight is played until the screen has shown it and collected it
             'phase' => $run->pending !== null ? 'fighting' : 'shop',
             'lobby' => $run->rivals !== [],
@@ -124,11 +124,25 @@ final class RunView
             'choices' => array_map(fn (array $c) => ['label' => $c['label'], 'text' => $c['text'], 'problem' => $run->eventProblem($c)], $e['choices'])];
     }
 
+    /**
+     * This round's boss, with its flavour line read from bosses.json (so runs saved before the line existed show it too).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function bossView(mixed $boss): ?array
+    {
+        if (! is_array($boss) || ! is_string($boss['id'] ?? null)) {
+            return null;
+        }
+
+        return [...$boss, 'flavor' => Relics::default()->boss($boss['id'])['flavor'] ?? null];
+    }
+
     private function relicView(string $id): array
     {
         $r = Relics::default()->relic($id);
 
-        return ['id' => $r['id'], 'name' => $r['name'], 'text' => $r['text'], 'augment' => $r['augment'] ?? false];
+        return ['id' => $r['id'], 'name' => $r['name'], 'text' => $r['text'], 'augment' => $r['augment'] ?? false, 'flavor' => $r['flavor'] ?? null];
     }
 
     /** @return array<string, array<string, mixed>> every unit, for names, costs, stats and abilities */
@@ -136,7 +150,7 @@ final class RunView
     {
         $out = [];
         foreach ($this->registry->units() as $id => $u) {
-            $out[$id] = ['id' => $id, 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits'], 'stats' => $u['stats'], 'role' => $u['role'] ?? null, 'attack' => isset($u['attack']) && $u['attack']['kind'] !== 'normal' ? ['kind' => $u['attack']['kind'], 'text' => $u['attack']['text']] : null, 'passive' => isset($u['passive']) ? ['name' => $u['passive']['name'], 'text' => $u['passive']['text']] : null, 'star_perks' => array_map(fn (array $p) => $p['rules'] ?? [], $u['star_perks'] ?? []), 'energy' => $u['energy'] ?? null, 'ability' => isset($u['ability']) ? ['name' => $u['ability']['name'], 'text' => $u['ability']['text']] : null];
+            $out[$id] = ['id' => $id, 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits'], 'stats' => $u['stats'], 'role' => $u['role'] ?? null, 'attack' => isset($u['attack']) && $u['attack']['kind'] !== 'normal' ? ['kind' => $u['attack']['kind'], 'text' => $u['attack']['text']] : null, 'passive' => isset($u['passive']) ? ['name' => $u['passive']['name'], 'text' => $u['passive']['text']] : null, 'star_perks' => array_map(fn (array $p) => $p['rules'] ?? [], $u['star_perks'] ?? []), 'energy' => $u['energy'] ?? null, 'ability' => isset($u['ability']) ? ['name' => $u['ability']['name'], 'text' => $u['ability']['text']] : null, 'flavor' => $u['flavor'] ?? null];
         }
 
         return $out;

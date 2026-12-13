@@ -443,6 +443,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                         data-testid="boss-banner"
                     >
                         <strong>{{ run.opponent }}.</strong> {{ run.boss.text }} Beat it for a relic.
+                        <span v-if="run.boss.flavor" class="mt-1 block italic text-fuchsia-200/90">{{ run.boss.flavor }}</span>
                     </p>
                     <p v-else-if="!over && run.round < run.maxRounds" class="text-xs text-slate-300" data-testid="boss-hint">
                         Next boss in round {{ Math.ceil(run.round / run.bossEvery) * run.bossEvery }}.
