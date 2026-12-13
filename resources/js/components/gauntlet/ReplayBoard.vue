@@ -4,7 +4,7 @@ import { EMBLEMS, FILLED } from '@/lib/emblems';
 import { hexCenter, hexPoints, parseKey, type HexCell } from '@/lib/hex';
 import type { Floater, Strike, UnitState } from '@/lib/replay';
 import { seatColour } from '@/types/game';
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue';
 import HexCanvas from '../game/HexCanvas.vue';
 
 interface ArenaCell extends HexCell {
@@ -39,7 +39,9 @@ const outline = hexPoints(SIZE - 1.5);
 /** Terrain art is clipped to the hex and sized to its bounding box, as on the Holdfast board. */
 const TILE_W = 2 * (SIZE - 1.5);
 const TILE_H = Math.sqrt(3) * (SIZE - 1.5);
-const clipId = `rb-hex-${Math.random().toString(36).slice(2, 7)}`;
+// unique per board, so two boards on one page keep their clips and masks apart
+const boardId = useId();
+const clipId = `rb-hex-${boardId}`;
 const sideColour = (side: 'a' | 'b') => seatColour(side === 'a' ? 1 : 2);
 const zoneTint = (c: ArenaCell) => (c.r >= 1 ? seatColour(1) : c.r <= -1 ? seatColour(2) : 'none');
 
@@ -103,7 +105,7 @@ const SPRITE_FOOT_Y = 12;
 /** Where a strike lands on a unit drawn as a sprite: its middle, not its feet. */
 const SPRITE_BODY_Y = -18;
 const SPRITE_BOX = { x: -SPRITE / 2, y: SPRITE_FOOT_Y - SPRITE * SPRITE_FEET, w: SPRITE, h: SPRITE };
-const maskId = `rb-sp-${Math.random().toString(36).slice(2, 7)}`;
+const maskId = `rb-sp-${boardId}`;
 const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const tick = ref(0);
 const movingUntil = reactive<Record<number, number>>({});

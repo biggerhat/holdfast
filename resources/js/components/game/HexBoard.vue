@@ -18,7 +18,7 @@ import {
 import { EMBLEMS, FILLED } from '@/lib/emblems';
 import { distance, hexCenter, hexPoints, parseKey } from '@/lib/hex';
 import { seatColour, type Cell, type PlayerInfo } from '@/types/game';
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue';
 import HexCanvas from './HexCanvas.vue';
 
 const props = defineProps<{
@@ -206,7 +206,8 @@ const STRUCTURE_BOX = { x: -22, y: -30, w: 44, h: 44 };
 const DRONE_BOX = { x: -15, y: -17, w: 30, h: 30 };
 const TRAP_BOX = { x: -11, y: -12, w: 22, h: 22 };
 const structureKinds = (['tower', 'depot'] as const).filter((k) => structureArt(k));
-const uid = `hb${Math.random().toString(36).slice(2, 7)}`;
+// unique per board, so two boards on one page keep their masks apart
+const uid = `hb-${useId()}`;
 const token = (seat: number): string | undefined => (props.emblems?.[seat] ? tokenArt(props.emblems[seat]) : undefined);
 
 // --- animated sprites -----------------------------------------------------------------------------
