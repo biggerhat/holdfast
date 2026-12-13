@@ -36,7 +36,11 @@ Before commissioning or generating many pieces, fix these so everything matches:
 
 ## Placeholders
 
-`resources/art-templates/` holds a placeholder for every slot, generated from the drawn art (`npm run art:templates` rebuilds it). `npm run art:placeholders` copies them into `resources/art/` where nothing exists yet, and never overwrites real art. Terrain, drone and champion portraits are installed now. Tokens and coach/sponsor emblems stay in the templates folder only: the drawn token takes each player's colour, and a fixed picture cannot, so install one (copy `token.svg` into `resources/art/champions/<id>/`) only when it is real art with its own look. To go back to the drawn look for a slot, delete its file from `resources/art/`.
+`resources/art-templates/` holds a placeholder for every slot, generated from the drawn art (`npm run art:templates` rebuilds it). `npm run art:placeholders` copies them into `resources/art/` where nothing exists yet, and never overwrites real art. Terrain and drone placeholders are installed now; the champion portraits are Blender renders (below). Tokens and coach/sponsor emblems stay in the templates folder only: the drawn token takes each player's colour, and a fixed picture cannot, so install one (copy `token.svg` into `resources/art/champions/<id>/`) only when it is real art with its own look. To go back to the drawn look for a slot, delete its file from `resources/art/`.
+
+## Champion renders (Blender)
+
+The Champion portraits (`resources/art/champions/<id>/portrait.webp`) are rendered from code-built Blender models in `tools/sprites/` (see its README): `blender -b --factory-startup -P tools/sprites/profile.py -- --out resources/art/champions` redraws them all, `--only <id>` one. The same models also render animated board sprites (idle, move, attack, hit, special) with a glow mask that takes the seat colour; those are not wired into the board yet. To change how a Champion looks, edit its builder in `tools/sprites/characters.py` and render again.
 
 ## Finished card images
 

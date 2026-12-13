@@ -74,6 +74,17 @@
     },
     {
         "date": "2026-12-12",
+        "title": "New Champion portraits",
+        "summary": "Every Champion has a new rendered portrait: a head-and-shoulders picture with a face, in place of the drawn bust.",
+        "items": [
+            {
+                "tag": "Art",
+                "text": "The Juggernaut, Bounty Hunter, Shade, Graviton, Revenant, Rootwarden, Swarmkeeper and Aeronaut have new portraits on the Characters page, the home pages, the draft and the Champion picker."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-12",
         "title": "Coaches and Sponsors rebalanced: a style each, not a best pick",
         "summary": "Each Coach and Sponsor now has one clear upside and a price, and the strongest ones were trimmed while the weakest were lifted.",
         "items": [
