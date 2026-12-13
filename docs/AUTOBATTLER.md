@@ -133,7 +133,7 @@ A pure function of the two boards and the map: **no randomness**, so the same in
 ## The run screen (phase 4, first part)
 
 - **Routes:** `/gauntlet` (landing, start a run), `POST /gauntlet/runs`, `/gauntlet/runs/{uuid}` (the run) and `POST .../actions`; the fight test bench moved to `/gauntlet/replay`. A run is held by the same seat cookie as a Holdfast game, plus a `gauntlet_run` cookie for "Continue your last run".
-- **Page:** `Gauntlet/Run.vue` shows health, gold, level and the results so far, the board (click a unit, then a tile or bench slot), bench, shop, trait counts and a unit card. The fight plays in a dialog (`useReplay`, shared with the replay page) and the last fight can be watched again. 
+- **Page:** `Gauntlet/Run.vue` shows health, gold, level and the results so far, the board (click a unit, then a tile or bench slot), bench, shop, trait counts and a unit card. The fight plays in a dialog (`useReplay`, shared with the replay page) and the last fight can be watched again.
 - `RunView` builds what the page sees; the last fight is an optional Inertia prop, sent only after "Fight" or "Watch last fight".
 - **Not yet:** a browser test (e2e cannot run in this environment, so the page is covered by feature tests, `vue-tsc` and a production build only).
 
@@ -305,3 +305,9 @@ A boss in `bosses.json` may have `adds` (up to `Relics::MAX_ADDS` unit ids) and 
 - **Augments:** `relics.json` entries with `"augment": true`; offered three at a time at the start of rounds 2, 7, 12 and 17 (`Relics::augmentOffer`, a pure function of seed and round; boss relic offers never contain them). They may have `effects` like a Coach, `bonus` and `enemy`. Answered with `relic` or `skip_relic` (gold instead).
 - **Run modifiers:** `modifiers.json`, one per run drawn from the seed (`Modifiers::idFor`), shown in the HUD. The `bonus` reaches every unit that fights on either side; `effects` (reroll discount, experience) hold for the player and the rival engines.
 - **Shop lock:** action `lock_shop` (button or K) keeps what is left of the shop for the next round, once.
+
+### Items and positioning
+
+- **Items:** 18 in `items.json`, six each of weapon, armor and accessory, every one a `bonus` for the unit that wears it (plain buffs, existing rules, or the positional rules below). Two are on sale in the Armory each round for 3 gold; a unit wears one of each slot. Made-up boards carry about `(6 * round - 20) * scale / 1000` items from round 4 (weapons first, spread across the units), so opponents are not bare next to a geared player.
+- **Positioning:** a unit's row is read from where it starts (row 1 is nearest the enemy, row 3 the back): `front_armor` and `front_hp_pct` pay only in front, `back_attack_pct` and `back_haste_pct` only behind; `opening_push` moves the nearest enemy back N tiles before tick 1 (`Battle::displace`). Placement already decided fights (see bot training), and these make the choice of row worth more than "melee in front".
+- **Saving:** `stash`, `armory` and `item_draws` are saved with a default, so runs from before items load.

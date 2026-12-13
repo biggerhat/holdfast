@@ -4,15 +4,15 @@ The game draws everything procedurally (SVG) by default. Put an image in `resour
 
 ## Naming
 
-| What | File | Shape |
-| --- | --- | --- |
-| Champion / Coach / Sponsor bust (pickers, draft, Characters, home) | `resources/art/champions/<id>/portrait.png` (or `coaches/`, `sponsors/`) | 120 x 140 px ratio (about 6:7); export at 2x or 3x (240 x 280 or 360 x 420) |
-| Coach / Sponsor badge (round, beside the name) | `resources/art/coaches/<id>/emblem.png` (or `sponsors/`) | Square, about 256 x 256; cropped to a circle |
-| Champion piece on the board | `resources/art/champions/<id>/token.png` | Square, subject centred, about 256 x 256. It is cropped to a circle with the player's colour as the ring, so keep the subject inside the middle 85% |
-| Terrain tile | `resources/art/terrain/<plain\|mountain\|forest\|reactor_core\|energy_well\|comms_array>.png` | A flat-top hexagon fitted to a rectangle about 2 : 1.73 (for example 512 x 444). Draw to the edge; the game clips it to the hex and adds the owner's tint and outline on top |
-| Drone | `resources/art/drone.png` | Square, about 128 x 128, transparent background |
-| Card icon (the default picture on every card) | `resources/art/card-icons/<card id>.svg` | White shape on a black square, 512 x 512 (the game-icons.net format). It is drawn in the card's colour, so it must be white on black |
-| Card illustration | `resources/art/cards/<card id>.png` | 8 : 5 (for example 640 x 400). The frame, cost, name and text stay in code |
+| What                                                               | File                                                                                          | Shape                                                                                                                                                                        |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Champion / Coach / Sponsor bust (pickers, draft, Characters, home) | `resources/art/champions/<id>/portrait.png` (or `coaches/`, `sponsors/`)                      | 120 x 140 px ratio (about 6:7); export at 2x or 3x (240 x 280 or 360 x 420)                                                                                                  |
+| Coach / Sponsor badge (round, beside the name)                     | `resources/art/coaches/<id>/emblem.png` (or `sponsors/`)                                      | Square, about 256 x 256; cropped to a circle                                                                                                                                 |
+| Champion piece on the board                                        | `resources/art/champions/<id>/token.png`                                                      | Square, subject centred, about 256 x 256. It is cropped to a circle with the player's colour as the ring, so keep the subject inside the middle 85%                          |
+| Terrain tile                                                       | `resources/art/terrain/<plain\|mountain\|forest\|reactor_core\|energy_well\|comms_array>.png` | A flat-top hexagon fitted to a rectangle about 2 : 1.73 (for example 512 x 444). Draw to the edge; the game clips it to the hex and adds the owner's tint and outline on top |
+| Drone                                                              | `resources/art/drone.png`                                                                     | Square, about 128 x 128, transparent background                                                                                                                              |
+| Card icon (the default picture on every card)                      | `resources/art/card-icons/<card id>.svg`                                                      | White shape on a black square, 512 x 512 (the game-icons.net format). It is drawn in the card's colour, so it must be white on black                                         |
+| Card illustration                                                  | `resources/art/cards/<card id>.png`                                                           | 8 : 5 (for example 640 x 400). The frame, cost, name and text stay in code                                                                                                   |
 
 Accepted formats: `png`, `webp`, `jpg`, `avif`, `svg`. Use WebP or PNG; keep each file under about 150 KB (the whole set is bundled and served from the site).
 

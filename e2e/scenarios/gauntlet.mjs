@@ -42,8 +42,20 @@ export default async function ({ a, base, OUT }) {
     ok('the run shows its modifier and the shop can be locked');
     await a.click('[data-testid="lock-shop"]');
     await a.waitForFunction(() => document.querySelector('[data-testid="lock-shop"]')?.getAttribute('aria-pressed') === 'false');
+    // gear: buy an item in the armory, pick it up, put it on the unit just bought, and see it worn
+    await a.click('[data-armory="0"]');
+    await a.waitForFunction(() => document.querySelector('[data-testid="armory"] [data-armory="0"]') === null);
+    await idle();
     await a.click('[data-testid="shop-done"]');
     await a.waitForFunction(() => !document.querySelector('[data-testid="shop-dialog"]'));
+    await a.click('[data-stash="0"]');
+    await a.click('[data-bench="0"]');
+    await idle();
+    await a.click('[data-bench="0"]');
+    await a.waitForSelector('[data-testid="worn"] [data-unequip]');
+    expect((await a.locator('[data-testid="stash"] li').count()) === 0, 'the item left the stash when it was put on');
+    ok('an item bought in the armory can be put on a unit and shows as worn');
+    await a.keyboard.press('Escape');
     await a.click('[data-testid="open-shop"]');
     await a.waitForSelector('[data-testid="shop-dialog"]');
     await a.click('[data-shop="1"]');
