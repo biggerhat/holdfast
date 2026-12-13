@@ -42,6 +42,15 @@ other side) and the feet sit 86.1% down the frame. To check them:
     blender -b --factory-startup -P tools/sprites/preview.py -- OUT.png OUT      # every sheet, tinted, on navy
     blender -b --factory-startup -P tools/sprites/stills.py -- OUTDIR aeronaut   # large idle / attack / special stills
 
+## Gauntlet unit sprites (on the Gauntlet board)
+
+    blender -b --factory-startup -P tools/sprites/render.py -- --units --board --out resources/art/units [--only husk,glider]
+
+`units.py` builds every Gauntlet unit (and the summoned drone, barricade and sprout) the same way as the Champions, in
+its theme's palette: people get a skinned body (`person`), machines and fliers hang rigid parts on a `flier` rig with
+`float_moves`, things that never walk use `static_moves`. Shared attacks: `shoot` (with `gun`), `stab`, `swing`,
+`cast`, `throw`, `flier_attack`. `ReplayBoard` plays the sheets.
+
 ## How a Champion is built
 
 - **Rig:** a tree of empties (`Rig` in `kit.py`): hips, torso, head, shoulders, elbows, hips, knees, soles. Poses are

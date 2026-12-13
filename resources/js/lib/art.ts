@@ -13,6 +13,7 @@
  *   resources/art/traps/<mine|snare>.png                            a hidden trap, as its owner (or a Communications Array) sees it
  *   resources/art/wall.png                                          a wall seen from above, along its length (4:1); turned to each edge
  *   resources/art/cards/<card id>.png                               card illustration, 8:5
+ *   resources/art/units/<unit id>/<idle|move|attack|hit>.webp     a Gauntlet unit's animated sprite, laid out as the champion sprites
  *   resources/art/unit-icons/<unit id>.svg                          Gauntlet unit icon, white on black, square (game-icons.net, CC BY 3.0: see /credits)
  *   resources/art/card-icons/<card id>.svg                          card icon, white on black, square (game-icons.net, CC BY 3.0: see /credits)
  */
@@ -28,6 +29,7 @@ const cardIcons: Record<string, string> = {};
 const unitIcons: Record<string, string> = {};
 const structures: Record<string, string> = {};
 const traps: Record<string, string> = {};
+const unitSprites: Record<string, string> = {};
 let drone: string | undefined;
 let droneGlowArt: string | undefined;
 let wall: string | undefined;
@@ -42,6 +44,7 @@ for (const [path, url] of Object.entries(files)) {
     else if (seg[0] === 'unit-icons' && seg.length === 2) unitIcons[seg[1]] = url;
     else if (seg[0] === 'structures' && seg.length === 2) structures[seg[1]] = url;
     else if (seg[0] === 'traps' && seg.length === 2) traps[seg[1]] = url;
+    else if (seg[0] === 'units' && seg.length === 3) unitSprites[`${seg[1]}/${seg[2]}`] = url;
     else if (rel === 'drone') drone = url;
     else if (rel === 'drone-glow') droneGlowArt = url;
     else if (rel === 'wall') wall = url;
@@ -60,10 +63,13 @@ export type SpriteAction = keyof typeof SPRITE_FRAMES;
 /** Where the feet sit in a sprite frame, as a fraction of its height. */
 export const SPRITE_FEET = 0.861;
 /** A Champion's animated board sprite (one sheet per action), when every sheet exists. */
-export const spriteArt = (id: string): Record<SpriteAction, string> | undefined => {
-    const sheets = Object.fromEntries((Object.keys(SPRITE_FRAMES) as SpriteAction[]).map((a) => [a, parts[`${id}/${a}`]]));
+const sheetsOf = (found: Record<string, string>, id: string): Record<SpriteAction, string> | undefined => {
+    const sheets = Object.fromEntries((Object.keys(SPRITE_FRAMES) as SpriteAction[]).map((a) => [a, found[`${id}/${a}`]]));
     return Object.values(sheets).every(Boolean) ? (sheets as Record<SpriteAction, string>) : undefined;
 };
+export const spriteArt = (id: string): Record<SpriteAction, string> | undefined => sheetsOf(parts, id);
+/** A Gauntlet unit's animated sprite (summoned drones, barricades and sprouts included), when every sheet exists. */
+export const unitSpriteArt = (id: string): Record<SpriteAction, string> | undefined => sheetsOf(unitSprites, id);
 export const terrainArt = (terrainName: string): string | undefined => terrain[terrainName];
 export const droneArt = (): string | undefined => drone;
 /** White where a drone glows, filled with its owner's colour on the board. */
@@ -88,6 +94,7 @@ export const artFound = () => ({
     cards: Object.keys(cards),
     structures: Object.keys(structures),
     traps: Object.keys(traps),
+    unitSprites: [...new Set(Object.keys(unitSprites).map((k) => k.split('/')[0]))],
     drone: drone !== undefined,
     wall: wall !== undefined,
 });

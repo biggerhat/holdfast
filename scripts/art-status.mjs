@@ -32,6 +32,9 @@ for (const [dir, name] of [
     ['.', 'drone'],
 ])
     console.log(`  ${mark(has(dir, name))}  ${name}`);
+const unitIds = JSON.parse(readFileSync(join(root, 'resources/game/gauntlet/units.json'), 'utf8')).map((u) => u.id);
+const sprited = [...unitIds, 'drone', 'barricade', 'sprout'].filter((id) => ['idle', 'move', 'attack', 'hit'].every((a) => has(`units/${id}`, a)));
+console.log(`Gauntlet unit sprites: ${sprited.length} of ${unitIds.length + 3} (units and the summoned drone, barricade and sprout)`);
 const all = list(cards);
 const done = all.filter((c) => has('cards', c.id)).length;
 console.log(`Cards: ${done} of ${all.length} have an illustration`);

@@ -77,6 +77,11 @@ export default async function ({ a, base, OUT }) {
     await a.waitForFunction(() => document.querySelectorAll('[data-testid="arena"] [data-unit]').length >= 1);
     await idle();
     ok('dragging a bench unit onto a tile puts it on the board');
+    expect(
+        (await a.locator('[data-testid="arena"] [data-testid="unit-sprite"]').count()) >= 1,
+        'a unit on the board is drawn as its rendered sprite',
+    );
+    ok('units stand on the board as rendered sprites');
 
     // and a double-click does it in one go
     // (a Gravimetrist merges two copies of the same unit into one, so there may be nothing left on the bench)

@@ -1,5 +1,20 @@
 [
     {
+        "date": "2026-12-13",
+        "title": "Gauntlet units on the board",
+        "summary": "Every Gauntlet unit now fights as an animated figure instead of an icon in a circle.",
+        "items": [
+            {
+                "tag": "Art",
+                "text": "All 38 units, and the drones, barricades and thorn sprouts they summon, stand on the fight board as rendered figures in their Champion's look, lit in their side's colour. They walk, strike and flinch in step with the replay (scrubbing and skipping included) and turn to face what they hit. Stars show as gold rings at their feet."
+            },
+            {
+                "tag": "Art",
+                "text": "Champions on the Holdfast board are a fifth larger."
+            }
+        ]
+    },
+    {
         "date": "2026-12-12",
         "title": "Champions take the board",
         "summary": "In Holdfast matches the Champions now stand on the board as animated figures instead of round tokens.",

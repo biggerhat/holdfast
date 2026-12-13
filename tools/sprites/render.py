@@ -26,13 +26,16 @@ ap.add_argument('--actions', default='')
 ap.add_argument('--size', type=int, default=128)
 ap.add_argument('--samples', type=int, default=32)
 ap.add_argument('--board', action='store_true')
+ap.add_argument('--units', action='store_true', help='render the Gauntlet units (units.py) instead of the Champions')
 args = ap.parse_args(argv)
 
-ids = [i for i in args.only.split(',') if i] or list(characters.CHAMPIONS)
+import units  # noqa: E402
+ROSTER = units.UNITS if args.units else characters.CHAMPIONS
+ids = [i for i in args.only.split(',') if i] or list(ROSTER)
 for cid in ids:
     s = kit.reset()
     s.cycles.samples = args.samples
-    rig, frame = characters.CHAMPIONS[cid]()
+    rig, frame = ROSTER[cid]()
     rig.rest['root'] = (0, 0, math.radians(kit.FACING))
     out = os.path.join(args.out, cid)
     os.makedirs(out, exist_ok=True)
@@ -49,6 +52,8 @@ for cid in ids:
 
     if args.board:
         print(f'[sprites] {cid} done', flush=True)
+        continue
+    if 'token' not in frame:
         continue
     kit.idle(rig, 0)
     kit.camera(frame['token'], frame.get('token_target', frame['target']), w=256, h=256)

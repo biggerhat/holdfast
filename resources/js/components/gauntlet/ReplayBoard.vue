@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { terrainArt, unitIcon } from '@/lib/art';
+import { SPRITE_FEET, SPRITE_FRAMES, terrainArt, unitIcon, unitSpriteArt, type SpriteAction } from '@/lib/art';
 import { EMBLEMS, FILLED } from '@/lib/emblems';
 import { hexCenter, hexPoints, parseKey, type HexCell } from '@/lib/hex';
 import type { Floater, Strike, UnitState } from '@/lib/replay';
 import { seatColour } from '@/types/game';
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import HexCanvas from '../game/HexCanvas.vue';
 
 interface ArenaCell extends HexCell {
@@ -92,6 +92,79 @@ const STATUS: Record<string, { letter: string; fill: string; label: string }> = 
 const badges = (u: UnitState) => u.statuses.filter((k) => STATUS[k]).map((k, i, all) => ({ k, ...STATUS[k], x: (i - (all.length - 1) / 2) * 10 }));
 const statusLabel = (u: UnitState) => (u.statuses.length ? `, ${u.statuses.map((k) => STATUS[k]?.label ?? k).join(', ')}` : '');
 const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 ? '#fbbf24' : '#fb7185');
+
+// --- animated unit sprites --------------------------------------------------------------------------
+// A unit with rendered sheets (resources/art/units/<id>/) stands on its tile instead of the round icon token, its
+// glow filled with its side's colour (the same SVG mask trick as the Holdfast board). Attack and hit frames come from
+// the replay itself (a strike's or a hurt number's age), so scrubbing and skipping stay in step; only the idle and
+// walk loops run on a clock (10 fps), and with reduced motion they stand still.
+const sprite = (unit: string) => unitSpriteArt(unit);
+const spriteSets = computed(() =>
+    [...new Set(props.units.map((u) => u.unit))].flatMap((id) => {
+        const sheets = unitSpriteArt(id);
+        return sheets
+            ? (Object.keys(SPRITE_FRAMES) as SpriteAction[]).map((a) => ({ id, action: a, href: sheets[a], frames: SPRITE_FRAMES[a] }))
+            : [];
+    }),
+);
+const SPRITE = 96;
+const SPRITE_FOOT_Y = 12;
+const SPRITE_BOX = { x: -SPRITE / 2, y: SPRITE_FOOT_Y - SPRITE * SPRITE_FEET, w: SPRITE, h: SPRITE };
+const maskId = `rb-sp-${Math.random().toString(36).slice(2, 7)}`;
+const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const tick = ref(0);
+const movingUntil = reactive<Record<number, number>>({});
+const facing = reactive<Record<number, 1 | -1>>({});
+const lastAt: Record<number, string> = {};
+watch(
+    () => props.units.map((u) => `${u.id}:${u.hex}`).join('|'),
+    () => {
+        for (const u of props.units) {
+            const before = lastAt[u.id];
+            if (before === undefined) facing[u.id] ??= at(u.hex).x > 0 ? -1 : 1;
+            else if (before !== u.hex) {
+                const dx = at(u.hex).x - at(before).x;
+                if (dx !== 0) facing[u.id] = dx > 0 ? 1 : -1;
+                if (props.glideMs > 0) movingUntil[u.id] = Date.now() + Math.max(props.glideMs, 200);
+            }
+            lastAt[u.id] = u.hex;
+        }
+    },
+    { immediate: true },
+);
+// a unit turns to face whatever it strikes
+watch(
+    () => props.strikes.map((s) => s.key).join('|'),
+    () => {
+        for (const s of props.strikes) {
+            const from = byId.value[s.from];
+            const to = byId.value[s.to];
+            if (!from || !to) continue;
+            const dx = at(to.hex).x - at(from.hex).x;
+            if (dx !== 0) facing[s.from] = dx > 0 ? 1 : -1;
+        }
+    },
+);
+function spriteFrame(u: UnitState): { action: SpriteAction; frame: number } {
+    const strike = props.strikes.find((s) => s.from === u.id);
+    if (strike) return { action: 'attack', frame: Math.min(SPRITE_FRAMES.attack - 1, Math.floor(strike.age * SPRITE_FRAMES.attack)) };
+    const hurt = props.floaters.find((f) => f.id === u.id && f.kind === 'hurt' && f.age < 1 / 3);
+    if (hurt) return { action: 'hit', frame: Math.min(SPRITE_FRAMES.hit - 1, Math.floor(hurt.age * 3 * SPRITE_FRAMES.hit)) };
+    const loop = reducedMotion ? 0 : tick.value + u.id * 3;
+    if ((movingUntil[u.id] ?? 0) > Date.now()) return { action: 'move', frame: loop % SPRITE_FRAMES.move };
+    return { action: 'idle', frame: loop % SPRITE_FRAMES.idle };
+}
+let clock: ReturnType<typeof setInterval> | undefined;
+let mounted = false;
+const runClock = () => {
+    if (mounted && !clock && !reducedMotion && spriteSets.value.length) clock = setInterval(() => tick.value++, 100);
+};
+watch(() => spriteSets.value.length, runClock);
+onMounted(() => {
+    mounted = true;
+    runClock();
+});
+onBeforeUnmount(() => clock && clearInterval(clock));
 </script>
 
 <template>
@@ -107,6 +180,19 @@ const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 
     >
         <template #defs>
             <clipPath :id="clipId"><polygon :points="outline" /></clipPath>
+            <mask
+                v-for="sp in spriteSets"
+                :id="`${maskId}-${sp.id}-${sp.action}`"
+                :key="`${sp.id}-${sp.action}`"
+                maskUnits="userSpaceOnUse"
+                maskContentUnits="userSpaceOnUse"
+                x="0"
+                y="0"
+                :width="sp.frames"
+                height="1"
+            >
+                <image :href="sp.href" x="0" y="-1" :width="sp.frames" height="2" preserveAspectRatio="none" />
+            </mask>
         </template>
 
         <template #tile="{ cell: c }">
@@ -181,37 +267,83 @@ const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 
                 :style="{ transform: `translate(${at(u.hex).x}px, ${at(u.hex).y}px)`, transitionDuration: `${glideMs}ms` }"
             >
                 <title>{{ u.unit }} ★{{ u.star }}: {{ u.hp }}/{{ u.maxHp }} health{{ statusLabel(u) }}</title>
-                <circle
-                    v-if="u.star >= 2"
-                    r="19"
-                    fill="none"
-                    stroke="#fbbf24"
-                    :stroke-width="u.star >= 3 ? 2.4 : 1.4"
-                    :opacity="u.star >= 3 ? 1 : 0.8"
-                />
-                <circle v-if="u.star >= 3" r="22.5" fill="none" stroke="#fbbf24" stroke-width="1" opacity="0.5" />
-                <circle r="16" fill="#05080f" :stroke="sideColour(u.side)" stroke-width="2.4" />
-                <template v-if="unitIcon(u.unit)">
-                    <mask :id="`ui-${u.id}`" maskUnits="userSpaceOnUse" x="-12" y="-12" width="24" height="24">
-                        <image :href="unitIcon(u.unit)" x="-12" y="-12" width="24" height="24" />
-                    </mask>
-                    <rect x="-12" y="-12" width="24" height="24" :fill="sideColour(u.side)" :mask="`url(#ui-${u.id})`" />
+                <template v-if="sprite(u.unit)">
+                    <!-- stars as gold rings at the feet; the figure itself stands where the token was -->
+                    <ellipse
+                        v-if="u.star >= 2"
+                        :cy="SPRITE_FOOT_Y"
+                        rx="20"
+                        ry="8.5"
+                        fill="none"
+                        stroke="#fbbf24"
+                        :stroke-width="u.star >= 3 ? 2.4 : 1.4"
+                        :opacity="u.star >= 3 ? 1 : 0.8"
+                    />
+                    <ellipse v-if="u.star >= 3" :cy="SPRITE_FOOT_Y" rx="23.5" ry="10.5" fill="none" stroke="#fbbf24" stroke-width="1" opacity="0.5" />
+                    <ellipse :cy="SPRITE_FOOT_Y" rx="15" ry="6" fill="#05080f" fill-opacity="0.75" :stroke="sideColour(u.side)" stroke-width="2.2" />
+                    <g :transform="facing[u.id] === -1 ? 'scale(-1 1)' : undefined" data-testid="unit-sprite">
+                        <svg
+                            :x="SPRITE_BOX.x"
+                            :y="SPRITE_BOX.y"
+                            :width="SPRITE_BOX.w"
+                            :height="SPRITE_BOX.h"
+                            :viewBox="`${spriteFrame(u).frame} 0 1 1`"
+                            :data-action="spriteFrame(u).action"
+                            overflow="hidden"
+                        >
+                            <image
+                                :href="sprite(u.unit)![spriteFrame(u).action]"
+                                x="0"
+                                y="0"
+                                :width="SPRITE_FRAMES[spriteFrame(u).action]"
+                                height="2"
+                                preserveAspectRatio="none"
+                            />
+                            <rect
+                                x="0"
+                                y="0"
+                                :width="SPRITE_FRAMES[spriteFrame(u).action]"
+                                height="1"
+                                :fill="sideColour(u.side)"
+                                :mask="`url(#${maskId}-${u.unit}-${spriteFrame(u).action})`"
+                            />
+                        </svg>
+                    </g>
+                    <text :y="SPRITE_FOOT_Y + 2" x="21" text-anchor="middle" class="fill-amber-300 text-[9px]">{{ '★'.repeat(u.star) }}</text>
                 </template>
-                <path
-                    v-else-if="themes[u.unit] && EMBLEMS[themes[u.unit]]"
-                    :d="EMBLEMS[themes[u.unit]]"
-                    transform="scale(0.78)"
-                    :fill="FILLED.has(themes[u.unit]) ? sideColour(u.side) : 'none'"
-                    fill-opacity="0.35"
-                    :stroke="sideColour(u.side)"
-                    stroke-width="1.8"
-                    stroke-linejoin="round"
-                    stroke-linecap="round"
-                />
-                <text v-else y="5" text-anchor="middle" class="text-[13px] font-bold" :style="{ fill: sideColour(u.side) }">{{
-                    u.unit[0].toUpperCase()
-                }}</text>
-                <text y="-19" text-anchor="middle" class="fill-amber-300 text-[9px]">{{ '★'.repeat(u.star) }}</text>
+                <template v-else>
+                    <circle
+                        v-if="u.star >= 2"
+                        r="19"
+                        fill="none"
+                        stroke="#fbbf24"
+                        :stroke-width="u.star >= 3 ? 2.4 : 1.4"
+                        :opacity="u.star >= 3 ? 1 : 0.8"
+                    />
+                    <circle v-if="u.star >= 3" r="22.5" fill="none" stroke="#fbbf24" stroke-width="1" opacity="0.5" />
+                    <circle r="16" fill="#05080f" :stroke="sideColour(u.side)" stroke-width="2.4" />
+                    <template v-if="unitIcon(u.unit)">
+                        <mask :id="`ui-${u.id}`" maskUnits="userSpaceOnUse" x="-12" y="-12" width="24" height="24">
+                            <image :href="unitIcon(u.unit)" x="-12" y="-12" width="24" height="24" />
+                        </mask>
+                        <rect x="-12" y="-12" width="24" height="24" :fill="sideColour(u.side)" :mask="`url(#ui-${u.id})`" />
+                    </template>
+                    <path
+                        v-else-if="themes[u.unit] && EMBLEMS[themes[u.unit]]"
+                        :d="EMBLEMS[themes[u.unit]]"
+                        transform="scale(0.78)"
+                        :fill="FILLED.has(themes[u.unit]) ? sideColour(u.side) : 'none'"
+                        fill-opacity="0.35"
+                        :stroke="sideColour(u.side)"
+                        stroke-width="1.8"
+                        stroke-linejoin="round"
+                        stroke-linecap="round"
+                    />
+                    <text v-else y="5" text-anchor="middle" class="text-[13px] font-bold" :style="{ fill: sideColour(u.side) }">{{
+                        u.unit[0].toUpperCase()
+                    }}</text>
+                    <text y="-19" text-anchor="middle" class="fill-amber-300 text-[9px]">{{ '★'.repeat(u.star) }}</text>
+                </template>
                 <g v-if="bars" data-testid="unit-bars">
                     <rect x="-18.5" y="19.5" width="37" height="7" rx="1" fill="#05080f" stroke="#334155" stroke-width="0.8" />
                     <rect x="-17.5" y="20.5" :width="35 * Math.max(0, u.hp / u.maxHp)" height="5" :fill="healthColour(u.hp / u.maxHp)" />
@@ -227,7 +359,7 @@ const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 
                             :data-ready="u.energy >= u.maxEnergy"
                         />
                     </template>
-                    <g v-for="b in badges(u)" :key="b.k" :transform="`translate(${b.x}, -29)`" :data-status="b.k">
+                    <g v-for="b in badges(u)" :key="b.k" :transform="`translate(${b.x}, ${sprite(u.unit) ? -46 : -29})`" :data-status="b.k">
                         <circle r="4.6" :fill="b.fill" stroke="#05080f" stroke-width="0.8" />
                         <text y="2.2" text-anchor="middle" class="text-[6.5px] font-bold" fill="#05080f">{{ b.letter }}</text>
                     </g>
