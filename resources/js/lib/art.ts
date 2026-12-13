@@ -15,7 +15,8 @@
  *   resources/art/wall.png                                          a wall seen from above, along its length (4:1); turned to each edge
  *   resources/art/cards/<card id>.png                               card illustration, 8:5
  *   resources/art/units/<unit id>/<idle|move|hit>.webp            a Gauntlet unit's animated sprite, laid out as the champion sprites,
- *   resources/art/units/<unit id>/attack-<u|ur|r|dr|d>.webp      with its attack turned five ways (up the screen to down)
+ *   resources/art/units/<unit id>/attack-<u|ur|r|dr|d>.webp      with its attack turned five ways (up the screen to down),
+ *   resources/art/units/<unit id>/<idle|move>-<u|ur|r|dr|d>.webp  and its idle and walk turned the same five ways (render.py --turn)
  *   resources/art/units/<unit id>/aim.json                         and where each of those fires from (render.py --aim; a beast's also
  *                                                                  says how much larger it is drawn, `scale`)
  *   resources/art/units/<unit id>/portrait.webp                    a unit's profile picture, 120:140 (tools/sprites/profile.py --units)
@@ -75,7 +76,9 @@ export const SPRITE_FEET = 0.861;
  * mirror them for one facing left. */
 export const AIMS = { u: -90, ur: -45, r: 0, dr: 45, d: 90 } as const;
 export type AimKey = keyof typeof AIMS;
-export type SpriteSheet = Exclude<SpriteAction, 'attack'> | `attack-${AimKey}`;
+/** The loops that may also come turned five ways (render.py --turn), so a unit faces the way it walks and keeps facing it. */
+export type TurnedAction = 'idle' | 'move';
+export type SpriteSheet = Exclude<SpriteAction, 'attack'> | `attack-${AimKey}` | `${TurnedAction}-${AimKey}`;
 interface SpriteAim {
     /** the attack frame its shot or spell first shows in (null: nothing leaves it, such as a swarm) */
     fire: number | null;
@@ -86,20 +89,28 @@ interface SpriteAim {
 }
 /** An animated board sprite: idle, move and hit, and the attack turned five ways (render.py --board --aim). */
 export interface AimedSprite extends SpriteAim {
-    sheets: Record<SpriteSheet, string>;
+    /** every sheet it has: the five attacks, idle, move and hit, and the turned loops when they were rendered */
+    sheets: Partial<Record<SpriteSheet, string>> & Record<(typeof SHEETS)[number], string>;
+    /** the loops it has in all five directions */
+    turned: TurnedAction[];
 }
-export const sheetFrames = (sheet: SpriteSheet): number => (sheet.startsWith('attack') ? SPRITE_FRAMES.attack : SPRITE_FRAMES[sheet as SpriteAction]);
+export const sheetFrames = (sheet: SpriteSheet): number => SPRITE_FRAMES[sheet.split('-')[0] as SpriteAction];
 /** The sheet nearest a screen direction (degrees, y down, for a figure facing right). */
 export const nearestAim = (angle: number): AimKey =>
     (Object.keys(AIMS) as AimKey[]).reduce((best, k) => (Math.abs(AIMS[k] - angle) < Math.abs(AIMS[best] - angle) ? k : best));
-const SHEETS: SpriteSheet[] = ['idle', 'move', 'hit', ...(Object.keys(AIMS) as AimKey[]).map((k) => `attack-${k}` as const)];
+const AIM_KEYS = Object.keys(AIMS) as AimKey[];
+const SHEETS = ['idle', 'move', 'hit', ...AIM_KEYS.map((k) => `attack-${k}` as const)] as const;
+const TURNABLE: TurnedAction[] = ['idle', 'move'];
 function aimedSprites(found: Record<string, string>, folder: string): Record<string, AimedSprite> {
     const out: Record<string, AimedSprite> = {};
     for (const id of new Set(Object.keys(found).map((k) => k.split('/')[0]))) {
         const sheets = Object.fromEntries(SHEETS.map((k) => [k, found[`${id}/${k}`]]));
         const aim = aimFiles[`/resources/art/${folder}/${id}/aim.json`];
-        if (aim && Object.values(sheets).every(Boolean))
-            out[id] = { sheets: sheets as Record<SpriteSheet, string>, fire: aim.fire, muzzle: aim.muzzle, scale: aim.scale ?? 1 };
+        if (!aim || !Object.values(sheets).every(Boolean)) continue;
+        // a turned loop counts only when all five directions are there
+        const turned = TURNABLE.filter((a) => AIM_KEYS.every((k) => found[`${id}/${a}-${k}`]));
+        for (const a of turned) for (const k of AIM_KEYS) sheets[`${a}-${k}`] = found[`${id}/${a}-${k}`];
+        out[id] = { sheets: sheets as AimedSprite['sheets'], turned, fire: aim.fire, muzzle: aim.muzzle, scale: aim.scale ?? 1 };
     }
     return out;
 }

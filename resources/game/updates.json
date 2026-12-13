@@ -25,6 +25,10 @@
                 "text": "Every unit and beast has a rendered portrait on its card, and every trait its own icon, on unit cards, your board's trait list and the Units page."
             },
             {
+                "tag": "Art",
+                "text": "Units turn on the board: they walk facing the way they go, and stand facing the way they last moved or struck, instead of always showing their side."
+            },
+            {
                 "tag": "Screen",
                 "text": "The Units page filters by any trait, and lists the bosses' beasts."
             }

@@ -92,7 +92,12 @@ export default async function ({ a, base, OUT }) {
         (await a.locator('[data-testid="arena"] [data-testid="unit-sprite"]').count()) >= 1,
         'a unit on the board is drawn as its rendered sprite',
     );
-    ok('units stand on the board as rendered sprites');
+    // a unit stands turned the way it faces (render.py --turn): side A looks up the board
+    expect(
+        /^idle-(u|ur)$/.test((await a.locator('[data-testid="arena"] [data-testid="unit-sprite"] svg').first().getAttribute('data-action')) ?? ''),
+        'a unit on the board stands turned towards the enemy',
+    );
+    ok('units stand on the board as rendered sprites, turned towards the enemy');
 
     // and a double-click does it in one go
     // (a Gravimetrist merges two copies of the same unit into one, so there may be nothing left on the bench)
