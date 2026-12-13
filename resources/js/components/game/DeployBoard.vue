@@ -34,7 +34,12 @@ function choose(key: string) {
     router.post(
         route('games.deploy', props.game.uuid),
         { hex: key },
-        { preserveScroll: true, onFinish: () => (busy.value = false), onError: (e) => (error.value = e.deploy ?? 'That tile is not allowed.') },
+        {
+            preserveScroll: true,
+            onFinish: () => (busy.value = false),
+            onCancel: () => (busy.value = false),
+            onError: (e) => (error.value = e.deploy ?? 'That tile is not allowed.'),
+        },
     );
 }
 </script>
