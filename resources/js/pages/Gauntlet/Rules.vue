@@ -32,8 +32,8 @@ defineProps<{
         skipGold: number;
         players: number;
         augmentRounds: number[];
-        itemCost: number;
-        armorySize: number;
+        bossDrops: number;
+        knockoutDrops: number;
         stashSize: number;
         itemSell: number;
     };
@@ -109,8 +109,8 @@ const slotTitle: Record<string, string> = { weapon: 'Weapons', armor: 'Armor', a
                         keep what is left of it for next round; it works once, and a locked unit stays out of everyone else's shop.
                     </li>
                     <li>
-                        <strong>Armory.</strong> {{ rules.armorySize }} items are on sale beside the units, for {{ rules.itemCost }} gold each. See
-                        Items below.
+                        <strong>Items are not for sale.</strong> Beating a boss drops {{ rules.bossDrops }}, and knocking a rival out of the run drops
+                        {{ rules.knockoutDrops }}. See Items below.
                     </li>
                     <li>
                         <strong>Level up.</strong> Pay {{ rules.xpCost }} gold for {{ rules.xpBought }} experience; every round also gives experience
@@ -197,10 +197,11 @@ const slotTitle: Record<string, string> = { weapon: 'Weapons', armor: 'Armor', a
             <section class="space-y-2" data-testid="rules-items">
                 <h2 class="text-2xl font-bold uppercase tracking-wide">Items</h2>
                 <p class="text-slate-300">
-                    A unit wears up to three items: one weapon, one armor and one accessory. Buy them in the Armory ({{ rules.itemCost }} gold each),
-                    pick one up in the Items tray under the bench and then the unit to put it on. Putting on a second item of the same slot sends the
-                    first back to your stash (it holds {{ rules.stashSize }}). Take an item off to reuse it, or sell it for {{ rules.itemSell }} gold.
-                    A merged unit keeps the gear of the copies it came from.
+                    A unit wears up to three items: one weapon, one armor and one accessory. Items drop: {{ rules.bossDrops }} for beating a boss and
+                    {{ rules.knockoutDrops }} for knocking a rival out of the run (an item that finds the stash full is sold). Pick one up in the
+                    Items tray under the bench and then the unit to put it on. Putting on a second item of the same slot sends the first back to your
+                    stash (it holds {{ rules.stashSize }}). Take an item off to reuse it, or sell it for {{ rules.itemSell }} gold. A merged unit
+                    keeps the gear of the copies it came from.
                 </p>
                 <div class="grid gap-3 sm:grid-cols-3">
                     <div v-for="group in lists.items" :key="group.slot">

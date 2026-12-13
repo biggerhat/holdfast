@@ -3,8 +3,9 @@
         {
             "id": "ironhide",
             "name": "Ironhide",
-            "text": "A wall of metal: far more health and armor, a turret at its back and walls across its half.",
-            "flavor": "Ironclad's showpiece: a walking product demonstration. Every season GEN books it, and every season the price of armour goes up.",
+            "beast": "ironhide",
+            "text": "A shale-plated grazer that shrugs off blades and stuns everything around it, with far more health and armor, a turret at its back and walls across its half.",
+            "flavor": "A grazer from the shale shelf that ate the slag heaps until its hide set like the rock. Ironclad sponsors its cage; every season the price of armour goes up.",
             "bonus": {
                 "hp_pct": 30,
                 "armor": 10
@@ -15,8 +16,9 @@
         {
             "id": "swarm-mother",
             "name": "The Swarm Mother",
-            "text": "Attacks much faster, faster still with every ally beside it, and brings two of her brood.",
-            "flavor": "A wild Choir queen that never answered anyone. GEN keeps her in a cage under the arena and opens it for the ratings.",
+            "beast": "swarm-mother",
+            "text": "A wild Choir queen that hatches gnat swarms mid-fight and attacks faster for every ally beside her; two of her brood come with her.",
+            "flavor": "A wild Choir queen that never answered to anyone. GEN keeps her in a cage under the arena and opens it for the ratings.",
             "bonus": {
                 "attack_speed_pct": 15,
                 "swarm_pct": 1
@@ -25,9 +27,10 @@
         },
         {
             "id": "dread-marksman",
-            "name": "The Dread Marksman",
-            "text": "Hits harder, crits often and its crits hurt; a spotter guards its aim.",
-            "flavor": "The Bounty Hunter's old rival. They trained together, and only one of them ever stopped taking shots for free.",
+            "name": "The Spinecaster",
+            "beast": "spinecaster",
+            "text": "A dust-flat stalker that throws its own quills from far off: its first shot is a sure crit, and the whole board hits harder and crits often. A GEN spotter calls its shots.",
+            "flavor": "A long, low stalker that throws its own quills and grows them back in a night. The Bounty Hunter has asked GEN for one of the quills, twice.",
             "bonus": {
                 "attack_pct": 25,
                 "crit_pct": 20,
@@ -37,9 +40,10 @@
         },
         {
             "id": "phantom-regent",
-            "name": "The Phantom Regent",
-            "text": "Dodges attacks and opens fast, with a Nightwatch at its side.",
-            "flavor": "The street king the Shade's crews answer to when the Shade isn't looking. Its face has never been seen, by its own choice.",
+            "name": "The Veilstalker",
+            "beast": "veilstalker",
+            "text": "A predator half out of the world: it slips to its prey, dodges attacks, and its side opens fast. A Nightwatch hunts with it.",
+            "flavor": "It lives half a step out of the world, where the Vesh go when they fold. Camera crews only see it when it wants to be seen.",
             "bonus": {
                 "evade_pct": 10,
                 "opening_haste": 20,
@@ -49,9 +53,10 @@
         },
         {
             "id": "siege-titan",
-            "name": "The Siege Titan",
-            "text": "Huge health, thorns that return damage and slow regeneration, behind a turret and a wall.",
-            "flavor": "A frame built by the same hands as the Juggernaut's, and bigger. Its pilot was never found.",
+            "name": "The Seam Colossus",
+            "beast": "seam-colossus",
+            "text": "A mountain on legs: huge health, thorns that return damage, slow regeneration and a landslide that throws everything back, behind a turret and a wall.",
+            "flavor": "It came up out of a mine seam with half the mountain still on its back. GEN dug the seam wider to get it out, and kept what they found in there.",
             "bonus": {
                 "hp_pct": 40,
                 "thorns_pct": 15,
@@ -62,9 +67,10 @@
         },
         {
             "id": "overmind",
-            "name": "The Overmind",
-            "text": "Starts with Energy, steals life, is stronger all round and fields a Drone Carrier.",
-            "flavor": "A claims-arbitration engine that decided disputes would be settled faster without claimants. GEN thinks it is under control.",
+            "name": "The Wellmaw",
+            "beast": "wellmaw",
+            "text": "A beast that drinks the current: it drains the Energy of everything near its target and heals on it. Its side starts with Energy and steals life; a Drone Carrier runs on what it leaves.",
+            "flavor": "GEN found it coiled around a well-head with the lights of three towns out, and put it to work: the arena runs on what it does not finish.",
             "bonus": {
                 "opening_energy": 25,
                 "lifesteal_pct": 6,

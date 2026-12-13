@@ -45,7 +45,7 @@ class GauntletController extends Controller
             'shopSize' => Rules::SHOP_SIZE, 'bench' => Rules::BENCH_SIZE, 'rerollCost' => Rules::REROLL_COST, 'xpCost' => Rules::XP_COST, 'xpBought' => Rules::XP_BOUGHT,
             'income' => Rules::BASE_INCOME, 'interestPer' => Rules::INTEREST_PER, 'maxInterest' => Rules::MAX_INTEREST,
             'odds' => Rules::SHOP_ODDS, 'upgrades' => Rules::COMMANDER_UPGRADES,
-            'players' => Lobby::RIVALS + 1, 'augmentRounds' => Rules::AUGMENT_ROUNDS, 'itemCost' => Rules::ITEM_COST, 'armorySize' => Rules::ARMORY_SIZE, 'stashSize' => Rules::STASH_SIZE, 'itemSell' => Rules::ITEM_SELL,
+            'players' => Lobby::RIVALS + 1, 'augmentRounds' => Rules::AUGMENT_ROUNDS, 'bossDrops' => Rules::BOSS_DROPS, 'knockoutDrops' => Rules::KNOCKOUT_DROPS, 'stashSize' => Rules::STASH_SIZE, 'itemSell' => Rules::ITEM_SELL,
         ], 'lists' => [
             'coaches' => array_map(fn (array $p) => ['name' => $p['name'], 'text' => $p['text']], $picks->all('coaches')),
             'sponsors' => array_map(fn (array $p) => ['name' => $p['name'], 'text' => $p['text']], $picks->all('sponsors')),
@@ -93,7 +93,8 @@ class GauntletController extends Controller
         }
 
         return Inertia::render('Gauntlet/Replay', [
-            'units' => array_values(array_map(fn (array $u) => ['id' => $u['id'], 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits']], $registry->units())),
+            // the beasts too, so a boss's headliner can be tried on the bench
+            'units' => array_values(array_map(fn (array $u) => ['id' => $u['id'], 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits']], [...$registry->units(), ...$registry->beasts()])),
             'a' => $a,
             'b' => $b,
             'wallSpec' => $walls,

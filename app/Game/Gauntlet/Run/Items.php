@@ -79,7 +79,7 @@ final class Items
         return $total;
     }
 
-    /** A pure function of the seed, the round and a counter: which item shows in an armory slot. */
+    /** A pure function of the seed, the round and a counter: which item drops (from a boss or a knockout). */
     public function draw(int $seed, int $round, int $n): string
     {
         return $this->items[Rand::draw($seed, 600000 + $round * 100 + $n, count($this->items))]['id'];

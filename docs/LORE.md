@@ -118,7 +118,7 @@ to talk to the colony, but she was the first it answered" (Canon, the Swarmkeepe
 hive, not the human colony.
 - The Swarm units (gnats, drones, the Hive Node, the Swarm Queen) are Choir, with some human-built carriers the
   Swarmkeeper uses to move them.
-- The Swarm Mother (a Gauntlet boss) is a hive queen that never answered anyone.
+- The Swarm Mother (a Gauntlet boss's beast) is a wild hive queen that never answered anyone.
 
 ### The Echo (Proposal: Anchor memory)
 The Anchors record what happens near them, the dead included, and sometimes they play it back. An Echo is a person
@@ -133,7 +133,6 @@ replayed: solid, stubborn and not quite the same each time.
 ### Machine minds (Canon and Proposal)
 Defence grids, survey AIs and the Claims Office's own arbitration engine.
 - The Machine Oracle is one that outlived its colony (Canon).
-- The Overmind (a Gauntlet boss) is one that decided the claims would be settled faster without claimants (Proposal).
 
 ### The Concord (Proposal)
 The offworld authority behind the Charter. It has been silent for 12 years. Everyone still quotes its law, and nobody
@@ -247,13 +246,16 @@ Proposal throughout.
 - **The table of eight:** a season bracket. Losing health is losing the audience, and at zero GEN drops you.
 - **Ghosts:** GEN's archive, which replays real companies' past formations as holo-sims. That is why you fight other
   players' boards without them being there.
-- **Bosses:** GEN headliners every fifth round.
-  - **Ironhide:** an Ironclad showpiece.
-  - **The Swarm Mother:** a wild Choir queen, caught and kept.
-  - **The Dread Marksman:** the Bounty Hunter's old rival.
-  - **The Phantom Regent:** the street king the Shade's crews answer to.
-  - **The Siege Titan:** a frame bigger than the Juggernaut's.
-  - **The Overmind:** a rogue machine mind.
+- **Bosses:** GEN headliners every fifth round: alien beasts of Moor, caught, caged under the arena and let out to lead
+  a squad of handlers' picks (`beasts.json`; each is a unit of its own, drawn larger on the board).
+  - **Ironhide:** a grazer from the shale shelf whose hide set like rock. Ironclad sponsors its cage.
+  - **The Swarm Mother:** a wild Choir queen, caught and kept; her brood was born in the cage.
+  - **The Spinecaster:** a dust-flat stalker that throws its own quills. The Bounty Hunter wants one.
+  - **The Veilstalker:** a predator that lives half a step out of the world, where the Vesh go when they fold.
+  - **The Seam Colossus:** something that came up out of a mine seam with half the mountain on its back.
+  - **The Wellmaw:** a coil that drinks the current out of the ground; the arena runs on what it leaves.
+- **Item drops:** gear is not sold. It is what the beasts were wearing when the handlers took them down (two pieces a
+  boss), and what a knocked-out company leaves behind (one piece).
 - **Relics:** prizes from the boss fights, Anchorwright fragments and trophies. The Commander keepsakes (Siege Banner,
   Hunter's Trophy, Shroud Pin, Gravity Prism, Heartwood Seed, Hive Beacon, Grave Candle, Wind Vane) are each line's
   standards.

@@ -867,9 +867,12 @@ it('gives each boss the units and walls its data says, on its own half, the same
     }
 });
 
-it('refuses a boss that adds a unit that does not exist or too much', function () {
+it('refuses a boss that adds a unit that does not exist or too much, or has no beast to lead it', function () {
     $relic = [['id' => 'x', 'name' => 'X', 'text' => 'x', 'bonus' => ['hp_pct' => 1]]];
-    $boss = fn (array $more) => [['id' => 'b', 'name' => 'B', 'text' => 'b', 'bonus' => ['hp_pct' => 1], ...$more]];
+    $boss = fn (array $more) => [['id' => 'b', 'name' => 'B', 'beast' => 'ironhide', 'text' => 'b', 'bonus' => ['hp_pct' => 1], ...$more]];
+
+    expect(fn () => new Relics($relic, $boss(['beast' => 'husk'])))->toThrow(InvalidArgumentException::class, 'beast')
+        ->and(fn () => new Relics($relic, $boss(['beast' => null])))->toThrow(InvalidArgumentException::class, 'beast');
 
     expect(fn () => new Relics($relic, $boss(['adds' => ['not-a-unit']])))->toThrow(InvalidArgumentException::class)
         ->and(fn () => new Relics($relic, $boss(['adds' => ['husk', 'husk', 'husk', 'husk']])))->toThrow(InvalidArgumentException::class)
@@ -1070,17 +1073,13 @@ function withHusk(array $change = []): RunEngine
     $state = picked()->toArray();
     $state['board'] = ['0,1' => ['unit' => 'husk', 'star' => 1]];
     $state['gold'] = 20;
-    $state['armory'] = ['plasma-blade', 'plate-vest'];
 
     return RunEngine::fromArray([...$state, ...$change]);
 }
 
-it('buys an item into the stash, puts one of each slot on a unit, and swaps what is worn', function () {
-    $run = withHusk();
-    $run->act(1, ['type' => 'buy_item', 'slot' => 0]);
-    $run->act(1, ['type' => 'buy_item', 'slot' => 1]);
-    expect($run->gold)->toBe(20 - 2 * Rules::ITEM_COST)->and($run->stash)->toBe(['plasma-blade', 'plate-vest'])->and($run->armory)->toBe([null, null])
-        ->and(fn () => $run->act(1, ['type' => 'buy_item', 'slot' => 0]))->toThrow(RuleViolation::class);
+it('sells no items, puts one of each slot on a unit, and swaps what is worn', function () {
+    $run = withHusk(['stash' => ['plasma-blade', 'plate-vest']]);
+    expect(fn () => $run->act(1, ['type' => 'buy_item', 'slot' => 0]))->toThrow(RuleViolation::class);
 
     $run->act(1, ['type' => 'equip', 'item' => 0, 'to' => ['zone' => 'board', 'ref' => '0,1']]);
     $run->act(1, ['type' => 'equip', 'item' => 0, 'to' => ['zone' => 'board', 'ref' => '0,1']]);
@@ -1094,7 +1093,7 @@ it('buys an item into the stash, puts one of each slot on a unit, and swaps what
     expect($run->stash)->toBe(['plasma-blade', 'plate-vest'])->and(isset($run->board['0,1']['items']['armor']))->toBeFalse();
 
     $run->act(1, ['type' => 'sell_item', 'item' => 0]);
-    expect($run->stash)->toBe(['plate-vest'])->and($run->gold)->toBe(20 - 2 * Rules::ITEM_COST + Rules::ITEM_SELL);
+    expect($run->stash)->toBe(['plate-vest'])->and($run->gold)->toBe(20 + Rules::ITEM_SELL);
 
     $again = RunEngine::fromArray($run->toArray());
     expect($again->board['0,1']['items'])->toBe($run->board['0,1']['items'])->and($again->stash)->toBe($run->stash);
@@ -1102,8 +1101,7 @@ it('buys an item into the stash, puts one of each slot on a unit, and swaps what
 
 it('refuses a full stash, an empty tile and a unit sold with its gear lost', function () {
     $run = withHusk(['stash' => array_fill(0, Rules::STASH_SIZE, 'plate-vest')]);
-    expect(fn () => $run->act(1, ['type' => 'buy_item', 'slot' => 0]))->toThrow(RuleViolation::class, 'stash is full')
-        ->and(fn () => $run->act(1, ['type' => 'equip', 'item' => 0, 'to' => ['zone' => 'board', 'ref' => '1,1']]))->toThrow(RuleViolation::class, 'no unit');
+    expect(fn () => $run->act(1, ['type' => 'equip', 'item' => 0, 'to' => ['zone' => 'board', 'ref' => '1,1']]))->toThrow(RuleViolation::class, 'no unit');
 
     $run = withHusk();
     $run->stash = ['plasma-blade'];
@@ -1132,4 +1130,51 @@ it('has every item in a slot, with a bonus the battle understands', function () 
         expect(count(array_filter($items, fn ($i) => $i['slot'] === $slot)))->toBeGreaterThanOrEqual(6);
     }
     expect(Items::default()->bonusOf(['weapon' => 'plasma-blade', 'armor' => 'plate-vest']))->toBe(['attack_pct' => 12, 'armor' => 10, 'hp_pct' => 4]);
+});
+
+// --- item drops ------------------------------------------------------------------------------------------------------
+
+it('drops items for beating a boss, the same ones for the same seed, and sells what a full stash cannot hold', function () {
+    $run = bossRun();
+    $events = $run->act(RunEngine::SEAT, ['type' => 'ready']);
+    $loot = collect($events)->firstWhere('type', 'loot');
+    expect($loot)->not->toBeNull()->and($loot->data['from'])->toBe('Test')->and($run->stash)->toHaveCount(Rules::BOSS_DROPS)
+        ->and($run->loot)->toBe([['from' => 'Test', 'items' => $run->stash, 'sold' => []]]);
+    $again = bossRun();
+    $again->act(RunEngine::SEAT, ['type' => 'ready']);
+    expect($again->stash)->toBe($run->stash);
+    expect(RunEngine::fromArray($run->toArray())->loot)->toBe($run->loot);
+
+    $full = bossRun();
+    $full->stash = array_fill(0, Rules::STASH_SIZE, 'plate-vest');
+    $gold = $full->gold;
+    $full->dropItems(2, 'Test');
+    expect($full->stash)->toHaveCount(Rules::STASH_SIZE)->and($full->gold)->toBe($gold + 2 * Rules::ITEM_SELL)->and($full->loot[0]['sold'])->toHaveCount(2);
+});
+
+it('drops nothing for losing to a boss, and the shop sells no items', function () {
+    $state = bossRun()->toArray();
+    $state['board'] = ['0,1' => ['unit' => 'husk', 'star' => 1]];
+    $state['opponent']['units'] = [['unit' => 'the-returned', 'hex' => '0,-2', 'star' => 3, 'bonus' => []]];
+    $run = RunEngine::fromArray($state);
+    $run->act(RunEngine::SEAT, ['type' => 'ready']);
+    expect($run->stash)->toBe([])->and($run->loot)->toBe([])->and($run->toArray())->not->toHaveKey('armory');
+});
+
+it('leads every boss board with its beast, which is never in the pool, a shop or a made-up board', function () {
+    $registry = UnitRegistry::default();
+    expect($registry->beasts())->toHaveCount(6)
+        ->and(array_intersect_key($registry->beasts(), $registry->units()))->toBe([])
+        ->and($registry->unit('wellmaw')['name'])->toBe('The Wellmaw');
+    foreach ([5, 10, 15, 20, 25, 30] as $round) {
+        $run = atRound($round);
+        $boss = Relics::default()->bossFor(11, $round);
+        $beasts = array_values(array_filter($run->opponent['units'], fn (array $u) => $u['unit'] === $boss['beast']));
+        expect($beasts)->toHaveCount(1)
+            ->and($beasts[0]['star'])->toBe($round >= Rules::BEAST_TWO_STARS ? 2 : 1)
+            ->and($beasts[0]['bonus']['hp_pct'])->toBe((Rules::bossBonus($boss['bonus'], $round)['hp_pct'] ?? 0) + Rules::BEAST_BONUS_PCT)
+            ->and($run->opponent['boss']['beast'])->toBe($boss['beast'])
+            ->and($run->opponent['taken'][$boss['beast']] ?? 0)->toBe(0);
+        expect(array_intersect(array_filter($run->shop), array_keys($registry->beasts())))->toBe([]);
+    }
 });

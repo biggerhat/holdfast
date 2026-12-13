@@ -1,9 +1,12 @@
 """Render each Champion's profile picture: a head-and-shoulders bust for the site (the `portrait` art slot).
 
     ~/tools/blender -b --factory-startup -P profile.py -- --out DIR [--only warden,shade] [--scale 3] [--samples 96]
+    ~/tools/blender -b --factory-startup -P profile.py -- --units --out resources/art/units [--only husk] [--scale 2]
 
 Writes DIR/<id>/portrait.webp: 120 x 140 times --scale (360 x 420 by default), on the site's navy with a soft glow
 behind the head. The glowing parts are baked in the site accent colour, since a picture cannot take the seat colour.
+With --units the Gauntlet units (units.py) are drawn instead, in the Gauntlet's fuchsia: a bust for anyone with a head,
+and the whole of a machine, a swarm or a beast without one.
 """
 import argparse
 import math
@@ -23,6 +26,8 @@ BG = '#070d18'
 # per Champion: (ortho scale, extra height above the head joint, facing in degrees)
 FRAMING = {'warden': (1.3, 0.04, 16), 'graviton': (0.95, 0.06, 20), 'revenant': (0.85, 0.06, 20), 'rootwarden': (0.95, 0.12, 20), 'shade': (1.0, 0.1, 20)}
 DEFAULT = (0.8, 0.06, 20)
+# per unit, where the default bust does not suit: (ortho scale or None for the default, extra height, facing)
+UNIT_FRAMING = {}
 # weapons held across the face are left out of the picture (the joint they hang from)
 HIDE = {'marksman': 'gun', 'revenant': 'weapon', 'rootwarden': 'staff'}
 
@@ -32,6 +37,7 @@ ap.add_argument('--out', required=True)
 ap.add_argument('--only', default='')
 ap.add_argument('--scale', type=int, default=3)
 ap.add_argument('--samples', type=int, default=96)
+ap.add_argument('--units', action='store_true', help='the Gauntlet units (units.py) instead of the Champions')
 args = ap.parse_args(argv)
 W, H = 120 * args.scale, 140 * args.scale
 
@@ -51,8 +57,54 @@ def backdrop(w, h):
     return np.concatenate([rgb, np.ones((h, w, 1), np.float32)], axis=2)
 
 
+if args.units:
+    import units  # noqa: E402
+    import beasts  # noqa: E402
+    ACCENT = '#e879f9'
+    ROSTER = {**units.UNITS, **beasts.BEASTS}
+else:
+    ROSTER = characters.CHAMPIONS
+
+
+def bounds(rig):
+    """The world box of everything the model shows: (min, max) as two 3-vectors."""
+    lo, hi = np.full(3, 1e9), np.full(3, -1e9)
+    for o in kit.bpy.data.objects:
+        if o.type != 'MESH' or o.hide_render or o.name == 'ground':
+            continue
+        for c in o.bound_box:
+            p = np.array(o.matrix_world @ kit.Vector(c))
+            lo, hi = np.minimum(lo, p), np.maximum(hi, p)
+    return lo, hi
+
+
+def fit(cam, s, cid, margin=0.9):
+    """Aim the camera at what the model really covers: a quick render, the box of its pixels, then zoom and shift so that
+    box fills `margin` of the frame (a world box overstates a long or slanted model by a lot)."""
+    cam.data.shift_x = cam.data.shift_y = 0
+    samples = s.cycles.samples
+    s.cycles.samples = 4
+    probe = os.path.join(tempfile.mkdtemp(prefix=f'fit-{cid}-'), 'probe.png')
+    kit.render_layer(probe, 'full')
+    s.cycles.samples = samples
+    alpha = kit.load_px(probe)[..., 3]
+    rows, cols = np.where(alpha > 0.05)          # rows count up from the bottom in Blender images
+    if not len(rows):
+        return 1.0
+    w_px, h_px = cols.max() - cols.min() + 1, rows.max() - rows.min() + 1
+    cx, cy = (cols.min() + cols.max() + 1) / 2, (rows.min() + rows.max() + 1) / 2
+    old = cam.data.ortho_scale
+    new = old * max(h_px / (H * margin), w_px / (W * margin))
+    per_px = old / max(W, H)                     # world units a pixel covers before the zoom
+    # a shift of 1 moves the view by the ortho scale (the larger side of the frame)
+    cam.data.shift_x = (cx - W / 2) * per_px / new
+    cam.data.shift_y = (cy - H / 2) * per_px / new
+    cam.data.ortho_scale = new
+    return w_px / h_px
+
+
 kit.ACCENT_PREVIEW = ACCENT
-ids = [i for i in args.only.split(',') if i] or list(characters.CHAMPIONS)
+ids = [i for i in args.only.split(',') if i] or list(ROSTER)
 for cid in ids:
     s = kit.reset()
     s.cycles.samples = args.samples
@@ -64,8 +116,8 @@ for cid in ids:
     ro.rotation_euler = [math.radians(a) for a in (-70, 0, -150)]
     bpy.data.collections['stage'].objects.link(ro)
 
-    rig, frame = characters.CHAMPIONS[cid]()
-    scale, above, facing = FRAMING.get(cid, DEFAULT)
+    rig, frame = ROSTER[cid]()
+    scale, above, facing = FRAMING.get(cid, DEFAULT) if not args.units else UNIT_FRAMING.get(cid, (None, 0.06, 20))
     rig.rest['root'] = (0, 0, math.radians(facing))
     if cid in HIDE:
         rig.ik_default = 0          # no weapon for the support hand to hold
@@ -74,8 +126,27 @@ for cid in ids:
         for o in rig.j[HIDE[cid]].children_recursive:
             o.hide_render = True
     bpy.context.view_layer.update()
-    head = rig.j['head'].matrix_world.translation
-    kit.camera(scale, head.z + above, elev=6, w=W, h=H)
+    if args.units and (scale is None or bpy.data.objects.get('body') is None):
+        lo, hi = bounds(rig)
+        if bpy.data.objects.get('body') is not None:
+            # a person (a skinned body): from the chest up, about two fifths of their height around the head
+            head = rig.j['head'].matrix_world.translation
+            cam = kit.camera(max(0.7, (hi[2] - lo[2]) * 0.42), head.z + above, elev=6, w=W, h=H)
+            cam.data.shift_x = cam.data.shift_y = 0
+        else:
+            # a machine, a swarm or a beast: all of it, seen from a little higher, a touch larger than its biggest side
+            size = max(hi[2] - lo[2], (hi[0] - lo[0]) * H / W, (hi[1] - lo[1]) * H / W * 0.8)
+            cam = kit.camera(size * 1.08, (lo[2] + hi[2]) / 2 + size * 0.06, elev=18, w=W, h=H)
+            if fit(cam, s, cid) > 1.5:
+                # much wider than tall (a craft with wings or rotors): turned nose-on it shows more of itself in a tall frame
+                rig.rest['root'] = (0, 0, math.radians(55))
+                kit.idle(rig, 0.25)
+                bpy.context.view_layer.update()
+                cam = kit.camera(size * 1.08, (lo[2] + hi[2]) / 2 + size * 0.06, elev=24, w=W, h=H)
+                fit(cam, s, cid)
+    else:
+        head = rig.j['head'].matrix_world.translation
+        kit.camera(scale, head.z + above, elev=6, w=W, h=H)
 
     tmp = tempfile.mkdtemp(prefix=f'profile-{cid}-')
     f = os.path.join(tmp, 'full.png')

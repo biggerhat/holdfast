@@ -104,7 +104,15 @@ const SPRITE = 96;
 const SPRITE_FOOT_Y = 12;
 /** Where a strike lands on a unit drawn as a sprite: its middle, not its feet. */
 const SPRITE_BODY_Y = -18;
-const SPRITE_BOX = { x: -SPRITE / 2, y: SPRITE_FOOT_Y - SPRITE * SPRITE_FEET, w: SPRITE, h: SPRITE };
+/** How much larger a unit's sprite is drawn: a boss's beast says so in its aim.json; everyone else is 1. */
+const bigness = (unit: string) => sprite(unit)?.scale ?? 1;
+/** The box a unit's sprite frame is drawn in, grown about its feet for a beast. */
+const spriteBox = (unit: string) => {
+    const k = bigness(unit);
+    return { x: -(SPRITE * k) / 2, y: SPRITE_FOOT_Y - SPRITE * k * SPRITE_FEET, w: SPRITE * k, h: SPRITE * k };
+};
+/** Where a strike lands on a unit: the middle of its sprite (higher on a beast), its token's centre otherwise. */
+const bodyY = (unit: string) => (sprite(unit) ? SPRITE_BODY_Y * bigness(unit) : 0);
 const maskId = `rb-sp-${boardId}`;
 const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const tick = ref(0);
@@ -145,7 +153,7 @@ function aimOf(s: Strike): { key: AimKey; flip: 1 | -1 } | undefined {
     const a = at(from.hex);
     const b = at(to.hex);
     const dx = b.x - a.x;
-    const dy = b.y + (sprite(to.unit) ? SPRITE_BODY_Y : 0) - (a.y + SPRITE_BODY_Y);
+    const dy = b.y + bodyY(to.unit) - (a.y + SPRITE_BODY_Y * bigness(from.unit));
     const flip: 1 | -1 = dx > 0 ? 1 : dx < 0 ? -1 : (facing[s.from] ?? 1);
     const angle = (Math.atan2(dy, Math.abs(dx)) * 180) / Math.PI;
     return { key: nearestAim(angle), flip };
@@ -182,12 +190,11 @@ const strikeLines = computed(() =>
             const fire = art.fire ?? SPRITE_FRAMES.attack / 2;
             shown = fire / SPRITE_FRAMES.attack;
             const m = art.muzzle?.[aim.key];
-            start = m
-                ? { x: a.x + aim.flip * (SPRITE_BOX.x + m[0] * SPRITE), y: a.y + SPRITE_BOX.y + m[1] * SPRITE }
-                : { x: a.x, y: a.y + SPRITE_BODY_Y };
+            const box = spriteBox(from.unit);
+            start = m ? { x: a.x + aim.flip * (box.x + m[0] * box.w), y: a.y + box.y + m[1] * box.h } : { x: a.x, y: a.y + bodyY(from.unit) };
         }
         if (s.age < shown) return [];
-        const end = { x: b.x, y: b.y + (sprite(to.unit) ? SPRITE_BODY_Y : 0) };
+        const end = { x: b.x, y: b.y + bodyY(to.unit) };
         const opacity = 1 - (s.age - shown) / (1 - shown);
         return [{ key: s.key, x1: start.x, y1: start.y, x2: end.x, y2: end.y, cast: s.kind === 'cast', opacity, side: from.side }];
     }),
@@ -318,13 +325,29 @@ onBeforeUnmount(() => clock && clearInterval(clock));
                         :opacity="u.star >= 3 ? 1 : 0.8"
                     />
                     <ellipse v-if="u.star >= 3" :cy="SPRITE_FOOT_Y" rx="23.5" ry="10.5" fill="none" stroke="#fbbf24" stroke-width="1" opacity="0.5" />
-                    <ellipse :cy="SPRITE_FOOT_Y" rx="15" ry="6" fill="#05080f" fill-opacity="0.75" :stroke="sideColour(u.side)" stroke-width="2.2" />
-                    <g v-for="f in [spriteFrame(u)]" :key="f.sheet" :transform="f.flip === -1 ? 'scale(-1 1)' : undefined" data-testid="unit-sprite">
+                    <ellipse
+                        :cy="SPRITE_FOOT_Y"
+                        :rx="15 * bigness(u.unit)"
+                        :ry="6 * bigness(u.unit)"
+                        fill="#05080f"
+                        fill-opacity="0.75"
+                        :stroke="sideColour(u.side)"
+                        stroke-width="2.2"
+                    />
+                    <g
+                        v-for="f in [spriteFrame(u)]"
+                        :key="f.sheet"
+                        :transform="f.flip === -1 ? 'scale(-1 1)' : undefined"
+                        data-testid="unit-sprite"
+                        :data-big="bigness(u.unit) > 1 || undefined"
+                    >
                         <svg
-                            :x="SPRITE_BOX.x"
-                            :y="SPRITE_BOX.y"
-                            :width="SPRITE_BOX.w"
-                            :height="SPRITE_BOX.h"
+                            v-for="box in [spriteBox(u.unit)]"
+                            :key="box.w"
+                            :x="box.x"
+                            :y="box.y"
+                            :width="box.w"
+                            :height="box.h"
                             :viewBox="`${f.frame} 0 1 1`"
                             :data-action="f.sheet"
                             overflow="hidden"
@@ -397,7 +420,12 @@ onBeforeUnmount(() => clock && clearInterval(clock));
                             :data-ready="u.energy >= u.maxEnergy"
                         />
                     </template>
-                    <g v-for="b in badges(u)" :key="b.k" :transform="`translate(${b.x}, ${sprite(u.unit) ? -46 : -29})`" :data-status="b.k">
+                    <g
+                        v-for="b in badges(u)"
+                        :key="b.k"
+                        :transform="`translate(${b.x}, ${sprite(u.unit) ? -46 * bigness(u.unit) : -29})`"
+                        :data-status="b.k"
+                    >
                         <circle r="4.6" :fill="b.fill" stroke="#05080f" stroke-width="0.8" />
                         <text y="2.2" text-anchor="middle" class="text-[6.5px] font-bold" fill="#05080f">{{ b.letter }}</text>
                     </g>

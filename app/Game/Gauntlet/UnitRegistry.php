@@ -73,17 +73,26 @@ final class UnitRegistry
     /** @var array<string, array<string, mixed>> */
     private array $traits = [];
 
+    /** @var array<string, array<string, mixed>> the bosses' beasts: units in every other way, but never in the pool, a shop or a made-up board */
+    private array $beasts = [];
+
     /**
      * @param  list<array<string, mixed>>  $units
      * @param  list<array<string, mixed>>  $traits
+     * @param  list<array<string, mixed>>  $beasts
      */
-    private function __construct(array $units, array $traits)
+    private function __construct(array $units, array $traits, array $beasts = [])
     {
         foreach ($traits as $trait) {
             $this->addTrait($trait);
         }
         foreach ($units as $unit) {
             $this->addUnit($unit);
+        }
+        foreach ($beasts as $beast) {
+            $this->addUnit($beast);
+            $this->beasts[$beast['id']] = $this->units[$beast['id']];
+            unset($this->units[$beast['id']]);
         }
     }
 
@@ -94,28 +103,36 @@ final class UnitRegistry
         return self::$default ??= new self(
             json_decode((string) file_get_contents($dir.'/units.json'), true, 512, JSON_THROW_ON_ERROR),
             json_decode((string) file_get_contents($dir.'/traits.json'), true, 512, JSON_THROW_ON_ERROR),
+            json_decode((string) file_get_contents($dir.'/beasts.json'), true, 512, JSON_THROW_ON_ERROR),
         );
     }
 
     /**
      * @param  list<array<string, mixed>>  $units
      * @param  list<array<string, mixed>>  $traits
+     * @param  list<array<string, mixed>>  $beasts
      */
-    public static function fromArray(array $units, array $traits = []): self
+    public static function fromArray(array $units, array $traits = [], array $beasts = []): self
     {
-        return new self($units, $traits);
+        return new self($units, $traits, $beasts);
     }
 
-    /** @return array<string, mixed> */
+    /** A unit or a beast. @return array<string, mixed> */
     public function unit(string $id): array
     {
-        return $this->units[$id] ?? throw new InvalidArgumentException("Unknown unit: {$id}");
+        return $this->units[$id] ?? $this->beasts[$id] ?? throw new InvalidArgumentException("Unknown unit: {$id}");
     }
 
-    /** @return array<string, array<string, mixed>> */
+    /** The units players buy (beasts are not among them). @return array<string, array<string, mixed>> */
     public function units(): array
     {
         return $this->units;
+    }
+
+    /** The beasts that headline the boss rounds. @return array<string, array<string, mixed>> */
+    public function beasts(): array
+    {
+        return $this->beasts;
     }
 
     /** @return array<string, mixed> */
@@ -163,7 +180,7 @@ final class UnitRegistry
     private function addUnit(array $unit): void
     {
         $id = $unit['id'] ?? throw new InvalidArgumentException('A unit needs an id.');
-        if (isset($this->units[$id])) {
+        if (isset($this->units[$id]) || isset($this->beasts[$id])) {
             throw new InvalidArgumentException("Duplicate unit: {$id}");
         }
         if (! is_int($unit['tier'] ?? null) || $unit['tier'] < 1 || $unit['tier'] > 5) {
