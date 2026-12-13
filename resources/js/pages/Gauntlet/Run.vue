@@ -461,7 +461,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                     <p v-else-if="fighting" class="text-sm text-slate-300" data-testid="fight-loading">Setting up the fight…</p>
                     <div
                         v-if="stage === 'off' && !fighting"
-                        class="mx-auto aspect-[4/3] max-h-[32rem] w-full rounded-lg border border-slate-800 bg-slate-950"
+                        class="mx-auto aspect-[8/9] w-full max-w-[min(46rem,64vh)] rounded-lg border border-slate-800 bg-slate-950"
                         data-testid="arena"
                     >
                         <ReplayBoard

@@ -532,6 +532,55 @@ def render_sheet(rig, action, frames, path, tmp):
     save_px(path, sheet)
 
 
+# The attack turned towards the target: five screen directions for a figure facing right (the board mirrors them for the
+# left), from straight up the screen to straight down. Screen angles in degrees, y pointing down.
+AIMS = {'u': -90, 'ur': -45, 'r': 0, 'dr': 45, 'd': 90}
+
+
+def _fire_point(rig):
+    """Where the attack comes out (the middle of whatever effect is showing) and the way it points, or None."""
+    bpy.context.view_layer.update()
+    shown = [ob for objs in rig.fx.values() for ob in objs if not ob.hide_render]
+    if not shown:
+        return None
+    mids = [ob.matrix_world @ (sum((Vector(c) for c in ob.bound_box), Vector()) / 8) for ob in shown]
+    mid = sum(mids, Vector()) / len(mids)
+    return mid, mid - shown[0].parent.matrix_world.translation
+
+
+def aim_sheets(rig, frames, out, tmp):
+    """Render the attack once per AIMS direction (out/attack-<key>.png) and say where each one fires from.
+
+    The figure is turned so that the way its effect points (the barrel, for a gun) lands on that screen direction: with
+    the camera 30 degrees up, a ground direction (sin a, -cos a) shows on screen as (sin a, cos a / 2). Returns
+    {fire: the frame the effect first shows (None without one), sheets: [...], muzzle: {key: [x, y]} as fractions of a
+    frame from its top left}."""
+    from bpy_extras.object_utils import world_to_camera_view
+    s = bpy.context.scene
+    rig.rest['root'] = (0, 0, 0)
+    fire, offset = None, 0.0
+    for i in range(frames):
+        apply_action(rig, 'attack', i / frames)
+        hit = _fire_point(rig)
+        if hit:
+            fire = i
+            d = hit[1]
+            if d.x * d.x + d.y * d.y > 1e-4:
+                offset = math.atan2(d.x, -d.y)
+            break
+    muzzle, sheets = {}, []
+    for key, ang in AIMS.items():
+        a = math.radians(ang)
+        rig.rest['root'] = (0, 0, math.atan2(math.cos(a), 2 * math.sin(a)) - offset)
+        if fire is not None:
+            apply_action(rig, 'attack', fire / frames)
+            p = world_to_camera_view(s, s.camera, _fire_point(rig)[0])
+            muzzle[key] = [round(p.x, 3), round(1 - p.y, 3)]
+        render_sheet(rig, 'attack', frames, os.path.join(out, f'attack-{key}.png'), tmp)
+        sheets.append(f'attack-{key}')
+    return {'fire': fire, 'sheets': sheets, 'muzzle': muzzle or None}
+
+
 def png_to_webp(path, quality=88):
     """Re-save a PNG as WebP beside it (same name, .webp) and delete the PNG; returns the new path."""
     s = bpy.context.scene

@@ -12,7 +12,7 @@ const mark = (b) => (b ? '✓' : '·');
 
 console.log('Champions (portrait / token / sprite)');
 for (const c of list(comps.champions)) {
-    const sprite = ['idle', 'move', 'attack', 'hit'].every((a) => has(`champions/${c.id}`, a));
+    const sprite = ['idle', 'move', 'hit', 'attack-u', 'attack-ur', 'attack-r', 'attack-dr', 'attack-d'].every((a) => has(`champions/${c.id}`, a));
     console.log(`  ${mark(has(`champions/${c.id}`, 'portrait'))} ${mark(has(`champions/${c.id}`, 'token'))} ${mark(sprite)}  ${c.id}`);
 }
 for (const kind of ['coaches', 'sponsors']) {
@@ -33,7 +33,7 @@ for (const [dir, name] of [
 ])
     console.log(`  ${mark(has(dir, name))}  ${name}`);
 const unitIds = JSON.parse(readFileSync(join(root, 'resources/game/gauntlet/units.json'), 'utf8')).map((u) => u.id);
-const sprited = [...unitIds, 'drone', 'barricade', 'sprout'].filter((id) => ['idle', 'move', 'attack', 'hit'].every((a) => has(`units/${id}`, a)));
+const sprited = [...unitIds, 'drone', 'barricade', 'sprout'].filter((id) => ['idle', 'move', 'hit', 'attack-u', 'attack-ur', 'attack-r', 'attack-dr', 'attack-d'].every((a) => has(`units/${id}`, a)));
 console.log(`Gauntlet unit sprites: ${sprited.length} of ${unitIds.length + 3} (units and the summoned drone, barricade and sprout)`);
 const all = list(cards);
 const done = all.filter((c) => has('cards', c.id)).length;

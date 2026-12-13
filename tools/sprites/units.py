@@ -538,23 +538,33 @@ COAT, LEATHER, BH_SUIT = '#29241f/cloth', '#4a3a30/cloth', '#1b283b/cloth'
 
 
 def spotter():
+    # a forward observer: boonie hat, radio pack and a little spotting drone hovering at the shoulder
     r = std_rig()
     j = r.j
-    h = person(r, LITHE, '#3a4535/cloth', '#7a4e34/cloth', legs=BH_SUIT)
+    KHAKI = '#8a7a52/cloth'
+    h = person(r, LITHE, KHAKI, '#7a4e34/cloth', legs=BH_SUIT)
     short_hair(h, '#151212/cloth')
-    part('box', h, (0.0, -0.115, 0.145), (0.2, 0.04, 0.06), m='dark', outline=0.008)                     # rangefinder visor
+    part('cyl', h, (0, 0.0, 0.24), (0.36, 0.36, 0.025), m='#6a5e40/cloth', verts=14)                          # boonie hat
+    part('cyl', h, (0, 0.0, 0.29), (0.22, 0.22, 0.1), m='#6a5e40/cloth', verts=14)
+    part('box', h, (0, -0.115, 0.145), (0.2, 0.04, 0.06), m='dark', outline=0.008)                          # rangefinder visor
     part('cyl', h, (0.07, -0.15, 0.145), (0.035, 0.035, 0.06), rot=(90, 0, 0), m='accent', verts=8)
     belt(r, LEATHER)
     t = j['torso']
-    part('box', t, (0, 0.15, 0.34), (0.28, 0.14, 0.36), m=LEATHER, outline=0.012)                       # radio pack
+    part('box', t, (0, 0.15, 0.34), (0.28, 0.14, 0.36), m=LEATHER, outline=0.012)                         # radio pack
     rod(t, (0.09, 0.2, 0.5), (0.12, 0.24, 1.0), 0.012, m='metal')
     part('ball', t, (0.12, 0.24, 1.01), (0.035, 0.035, 0.035), m='accent')
     bracers(r, 0.095, 0.16, LEATHER)
-    d = r.add_joint('designator', 'elbow_r', (0, 0, -0.28))                                               # laser designator
+    dr = r.add_joint('spotdrone', 'root', (-0.42, -0.05, 1.75))                                              # the drone
+    part('box', dr, (0, 0, 0), (0.16, 0.16, 0.06), m='#4b4f57/metal', outline=0.01)
+    mirror(lambda s: [part('ring', dr, (s * 0.15, sy * 0.15, 0.02), (0.14, 0.14, 0.14), m='dark', minor=0.08, outline=0)
+                      for sy in (1, -1)])
+    part('ball', dr, (0, -0.09, -0.02), (0.05, 0.03, 0.05), m='accent')
+    r.tick.append(lambda rig: setattr(rig.j['spotdrone'], 'location', (-0.42, -0.05, 1.75 + 0.05 * math.sin(TAU * rig.phase))))
+    d = r.add_joint('designator', 'elbow_r', (0, 0, -0.28))                                                # laser designator
     part('box', d, (0, 0, -0.08), (0.06, 0.08, 0.22), m='#4b4f57/metal')
     part('ball', d, (0, 0, -0.2), (0.04, 0.04, 0.03), m='accent')
-    r.fx['beam'] = [part('cyl', d, (0, 0, -1.0), (0.025, 0.025, 1.6), m='accent', verts=6),
-                    part('ball', j['root'], (0, -1.0, 0.75), (0.2, 0.2, 0.2), m='accent')]
+    r.fx['beam'] = [part('ball', d, (0, 0, -0.3), (0.14, 0.14, 0.2), m='accent'),                       # the laser lights up at the tip
+                    part('cyl', d, (0, 0, -0.6), (0.02, 0.02, 0.6), m='accent', verts=6)]
     point = {'shoulder_r': (-1.5, 0, 0.1), 'elbow_r': -0.05, 'torso': (0, 0, -0.25), 'head': (0, 0, 0.15), 'shoulder_l': (-0.6, 0, 0.3),
              'elbow_l': -1.6}
     r.attack = lambda rig, t: keyed(rig, t, [
@@ -584,17 +594,28 @@ def contract_killer():
 
 
 def long_rifle():
+    # a sniper lost in a shaggy ghillie suit: a lumpy, leafy shape with a very long rail rifle
     r = std_rig()
     j = r.j
     CLOAK = '#3c4232/cloth'
+    TUFTS = ('#4a5238/cloth', '#5a5a34/cloth', '#3a4a2a/cloth')
     h = person(r, LITHE, '#2e3428/cloth', '#8d5a3c/cloth', legs='#2e3428/cloth')
     hood(h, CLOAK)
     part('box', h, (0.05, -0.12, 0.145), (0.06, 0.05, 0.05), m='dark', outline=0.006)                     # monocle scope
     part('ball', h, (0.05, -0.15, 0.145), (0.025, 0.012, 0.025), m='accent')
+    rnd = random.Random(7)
+    for k in range(7):                                                                                     # tufts on the hood
+        a = TAU * k / 7
+        part('ball', h, (0.2 * math.cos(a), 0.06 + 0.16 * math.sin(a), 0.22 + 0.05 * rnd.random()), (0.12, 0.12, 0.1),
+             m=TUFTS[k % 3], outline=0.008)
     t = j['torso']
     part('box', t, (0, 0.14, 0.15), (0.42, 0.06, 0.95), rot=(-8, 0, 0), m=CLOAK)                          # ghillie cloak
-    for x in (-0.15, -0.05, 0.05, 0.15):
-        part('box', t, (x, 0.17, -0.35), (0.08, 0.03, 0.3), rot=(-6, 0, x * 40), m='#4a5238/cloth')
+    for k in range(22):                                                                                    # shaggy tufts all over it
+        x, z = rnd.uniform(-0.26, 0.26), rnd.uniform(-0.4, 0.62)
+        part('ball', t, (x, 0.16 + 0.05 * rnd.random(), z), (0.16, 0.12, 0.16) if k % 3 else (0.2, 0.14, 0.12), m=TUFTS[k % 3], outline=0.008)
+    mirror(lambda s: part('ball', j['shoulder_' + ('l' if s > 0 else 'r')], (s * 0.04, 0.02, 0.06), (0.22, 0.24, 0.18), m=TUFTS[1], outline=0.008))
+    for tag in ('l', 'r'):
+        part('ball', j['hip_' + tag], (0, 0.05, -0.25), (0.17, 0.17, 0.3), m=TUFTS[2], outline=0.008)
     belt(r, LEATHER)
     gun(r, length=1.0, body='#2f343c/metal', stock=CLOAK, scope=True, bore=0.03)                         # a rail rifle, very long
     part('box', j['gun'], (0, -0.08, -0.9), (0.06, 0.06, 0.6), m='accent')
@@ -607,48 +628,69 @@ SH_SUIT, SH_WRAP, SH_ARMOR, SH_MASK = '#22202f/cloth', '#302d40/cloth', '#48445f
 
 
 def cutpurse():
-    r = std_rig()
+    # a short, scrappy street thief: hunched under a rust hood, a fat sack of loot on the back, a little knife
+    r = Rig(hip_height=0.76, shoulder_x=0.23, shoulder_z=0.46, hip_x=0.1, thigh=0.38, upper_arm=0.25, neck_z=0.56)
     j = r.j
-    h = person(r, LITHE, SH_WRAP, '#c49a7a/cloth', legs=SH_SUIT, head=1.18)
-    hood(h, SH_SUIT)
-    part('box', h, (0, -0.1, 0.07), (0.17, 0.05, 0.08), m=SH_WRAP)                                         # scarf over the mouth
-    belt(r, SH_ARMOR, 0.25)
-    part('box', j['hips'], (0.12, -0.08, -0.05), (0.09, 0.08, 0.1), m=LEATHER)                             # stolen purse
-    blade(r, 'r', length=0.22, width=0.04)
-    r.set_rest(shoulder_r=(-0.3, 0.1, 0), elbow_r=(-0.9, 0, 0), torso=0.12)
+    RUST = '#7a3428/cloth'
+    h = person(r, LITHE, '#5a4a3a/cloth', '#c49a7a/cloth', legs='#3a3430/cloth', head=1.25)
+    hood(h, RUST)
+    part('box', h, (0, -0.1, 0.07), (0.17, 0.05, 0.08), m=RUST)                                             # scarf over the mouth
+    belt(r, LEATHER, 0.25)
+    t = j['torso']
+    part('ball', t, (0.02, 0.22, 0.3), (0.36, 0.3, 0.4), m='#9a7a4c/cloth', smooth=True, outline=0.014)       # the loot sack
+    part('cone', t, (0.02, 0.22, 0.54), (0.12, 0.12, 0.12), m='#9a7a4c/cloth', verts=6)
+    part('ring', t, (0.02, 0.22, 0.5), (0.12, 0.12, 0.12), m=LEATHER, minor=0.2)
+    rod(t, (-0.12, -0.08, 0.45), (0.08, 0.12, 0.52), 0.02, m=LEATHER)                                       # its strap
+    for x, z in ((-0.08, 0.2), (0.1, 0.32), (0.0, 0.42)):                                                   # coins showing through
+        part('cyl', t, (x, 0.07, z), (0.06, 0.06, 0.015), rot=(80, 0, 0), m='accent', verts=8)
+    blade(r, 'r', length=0.2, width=0.04)
+    r.set_rest(shoulder_r=(-0.3, 0.1, 0), elbow_r=(-0.9, 0, 0), torso=0.35, head=-0.25, hip_l=-0.15, hip_r=-0.15, knee_l=0.3, knee_r=0.3)
     stab(r, lunge=0.3)
     return r, {'scale': 3.0, 'target': 1.25}
 
 
 def backstabber():
+    # low and coiled, a bone-white mask, two long reverse-grip knives and a red scarf streaming behind
     r = std_rig()
     j = r.j
-    h = person(r, LITHE, SH_SUIT, '#9a6e52/cloth', legs=SH_SUIT, eyes='accent')
-    hood(h, SH_WRAP, mask=SH_MASK)
+    RED = '#8a1e2a/cloth'
+    h = person(r, LITHE, SH_SUIT, '#9a6e52/cloth', legs=SH_SUIT)
+    hood(h, SH_WRAP, mask='#e4ded0/cloth')
+    mirror(lambda s: part('box', h, (s * 0.05, -0.127, 0.1), (0.05, 0.01, 0.015), rot=(0, 0, -12 * s), m='accent'))   # eye slits
     t = j['torso']
+    part('ring', t, (0, 0, 0.56), (0.24, 0.22, 0.16), m=RED, minor=0.24)
+    for k, ln in ((0, 0.75), (1, 0.6)):                                                                     # the scarf's tails
+        sc = r.add_joint(f'tail{k}', 'torso', (0.04 - 0.08 * k, 0.12, 0.56))
+        part('box', sc, (0, 0.18, -0.06), (0.07, ln, 0.02), rot=(-25 + 12 * k, 0, 8 - 16 * k), m=RED)
     part('box', t, (0, -0.1, 0.38), (0.22, 0.05, 0.18), m=SH_ARMOR)
-    mirror(lambda s: part('box', t, (s * 0.05, -0.128, 0.32), (0.1, 0.02, 0.02), rot=(0, -35 * s, 0), m='accent'))
     belt(r, SH_ARMOR, 0.25)
-    blade(r, 'r', length=0.3), blade(r, 'l', length=0.3)
-    r.set_rest(shoulder_r=(-0.4, 0.15, 0), elbow_r=(-1.0, 0, 0), shoulder_l=(-0.4, -0.15, 0), elbow_l=(-1.0, 0, 0), torso=0.2,
-               hip_l=-0.15, hip_r=-0.15, knee_l=0.25, knee_r=0.25)
+    blade(r, 'r', length=0.42), blade(r, 'l', length=0.42)
+    r.set_rest(shoulder_r=(-0.4, 0.15, 0), elbow_r=(-1.0, 0, 0), shoulder_l=(-0.4, -0.15, 0), elbow_l=(-1.0, 0, 0), torso=0.4,
+               head=-0.3, hip_l=-0.45, hip_r=-0.3, knee_l=0.7, knee_r=0.6)
     stab(r, both=True, lunge=0.35)
     return r, {'scale': 3.0, 'target': 1.25}
 
 
 def nightwatch():
+    # a warden of the dark streets: a high-collared slate cape to the knees, night goggles and a lantern at the hip
     r = std_rig()
     j = r.j
+    CAPE = '#3a4a66/cloth'
     h = person(r, FEMALE, SH_WRAP, '#b98a6e/cloth', legs=SH_SUIT)
     long_hair(h, '#121118/cloth')
     part('box', h, (0, -0.11, 0.145), (0.2, 0.04, 0.05), m='dark', outline=0.008)                         # night-vision goggles
     mirror(lambda s: part('cyl', h, (s * 0.05, -0.14, 0.145), (0.035, 0.035, 0.04), rot=(90, 0, 0), m='accent', verts=8))
     t = j['torso']
+    part('frustum', t, (0, 0.02, 0.6), (0.4, 0.34, 0.18), m=CAPE, verts=10)                                  # the high collar
+    part('box', t, (0, 0.13, 0.08), (0.5, 0.06, 1.0), rot=(-9, 0, 0), m=CAPE)                                # the cape
+    mirror(lambda s: part('box', t, (s * 0.24, 0.06, 0.1), (0.06, 0.16, 0.95), rot=(-6, 0, s * -6), m=CAPE))
     part('box', t, (0, -0.1, 0.36), (0.24, 0.05, 0.2), m=SH_ARMOR)
     part('box', t, (0.0, -0.11, 0.3), (0.04, 0.02, 0.45), rot=(0, 30, 0), m=LEATHER)                       # knife bandolier
-    for z in (0.22, 0.3, 0.38):
-        part('box', t, (0.06 - (z - 0.3) * 0.6, -0.13, z), (0.02, 0.01, 0.06), m='accent')
     belt(r, SH_ARMOR, 0.25)
+    lamp = r.add_joint('lamp', 'hips', (-0.2, -0.06, -0.05))                                               # the lantern
+    part('box', lamp, (0, 0, 0), (0.09, 0.09, 0.13), m=SH_ARMOR, outline=0.008)
+    part('ball', lamp, (0, 0, 0), (0.1, 0.1, 0.11), m='accent')
+    part('cone', lamp, (0, 0, 0.1), (0.1, 0.1, 0.06), m=SH_ARMOR, verts=6)
     throw(r)
     return r, {'scale': 3.0, 'target': 1.25}
 
@@ -656,18 +698,27 @@ def nightwatch():
 def smoke_dancer():
     r = std_rig()
     j = r.j
-    h = person(r, LITHE, '#3a3550/cloth', '#a8785a/cloth', legs=SH_SUIT)
-    short_hair(h, '#6a5aa0/cloth')
+    VIOLET = '#7a6a9e/cloth'
+    h = person(r, FEMALE, VIOLET, '#a8785a/cloth', legs='#4a4266/cloth')
+    long_hair(h, '#d8d2ee/cloth')                                                                          # silver-lilac hair
     part('box', h, (0, -0.1, 0.07), (0.17, 0.05, 0.08), m='#4a4560/cloth')
     t = j['torso']
     part('ring', t, (0, 0, 0.55), (0.24, 0.22, 0.18), m='#4a4560/cloth', minor=0.22)
     for k in range(3):                                                                                    # long trailing scarves
         sc = r.add_joint(f'scarf{k}', 'torso', ((k - 1) * 0.07, 0.1, 0.55))
         part('box', sc, (0, 0, -0.3), (0.06, 0.02, 0.6), rot=(-15, 0, (k - 1) * 10), m='#4a4560/cloth')
+    part('frustum', j['hips'], (0, 0, -0.12), (0.4, 0.36, 0.3), m=VIOLET, verts=10)                           # a short flared skirt
     belt(r, SH_ARMOR, 0.25)
     for tag in ('l', 'r'):                                                                                # smoke canisters
         part('cyl', j['elbow_' + tag], (0, 0, -0.32), (0.05, 0.05, 0.1), m=SH_ARMOR, verts=8)
         part('ring', j['elbow_' + tag], (0, 0, -0.32), (0.11, 0.11, 0.11), m='accent', minor=0.15)
+    # smoke always curling round her legs (it spins slowly), and a cloud thrown out when she strikes
+    curl = r.add_joint('curl', 'root', (0, 0, 0.12))
+    for k in range(9):
+        a = TAU * k / 9
+        part('ball', curl, (0.34 * math.cos(a), 0.34 * math.sin(a), 0.07 * math.sin(2 * a)), (0.2, 0.2, 0.14) if k % 2 else (0.15, 0.15, 0.11),
+             m='#9a96b8/cloth', smooth=True, outline=0)
+    r.tick.append(spin('curl', 0.5))
     ring = r.add_joint('smoke', 'root', (0, 0, 0.5))
     puffs = [part('ball', ring, (0.55 * math.cos(a), 0.55 * math.sin(a), 0.1 * math.sin(3 * a)), (0.22, 0.22, 0.18), m='#8a86a8/cloth',
                   smooth=True, outline=0) for a in [TAU * i / 7 for i in range(7)]]
@@ -681,20 +732,22 @@ def smoke_dancer():
 
 
 def nightblade():
-    r = std_rig()
+    # the tallest of the Shades: a horned hood, a long tattered cloak and a two-handed energy greatsword
+    r = Rig(hip_height=1.0, shoulder_x=0.28, shoulder_z=0.6, hip_x=0.12, thigh=0.5, upper_arm=0.32, neck_z=0.72)
     j = r.j
     h = person(r, LITHE, SH_SUIT, '#8a6248/cloth', legs=SH_SUIT, eyes='accent')
     hood(h, SH_WRAP, mask=SH_MASK)
-    part('cone', h, (0, 0.15, 0.27), (0.12, 0.12, 0.22), rot=(-60, 0, 0), m=SH_WRAP, verts=8, smooth=True)
+    for s in (1, -1):                                                                                       # swept-back horns
+        part('cone', h, (s * 0.12, 0.08, 0.3), (0.06, 0.06, 0.3), rot=(-55, s * 18, 0), m='#c8c2b4/cloth', verts=6)
     t = j['torso']
-    part('box', t, (0, -0.1, 0.38), (0.24, 0.05, 0.2), m=SH_ARMOR)
+    part('box', t, (0, -0.1, 0.38), (0.26, 0.05, 0.22), m=SH_ARMOR)
     part('box', t, (0, -0.128, 0.38), (0.12, 0.01, 0.025), m='accent')
-    for x, ln in ((-0.1, 0.7), (0, 0.8), (0.1, 0.62)):                                                    # tattered cloak
-        part('box', t, (x, 0.13, 0.5 - ln / 2), (0.1, 0.02, ln), rot=(-8, 0, x * 40), m=SH_WRAP)
-    mirror(lambda s: part('box', j['shoulder_' + ('l' if s > 0 else 'r')], (s * 0.02, 0, 0.03), (0.13, 0.15, 0.07), rot=(0, -20 * s, 0), m=SH_ARMOR))
-    blade(r, 'r', length=0.72, width=0.045)                                                               # a long energy blade
+    for x, ln in ((-0.16, 0.95), (-0.06, 1.15), (0.05, 1.05), (0.15, 0.85)):                              # a long tattered cloak
+        part('box', t, (x, 0.13, 0.55 - ln / 2), (0.11, 0.02, ln), rot=(-8, 0, x * 40), m=SH_WRAP)
+    mirror(lambda s: part('box', j['shoulder_' + ('l' if s > 0 else 'r')], (s * 0.03, 0, 0.04), (0.17, 0.18, 0.08), rot=(0, -25 * s, 0), m=SH_ARMOR))
+    blade(r, 'r', length=1.0, width=0.07)
     r.set_rest(shoulder_r=(-0.2, 0.2, 0), elbow_r=(-0.5, 0, 0), torso=0.1)
-    swing(r, lunge=0.35)
+    swing(r, lunge=0.4)
     return r, {'scale': 3.0, 'target': 1.25}
 
 
@@ -725,6 +778,7 @@ def pull_drone():
 
 
 def gravity_tech():
+    # three dark masses orbit her as she works, held by the coil pack on her back
     r = std_rig()
     j = r.j
     h = person(r, FEMALE, GR_SUIT, '#c8956f/cloth', legs=GR_SUIT)
@@ -738,6 +792,15 @@ def gravity_tech():
     g = j['elbow_r']                                                                                       # gravity gauntlet
     part('box', g, (0, 0, -0.16), (0.12, 0.12, 0.2), m=GR_ARMOR2)
     part('ring', g, (0, 0, -0.29), (0.15, 0.15, 0.15), m='accent', minor=0.12)
+    orb = r.add_joint('orbit', 'root', (0, 0, 1.05))
+    orb.rotation_euler = (0.35, 0, 0)
+    part('ring', orb, (0, 0, 0), (1.15, 1.15, 1.15), m='accent', minor=0.012, outline=0)
+    for k in range(3):
+        a = TAU * k / 3
+        part('ball', orb, (0.575 * math.cos(a), 0.575 * math.sin(a), 0), (0.16, 0.16, 0.16), m='#141422/metal', smooth=True, outline=0.01)
+        part('ring', orb, (0.575 * math.cos(a), 0.575 * math.sin(a), 0), (0.24, 0.24, 0.24), m='accent', minor=0.06)
+    r.set_rest(orbit=(0.35, 0, 0))
+    r.tick.append(spin('orbit', 1))
     cast(r, both=False)
     return r, {'scale': 3.0, 'target': 1.25}
 
@@ -876,18 +939,22 @@ def staff(r, length=1.4, top='leaf'):
 
 
 def thornkeeper():
+    # a healer in a long moss robe, a crown of glowing blossoms and a flowering staff
     r = std_rig()
     j = r.j
     h = person(r, FEMALE, RW_MOSS, '#8d5a3c/cloth', legs=RW_BARK)
     long_hair(h, '#4a6a2e/cloth')
-    for a in (-30, 0, 30):                                                                                  # a crown of thorns and leaves
-        part('cone', h, (0.14 * math.sin(math.radians(a)), -0.06 * math.cos(math.radians(a)), 0.27), (0.03, 0.03, 0.1), m=RW_BARK2, verts=4)
-    part('ring', h, (0, 0.0, 0.25), (0.23, 0.25, 0.2), m=RW_BARK2, minor=0.06)
-    part('gem', h, (0, -0.13, 0.27), (0.05, 0.03, 0.07), m='accent')
+    part('ring', h, (0, 0.0, 0.25), (0.25, 0.27, 0.2), m=RW_BARK2, minor=0.08)
+    for k in range(7):                                                                                       # the blossoms
+        a = math.radians(-150 + 50 * k)
+        part('ball', h, (0.14 * math.sin(a), -0.15 * math.cos(a), 0.28), (0.07, 0.07, 0.06), m='accent' if k % 2 == 0 else '#e8d8f0/cloth')
+    part('frustum', j['hips'], (0, 0.02, -0.38), (0.42, 0.38, 0.78), m=RW_MOSS, verts=12)                     # the robe, to the ankles
+    part('ring', j['hips'], (0, 0.02, -0.77), (0.42, 0.38, 0.2), m=RW_BARK2, minor=0.06, outline=0)
     t = j['torso']
-    part('box', t, (0, 0.12, 0.1), (0.36, 0.05, 0.8), rot=(-8, 0, 0), m=RW_MOSS)
+    part('box', t, (0, 0.12, 0.2), (0.36, 0.05, 0.6), rot=(-8, 0, 0), m=RW_MOSS)
     belt(r, RW_BARK)
-    staff(r, 1.3)
+    staff(r, 1.5)
+    part('ball', j['staff'], (0, 0, 0.78), (0.2, 0.2, 0.2), m='accent')                                       # a bloom at its head
     r.set_rest(shoulder_r=(-0.35, 0.15, 0), elbow_r=(-0.9, 0, 0))
     burst(r, (0, -0.3, 1.3), 0.25, ring=True)
     raise_ = {'shoulder_r': (-2.4, 0.1, 0), 'elbow_r': -0.3, 'shoulder_l': (-1.2, -0.2, 0), 'elbow_l': -0.5, 'head': -0.15}
@@ -923,36 +990,53 @@ def grove_guard():
 
 
 def briar_sower():
+    # a planter with a wide hat and a tall wicker basket on her back, sprouts already growing out of it
     r = std_rig()
     j = r.j
-    h = person(r, LITHE, '#4a5a3a/cloth', '#b07c5c/cloth', legs=RW_SUIT)
-    short_hair(h, '#5a3a20/cloth')
-    part('cyl', h, (0, 0.0, 0.25), (0.28, 0.28, 0.02), m='#6a5a3a/cloth', verts=12)                        # wide straw hat
-    part('cone', h, (0, 0.0, 0.3), (0.16, 0.16, 0.12), m='#6a5a3a/cloth', verts=12)
+    h = person(r, FEMALE, '#4a5a3a/cloth', '#b07c5c/cloth', legs=RW_SUIT)
+    long_hair(h, '#8a4a20/cloth')
+    part('cyl', h, (0, 0.0, 0.25), (0.42, 0.42, 0.02), m='#a08a50/cloth', verts=16)                        # a wide straw hat
+    part('cone', h, (0, 0.0, 0.32), (0.2, 0.2, 0.16), m='#a08a50/cloth', verts=12)
     t = j['torso']
     mirror(lambda s: part('box', t, (s * 0.12, -0.11, 0.25), (0.09, 0.06, 0.1), m=RW_BARK))                  # seed pouches
-    mirror(lambda s: part('ball', t, (s * 0.12, -0.15, 0.26), (0.03, 0.02, 0.03), m='accent'))
-    part('box', t, (0, 0.17, 0.34), (0.3, 0.14, 0.4), m=RW_BARK2, outline=0.012)                             # seed hopper
-    part('cyl', t, (0, 0.17, 0.58), (0.1, 0.1, 0.1), m='accent', verts=8)
+    part('frustum', t, (0, 0.22, 0.42), (0.34, 0.26, 0.62), rot=(-8, 0, 0), m='#8a6a3a/cloth', verts=10)        # the basket
+    for z in (0.22, 0.42, 0.62):
+        part('ring', t, (0, 0.22 - z * 0.14 + 0.06, z), (0.33 - (z - 0.2) * 0.1, 0.25, 0.2), rot=(-8, 0, 0), m=RW_BARK2, minor=0.06, outline=0)
+    for k, (x, y, hgt) in enumerate(((-0.08, 0.18, 0.3), (0.07, 0.25, 0.38), (0.0, 0.3, 0.24), (0.1, 0.16, 0.22))):   # sprouts
+        part('cyl', t, (x, y, 0.72 + hgt / 2), (0.025, 0.025, hgt), m='#3a6a2a/cloth', verts=5)
+        part('ball', t, (x, y, 0.72 + hgt), (0.11, 0.08, 0.07), m='#5a9a3a/cloth')
+        if k % 2 == 0:
+            part('ball', t, (x, y - 0.02, 0.74 + hgt), (0.05, 0.05, 0.05), m='accent')
     belt(r, RW_BARK)
     throw(r)
     return r, {'scale': 3.0, 'target': 1.25}
 
 
 def rootbinder():
+    # gaunt and stooped under great twig antlers, a bark mask, roots for fingers
     r = std_rig()
     j = r.j
     h = person(r, GAUNT, RW_SUIT, '#9a7050/cloth', legs=RW_BARK, eyes='accent')
     long_hair(h, '#1c2a18/cloth')
-    for s in (1, -1):                                                                                        # twig antlers
-        rod(h, (s * 0.08, 0.0, 0.25), (s * 0.2, 0.04, 0.45), 0.018, m=RW_BARK2)
-        part('gem', h, (s * 0.2, 0.04, 0.46), (0.05, 0.03, 0.07), m='accent')
-    for tag in ('l', 'r'):                                                                                   # roots winding up the arms
+    part('ball', h, (0, -0.08, 0.12), (0.2, 0.12, 0.2), m=RW_BARK2, outline=0.008)                           # bark mask
+    mirror(lambda s: part('ball', h, (s * 0.05, -0.14, 0.14), (0.035, 0.015, 0.025), m='accent'))
+    for s in (1, -1):                                                                                        # great twig antlers
+        rod(h, (s * 0.08, 0.0, 0.25), (s * 0.3, 0.05, 0.62), 0.024, m=RW_BARK2)
+        rod(h, (s * 0.18, 0.02, 0.42), (s * 0.4, 0.0, 0.48), 0.018, m=RW_BARK2)
+        rod(h, (s * 0.25, 0.04, 0.53), (s * 0.2, 0.12, 0.75), 0.016, m=RW_BARK2)
+        for tip in ((s * 0.3, 0.05, 0.63), (s * 0.41, 0.0, 0.49), (s * 0.2, 0.12, 0.76)):
+            part('gem', h, tip, (0.05, 0.03, 0.07), m='accent')
+    for tag in ('l', 'r'):                                                                                   # roots up the arms, root claws
         for k in range(3):
             part('ring', j['elbow_' + tag], (0, 0, -0.04 - 0.08 * k), (0.11, 0.11, 0.11), rot=(10 * k, 0, 0), m=RW_BARK2, minor=0.25)
-        part('gem', j['elbow_' + tag], (0, 0, -0.3), (0.05, 0.04, 0.07), m='accent')
+        for k in (-1, 0, 1):
+            part('cone', j['elbow_' + tag], (0.035 * k, 0, -0.36), (0.035, 0.035, 0.2), rot=(180, 12 * k, 0), m=RW_BARK2, verts=4)
     t = j['torso']
     part('box', t, (0, 0.12, 0.05), (0.36, 0.05, 0.85), rot=(-8, 0, 0), m=RW_MOSS)
+    for k in range(4):                                                                                       # roots trailing on the ground
+        a = math.radians(150 + 20 * k)
+        rod(j['root'], (0.12 * math.cos(a), 0.12 * math.sin(a) + 0.15, 0.02), (0.45 * math.cos(a), 0.45 * math.sin(a) + 0.15, 0.0), 0.022, m=RW_BARK2)
+    r.set_rest(torso=0.25, head=-0.15, shoulder_l=(-0.25, -0.1, 0), shoulder_r=(-0.25, 0.1, 0))
     spikes = [part('cone', j['root'], (0.25 * math.cos(a), -0.9 + 0.25 * math.sin(a), 0.0), (0.07, 0.07, 0.45), m=RW_BARK2, verts=5, base=True)
               for a in [TAU * i / 5 for i in range(5)]]
     r.fx['cast'] = spikes + [part('ring', j['root'], (0, -0.9, 0.03), (0.7, 0.7, 0.7), m='accent', minor=0.05)]
@@ -1159,13 +1243,19 @@ def glider():
 
 
 def ace():
+    # a dark, long-nosed delta jet with twin tails: bigger and meaner than the Glider
     r = flier(1.15)
     t = r.j['torso']
-    wing_craft(t, span=1.1, length=1.1, hull='#a8b4c4/metal')
-    part('box', t, (0, 0.2, 0.0), (0.03, 0.7, 0.03), m='accent')
-    # the pilot's head under the canopy: helmet and a glowing visor
-    part('ball', t, (0, -0.1, 0.17), (0.11, 0.12, 0.12), m=AE_SCARF, smooth=True)
-    part('box', t, (0, -0.15, 0.17), (0.09, 0.02, 0.03), m='accent')
+    HULL = '#3a4250/metal'
+    part('cone', t, (0, -0.72, 0), (0.18, 0.18, 0.6), rot=(90, 0, 0), m=HULL, verts=8)                        # long nose
+    part('cyl', t, (0, 0.0, 0), (0.22, 0.22, 0.9), rot=(90, 0, 0), m=HULL, verts=8)
+    mirror(lambda s: part('box', t, (s * 0.32, 0.12, -0.02), (0.6, 0.55, 0.035), rot=(0, s * -4, s * -32), m=HULL))      # delta wings
+    mirror(lambda s: part('box', t, (s * 0.5, 0.26, 0.0), (0.26, 0.06, 0.045), rot=(0, s * -4, s * -32), m='accent'))
+    mirror(lambda s: part('box', t, (s * 0.16, -0.42, 0.0), (0.24, 0.12, 0.03), rot=(0, 0, s * -20), m=HULL))           # canards
+    mirror(lambda s: part('box', t, (s * 0.14, 0.38, 0.2), (0.03, 0.28, 0.34), rot=(-25, s * 14, 0), m=HULL))           # twin tails
+    mirror(lambda s: part('box', t, (s * 0.15, 0.45, 0.33), (0.035, 0.1, 0.06), rot=(-25, s * 14, 0), m='accent'))
+    mirror(lambda s: part('cyl', t, (s * 0.08, 0.47, 0), (0.12, 0.12, 0.06), rot=(90, 0, 0), m='accent', verts=8))     # twin engines
+    part('ball', t, (0, -0.22, 0.12), (0.16, 0.34, 0.12), m='#7a2e2e/metal', smooth=True, outline=0.008)               # a red canopy
     r.fx['flash'] = [part('ball', t, (s * 0.25, -0.72, -0.02), (0.08, 0.22, 0.08), m='accent') for s in (1, -1)]
     float_moves(r, bob=0.05, lean=0.3, roll=0.15)
     r.attack = lambda rig, t: keyed(rig, t, [                                           # a strafing pass ending in a roll

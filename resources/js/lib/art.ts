@@ -4,8 +4,9 @@
  *
  *   resources/art/{champions|coaches|sponsors}/<id>/portrait.png   a bust, 3:3.5 (shown in pickers and the draft)
  *   resources/art/{champions|coaches|sponsors}/<id>/token.png      the piece on the board, square, centred
- *   resources/art/champions/<id>/<idle|move|attack|hit>.webp       animated board sprite: square frames side by side, the lit
- *                                                                  body on top and a white glow mask below (tools/sprites/render.py)
+ *   resources/art/champions/<id>/<idle|move|hit>.webp              animated board sprite: square frames side by side, the lit
+ *                                                                  body on top and a white glow mask below (tools/sprites/render.py),
+ *   resources/art/champions/<id>/attack-<u|ur|r|dr|d>.webp, aim.json  with the attack turned five ways, as the units' below
  *   resources/art/{coaches|sponsors}/<id>/emblem.png                the round badge shown beside a coach or sponsor, square
  *   resources/art/terrain/<plain|mountain|forest|reactor_core|energy_well|comms_array>.png   a hex tile
  *   resources/art/drone.png (+ drone-glow.png)                      a drone on the board; the glow mask takes the owner's colour
@@ -13,7 +14,9 @@
  *   resources/art/traps/<mine|snare>.png                            a hidden trap, as its owner (or a Communications Array) sees it
  *   resources/art/wall.png                                          a wall seen from above, along its length (4:1); turned to each edge
  *   resources/art/cards/<card id>.png                               card illustration, 8:5
- *   resources/art/units/<unit id>/<idle|move|attack|hit>.webp     a Gauntlet unit's animated sprite, laid out as the champion sprites
+ *   resources/art/units/<unit id>/<idle|move|hit>.webp            a Gauntlet unit's animated sprite, laid out as the champion sprites,
+ *   resources/art/units/<unit id>/attack-<u|ur|r|dr|d>.webp      with its attack turned five ways (up the screen to down)
+ *   resources/art/units/<unit id>/aim.json                         and where each of those fires from (render.py --aim)
  *   resources/art/unit-icons/<unit id>.svg                          Gauntlet unit icon, white on black, square (game-icons.net, CC BY 3.0: see /credits)
  *   resources/art/card-icons/<card id>.svg                          card icon, white on black, square (game-icons.net, CC BY 3.0: see /credits)
  */
@@ -30,6 +33,7 @@ const unitIcons: Record<string, string> = {};
 const structures: Record<string, string> = {};
 const traps: Record<string, string> = {};
 const unitSprites: Record<string, string> = {};
+const aimFiles = import.meta.glob('/resources/art/{units,champions}/*/aim.json', { eager: true, import: 'default' }) as Record<string, SpriteAim>;
 let drone: string | undefined;
 let droneGlowArt: string | undefined;
 let wall: string | undefined;
@@ -62,14 +66,42 @@ export const SPRITE_FRAMES = { idle: 8, move: 8, attack: 8, hit: 4 } as const;
 export type SpriteAction = keyof typeof SPRITE_FRAMES;
 /** Where the feet sit in a sprite frame, as a fraction of its height. */
 export const SPRITE_FEET = 0.861;
-/** A Champion's animated board sprite (one sheet per action), when every sheet exists. */
-const sheetsOf = (found: Record<string, string>, id: string): Record<SpriteAction, string> | undefined => {
-    const sheets = Object.fromEntries((Object.keys(SPRITE_FRAMES) as SpriteAction[]).map((a) => [a, found[`${id}/${a}`]]));
-    return Object.values(sheets).every(Boolean) ? (sheets as Record<SpriteAction, string>) : undefined;
-};
-export const spriteArt = (id: string): Record<SpriteAction, string> | undefined => sheetsOf(parts, id);
+/** The directions an attack is drawn in, as screen angles (degrees, y down) for a figure facing right; the boards
+ * mirror them for one facing left. */
+export const AIMS = { u: -90, ur: -45, r: 0, dr: 45, d: 90 } as const;
+export type AimKey = keyof typeof AIMS;
+export type SpriteSheet = Exclude<SpriteAction, 'attack'> | `attack-${AimKey}`;
+interface SpriteAim {
+    /** the attack frame its shot or spell first shows in (null: nothing leaves it, such as a swarm) */
+    fire: number | null;
+    /** where that frame fires from, per direction, as fractions of the frame from its top left */
+    muzzle: Record<AimKey, [number, number]> | null;
+}
+/** An animated board sprite: idle, move and hit, and the attack turned five ways (render.py --board --aim). */
+export interface AimedSprite extends SpriteAim {
+    sheets: Record<SpriteSheet, string>;
+}
+export const sheetFrames = (sheet: SpriteSheet): number => (sheet.startsWith('attack') ? SPRITE_FRAMES.attack : SPRITE_FRAMES[sheet as SpriteAction]);
+/** The sheet nearest a screen direction (degrees, y down, for a figure facing right). */
+export const nearestAim = (angle: number): AimKey =>
+    (Object.keys(AIMS) as AimKey[]).reduce((best, k) => (Math.abs(AIMS[k] - angle) < Math.abs(AIMS[best] - angle) ? k : best));
+const SHEETS: SpriteSheet[] = ['idle', 'move', 'hit', ...(Object.keys(AIMS) as AimKey[]).map((k) => `attack-${k}` as const)];
+function aimedSprites(found: Record<string, string>, folder: string): Record<string, AimedSprite> {
+    const out: Record<string, AimedSprite> = {};
+    for (const id of new Set(Object.keys(found).map((k) => k.split('/')[0]))) {
+        const sheets = Object.fromEntries(SHEETS.map((k) => [k, found[`${id}/${k}`]]));
+        const aim = aimFiles[`/resources/art/${folder}/${id}/aim.json`];
+        if (aim && Object.values(sheets).every(Boolean))
+            out[id] = { sheets: sheets as Record<SpriteSheet, string>, fire: aim.fire, muzzle: aim.muzzle };
+    }
+    return out;
+}
+const championSprites = aimedSprites(parts, 'champions');
+const unitSpriteCache = aimedSprites(unitSprites, 'units');
+/** A Champion's animated board sprite, when every sheet exists. */
+export const spriteArt = (id: string): AimedSprite | undefined => championSprites[id];
 /** A Gauntlet unit's animated sprite (summoned drones, barricades and sprouts included), when every sheet exists. */
-export const unitSpriteArt = (id: string): Record<SpriteAction, string> | undefined => sheetsOf(unitSprites, id);
+export const unitSpriteArt = (id: string): AimedSprite | undefined => unitSpriteCache[id];
 export const terrainArt = (terrainName: string): string | undefined => terrain[terrainName];
 export const droneArt = (): string | undefined => drone;
 /** White where a drone glows, filled with its owner's colour on the board. */
@@ -94,7 +126,7 @@ export const artFound = () => ({
     cards: Object.keys(cards),
     structures: Object.keys(structures),
     traps: Object.keys(traps),
-    unitSprites: [...new Set(Object.keys(unitSprites).map((k) => k.split('/')[0]))],
+    unitSprites: Object.keys(unitSpriteCache),
     drone: drone !== undefined,
     wall: wall !== undefined,
 });

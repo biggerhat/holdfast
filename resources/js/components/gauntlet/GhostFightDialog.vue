@@ -47,7 +47,7 @@ const result = computed(() => (props.fight.winner === 'b' ? 'Your board won' : p
                 >{{ result }}</span
             >
         </div>
-        <div class="mt-2 aspect-[4/3] max-h-[28rem] w-full rounded-lg border border-slate-800 bg-slate-950">
+        <div class="mx-auto mt-2 aspect-[8/9] w-full max-w-[min(40rem,62vh)] rounded-lg border border-slate-800 bg-slate-950">
             <ReplayBoard
                 :cells="cells"
                 :walls="fight.walls"

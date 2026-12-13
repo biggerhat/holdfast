@@ -2,6 +2,8 @@
 import {
     droneArt,
     droneGlow,
+    nearestAim,
+    sheetFrames,
     SPRITE_FEET,
     SPRITE_FRAMES,
     spriteArt,
@@ -11,6 +13,7 @@ import {
     tokenArt,
     trapArt,
     type SpriteAction,
+    type SpriteSheet,
 } from '@/lib/art';
 import { EMBLEMS, FILLED } from '@/lib/emblems';
 import { distance, hexCenter, hexPoints, parseKey } from '@/lib/hex';
@@ -148,13 +151,16 @@ watch(
                     flashing[p.seat] = id;
                     later(() => flashing[p.seat] === id && delete flashing[p.seat], 600);
                     act(p.seat, 'hit');
-                    // the player whose turn it is struck the blow: their Champion attacks, facing the one it hit
+                    // the player whose turn it is struck the blow: their Champion attacks, turned towards the one it hit
+                    // (the nearest of the five drawn directions, mirrored for the left)
                     const striker = props.players.find((s) => s.seat === props.activeSeat);
                     if (striker?.hex && striker.seat !== p.seat) {
-                        act(striker.seat, 'attack');
                         const from = parseKey(striker.hex);
-                        const dx = at.x - hexCenter(from.q, from.r, SIZE).x;
+                        const origin = hexCenter(from.q, from.r, SIZE);
+                        const dx = at.x - origin.x;
                         if (dx !== 0) facing[striker.seat] = dx > 0 ? 1 : -1;
+                        const aim = nearestAim((Math.atan2(at.y - origin.y, Math.abs(dx)) * 180) / Math.PI);
+                        act(striker.seat, 'attack', undefined, `attack-${aim}`);
                     }
                 }
             }
@@ -207,14 +213,15 @@ const token = (seat: number): string | undefined => (props.emblems?.[seat] ? tok
 // A Champion with a rendered sprite stands on its tile instead of the round token: it idles, walks while it moves,
 // attacks when it deals damage on its turn and flinches when hurt. The sheets hold the frames side by side with a
 // white glow mask under them, filled with the seat colour through an SVG mask (as the structures and drones are).
-// Sprites face right; each turns towards where it last went or struck. With reduced motion they stand still.
+// Sprites face right; each turns towards where it last went or struck, and an attack is drawn turned towards its target
+// (the nearest of five directions). With reduced motion they stand still.
 const sprite = (seat: number) => (props.emblems?.[seat] ? spriteArt(props.emblems[seat]) : undefined);
 const spriteSets = computed(() => {
     const ids = new Set(Object.values(props.emblems ?? {}));
     return [...ids].flatMap((id) => {
-        const sheets = spriteArt(id);
-        return sheets
-            ? (Object.keys(SPRITE_FRAMES) as SpriteAction[]).map((a) => ({ id, action: a, href: sheets[a], frames: SPRITE_FRAMES[a] }))
+        const art = spriteArt(id);
+        return art
+            ? (Object.entries(art.sheets) as [SpriteSheet, string][]).map(([sheet, href]) => ({ id, sheet, href, frames: sheetFrames(sheet) }))
             : [];
     });
 });
@@ -223,20 +230,25 @@ const SPRITE_FOOT_Y = 12; // where the feet stand, below the centre of the tile
 const SPRITE_BOX = { x: -SPRITE / 2, y: SPRITE_FOOT_Y - SPRITE * SPRITE_FEET, w: SPRITE, h: SPRITE };
 const FPS = 10;
 const tick = ref(0);
-const motion = reactive<Record<number, { action: SpriteAction; start: number; until: number }>>({});
+const motion = reactive<Record<number, { action: SpriteAction; sheet: SpriteSheet; start: number; until: number }>>({});
 const facing = reactive<Record<number, 1 | -1>>({});
-function act(seat: number, action: SpriteAction, ms = (SPRITE_FRAMES[action] * 1000) / FPS) {
+function act(
+    seat: number,
+    action: SpriteAction,
+    ms = (SPRITE_FRAMES[action] * 1000) / FPS,
+    sheet: SpriteSheet = action === 'attack' ? 'attack-r' : action,
+) {
     // a hit does not cut a walk short; an attack or a new walk replaces whatever was playing
     const now = motion[seat];
     if (action === 'hit' && now?.action === 'move' && now.until > Date.now()) return;
-    motion[seat] = { action, start: tick.value, until: Date.now() + ms };
+    motion[seat] = { action, sheet, start: tick.value, until: Date.now() + ms };
 }
-function spriteFrame(seat: number): { action: SpriteAction; frame: number } {
+function spriteFrame(seat: number): { sheet: SpriteSheet; frame: number } {
     const m = motion[seat];
-    if (!m || m.until <= Date.now() || reducedMotion) return { action: 'idle', frame: reducedMotion ? 0 : tick.value % SPRITE_FRAMES.idle };
+    if (!m || m.until <= Date.now() || reducedMotion) return { sheet: 'idle', frame: reducedMotion ? 0 : tick.value % SPRITE_FRAMES.idle };
     const n = SPRITE_FRAMES[m.action];
     const t = tick.value - m.start;
-    return { action: m.action, frame: m.action === 'move' ? t % n : Math.min(t, n - 1) };
+    return { sheet: m.sheet, frame: m.action === 'move' ? t % n : Math.min(t, n - 1) };
 }
 // turn towards the way a Champion moves; a new one faces the middle of the board
 const lastX: Record<number, number> = {};
@@ -331,8 +343,8 @@ const healthColour = (ratio: number): string => (ratio > 0.5 ? '#4ade80' : ratio
             </mask>
             <mask
                 v-for="sp in spriteSets"
-                :id="`${uid}-sp-${sp.id}-${sp.action}`"
-                :key="`${sp.id}-${sp.action}`"
+                :id="`${uid}-sp-${sp.id}-${sp.sheet}`"
+                :key="`${sp.id}-${sp.sheet}`"
                 maskUnits="userSpaceOnUse"
                 maskContentUnits="userSpaceOnUse"
                 x="0"
@@ -605,31 +617,37 @@ const healthColour = (ratio: number): string => (ratio > 0.5 ? '#4ade80' : ratio
                         :stroke="seatColour(ch.seat)"
                         :stroke-width="ch.seat === you ? 3 : 2"
                     />
-                    <g :transform="facing[ch.seat] === -1 ? 'scale(-1 1)' : undefined" class="pointer-events-none" data-testid="champion-sprite">
+                    <g
+                        v-for="f in [spriteFrame(ch.seat)]"
+                        :key="f.sheet"
+                        :transform="facing[ch.seat] === -1 ? 'scale(-1 1)' : undefined"
+                        class="pointer-events-none"
+                        data-testid="champion-sprite"
+                    >
                         <svg
                             :x="SPRITE_BOX.x"
                             :y="SPRITE_BOX.y"
                             :width="SPRITE_BOX.w"
                             :height="SPRITE_BOX.h"
-                            :viewBox="`${spriteFrame(ch.seat).frame} 0 1 1`"
-                            :data-action="spriteFrame(ch.seat).action"
+                            :viewBox="`${f.frame} 0 1 1`"
+                            :data-action="f.sheet"
                             overflow="hidden"
                         >
                             <image
-                                :href="sprite(ch.seat)![spriteFrame(ch.seat).action]"
+                                :href="sprite(ch.seat)!.sheets[f.sheet]"
                                 x="0"
                                 y="0"
-                                :width="SPRITE_FRAMES[spriteFrame(ch.seat).action]"
+                                :width="sheetFrames(f.sheet)"
                                 height="2"
                                 preserveAspectRatio="none"
                             />
                             <rect
                                 x="0"
                                 y="0"
-                                :width="SPRITE_FRAMES[spriteFrame(ch.seat).action]"
+                                :width="sheetFrames(f.sheet)"
                                 height="1"
                                 :fill="seatColour(ch.seat)"
-                                :mask="`url(#${uid}-sp-${emblems![ch.seat]}-${spriteFrame(ch.seat).action})`"
+                                :mask="`url(#${uid}-sp-${emblems![ch.seat]}-${f.sheet})`"
                             />
                         </svg>
                     </g>
