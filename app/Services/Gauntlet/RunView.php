@@ -35,7 +35,6 @@ final class RunView
             'boardSize' => $run->boardSize(),
             'boardRoom' => $run->boardRoom(),
             'walls' => $run->walls,
-            'wallsAllowed' => $run->wallsAllowed(),
             'opponent' => $run->opponent['label'] ?? null,
             'boss' => $run->opponent['boss'] ?? null,
             // 'fighting' from the moment a fight is played until the screen has shown it and collected it
@@ -62,8 +61,6 @@ final class RunView
             'rules' => [
                 'rerollCost' => $run->rerollCost(),
                 'freeRerolls' => $run->freeRerolls,
-                'rehearsals' => $run->effect('rehearsals'),
-                'rehearsalsLeft' => $run->rehearsalsLeft,
                 'xpCost' => $run->xpCost(),
                 'xpBought' => Rules::XP_BOUGHT,
                 'interest' => Rules::interest($run->gold, $run->maxInterest()),

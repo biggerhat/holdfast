@@ -44,6 +44,7 @@ const RULE_TEXT: Record<string, (n: number) => string> = {
     aura_guard_pct: (n) => `adjacent allies take ${n}% less damage`,
     opening_energy: (n) => `starts with +${n} Energy`,
     evade_pct: (n) => `${n}% of attacks against it miss`,
+    opening_stun: (n) => `starts the fight stunned for ${(n / 10).toFixed(1)} seconds`,
     opening_haste: (n) => `+${n}% attack speed for the first 5 seconds`,
     aura_energy: (n) => `adjacent allies gain ${n} Energy every second`,
     opening_crit: () => 'its first attack always crits',

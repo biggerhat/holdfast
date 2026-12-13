@@ -1,6 +1,37 @@
 [
     {
         "date": "2026-12-12",
+        "title": "No walls or test fights; Ghost Operator, Machine Oracle, Gravimetrist and Helix change how you play",
+        "summary": "Players no longer put up walls or run test fights, and two Coaches that only gave information now do something in the fight itself.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "You no longer build walls on your half. Bosses still bring their own, and an old saved board that has walls keeps them."
+            },
+            {
+                "tag": "Rules",
+                "text": "Test fights are gone: the Coaches that offered them (Ghost Operator, Machine Oracle) no longer have them."
+            },
+            {
+                "tag": "Balance",
+                "text": "Ghost Operator: Ambush. Enemy units start every fight stunned for 0.6 seconds and your units open 8% faster for five seconds. It still shows the enemy's units."
+            },
+            {
+                "tag": "Balance",
+                "text": "Machine Oracle: Foresight. 25% of the attacks against your units miss, rerolls cost 1 less, and units that fallen rivals gave back to the pool cost 1 less. The extra wall and the test fights are gone."
+            },
+            {
+                "tag": "Balance",
+                "text": "Gravimetrist: Fusion. Two copies of a unit up to tier 3 are enough to make it 2-star, and the pool gives the third. It no longer gives extra experience."
+            },
+            {
+                "tag": "Balance",
+                "text": "Helix Dynamics: Underdog Fund. Besides 1 more gold a round, each loss in a row (up to three) gives your units 4% more health for the next fight."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-12",
         "title": "New Champion portraits",
         "summary": "Every Champion has a new rendered portrait: a head-and-shoulders picture with a face, in place of the drawn bust.",
         "items": [

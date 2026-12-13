@@ -50,8 +50,8 @@ defineProps<{
                         from round 20 {{ rules.upgrades[20] }}%.
                     </li>
                     <li>
-                        A <strong>Coach</strong> changes how you decide: free rerolls, scouting the next opponent, test fights, extra board slots, or
-                        weakening what you fight.
+                        A <strong>Coach</strong> changes how you decide: free rerolls, scouting the next opponent, extra board slots, or weakening
+                        what you fight.
                     </li>
                     <li>
                         A <strong>Sponsor</strong> changes your money (starting gold, interest, win bonuses, discounts) and sometimes gears up your
@@ -84,8 +84,8 @@ defineProps<{
                     </li>
                     <li><strong>Merge.</strong> Three copies of a unit become one ★ unit, three of those a ★★: much stronger.</li>
                     <li>
-                        <strong>Place.</strong> Put units on your half of the hex board, and from round 3 build barricade walls on tile edges.
-                        Placement decides a lot of fights.
+                        <strong>Place.</strong> Put units on your half of the hex board. Where they stand decides a lot. Placement decides a lot of
+                        fights.
                     </li>
                     <li>
                         <strong>Fight.</strong> Both boards fight automatically against a bot team or a saved ghost of someone's earlier team. You

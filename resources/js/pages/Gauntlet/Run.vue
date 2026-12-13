@@ -14,7 +14,7 @@ import UnitDialog from '@/components/gauntlet/UnitDialog.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { useReplay } from '@/composables/useReplay';
 import { starText } from '@/lib/gauntlet';
-import { distance, edgeKey, parseKey } from '@/lib/hex';
+import { parseKey } from '@/lib/hex';
 import type { BattleEvent, SetupUnit, UnitState } from '@/lib/replay';
 import type { Fight, Held, PickInfo, RunState, Spot, TraitInfo, UnitInfo } from '@/types/gauntlet';
 import { Head, router, usePage } from '@inertiajs/vue3';
@@ -75,15 +75,12 @@ function send(action: Payload, options: { only?: string[]; after?: () => void } 
 
 // --- picking things up and putting them down -------------------------------------------------------------------
 const selected = ref<Spot | null>(null);
-const wallMode = ref(false);
-const wallFirst = ref<string | null>(null);
 const ownTiles = computed(() => props.cells.filter((c) => c.r >= 1).map((c) => c.key));
 const heldAt = (s: Spot): Held | null => (s.zone === 'bench' ? props.run.bench[s.ref] : (props.run.board[s.ref] ?? null));
 const selectedUnit = computed(() => (selected.value ? heldAt(selected.value) : null));
 const sellValue = computed(() => (selectedUnit.value ? props.units[selectedUnit.value.unit].tier * 3 ** (selectedUnit.value.star - 1) : 0));
 const clear = () => {
     selected.value = null;
-    wallFirst.value = null;
 };
 
 function onBench(i: number) {
@@ -100,7 +97,6 @@ function onBench(i: number) {
 
 function onHex(key: string) {
     if (over.value || dragged() || !ownTiles.value.includes(key)) return;
-    if (wallMode.value) return onWallTile(key);
     if (selected.value) {
         const from = selected.value;
         if (from.zone === 'board' && from.ref === key) return clear();
@@ -108,22 +104,6 @@ function onHex(key: string) {
     }
     if (props.run.board[key]) selected.value = { zone: 'board', ref: key };
 }
-
-function onWallTile(key: string) {
-    const first = wallFirst.value;
-    if (first === null || first === key || distance(first, key) !== 1) {
-        wallFirst.value = first === key ? null : key;
-        return;
-    }
-    const edge = edgeKey(first, key);
-    const standing = props.run.walls.includes(edge);
-    send({ type: standing ? 'remove_wall' : 'place_wall', edge }, { after: () => (wallFirst.value = null) });
-}
-
-const toggleWalls = () => {
-    wallMode.value = !wallMode.value;
-    clear();
-};
 
 /** Double-click a bench unit to put it on the first free tile of yours (not while another move is on its way). */
 function quickPlace(i: number) {
@@ -141,7 +121,7 @@ let justDragged = false;
 const dragged = () => justDragged;
 
 function onPointerDown(e: PointerEvent) {
-    if (e.pointerType === 'touch' || e.button !== 0 || over.value || wallMode.value) return;
+    if (e.pointerType === 'touch' || e.button !== 0 || over.value) return;
     const target = e.target as Element;
     const bench = target.closest<HTMLElement>('[data-bench]');
     const hex = target.closest<SVGElement>('[data-hex]');
@@ -208,15 +188,11 @@ const boardUnits = computed<UnitState[]>(() =>
         };
     }),
 );
-/** The tiles that take a click: in wall mode, once a tile is picked, only it and its neighbours. */
+/** The tiles that take a click: all of yours once a unit is picked up, else the ones that hold a unit. */
 const highlight = computed(() => {
-    if (wallMode.value) {
-        const first = wallFirst.value;
-        return new Set(first ? ownTiles.value.filter((k) => distance(first, k) <= 1) : ownTiles.value);
-    }
     return new Set(selected.value ? ownTiles.value : Object.keys(props.run.board));
 });
-const picked = computed(() => (wallMode.value ? wallFirst.value : selected.value?.zone === 'board' ? selected.value.ref : null));
+const picked = computed(() => (selected.value?.zone === 'board' ? selected.value.ref : null));
 const placed = computed(() => Object.keys(props.run.board).length);
 
 // --- fights, played on the board you deployed on --------------------------------------------------------------------
@@ -225,7 +201,7 @@ const placed = computed(() => Object.keys(props.run.board).length);
  * The server plays a fight and holds its result (`fight`); health, gold and the table only change when the replay has ended and
  * the screen asks for them (`collect`), so nothing is given away before the winner shows.
  */
-const stage = ref<'off' | 'real' | 'test' | 'again'>('off');
+const stage = ref<'off' | 'real' | 'again'>('off');
 const paid = ref(false);
 const shopOpen = ref(false);
 const statsOpen = ref(false);
@@ -245,10 +221,6 @@ const startReal = () => {
     shopOpen.value = false;
     clear();
 };
-const testFight = () =>
-    !props.run.offer &&
-    !props.run.event &&
-    send({ type: 'rehearse' }, { only: ['run', 'lastFight'], after: () => ((stage.value = 'test'), (shopOpen.value = false), clear()) });
 const ready = () =>
     !props.run.offer &&
     !props.run.event &&
@@ -290,7 +262,6 @@ watch(
 const verdict = computed(() => {
     const f = props.lastFight;
     if (!f) return '';
-    if (f.rehearsal) return f.winner === 'a' ? 'Would win' : f.winner === 'b' ? 'Would lose' : 'Would draw';
     if (f.winner === 'a') return 'Won';
     return f.winner === 'b' ? `Lost: ${f.damage} damage` : 'Drawn';
 });
@@ -502,11 +473,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                         <span v-if="surplus" class="text-amber-200" data-testid="surplus"
                             >{{ surplus }} over the limit: bench {{ surplus === 1 ? 'one' : surplus }} to fight.</span
                         >
-                        <template v-if="wallMode"
-                            >Wall mode: pick one of your tiles, then a lit neighbour, to put a wall on the edge between them (again to take it
-                            down).</template
-                        >
-                        <template v-else>Drag a unit, or pick it up and then choose a tile or bench slot. Drop one on the shop to sell it.</template>
+                        Drag a unit, or pick it up and then choose a tile or bench slot. Drop one on the shop to sell it.
                     </p>
                     <p
                         v-if="error"
@@ -557,27 +524,6 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                             @click="selected && send({ type: 'sell', from: selected }, { after: clear })"
                         >
                             Sell{{ selectedUnit ? ` · ${sellValue}` : '' }}
-                        </button>
-                        <button
-                            v-if="run.rules.rehearsals > 0"
-                            type="button"
-                            class="rounded-sm border border-slate-600 px-3 py-2 text-sm uppercase hover:bg-slate-800 disabled:opacity-40"
-                            :disabled="over || busy || run.rules.rehearsalsLeft === 0 || placed === 0"
-                            data-testid="test-fight"
-                            @click="testFight"
-                        >
-                            Test fight · {{ run.rules.rehearsalsLeft }} left
-                        </button>
-                        <button
-                            type="button"
-                            class="rounded-sm border px-3 py-2 text-sm uppercase hover:bg-slate-800 disabled:opacity-40"
-                            :class="wallMode ? 'border-amber-300 text-amber-300' : 'border-slate-600'"
-                            :disabled="over || run.wallsAllowed === 0"
-                            :title="run.wallsAllowed === 0 ? 'Walls come in from round 3' : ''"
-                            data-testid="walls"
-                            @click="toggleWalls"
-                        >
-                            Walls {{ run.walls.length }}/{{ run.wallsAllowed }}
                         </button>
                         <button
                             v-if="run.history.length && !over"

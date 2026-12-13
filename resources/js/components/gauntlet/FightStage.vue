@@ -35,7 +35,7 @@ const sides = computed(() => {
 <template>
     <section class="space-y-3" data-testid="fight" aria-label="Fight">
         <div class="flex flex-wrap items-baseline justify-between gap-x-4">
-            <h2 class="text-xl font-bold">{{ fight.rehearsal ? 'Test fight, round' : 'Round' }} {{ fight.round }}: {{ fight.opponent }}</h2>
+            <h2 class="text-xl font-bold">Round {{ fight.round }}: {{ fight.opponent }}</h2>
             <span
                 v-if="revealed"
                 class="font-bold"

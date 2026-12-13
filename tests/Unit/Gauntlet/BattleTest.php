@@ -314,3 +314,24 @@ it('makes an Engineer\'s summons more and stronger', function () {
 
     expect(array_slice($spawns, 0, 2))->toHaveCount(2)->and($spawns[0]['max_hp'])->toBe(150);
 });
+
+it('starts a unit stunned for the ticks an opening stun says, and does not move it until they pass', function () {
+    $reg = registryOf([unitDef('grunt', ['stats' => ['range' => 1]]), unitDef('walker', ['stats' => ['hp' => 500, 'attack' => 0]])]);
+    $walker = fn (array $extra) => ['unit' => 'walker', 'hex' => '0,-3', 'star' => 1, ...$extra];
+    $firstMove = fn (array $enemy) => collect(Battle::run(Arena::standard(), [put('grunt', '0,3')], [$enemy], $reg)->events)->first(fn ($e) => $e['type'] === 'move' && $e['id'] === 2)['t'];
+
+    $stunned = Battle::run(Arena::standard(), [put('grunt', '0,3')], [$walker(['bonus' => ['opening_stun' => 15]])], $reg)->events;
+
+    expect(ofType($stunned, 'status')[0])->toMatchArray(['t' => 0, 'kind' => 'stun', 'ticks' => 15, 'id' => 2])
+        ->and($firstMove($walker(['bonus' => ['opening_stun' => 15]])))->toBeGreaterThanOrEqual(15)
+        ->and($firstMove($walker([])))->toBeLessThan(15);
+});
+
+it('lets 10 in 100 attacks miss a unit with evade 10, from the seed', function () {
+    $reg = registryOf([unitDef('grunt', ['stats' => ['hp' => 5000, 'attack' => 1, 'attack_interval' => 1]]), unitDef('dummy', ['stats' => ['hp' => 5000, 'attack' => 0]])]);
+    $r = Battle::run(Arena::standard(), [put('grunt', '0,-1')], [['unit' => 'dummy', 'hex' => '0,-2', 'star' => 1, 'bonus' => ['evade_pct' => 10]]], $reg);
+    $hits = ofType($r->events, 'damage');
+    $misses = count(array_filter($hits, fn ($e) => ! empty($e['evade'])));
+
+    expect($misses)->toBeGreaterThan(0)->toBeLessThan(count($hits) / 3);
+});

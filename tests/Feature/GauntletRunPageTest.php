@@ -47,7 +47,7 @@ it('shows the player their own run', function () {
         ->component('Gauntlet/Run')
         ->where('uuid', $game->uuid)
         ->where('run.round', 1)->where('run.hp', 40)->where('run.gold', 5)->where('run.level', 2)->where('run.boardSize', 2)
-        ->has('run.shop', 5)->has('run.bench', 9)->where('run.board', [])->where('run.wallsAllowed', 0)
+        ->has('run.shop', 5)->has('run.bench', 9)->where('run.board', [])
         ->has('units', 38)->has('traitInfo')->has('cells', 37)
         // the fight is large and comes only when asked for
         ->missing('lastFight'));
@@ -84,7 +84,6 @@ it('says what the rules say when an action is refused, and changes nothing', fun
     $before = $game->fresh()->state;
 
     holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 3], 'to' => ['zone' => 'board', 'ref' => '0,1']])->assertRedirect()->assertSessionHasErrors(['action' => 'There is nothing there to move.']);
-    holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'place_wall', 'edge' => '0,1|0,2'])->assertSessionHasErrors('action');
 
     expect($game->fresh()->state)->toBe($before);
 });
@@ -206,23 +205,14 @@ it('tells a signed-in player by email that the next round is open', function () 
     });
 });
 
-it('lets a Ghost Operator run test fights and sends the latest one when asked', function () {
+it('shows a Ghost Operator the opponent they face', function () {
     $this->post(route('gauntlet.runs.start'), ['commander' => 'warden', 'coach' => 'ghost-operator', 'sponsor' => 'helix-dynamics']);
     $game = Game::query()->latest('id')->first();
     $seat = $game->seats()->first();
-    $headers = ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()), 'X-Inertia-Partial-Component' => 'Gauntlet/Run', 'X-Inertia-Partial-Data' => 'run,lastFight'];
-
-    holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'rehearse'])->assertSessionHasNoErrors();
+    $headers = ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()), 'X-Inertia-Partial-Component' => 'Gauntlet/Run', 'X-Inertia-Partial-Data' => 'run'];
 
     $page = holding($game, $seat->token)->withHeaders($headers)->get(route('gauntlet.runs.show', $game))->json('props');
-    expect($page['lastFight']['rehearsal'])->toBeTrue()->and($page['run']['rules']['rehearsalsLeft'])->toBe(Picks::default()->find('coaches', 'ghost-operator')['effects']['rehearsals'] - 1)->and($page['run']['history'])->toBe([])
-        ->and($page['run']['scouted'])->not->toBeNull();
-});
-
-it('refuses a test fight to any other Coach', function () {
-    [$game, $seat] = newRun();
-
-    holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'rehearse'])->assertSessionHasErrors(['action' => 'Your Coach does not offer test fights.']);
+    expect($page['run']['scouted'])->not->toBeNull();
 });
 
 it('gives the start page each Commander\'s units, cheapest first, with the names to show them', function () {

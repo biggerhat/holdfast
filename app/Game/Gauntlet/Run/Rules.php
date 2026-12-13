@@ -122,12 +122,6 @@ final class Rules
         return $percent;
     }
 
-    /** Barricade segments a player may keep standing: none at first, one from round 3, two from round 10. */
-    public static function wallsAllowed(int $round): int
-    {
-        return $round >= 10 ? 2 : ($round >= 3 ? 1 : 0);
-    }
-
     /** What a unit of this tier and stars sells for: everything it cost. */
     public static function sellValue(int $tier, int $star): int
     {

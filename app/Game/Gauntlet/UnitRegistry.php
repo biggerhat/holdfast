@@ -13,8 +13,11 @@ final class UnitRegistry
     public const RULES = [
         'revive_pct', 'leap', 'swarm_pct', 'cast_stun', 'melee_guard', 'regen_pm', 'thorns_pct', 'opening_ward_pct', 'splash_pct',
         'pierce_pct', 'wounded_bonus_pct', 'wound_on_hit', 'kill_attack_pct', 'ramp_pct', 'lifesteal_pct', 'low_ward_pct',
-        'aura_guard_pct', 'opening_energy', 'evade_pct', 'opening_haste', 'aura_energy', 'opening_crit', 'cast_refund', 'slow_aura_pct', 'summon_pct', 'summon_extra',
+        'aura_guard_pct', 'opening_energy', 'evade_pct', 'opening_haste', 'aura_energy', 'opening_crit', 'cast_refund', 'slow_aura_pct', 'summon_pct', 'summon_extra', 'opening_stun',
     ];
+
+    /** The rules a Coach or Sponsor may also put on every unit you fight. */
+    public const ENEMY_RULES = ['opening_stun'];
 
     /** A `bonus` key that starts with this and names a trait (`counts_hunter`) makes that trait count for more units, if one is on the board. */
     public const COUNTS = 'counts_';

@@ -86,7 +86,6 @@ export interface RunState {
     /** units that may stand on the board while shopping (a fight needs boardSize or fewer) */
     boardRoom: number;
     walls: string[];
-    wallsAllowed: number;
     opponent: string | null;
     /** 'fighting' from the moment a fight is played until the screen has shown it and collected it */
     phase: 'shop' | 'fighting';
@@ -112,8 +111,6 @@ export interface RunState {
     history: { round: number; winner: 'a' | 'b' | 'draw'; damage: number }[];
     traits: { id: string; count: number; reached: number; next: number | null }[];
     rules: {
-        rehearsals: number;
-        rehearsalsLeft: number;
         freeRerolls: number;
         rerollCost: number;
         xpCost: number;
@@ -136,8 +133,6 @@ export interface Fight {
     winner: 'a' | 'b' | 'draw';
     damage?: number;
     hp?: number;
-    /** a test fight: nothing was at stake */
-    rehearsal?: boolean;
     /** gold the round paid after a real fight */
     income?: number | null;
     walls: string[];

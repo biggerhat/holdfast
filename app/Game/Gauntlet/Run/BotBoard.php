@@ -118,7 +118,7 @@ final class BotBoard
             $units[] = ['unit' => $pick['unit'], 'hex' => $zone[$i]->key(), 'star' => $pick['star']];
         }
 
-        return ['label' => (Picks::default()->find('commanders', $theme)['name'] ?? ucfirst($theme)).' squad', 'units' => $units, 'walls' => self::walls($seed, $round, $key)];
+        return ['label' => (Picks::default()->find('commanders', $theme)['name'] ?? ucfirst($theme)).' squad', 'units' => $units, 'walls' => []];
     }
 
     /**
@@ -148,28 +148,5 @@ final class BotBoard
         }
 
         return $out;
-    }
-
-    /** @return list<string> */
-    private static function walls(int $seed, int $round, int $key): array
-    {
-        $allowed = Rules::wallsAllowed($round);
-        if ($allowed === 0 || Rand::draw($seed, $key + 90, 2) === 0) {
-            return [];
-        }
-        $zone = array_map(fn (Hex $h) => $h->key(), Arena::zone('b'));
-        $edges = [];
-        foreach (Arena::zone('b') as $hex) {
-            foreach (range(0, 5) as $dir) {
-                $next = $hex->neighbor($dir);
-                if (in_array($next->key(), $zone, true)) {
-                    $edges[HexMap::edgeKey($hex, $next)] = true;
-                }
-            }
-        }
-        $edges = array_keys($edges);
-        sort($edges);
-
-        return [$edges[Rand::draw($seed, $key + 91, count($edges))]];
     }
 }

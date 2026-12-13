@@ -87,7 +87,7 @@ it('refuses what the rules refuse', function (array $action, string $message, ?C
     'moving nothing' => [['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 0], 'to' => ['zone' => 'board', 'ref' => '0,1']], 'nothing there', null],
     'the other side of the board' => [['type' => 'move', 'from' => ['zone' => 'bench', 'ref' => 0], 'to' => ['zone' => 'board', 'ref' => '0,-1']], 'own half', fn (RunEngine $r) => $r->bench[0] = ['unit' => 'husk', 'star' => 1]],
     'an unknown action' => [['type' => 'dance'], 'Unknown action', null],
-    'a walls before round 3' => [['type' => 'place_wall', 'edge' => '0,1|0,2'], 'round 3', null],
+    'putting up a wall' => [['type' => 'place_wall', 'edge' => '0,1|0,2'], 'Unknown action', null],
 ]);
 
 it('refuses another seat and a finished run', function () {
@@ -194,21 +194,6 @@ it('rerolls into a new shop and levels up on bought experience', function () {
     expect(fn () => $run->act(1, ['type' => 'buy_xp']))->toThrow(RuleViolation::class, 'top level');
 });
 
-it('lets a player put up walls on their own half from round 3, up to the limit', function () {
-    $run = RunEngine::start(3);
-    $run->round = 3;
-
-    $run->act(1, ['type' => 'place_wall', 'edge' => '0,1|0,2']);
-    expect($run->walls)->toBe(['0,1|0,2']);
-    expect(fn () => $run->act(1, ['type' => 'place_wall', 'edge' => '1,1|1,2']))->toThrow(RuleViolation::class, 'all the walls');
-
-    $run->act(1, ['type' => 'remove_wall', 'edge' => '0,2|0,1']);
-    expect($run->walls)->toBe([]);
-
-    expect(fn () => $run->act(1, ['type' => 'place_wall', 'edge' => '0,0|0,1']))->toThrow(RuleViolation::class, 'own half')
-        ->and(fn () => $run->act(1, ['type' => 'place_wall', 'edge' => '0,1|2,1']))->toThrow(RuleViolation::class, 'neighbouring');
-});
-
 it('fights the opponent when ready, pays out, and starts the next round', function () {
     $run = RunEngine::start(5);
     $run->gold = 23;
@@ -280,15 +265,14 @@ it('makes the same opponent for the same seed and round, and a legal one every r
         expect($board)->toBe(BotBoard::build(99, $round, $registry))
             ->and(count($board['units']))->toBeGreaterThan(0)->toBeLessThanOrEqual($level)
             ->and(array_diff($tiles, $zone))->toBe([])->and(array_unique($tiles))->toHaveCount(count($tiles))
-            ->and(count($board['walls']))->toBeLessThanOrEqual(Rules::wallsAllowed($round));
+            ->and($board['walls'])->toBe([]);
     }
 });
 
 it('does the sums of the economy', function () {
     expect(Rules::interest(0))->toBe(0)->and(Rules::interest(25))->toBe(2)->and(Rules::interest(500))->toBe(5)
         ->and(Rules::streakBonus(1))->toBe(0)->and(Rules::streakBonus(-2))->toBe(1)->and(Rules::streakBonus(5))->toBe(2)->and(Rules::streakBonus(-9))->toBe(3)
-        ->and(Rules::sellValue(2, 1))->toBe(2)->and(Rules::sellValue(2, 3))->toBe(18)
-        ->and(Rules::wallsAllowed(2))->toBe(0)->and(Rules::wallsAllowed(3))->toBe(1)->and(Rules::wallsAllowed(10))->toBe(2);
+        ->and(Rules::sellValue(2, 1))->toBe(2)->and(Rules::sellValue(2, 3))->toBe(18);
 });
 
 // --- the Commander, Coach and Sponsor -----------------------------------------------------------------------------
@@ -360,14 +344,10 @@ it('gives the Commander coach one free reroll a round that does not cost gold', 
     expect($run->freeRerolls)->toBe(1);
 });
 
-it('makes rerolls cheaper, the board bigger and walls more plentiful as the Coach says', function () {
+it('makes rerolls cheaper and the board bigger as the Coach says', function () {
     expect(picked(coach: 'machine-oracle')->rerollCost())->toBe(Rules::REROLL_COST - 1)
         ->and(picked(coach: 'celebrity-general')->boardSize())->toBe(Rules::START_LEVEL + 1)
-        ->and(picked(coach: 'machine-oracle')->wallsAllowed())->toBe(0)
         ->and(RunEngine::start(1)->boardSize())->toBe(Rules::START_LEVEL);
-
-    $oracle = RunEngine::fromArray([...picked(coach: 'machine-oracle')->toArray(), 'round' => 3]);
-    expect($oracle->wallsAllowed())->toBe(2);
 });
 
 it('lets the board hold the extra unit the Coach gives', function () {
@@ -548,32 +528,7 @@ it('says so when a Commander rises, and only a run with picks has one', function
         ->and($round(null))->not->toContain('commander_rank');
 });
 
-// --- test fights and a weakened enemy ---------------------------------------------------------------------------------
-
-it('lets only the Ghost Operator test the coming fight, a few times a round, and shows the same fight', function () {
-    expect(fn () => picked()->act(1, ['type' => 'rehearse']))->toThrow(RuleViolation::class, 'does not offer');
-
-    $run = picked(coach: 'ghost-operator');
-    $state = $run->toArray();
-    $state['board'] = ['-3,1' => ['unit' => 'ram-frame', 'star' => 1]];
-    $run = RunEngine::fromArray($state);
-    $before = $run->toArray();
-
-    $tests = $run->effect('rehearsals');
-    $first = $run->act(1, ['type' => 'rehearse'])[0];
-
-    expect($tests)->toBeGreaterThanOrEqual(2)->and($first->type)->toBe('rehearsal')->and($first->data['left'])->toBe($tests - 1)->and($first->data['rehearsal'])->toBeTrue();
-    // nothing but the count of tests changed
-    $after = $run->toArray();
-    expect([...$after, 'rehearsals_left' => $tests])->toBe($before);
-    foreach (range(2, $tests) as $_) {
-        $run->act(1, ['type' => 'rehearse']);
-    }
-    expect(fn () => $run->act(1, ['type' => 'rehearse']))->toThrow(RuleViolation::class, 'No test fights left');
-
-    $fight = collect($run->act(1, ['type' => 'ready']))->firstWhere('type', 'fight')->data;
-    expect($fight['events'])->toBe($first->data['events'])->and($run->rehearsalsLeft)->toBe($tests);
-});
+// --- a weakened enemy ------------------------------------------------------------------------------------------------
 
 it('has the Saboteur weaken every enemy unit in the fight', function () {
     $hp = function (string $coach) {
@@ -983,4 +938,60 @@ it('weakens a boss further for the Saboteur than an ordinary opponent', function
     $hp = fn (array $setup) => collect($setup)->firstWhere('side', 'b')['max_hp'];
 
     expect($hp($vsBoss))->toBeLessThan($hp($vsOther));
+});
+
+it('gives the Ghost Operator an ambush and the Machine Oracle foresight', function () {
+    $ghost = Picks::default()->find('coaches', 'ghost-operator');
+    $oracle = Picks::default()->find('coaches', 'machine-oracle');
+
+    expect($ghost['enemy'])->toBe(['opening_stun' => 6])->and($ghost['bonus'])->toHaveKey('opening_haste')
+        ->and($oracle['bonus'])->toBe(['evade_pct' => 25])->and($oracle['effects'])->not->toHaveKey('extra_wall');
+
+    $run = picked(coach: 'machine-oracle');
+    expect($run->bonusFor())->toMatchArray(['evade_pct' => 25]);
+});
+
+it('lets a Gravimetrist make a 2-star from two copies, taking the third from the pool', function () {
+    $held = fn (string $coach) => (function () use ($coach) {
+        $state = picked(coach: $coach)->toArray();
+        $state['shop'] = ['husk', null, null, null, null];
+        $state['bench'][0] = ['unit' => 'husk', 'star' => 1];
+        $state['gold'] = 20;
+        $run = RunEngine::fromArray($state);
+        $pool = $run->toArray()['pool']['husk'] ?? null;
+        $run->act(1, ['type' => 'buy', 'slot' => 0]);
+
+        return [$run, $pool];
+    })();
+
+    [$fusion, $before] = $held('gravimetrist');
+    [$plain] = $held('commander');
+    $stars = fn (RunEngine $r) => array_values(array_filter(array_map(fn ($u) => $u['star'] ?? null, [...$r->bench, ...array_values($r->board)])));
+
+    expect($stars($fusion))->toBe([2])->and($stars($plain))->toBe([1, 1])
+        // the third copy came out of the pool
+        ->and($fusion->toArray()['pool']['husk'])->toBe($before - 1);
+});
+
+it('sells a Machine Oracle what fallen rivals gave back for 1 less', function () {
+    $run = picked(coach: 'machine-oracle');
+    $tier = fn (string $u) => $run->unitCost($u);
+    $base = $tier('husk');
+    $run->salvage = ['husk' => 2];
+
+    expect($run->unitCost('husk'))->toBe(max(1, $base - 1))->and($run->unitCost('ram-frame'))->toBe($tier('ram-frame'));
+    $run->salvage = [];
+    expect($run->unitCost('husk'))->toBe($base);
+});
+
+it('gives Helix Dynamics health for each loss in a row, up to three', function () {
+    $run = picked(sponsor: 'helix-dynamics');
+    $hp = function (int $streak) use ($run) {
+        $run->streak = $streak;
+
+        return (new ReflectionMethod($run, 'commanderBonus'))->invoke($run, 'husk')['hp_pct'] ?? 0;
+    };
+    $none = $hp(0);
+
+    expect($hp(-1))->toBe($none + 4)->and($hp(-3))->toBe($none + 12)->and($hp(-7))->toBe($none + 12)->and($hp(2))->toBe($none);
 });

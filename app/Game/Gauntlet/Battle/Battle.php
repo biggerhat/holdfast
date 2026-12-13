@@ -1001,6 +1001,12 @@ final class Battle
                 $this->status($c, 'haste', 50, 0, $haste);
             }
         }
+        foreach ($this->units as $c) {
+            $stun = $c->rules['opening_stun'] ?? 0;
+            if ($stun > 0) {
+                $this->status($c, 'stun', $stun, 0);
+            }
+        }
         $leapers = array_values(array_filter($this->units, fn (Combatant $c) => ($c->rules['leap'] ?? 0) > 0));
         usort($leapers, fn (Combatant $x, Combatant $y) => [self::relative($x->side, $x->hex), $x->side] <=> [self::relative($y->side, $y->hex), $y->side]);
         foreach ($leapers as $c) {
