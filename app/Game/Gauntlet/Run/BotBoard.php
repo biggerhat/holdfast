@@ -60,11 +60,27 @@ final class BotBoard
         $own = array_values(array_filter($all, fn (array $u) => $u['theme'] === $theme));
         $tierOf = fn (string $unit) => $registry->unit($unit)['tier'];
 
-        // a full board of the cheapest units there are, leaning toward the opponent's theme
+        // a full board of the cheapest units there are, leaning toward the opponent's theme. Like a player's, it fields different
+        // units (copies merge into stars instead): a unit it already has is taken again only when nothing else of that tier is left
         $cheapest = min(array_column($all, 'tier'));
         $picks = [];
+        $fresh = function (array $list, array $picks): array {
+            $used = array_count_values(array_column($picks, 'unit'));
+            for ($cap = 1; $cap <= 8; $cap++) {
+                $left = array_values(array_filter($list, fn (array $u) => ($used[$u['id']] ?? 0) < $cap));
+                if ($left !== []) {
+                    return $left;
+                }
+            }
+
+            return $list;
+        };
         for ($i = 0; $i < $level; $i++) {
-            $from = array_values(array_filter(Rand::draw($seed, $key + 20 + $i, 100) < 60 ? $own : $all, fn (array $u) => $u['tier'] === $cheapest)) ?: array_values(array_filter($all, fn (array $u) => $u['tier'] === $cheapest));
+            $tierOne = fn (array $list) => array_values(array_filter($list, fn (array $u) => $u['tier'] === $cheapest));
+            $leaning = Rand::draw($seed, $key + 20 + $i, 100) < 60 ? $fresh($tierOne($own), $picks) : [];
+            // the theme's own units are preferred only while it still has one the board does not field
+            $usedIds = array_column($picks, 'unit');
+            $from = array_values(array_filter($leaning, fn (array $u) => ! in_array($u['id'], $usedIds, true))) ?: $fresh($tierOne($all), $picks);
             $picks[] = ['unit' => $from[Rand::draw($seed, $key + 40 + $i, count($from))]['id'], 'star' => 1];
         }
 
@@ -81,7 +97,11 @@ final class BotBoard
                 $unit = $picks[$i];
                 $tier = $tierOf($unit['unit']);
                 if ($tier < $topTier) {
-                    $next = array_values(array_filter($own, fn (array $u) => $u['tier'] === $tier + 1)) ?: array_values(array_filter($all, fn (array $u) => $u['tier'] === $tier + 1));
+                    $others = $picks;
+                    unset($others[$i]);
+                    $usedIds = array_column($others, 'unit');
+                    $up = fn (array $list) => array_values(array_filter($list, fn (array $u) => $u['tier'] === $tier + 1 && ! in_array($u['id'], $usedIds, true)));
+                    $next = $up($own) ?: $up($all) ?: array_values(array_filter($all, fn (array $u) => $u['tier'] === $tier + 1));
                     if ($next === []) {
                         continue;
                     }
@@ -124,15 +144,16 @@ final class BotBoard
     }
 
     /**
-     * Gear for a made-up board: from round 4 a few items, one slot at a time across the units (weapons first), about as many
-     * as a player has bought by then.
+     * Gear for a made-up board: one slot at a time across the units (weapons first), about as many items as a player has had
+     * drop by then: the boss drops of every boss round passed, and a knockout or two later in the run.
      *
      * @param  list<array{unit: string, hex: string, star: int}>  $units
      * @return list<array<string, mixed>>
      */
     private static function equip(array $units, int $seed, int $round, int $key, int $scale): array
     {
-        $count = intdiv(max(0, $round * 6 - 20) * $scale, 1000);
+        $bosses = intdiv($round - 1, Rules::BOSS_EVERY);
+        $count = intdiv(($bosses * Rules::BOSS_DROPS + intdiv(max(0, $round - 8), 6) * Rules::KNOCKOUT_DROPS) * $scale, 100);
         $count = min($count, count($units) * count(Items::SLOTS));
         for ($n = 0; $n < $count && $units !== []; $n++) {
             $i = $n % count($units);

@@ -183,18 +183,11 @@ final class RunBot
         if ($best !== null && ($best[0] >= 6)) {
             return ['type' => 'buy', 'slot' => $best[1]];
         }
-        // 4. gear: put what the stash holds on the strongest unit with the slot free, and buy an item with gold to spare
+        // 4. gear: put what the stash holds (boss drops and knockouts) on the strongest unit with the slot free
         foreach ($run->stash as $index => $id) {
             $carrier = $this->carrier($run, Items::default()->find($id)['slot']);
             if ($carrier !== null) {
                 return ['type' => 'equip', 'item' => $index, 'to' => ['zone' => 'board', 'ref' => $carrier]];
-            }
-        }
-        if (count($run->stash) < Rules::STASH_SIZE && $run->gold >= Rules::ITEM_COST + $reserve) {
-            foreach ($run->armory as $slot => $id) {
-                if ($id !== null && $this->carrier($run, Items::default()->find($id)['slot']) !== null) {
-                    return ['type' => 'buy_item', 'slot' => $slot];
-                }
             }
         }
         // 4. spare gold goes into levels, then into looking at more units

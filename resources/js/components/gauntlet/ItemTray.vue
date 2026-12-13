@@ -18,8 +18,19 @@ const SLOT_LABEL: Record<ItemSlot, string> = { weapon: 'Weapon', armor: 'Armor',
             Items
             <span class="ml-2 normal-case tracking-normal text-slate-300">{{ run.stash.length }} / {{ run.itemRules.stash }} unworn</span>
         </h2>
+        <p
+            v-for="(l, i) in run.loot"
+            :key="`loot-${i}`"
+            class="mt-1 rounded-sm border border-amber-300/60 bg-amber-950/40 px-2 py-1 text-xs text-amber-100"
+            data-testid="loot"
+        >
+            <strong class="text-amber-300">Spoils from {{ l.from }}:</strong>
+            {{ [...l.items, ...l.sold].map((id) => info(id).name).join(', ')
+            }}<template v-if="l.sold.length"> ({{ l.sold.length }} sold for {{ run.itemRules.sell }} gold each: the stash was full)</template>
+        </p>
         <p v-if="run.stash.length === 0 && !unit" class="mt-1 text-xs text-slate-300">
-            Buy items in the shop (the Armory row). Pick one, then a unit, to put it on: a unit wears a weapon, an armor and an accessory.
+            Items are not sold in the shop: beating a boss drops {{ run.itemRules.bossDrops }}, and knocking a rival out of the run drops
+            {{ run.itemRules.knockoutDrops }}. Pick one, then a unit, to put it on: a unit wears a weapon, an armor and an accessory.
         </p>
         <ul v-if="run.stash.length" class="mt-1 flex flex-wrap gap-1.5" data-testid="stash">
             <li v-for="(id, i) in run.stash" :key="`${id}-${i}`">

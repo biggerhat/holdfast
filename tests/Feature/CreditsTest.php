@@ -26,6 +26,17 @@ it('gives every Gauntlet unit an icon, with its author credited', function () {
     expect($credits)->toHaveCount(41);
 });
 
+it('gives every Gauntlet trait an icon, with its author credited', function () {
+    $authors = array_column(json_decode(file_get_contents(resource_path('game/card_icon_credits.json')), true)['authors'], 'id');
+    $credits = json_decode(file_get_contents(resource_path('game/trait_icon_credits.json')), true)['icons'];
+    foreach (array_keys(UnitRegistry::default()->traits()) as $id) {
+        expect(is_file(resource_path("art/trait-icons/{$id}.svg")))->toBeTrue("no icon for trait {$id}");
+        expect($authors)->toContain($credits[$id]['author'] ?? '');
+    }
+    // two traits never share an icon, so each reads at a glance
+    expect(array_unique(array_column($credits, 'icon')))->toHaveCount(count($credits));
+});
+
 it('counts the unit icons in each author\'s total on the credits page', function () {
-    $this->get(route('credits'))->assertInertia(fn ($page) => $page->where('unitCount', 41));
+    $this->get(route('credits'))->assertInertia(fn ($page) => $page->where('unitCount', 41)->where('traitCount', 17));
 });

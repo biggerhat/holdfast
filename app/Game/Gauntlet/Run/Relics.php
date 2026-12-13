@@ -9,7 +9,8 @@ use InvalidArgumentException;
  * Relics (what a boss round pays out) and the bosses themselves, both read from `resources/game/gauntlet/`.
  *
  * A relic is a `bonus` (buffs and rules for every unit you field, like a Coach's) and/or an `enemy` block (buffs for every
- * unit you fight). A boss is a normal board of its round, built by `BotBoard`, with a `bonus` block on every unit.
+ * unit you fight). A boss is a beast (`beasts.json`) headlining a normal board of its round, built by `BotBoard`, with a
+ * `bonus` block on every unit.
  */
 final class Relics
 {
@@ -32,6 +33,9 @@ final class Relics
                 if (! is_string($unit) || ! isset($registry->units()[$unit])) {
                     throw new InvalidArgumentException("boss {$boss['id']} adds a unit that does not exist.");
                 }
+            }
+            if (! is_string($boss['beast'] ?? null) || ! isset($registry->beasts()[$boss['beast']])) {
+                throw new InvalidArgumentException("boss {$boss['id']} needs a beast from beasts.json.");
             }
             if (count($boss['adds'] ?? []) > self::MAX_ADDS || ! is_int($boss['walls'] ?? 0) || ($boss['walls'] ?? 0) < 0 || ($boss['walls'] ?? 0) > self::MAX_BOSS_WALLS) {
                 throw new InvalidArgumentException("boss {$boss['id']} has too many adds or walls.");

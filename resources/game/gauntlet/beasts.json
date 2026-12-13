@@ -1,0 +1,300 @@
+[
+    {
+        "id": "ironhide",
+        "name": "Ironhide",
+        "flavor": "A grazer from the shale shelf that ate the slag heaps until its hide set like the rock. GEN caught it with a crane and has never found a weapon that dents it twice.",
+        "theme": "beast",
+        "tier": 5,
+        "traits": ["frontline", "organic"],
+        "stats": {
+            "hp": 1700,
+            "attack": 62,
+            "range": 1,
+            "attack_interval": 12,
+            "move_interval": 10,
+            "armor": 48
+        },
+        "energy": {
+            "max": 100,
+            "start": 30,
+            "per_attack": 10,
+            "per_hit": 6
+        },
+        "ability": {
+            "name": "Shale Quake",
+            "text": "Rears and drops its whole weight: everything around its target is hurt and stunned.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "enemies_near_target",
+                    "amount": 130,
+                    "radius": 1
+                },
+                {
+                    "type": "stun",
+                    "to": "enemies_near_target",
+                    "radius": 1,
+                    "ticks": 15
+                }
+            ]
+        },
+        "role": "tank",
+        "passive": {
+            "name": "Plated Hide",
+            "text": "Takes 25% less damage from melee attacks.",
+            "rules": {
+                "melee_guard": 25
+            }
+        }
+    },
+    {
+        "id": "swarm-mother",
+        "name": "The Swarm Mother",
+        "flavor": "A wild Choir queen that never answered to anyone. GEN keeps her in a cage under the arena and opens it for the ratings; her brood was born in there.",
+        "theme": "beast",
+        "tier": 5,
+        "traits": ["swarm", "organic"],
+        "stats": {
+            "hp": 1200,
+            "attack": 44,
+            "range": 3,
+            "attack_interval": 6,
+            "move_interval": 9,
+            "armor": 10
+        },
+        "energy": {
+            "max": 90,
+            "start": 30,
+            "per_attack": 10,
+            "per_second": 4
+        },
+        "ability": {
+            "name": "Hatch",
+            "text": "Hatches two gnat swarms beside her. They fight until they are swatted.",
+            "effects": [
+                {
+                    "type": "summon",
+                    "to": "self",
+                    "kind": "gnat-swarm",
+                    "count": 2,
+                    "hp": 200,
+                    "attack": 30,
+                    "range": 1,
+                    "attack_interval": 6,
+                    "move_interval": 4,
+                    "armor": 0,
+                    "lifetime": 0
+                }
+            ]
+        },
+        "role": "caster",
+        "passive": {
+            "name": "Brood Queen",
+            "text": "Attacks 4% faster for every other living ally.",
+            "rules": {
+                "swarm_pct": 4
+            }
+        }
+    },
+    {
+        "id": "spinecaster",
+        "name": "The Spinecaster",
+        "flavor": "A long, low stalker from the dust flats that throws its own quills. It grows them back in a night. The Bounty Hunter has asked GEN for one of the quills, twice.",
+        "theme": "beast",
+        "tier": 5,
+        "traits": ["hunter", "ranged", "organic"],
+        "stats": {
+            "hp": 950,
+            "attack": 105,
+            "range": 5,
+            "attack_interval": 14,
+            "move_interval": 7,
+            "armor": 8,
+            "crit_pct": 20,
+            "crit_dmg_pct": 170
+        },
+        "energy": {
+            "max": 90,
+            "start": 20,
+            "per_attack": 15
+        },
+        "ability": {
+            "name": "Quill Storm",
+            "text": "Shakes out a fan of quills that leap from its target to the enemies around it.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "enemies_chain",
+                    "amount": 150,
+                    "jumps": 3
+                },
+                {
+                    "type": "wound",
+                    "to": "target",
+                    "ticks": 40
+                }
+            ]
+        },
+        "role": "marksman",
+        "passive": {
+            "name": "Patient Hunter",
+            "text": "Its first attack in a fight is a sure critical hit.",
+            "rules": {
+                "opening_crit": 1
+            }
+        }
+    },
+    {
+        "id": "veilstalker",
+        "name": "The Veilstalker",
+        "flavor": "It lives half a step out of the world, where the Vesh go when they fold. GEN only sees it on camera when it wants to be seen, which is when it is already eating.",
+        "theme": "beast",
+        "tier": 5,
+        "traits": ["shade", "skirmisher", "organic"],
+        "stats": {
+            "hp": 950,
+            "attack": 92,
+            "range": 1,
+            "attack_interval": 7,
+            "move_interval": 3,
+            "armor": 14,
+            "crit_pct": 15,
+            "crit_dmg_pct": 160
+        },
+        "energy": {
+            "max": 80,
+            "start": 40,
+            "per_attack": 12
+        },
+        "ability": {
+            "name": "Fold and Strike",
+            "text": "Slips through the veil to its target and tears at it.",
+            "effects": [
+                {
+                    "type": "dash",
+                    "to": "self"
+                },
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 180
+                },
+                {
+                    "type": "slow",
+                    "to": "target",
+                    "pct": 30,
+                    "ticks": 30
+                }
+            ]
+        },
+        "role": "assassin",
+        "passive": {
+            "name": "Half Here",
+            "text": "Evades 15% of attacks.",
+            "rules": {
+                "evade_pct": 15
+            }
+        }
+    },
+    {
+        "id": "seam-colossus",
+        "name": "The Seam Colossus",
+        "flavor": "It came up out of a mine seam with half the mountain still on its back. GEN dug the seam wider to get it out, and kept what they found in there.",
+        "theme": "beast",
+        "tier": 5,
+        "traits": ["siege", "frontline", "organic"],
+        "stats": {
+            "hp": 2100,
+            "attack": 84,
+            "range": 1,
+            "attack_interval": 13,
+            "move_interval": 11,
+            "armor": 30
+        },
+        "energy": {
+            "max": 110,
+            "start": 20,
+            "per_attack": 10,
+            "per_hit": 5
+        },
+        "ability": {
+            "name": "Landslide",
+            "text": "Sweeps its back across the field: everything near its target is crushed and thrown back.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "enemies_near_target",
+                    "amount": 200,
+                    "radius": 2
+                },
+                {
+                    "type": "push",
+                    "to": "enemies_near_target",
+                    "radius": 2,
+                    "amount": 1
+                }
+            ]
+        },
+        "role": "bruiser",
+        "passive": {
+            "name": "Mountain's Back",
+            "text": "Returns 20% of the damage it takes from attacks.",
+            "rules": {
+                "thorns_pct": 20
+            }
+        }
+    },
+    {
+        "id": "wellmaw",
+        "name": "The Wellmaw",
+        "flavor": "It drinks the current out of the ground. GEN found it coiled around a well-head with the lights of three towns out, and put it to work: the arena runs on what it does not finish.",
+        "theme": "beast",
+        "tier": 5,
+        "traits": ["caster", "control", "organic"],
+        "stats": {
+            "hp": 1250,
+            "attack": 60,
+            "range": 3,
+            "attack_interval": 10,
+            "move_interval": 9,
+            "armor": 12
+        },
+        "energy": {
+            "max": 80,
+            "start": 20,
+            "per_attack": 10,
+            "per_second": 5
+        },
+        "ability": {
+            "name": "Drink the Current",
+            "text": "Drains the Energy of everything beside its target, hurts everything near it, and heals itself with what it drank.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "enemies_near_target",
+                    "amount": 110,
+                    "radius": 2
+                },
+                {
+                    "type": "energy",
+                    "to": "enemies_near_target",
+                    "amount": -25,
+                    "radius": 1
+                },
+                {
+                    "type": "heal",
+                    "to": "self",
+                    "amount": 180
+                }
+            ]
+        },
+        "role": "caster",
+        "passive": {
+            "name": "Deep Draught",
+            "text": "Heals for 10% of the damage it deals.",
+            "rules": {
+                "lifesteal_pct": 10
+            }
+        }
+    }
+]

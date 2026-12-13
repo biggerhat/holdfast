@@ -1,0 +1,72 @@
+{
+    "icons": {
+        "frontline": {
+            "icon": "checked-shield",
+            "author": "lorc"
+        },
+        "ranged": {
+            "icon": "target-arrows",
+            "author": "lorc"
+        },
+        "skirmisher": {
+            "icon": "sprint",
+            "author": "lorc"
+        },
+        "support": {
+            "icon": "health-normal",
+            "author": "sbed"
+        },
+        "siege": {
+            "icon": "trebuchet",
+            "author": "delapouite"
+        },
+        "hunter": {
+            "icon": "crosshair",
+            "author": "delapouite"
+        },
+        "shade": {
+            "icon": "hood",
+            "author": "lorc"
+        },
+        "control": {
+            "icon": "vortex",
+            "author": "lorc"
+        },
+        "roots": {
+            "icon": "root-tip",
+            "author": "lorc"
+        },
+        "swarm": {
+            "icon": "wasp-sting",
+            "author": "lorc"
+        },
+        "undying": {
+            "icon": "skull-crack",
+            "author": "lorc"
+        },
+        "flight": {
+            "icon": "feathered-wing",
+            "author": "lorc"
+        },
+        "engineer": {
+            "icon": "auto-repair",
+            "author": "lorc"
+        },
+        "caster": {
+            "icon": "magic-swirl",
+            "author": "lorc"
+        },
+        "machine": {
+            "icon": "gears",
+            "author": "lorc"
+        },
+        "organic": {
+            "icon": "dna1",
+            "author": "lorc"
+        },
+        "veteran": {
+            "icon": "laurel-crown",
+            "author": "lorc"
+        }
+    }
+}

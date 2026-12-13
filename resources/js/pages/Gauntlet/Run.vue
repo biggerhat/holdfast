@@ -624,7 +624,6 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
             @buy="(slot) => send({ type: 'buy', slot })"
             @reroll="send({ type: 'reroll' })"
             @lock="send({ type: 'lock_shop' })"
-            @buy-item="(slot) => send({ type: 'buy_item', slot })"
             @xp="send({ type: 'buy_xp' })"
         />
 

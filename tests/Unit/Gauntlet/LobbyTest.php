@@ -256,3 +256,33 @@ it('still plays a lobby run saved before rivals had runs of their own', function
 
     expect($old->isFinished())->toBeTrue()->and(collect($old->toArray()['rivals'])->every(fn ($r) => ! isset($r['engine'])))->toBeTrue();
 });
+
+it('fields different units on a made-up board, as a player does, instead of a row of one unit', function () {
+    $registry = UnitRegistry::default();
+    $boards = 0;
+    $stacked = 0;
+    foreach (range(1, 120) as $seed) {
+        foreach ([1, 4, 8, 12, 16, 20] as $round) {
+            $counts = array_count_values(array_column(BotBoard::build($seed, $round, $registry)['units'], 'unit'));
+            $boards++;
+            $stacked += max($counts) >= 3 ? 1 : 0;
+            expect(max($counts))->toBeLessThanOrEqual(3, "seed {$seed} round {$round}");
+        }
+    }
+    // three of one unit only where a late tier has too few units to fill the board
+    expect($stacked / $boards)->toBeLessThan(0.06);
+});
+
+it('drops an item for the rival the player knocks out of the run, and gives rivals their own drops', function () {
+    $state = lobbyRun()->toArray();
+    $partner = $state['opponent']['rival'];
+    expect($partner)->toBeInt();
+    $state['board'] = ['0,1' => ['unit' => 'the-returned', 'star' => 3], '1,1' => ['unit' => 'swarm-queen', 'star' => 3]];
+    $state['level'] = 2;
+    $state['rivals'][$partner - 1]['hp'] = 1;
+    $run = RunEngine::fromArray($state);
+    $events = $run->act(RunEngine::SEAT, ['type' => 'ready']);
+    expect($run->rivals[$partner - 1]['out'])->toBe(1);
+    $loot = collect($events)->firstWhere('type', 'loot');
+    expect($loot)->not->toBeNull()->and($loot->data['from'])->toBe(Lobby::label($run->rivals[$partner - 1]))->and($run->stash)->toHaveCount(Rules::KNOCKOUT_DROPS);
+});

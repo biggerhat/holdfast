@@ -25,6 +25,16 @@ $hands = [
 // equipment already in play, by seat index
 $inPlay = ['equipment' => [1 => ['uplink', 'ablative-plating']]];
 [$uuid, $scenario] = [$argv[1] ?? null, $argv[2] ?? null];
+
+// a Gauntlet run: an item in the stash (items only drop from bosses and knockouts, too late for a first-round scenario)
+if ($scenario === 'gauntlet-stash') {
+    $game = Game::where('uuid', $uuid)->firstOrFail();
+    $state = $game->state;
+    $state['stash'][] = 'plasma-blade';
+    $game->update(['state' => $state, 'version' => $game->version + 1]);
+    echo "seeded {$scenario}\n";
+    exit(0);
+}
 if (! $uuid || ! isset($hands[$scenario])) {
     fwrite(STDERR, 'usage: seed.php <uuid> <'.implode('|', array_keys($hands))."> \n");
     exit(1);
