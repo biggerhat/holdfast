@@ -119,7 +119,8 @@ try {
             console.log(`  passed in ${((Date.now() - started) / 1000).toFixed(1)}s`);
         } catch (e) {
             failed++;
-            console.log(`  FAILED: ${e.message.split('\n')[0]}`);
+            // the first line, then Playwright's call log (which element it waited for, and why)
+            console.log(`  FAILED: ${e.message.split('\n').slice(0, 12).join('\n          ')}`);
             if (process.env.E2E_STACK) console.log(e.stack);
             await a.screenshot({ path: `${results}/FAIL-${name}-ada.png` }).catch(() => {});
             await b.screenshot({ path: `${results}/FAIL-${name}-bo.png` }).catch(() => {});
