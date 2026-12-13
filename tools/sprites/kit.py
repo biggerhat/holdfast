@@ -285,7 +285,8 @@ class Rig:
         return self.j[name]
 
     def set_rest(self, **rots):
-        self.rest.update(rots)
+        """A number is a turn about X, as in a pose."""
+        self.rest.update({k: (v, 0, 0) if isinstance(v, (int, float)) else v for k, v in rots.items()})
 
     def pose(self, rots=None, hips=(0, 0, 0), root=(0, 0, 0), fx=(), locs=None, ik=None):
         """hips[2] is a lift above where the feet would rest (a jump), not an absolute height."""

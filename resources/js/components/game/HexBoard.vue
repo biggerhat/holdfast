@@ -218,7 +218,7 @@ const spriteSets = computed(() => {
             : [];
     });
 });
-const SPRITE = 80;
+const SPRITE = 96;
 const SPRITE_FOOT_Y = 12; // where the feet stand, below the centre of the tile
 const SPRITE_BOX = { x: -SPRITE / 2, y: SPRITE_FOOT_Y - SPRITE * SPRITE_FEET, w: SPRITE, h: SPRITE };
 const FPS = 10;
