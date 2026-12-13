@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { droneArt, terrainArt, tokenArt } from '@/lib/art';
+import { droneArt, droneGlow, structureArt, structureGlow, terrainArt, tokenArt, trapArt } from '@/lib/art';
 import { EMBLEMS, FILLED } from '@/lib/emblems';
 import { distance, hexCenter, hexPoints, parseKey } from '@/lib/hex';
 import { seatColour, type Cell, type PlayerInfo } from '@/types/game';
@@ -169,6 +169,13 @@ const TILE_W = 2 * (SIZE - 1.5);
 const TILE_H = Math.sqrt(3) * (SIZE - 1.5);
 const tileArt = (c: Cell): string | undefined => terrainArt(c.terrain);
 const drone = droneArt();
+const droneMask = droneGlow();
+/** Rendered pieces and their glow masks: the mask is white where the piece glows, and is filled with the owner's colour. */
+const STRUCTURE_BOX = { x: -22, y: -30, w: 44, h: 44 };
+const DRONE_BOX = { x: -15, y: -17, w: 30, h: 30 };
+const TRAP_BOX = { x: -11, y: -12, w: 22, h: 22 };
+const structureKinds = (['tower', 'depot'] as const).filter((k) => structureArt(k));
+const uid = `hb${Math.random().toString(36).slice(2, 7)}`;
 const token = (seat: number): string | undefined => (props.emblems?.[seat] ? tokenArt(props.emblems[seat]) : undefined);
 
 const TERRAIN_NAMES: Record<Cell['terrain'], string> = {
@@ -211,6 +218,31 @@ const healthColour = (ratio: number): string => (ratio > 0.5 ? '#4ade80' : ratio
         <template #defs>
             <clipPath id="hex-clip"><polygon :points="outline" /></clipPath>
             <clipPath id="token-clip"><circle r="15" /></clipPath>
+            <mask
+                v-for="k in structureKinds"
+                :id="`${uid}-${k}`"
+                :key="k"
+                maskUnits="userSpaceOnUse"
+                maskContentUnits="userSpaceOnUse"
+                :x="STRUCTURE_BOX.x"
+                :y="STRUCTURE_BOX.y"
+                :width="STRUCTURE_BOX.w"
+                :height="STRUCTURE_BOX.h"
+            >
+                <image :href="structureGlow(k)" :x="STRUCTURE_BOX.x" :y="STRUCTURE_BOX.y" :width="STRUCTURE_BOX.w" :height="STRUCTURE_BOX.h" />
+            </mask>
+            <mask
+                v-if="droneMask"
+                :id="`${uid}-drone`"
+                maskUnits="userSpaceOnUse"
+                maskContentUnits="userSpaceOnUse"
+                :x="DRONE_BOX.x"
+                :y="DRONE_BOX.y"
+                :width="DRONE_BOX.w"
+                :height="DRONE_BOX.h"
+            >
+                <image :href="droneMask" :x="DRONE_BOX.x" :y="DRONE_BOX.y" :width="DRONE_BOX.w" :height="DRONE_BOX.h" />
+            </mask>
         </template>
 
         <template #tile="{ cell: c }">
@@ -311,20 +343,58 @@ const healthColour = (ratio: number): string => (ratio > 0.5 ? '#4ade80' : ratio
                 :data-testid="`structure-${structures[c.key].kind}`"
             >
                 <title>{{ structureTitle(c) }}</title>
-                <rect x="-13" y="-13" width="9" height="9" rx="1.5" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.4" />
-                <text x="-8.5" y="-5.5" text-anchor="middle" class="fill-slate-100 text-[8px] font-bold">
-                    {{ structures[c.key].kind === 'tower' ? 'T' : 'D' }}
-                </text>
+                <template v-if="structureArt(structures[c.key].kind)">
+                    <image
+                        :href="structureArt(structures[c.key].kind)"
+                        :x="STRUCTURE_BOX.x"
+                        :y="STRUCTURE_BOX.y"
+                        :width="STRUCTURE_BOX.w"
+                        :height="STRUCTURE_BOX.h"
+                    />
+                    <rect
+                        v-if="structureGlow(structures[c.key].kind)"
+                        :x="STRUCTURE_BOX.x"
+                        :y="STRUCTURE_BOX.y"
+                        :width="STRUCTURE_BOX.w"
+                        :height="STRUCTURE_BOX.h"
+                        :fill="seatColour(structures[c.key].owner)"
+                        :mask="`url(#${uid}-${structures[c.key].kind})`"
+                    />
+                </template>
+                <template v-else>
+                    <rect x="-13" y="-13" width="9" height="9" rx="1.5" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.4" />
+                    <text x="-8.5" y="-5.5" text-anchor="middle" class="fill-slate-100 text-[8px] font-bold">
+                        {{ structures[c.key].kind === 'tower' ? 'T' : 'D' }}
+                    </text>
+                </template>
             </g>
             <g v-if="traps?.[c.key]" class="pointer-events-none">
                 <title>Your hidden {{ traps[c.key] === 'mine' ? 'mine' : 'snare' }}: only you can see it</title>
-                <circle r="9" fill="none" stroke="#f43f5e" stroke-width="2" stroke-dasharray="3 2" />
-                <text y="4" text-anchor="middle" class="fill-rose-400 text-[11px] font-bold">{{ traps[c.key] === 'mine' ? '✹' : '#' }}</text>
+                <circle :r="trapArt(traps[c.key]) ? 13 : 9" fill="none" stroke="#f43f5e" stroke-width="2" stroke-dasharray="3 2" />
+                <image
+                    v-if="trapArt(traps[c.key])"
+                    :href="trapArt(traps[c.key])"
+                    :x="TRAP_BOX.x"
+                    :y="TRAP_BOX.y"
+                    :width="TRAP_BOX.w"
+                    :height="TRAP_BOX.h"
+                />
+                <text v-else y="4" text-anchor="middle" class="fill-rose-400 text-[11px] font-bold">{{ traps[c.key] === 'mine' ? '✹' : '#' }}</text>
             </g>
             <g v-if="spotted?.[c.key]" class="pointer-events-none">
                 <title>Enemy {{ spotted[c.key] }} spotted by your Communications Array</title>
-                <circle r="9" fill="none" stroke="#fb923c" stroke-width="2" />
-                <text y="4" text-anchor="middle" class="fill-orange-400 text-[11px] font-bold">{{ spotted[c.key] === 'mine' ? '✹' : '#' }}</text>
+                <circle :r="trapArt(spotted[c.key]) ? 13 : 9" fill="none" stroke="#fb923c" stroke-width="2" />
+                <image
+                    v-if="trapArt(spotted[c.key])"
+                    :href="trapArt(spotted[c.key])"
+                    :x="TRAP_BOX.x"
+                    :y="TRAP_BOX.y"
+                    :width="TRAP_BOX.w"
+                    :height="TRAP_BOX.h"
+                />
+                <text v-else y="4" text-anchor="middle" class="fill-orange-400 text-[11px] font-bold">{{
+                    spotted[c.key] === 'mine' ? '✹' : '#'
+                }}</text>
             </g>
             <polygon
                 v-if="pulsing[c.key]"
@@ -376,7 +446,18 @@ const healthColour = (ratio: number): string => (ratio > 0.5 ? '#4ade80' : ratio
             >
                 <circle v-if="droneTargets?.has(d.key)" r="14" fill="none" stroke="#f59e0b" stroke-width="3" />
                 <circle v-if="d.selected" r="14" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 2" />
-                <image v-if="drone" :href="drone" x="-13" y="-13" width="26" height="26" class="pointer-events-none" data-testid="drone-art" />
+                <g v-if="drone" class="pointer-events-none" data-testid="drone-art">
+                    <image :href="drone" :x="DRONE_BOX.x" :y="DRONE_BOX.y" :width="DRONE_BOX.w" :height="DRONE_BOX.h" />
+                    <rect
+                        v-if="droneMask"
+                        :x="DRONE_BOX.x"
+                        :y="DRONE_BOX.y"
+                        :width="DRONE_BOX.w"
+                        :height="DRONE_BOX.h"
+                        :fill="seatColour(d.seat)"
+                        :mask="`url(#${uid}-drone)`"
+                    />
+                </g>
                 <g v-else data-sprite="drone" :stroke="seatColour(d.seat)" stroke-linecap="round">
                     <path d="M-6,-6 L6,6 M6,-6 L-6,6" stroke-width="1.8" />
                     <circle

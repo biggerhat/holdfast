@@ -110,11 +110,14 @@ def mat(key):
         p.inputs['Emission Color'].default_value = hex_rgb(ACCENT_PREVIEW)
         p.inputs['Emission Strength'].default_value = 1.0
     else:
-        # A hex colour may carry a finish: '#2b2622/cloth' (matte, not metal), '#556070/metal' (shinier).
+        # A hex colour may carry a finish: '#2b2622/cloth' (matte, not metal), '#556070/metal' (shinier), '#fbbf24/glow'.
         name, _, finish = key.partition('/')
         colour = {'body': BODY, 'plate': PLATE, 'edge': EDGE, 'dark': DARK, 'metal': METAL, 'cloth': CLOTH}.get(name, name)
         finish = finish or ('cloth' if name == 'cloth' else 'dark' if name == 'dark' else 'metal' if name == 'metal' else '')
         p.inputs['Base Color'].default_value = hex_rgb(colour)
+        if finish == 'glow':        # a fixed-colour light (terrain signatures), unlike 'accent', which takes the seat colour
+            p.inputs['Emission Color'].default_value = hex_rgb(colour)
+            p.inputs['Emission Strength'].default_value = 1.0
         p.inputs['Roughness'].default_value = {'cloth': 0.85, 'dark': 0.25, 'metal': 0.38}.get(finish, 0.5)
         p.inputs['Metallic'].default_value = {'cloth': 0.0, 'metal': 0.6}.get(finish, 0.35)
     _mats[key] = m

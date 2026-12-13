@@ -13,7 +13,18 @@ Writes `resources/art/champions/<id>/portrait.webp` (360 x 420, a head-and-shoul
 the `portrait` art slot, so `ChampionPortrait` shows it everywhere a Champion's picture appears (docs/ART.md). Framing,
 facing and weapons left out of the picture are set per Champion at the top of `profile.py`.
 
-## Board sprites (not wired in yet)
+## Board art (on the site now)
+
+    blender -b --factory-startup -P tools/sprites/terrain.py -- --out resources/art/terrain [--only forest]
+    blender -b --factory-startup -P tools/sprites/props.py -- --out resources/art [--only tower,wall]
+
+`terrain.py` writes the six terrain tiles (512 x 444, a flat-top hexagon's bounding box seen from a steep angle; the
+boards clip them to the hex and tint owned tiles). `props.py` writes the Tower and Depot (`structures/`), the drone, the
+traps (`traps/`) and the wall. Pieces that belong to a player also get a `-glow` mask, filled with the owner's colour on
+the board. Materials ending in `/glow` are fixed-colour lights (terrain signatures, the wall's rail, trap lights);
+`'accent'` is the part that takes the owner's colour.
+
+## Champion sprites (not wired in yet)
 
     blender -b --factory-startup -P tools/sprites/render.py -- --out OUT [--only aeronaut] [--actions idle,attack]
 
