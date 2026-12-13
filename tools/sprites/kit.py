@@ -581,6 +581,19 @@ def aim_sheets(rig, frames, out, tmp):
     return {'fire': fire, 'sheets': sheets, 'muzzle': muzzle or None}
 
 
+def turned_sheets(rig, action, frames, out, tmp):
+    """Render a loop (idle, move) once per AIMS direction (out/<action>-<key>.png): the figure turned so that its front
+    (-Y) lands on that screen direction, as `aim_sheets` turns an attack. Returns the sheet names."""
+    names = []
+    for key, ang in AIMS.items():
+        a = math.radians(ang)
+        rig.rest['root'] = (0, 0, math.atan2(math.cos(a), 2 * math.sin(a)))
+        render_sheet(rig, action, frames, os.path.join(out, f'{action}-{key}.png'), tmp)
+        names.append(f'{action}-{key}')
+    rig.rest['root'] = (0, 0, math.radians(FACING))
+    return names
+
+
 def png_to_webp(path, quality=88):
     """Re-save a PNG as WebP beside it (same name, .webp) and delete the PNG; returns the new path."""
     s = bpy.context.scene

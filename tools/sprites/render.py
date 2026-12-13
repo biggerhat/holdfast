@@ -5,6 +5,7 @@
 Writes DIR/<id>/<action>.png (frames side by side; top row lit, bottom row accent mask) and token.png.
 --beasts renders the bosses' beasts (beasts.py) on a canvas board_scale times larger, and --aim writes that scale into
 aim.json so the board draws them larger (--out resources/art/units: they are units to the board).
+--turn (with --board) also renders idle and move turned five ways (idle-u ... move-d), for the Gauntlet board.
 --board writes what the Holdfast board uses: idle, move, attack and hit as WebP, no token
 (tools/sprites -> resources/art/champions with --out resources/art/champions).
 The site's portrait (profile picture) is profile.py.
@@ -34,6 +35,9 @@ ap.add_argument('--beasts', action='store_true', help="render the bosses' beasts
 ap.add_argument('--aim', action='store_true',
                 help='with --board: the attack turned towards five screen directions (attack-u ... attack-d) plus aim.json, '
                      'in place of the single attack sheet')
+ap.add_argument('--turn', action='store_true',
+                help='with --board: idle and move also turned towards the five screen directions (idle-u ... move-d), so a '
+                     'unit can face the way it walks and keep facing it while it stands')
 args = ap.parse_args(argv)
 
 import units  # noqa: E402
@@ -69,6 +73,11 @@ for cid in ids:
         stale = os.path.join(out, 'attack.webp')
         if os.path.exists(stale):
             os.remove(stale)
+    if args.turn:
+        for action in [a for a in ('idle', 'move') if a in wanted]:
+            for name in kit.turned_sheets(rig, action, frames[action], out, tmp):
+                kit.png_to_webp(os.path.join(out, f'{name}.png'))
+            print(f'[sprites] {cid} {action} turned', flush=True)
     for action in [a for a in wanted if a in frames]:
         kit.render_sheet(rig, action, frames[action], os.path.join(out, f'{action}.png'), tmp)
         if args.board:
