@@ -55,7 +55,7 @@ final class RunView
             'armory' => $run->armory,
             'itemInfo' => collect(Items::default()->all())->mapWithKeys(fn (array $i) => [$i['id'] => ['id' => $i['id'], 'name' => $i['name'], 'slot' => $i['slot'], 'text' => $i['text']]])->all(),
             'itemRules' => ['cost' => Rules::ITEM_COST, 'sell' => Rules::ITEM_SELL, 'stash' => Rules::STASH_SIZE],
-            'modifier' => $run->modifier === null ? null : (fn (array $m) => ['id' => $m['id'], 'name' => $m['name'], 'text' => $m['text']])(Modifiers::default()->find($run->modifier)),
+            'modifier' => $run->modifier === null ? null : (fn (array $m) => ['id' => $m['id'], 'name' => $m['name'], 'text' => $m['text'], 'flavor' => $m['flavor'] ?? null])(Modifiers::default()->find($run->modifier)),
             'shopLocked' => $run->shopLocked,
             'event' => $run->event === null ? null : $this->eventView($run),
             // a Coach that scouts shows what the opponent fields
@@ -120,7 +120,7 @@ final class RunView
     {
         $e = Events::default()->event((string) $run->event);
 
-        return ['id' => $e['id'], 'name' => $e['name'], 'text' => $e['text'],
+        return ['id' => $e['id'], 'name' => $e['name'], 'text' => $e['text'], 'flavor' => $e['flavor'] ?? null,
             'choices' => array_map(fn (array $c) => ['label' => $c['label'], 'text' => $c['text'], 'problem' => $run->eventProblem($c)], $e['choices'])];
     }
 

@@ -53,7 +53,7 @@ const matchupText = computed(() => (props.run.matchup === 'about even' ? 'about 
         <p v-if="deadline && !over" class="text-sm text-amber-300" data-testid="deadline">
             Paced run: a computer player plays this round for you at {{ new Date(deadline).toLocaleString() }} if you have not.
         </p>
-        <p v-if="run.modifier" class="text-xs text-slate-300" data-testid="modifier">
+        <p v-if="run.modifier" class="text-xs text-slate-300" :title="run.modifier.flavor ?? undefined" data-testid="modifier">
             <span class="font-bold uppercase tracking-wider text-fuchsia-300">{{ run.modifier.name }}</span> · {{ run.modifier.text }}
         </p>
         <div v-if="run.history.length" class="flex flex-wrap items-center gap-1" aria-label="Results so far">

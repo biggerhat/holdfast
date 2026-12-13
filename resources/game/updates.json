@@ -1,6 +1,33 @@
 [
     {
         "date": "2026-12-13",
+        "title": "The Archive",
+        "summary": "Every card has a line of story, and a new Archive unlocks documents from Moor's past as you play.",
+        "items": [
+            {
+                "tag": "Screen",
+                "text": "The Archive: 29 documents from the Claims Office, the sponsors and GEN's vaults, one for every Champion, Coach and Sponsor and more for milestones in both games. Sign in and play to unlock them."
+            },
+            {
+                "tag": "Cards",
+                "text": "Every card has a line of story, shown under it on the Cards page."
+            },
+            {
+                "tag": "Screen",
+                "text": "Gauntlet arena rules, camp visitors and items have story lines too: on the Gauntlet rules page and in the visitor's dialog."
+            },
+            {
+                "tag": "Art",
+                "text": "The Nightblade and the Backstabber are Vesh now: taller, grey and four-eyed, like the Shade they follow."
+            },
+            {
+                "tag": "Rules",
+                "text": "The Fortress map always keeps its whole keep. A mountain that would seal one of its gates becomes forest instead."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-13",
         "title": "The world of Moor",
         "summary": "Holdfast has a story: a broken world, a dark Gate and a law that says the ground belongs to whoever walks it.",
         "items": [

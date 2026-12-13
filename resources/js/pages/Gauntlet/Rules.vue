@@ -5,6 +5,7 @@ import { Head, Link } from '@inertiajs/vue3';
 interface Entry {
     name: string;
     text: string;
+    flavor?: string | null;
 }
 
 defineProps<{
@@ -178,6 +179,7 @@ const slotTitle: Record<string, string> = { weapon: 'Weapons', armor: 'Armor', a
                 <ul class="grid gap-x-4 gap-y-1 text-sm text-slate-300 sm:grid-cols-2">
                     <li v-for="m in lists.modifiers" :key="m.name">
                         <strong class="text-slate-100">{{ m.name }}.</strong> {{ m.text }}
+                        <span v-if="m.flavor" class="block text-xs italic text-slate-400">{{ m.flavor }}</span>
                     </li>
                 </ul>
             </section>
@@ -206,6 +208,7 @@ const slotTitle: Record<string, string> = { weapon: 'Weapons', armor: 'Armor', a
                         <ul class="mt-1 space-y-1 text-sm text-slate-300">
                             <li v-for="i in group.list" :key="i.name">
                                 <strong class="text-slate-100">{{ i.name }}.</strong> {{ i.text }}
+                                <span v-if="i.flavor" class="block text-xs italic text-slate-400">{{ i.flavor }}</span>
                             </li>
                         </ul>
                     </div>

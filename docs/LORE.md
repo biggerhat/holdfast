@@ -278,8 +278,8 @@ These are mysteries with no answer yet, to pay out over updates, events or a cam
 Possible in-game hooks:
 - Seasonal Gauntlet modifiers named after story events, such as "Seam Quake week".
 - A boss tied to each thread.
-- Card flavour lines that drop hints.
-- An "Archive" page that unlocks entries as you play.
+- Card flavour lines that drop hints (done).
+- An "Archive" page that unlocks entries as you play (done: `/archive`).
 
 ## 11. Voice and style
 
@@ -308,8 +308,16 @@ Possible in-game hooks:
   missing.
 - **One line of setting** on the front door, the Holdfast landing page, the Gauntlet start page and the Gauntlet rules
   (the ghosts are GEN's archive).
-- **Not done yet:** card flavour text, run modifier and camp event flavour, and an Archive that unlocks entries as you
-  play.
+- **Card flavour:** a `flavor` line on every card in `cards.json`, shown under the card on the Cards page. It is kept out
+  of `CardDefinition::toArray()` (a match sends every card with each move), so it does not show in a match.
+- **Arena rules, camp visitors and items:** `flavor` in `modifiers.json` (on the Gauntlet rules page, and as the run
+  HUD's tooltip), `events.json` (in the visitor's dialog) and `items.json` (on the Gauntlet rules page).
+- **The Archive** (`/archive`, `resources/game/archive.json`, `App\Services\Lore\Archive`): in-world documents that
+  unlock as a signed-in player finishes Holdfast matches and Gauntlet runs (worked out from seats and
+  `gauntlet_results`, no table of its own). One per Champion, Coach and Sponsor (played in either game), plus
+  milestones. They hint at section 10's threads and answer none of them; a locked entry's text never leaves the
+  server.
+- **Not done yet:** a boss tied to each story thread, and seasonal modifiers named after story events.
 
 ## 13. Decisions
 

@@ -7,6 +7,7 @@ use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Rules\RuleSet;
 use App\Models\Game;
+use App\Services\Lore\Archive;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -100,6 +101,12 @@ class ReferenceController extends Controller
         return Inertia::render('Updates', ['entries' => $entries]);
     }
 
+    /** The Archive: story documents that unlock as the signed-in player plays (resources/game/archive.json). */
+    public function archive(Request $request): Response
+    {
+        return Inertia::render('Archive', ['archive' => Archive::default()->view($request->user())]);
+    }
+
     /** The world and its story (resources/game/lore.json; the long version is docs/LORE.md). */
     public function lore(): Response
     {
@@ -138,6 +145,6 @@ class ReferenceController extends Controller
     /** @return array<string, array<string, mixed>> */
     private function cardMap(): array
     {
-        return array_map(fn ($c) => $c->toArray(), $this->registry->cards());
+        return array_map(fn ($c) => [...$c->toArray(), 'flavor' => $c->flavor], $this->registry->cards());
     }
 }

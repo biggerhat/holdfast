@@ -1,0 +1,209 @@
+{
+    "intro": "Documents recovered from the Claims Office, the sponsors and GEN's vaults. Each one unlocks as you play. None of them tells the whole story; some of them disagree.",
+    "sections": [
+        {
+            "id": "claims",
+            "title": "The Claims Office",
+            "entries": [
+                {
+                    "id": "charter-article-one",
+                    "title": "The Charter, Article One",
+                    "unlock": { "matches": 1 },
+                    "text": "\"A cell of Moor belongs to whoever walks it, and a sector to whoever holds the most of its cells. The Claims Office records; it does not judge.\" Every colonist signed this before boarding. Twelve years after the Silence, it is still the only law everyone agrees on, mostly because nobody can agree on who would change it."
+                },
+                {
+                    "id": "silence-notice",
+                    "title": "Claims Office notice 1 (the day after)",
+                    "unlock": { "matches": 3 },
+                    "text": "\"The Gate is not answering. Convoys due today will be late. Claims filed before the outage stand; claims filed after it will be recorded and held for the Concord's review.\" The notice was never replaced. The review never came. The Office has kept recording ever since, and the claims have kept being settled on the board."
+                },
+                {
+                    "id": "concord-fragment",
+                    "title": "Concord transmission, fragment",
+                    "unlock": { "wins": 1 },
+                    "text": "The last thing the Holdfast uplink caught before the Silence, eleven seconds long, mostly static: \"...hold fast. Do not attempt to restart the... We will...\" GEN has broadcast it every anniversary. The Juggernaut has never once watched."
+                },
+                {
+                    "id": "seam-memo",
+                    "title": "Frontier Extraction, internal memo",
+                    "unlock": { "wins": 5 },
+                    "text": "\"Seam stress at Anchors 4, 9 and 22 is up again this quarter. Correlation with extraction volume is 'suggestive'. Recommend we stop measuring it.\" The memo was leaked to the Rootwarden. Frontier says it is a forgery. Frontier also says it has never measured seam stress."
+                },
+                {
+                    "id": "oracle-log",
+                    "title": "Arbitration log 0",
+                    "unlock": { "wins": 10 },
+                    "text": "The Machine Oracle's first ruling as the Claims Office arbitrator, and its last before it resigned: \"Every claim on Moor is temporary. Case closed.\" Asked what it meant, it ran every possible tomorrow, and would only say that in some of them the ground stops being there to claim."
+                }
+            ]
+        },
+        {
+            "id": "champions",
+            "title": "Champion files",
+            "entries": [
+                {
+                    "id": "file-warden",
+                    "title": "The marshal's frame",
+                    "unlock": { "pick": { "role": "champion", "id": "warden" } },
+                    "text": "Ironclad engineers who serviced the Juggernaut's frame report that the oldest parts are not Ironclad's, not the Concord's and not human. The plates repair themselves. The frame hums when it stands near an Anchor. Asked when she last climbed out, the marshal said she would climb out when the Concord came back."
+                },
+                {
+                    "id": "file-marksman",
+                    "title": "Warrant 1 of 1",
+                    "unlock": { "pick": { "role": "champion", "id": "marksman" } },
+                    "text": "The Bounty Hunter's last open warrant was issued off-world, the week before the Silence. The name on it has been redacted by the Claims Office, at the request of a party the Office will not name. She keeps it folded in her coat, and she watches the Shade very closely."
+                },
+                {
+                    "id": "file-shade",
+                    "title": "Tide-house ledger, torn page",
+                    "unlock": { "pick": { "role": "champion", "id": "shade" } },
+                    "text": "A page cut from a Vesh debt ledger, written in a house script only the tide-houses read. One entry has been scratched out so hard the pen went through. Beside it, in a newer hand: \"Not paid. Not forgiven. Not forgotten.\" The Shade has never said which house they left."
+                },
+                {
+                    "id": "file-graviton",
+                    "title": "Incident report: drive core 7",
+                    "unlock": { "pick": { "role": "champion", "id": "graviton" } },
+                    "text": "\"The test core was supplied by Prometheus and labelled as salvage. On ignition it cracked. The engineer survived. Gravity around him has not returned to normal.\" A Vesh technician's note is pinned to the report: \"That was not salvage. That was a piece of an Anchor, and it is still trying to hold something down.\""
+                },
+                {
+                    "id": "file-revenant",
+                    "title": "Clinic intake form, unsigned",
+                    "unlock": { "pick": { "role": "champion", "id": "revenant" } },
+                    "text": "An Echo clinic form asks: name, date of death, and \"what do you remember of the time between\". The Revenant's copy has the last box filled in, then blacked out. She came back first. She has been back the longest. She will tell you the clinics do not bring people back, and she will not tell you what they do instead."
+                },
+                {
+                    "id": "file-rootwarden",
+                    "title": "Abandoned claim town, survey",
+                    "unlock": { "pick": { "role": "champion", "id": "rootwarden" } },
+                    "text": "Frontier Extraction wrote this town off as dead ground the year after the Silence. A later survey found forest where the shale had been, and a single grafted resident who answered questions before they were asked. The survey team left early. Helix has since asked three times to buy the town."
+                },
+                {
+                    "id": "file-swarmkeeper",
+                    "title": "Choir, transcribed",
+                    "unlock": { "pick": { "role": "champion", "id": "swarmkeeper" } },
+                    "text": "An attempt to write down what the Swarmkeeper's hive said when the miners reached its ridge. The translator gave up after one line: \"We were here when the machines were new.\" The Swarmkeeper says that is not quite right. She says the hive was here before."
+                },
+                {
+                    "id": "file-aeronaut",
+                    "title": "Flight log, survey route 3",
+                    "unlock": { "pick": { "role": "champion", "id": "aeronaut" } },
+                    "text": "\"Max altitude. Fuel holding. Gate in sight, first time in years. Dark, like always. Then not. Lights along the ring, three of them, moving. Then dark again.\" She filed the log with the Claims Office. It was stamped \"received\" and has not been seen since. She has been trying to get back up there ever since."
+                }
+            ]
+        },
+        {
+            "id": "coaches",
+            "title": "Coach dossiers",
+            "entries": [
+                {
+                    "id": "dossier-commander",
+                    "title": "Militia standing orders",
+                    "unlock": { "pick": { "role": "coach", "id": "commander" } },
+                    "text": "The Holdfast militia's orders are signed by a Concord officer who has not heard from the Concord in twelve years. Order one: hold the Gate Anchor. Order two: keep the Charter. Order three, added in her own hand after the Silence: \"Assume they are coming back.\""
+                },
+                {
+                    "id": "dossier-saboteur",
+                    "title": "Frontier Extraction payroll dispute",
+                    "unlock": { "pick": { "role": "coach", "id": "saboteur" } },
+                    "text": "Six months of pylon-felling, unpaid, owed to one demolitions engineer. Frontier's response: \"under review\". Her response: every Frontier pylon in the eastern seams, felled in one night. The dispute is still under review."
+                },
+                {
+                    "id": "dossier-gravimetrist",
+                    "title": "Tuning notes, forty years",
+                    "unlock": { "pick": { "role": "coach", "id": "gravimetrist" } },
+                    "text": "The Gravimetrist's notebooks record the pitch of every Anchor they have tuned. For thirty years the pitches held steady. For the last ten, every one has dropped, a little each year, all at once, as if something under the crust were leaning on all of them together."
+                },
+                {
+                    "id": "dossier-ghost-operator",
+                    "title": "Unlogged transmission",
+                    "unlock": { "pick": { "role": "coach", "id": "ghost-operator" } },
+                    "text": "A comms engineer tried to trace the Ghost Operator's signal. It came from everywhere along a Choir ridge at once, a few hundred voices in perfect step, speaking as one woman. The engineer's report ends: \"I asked her name. She said she would think of one.\""
+                },
+                {
+                    "id": "dossier-celebrity-general",
+                    "title": "GEN press kit",
+                    "unlock": { "pick": { "role": "coach", "id": "celebrity-general" } },
+                    "text": "\"Undefeated. Unflappable. Available for endorsements.\" The kit lists two hundred victories and no battles. The footnotes say each result was \"verified by the GEN press office\", which also wrote it."
+                },
+                {
+                    "id": "dossier-machine-oracle",
+                    "title": "A question it will not answer",
+                    "unlock": { "pick": { "role": "coach", "id": "machine-oracle" } },
+                    "text": "Asked why the Gate went dark, the Machine Oracle returns the same answer every time: \"I have run it. You do not want me to say.\" It ran the Claims Office for years. It resigned the week after the Silence."
+                }
+            ]
+        },
+        {
+            "id": "sponsors",
+            "title": "Sponsor ledgers",
+            "entries": [
+                {
+                    "id": "ledger-helix-dynamics",
+                    "title": "Helix Dynamics, culture stock",
+                    "unlock": { "pick": { "role": "sponsor", "id": "helix-dynamics" } },
+                    "text": "Every Helix graft is grown from one culture line, sampled from the Understory in the colony's first year. The label on the original vat reads \"origin unknown, behaviour cooperative\". A newer label underneath reads \"behaviour: learning\"."
+                },
+                {
+                    "id": "ledger-ironclad-industries",
+                    "title": "Ironclad Industries, order book",
+                    "unlock": { "pick": { "role": "sponsor", "id": "ironclad-industries" } },
+                    "text": "One page, two orders, same day: two hundred plate vests for the Holdfast militia, and two hundred plate vests for the people the militia is fighting. Both paid in full. Ironclad's motto is printed at the top: \"Everyone deserves protection.\""
+                },
+                {
+                    "id": "ledger-frontier-extraction",
+                    "title": "Frontier Extraction, the deed",
+                    "unlock": { "pick": { "role": "sponsor", "id": "frontier-extraction" } },
+                    "text": "Frontier bought the deed to the frontier from the Concord, a month before the Silence. The deed covers the land, the shale and \"all alloy beneath it\". The Anchors are made of that alloy. Frontier's lawyers consider them covered."
+                },
+                {
+                    "id": "ledger-black-ledger",
+                    "title": "The Black Ledger, page one",
+                    "unlock": { "pick": { "role": "sponsor", "id": "black-ledger" } },
+                    "text": "The first page of the Ledger is older than the colony. It is written in Vesh house script and records a debt owed by the colony as a whole, to every tide-house at once, for something the page does not name. The amount is blank. The Ledger says it will be filled in later."
+                },
+                {
+                    "id": "ledger-prometheus-initiative",
+                    "title": "Prometheus, dig report",
+                    "unlock": { "pick": { "role": "sponsor", "id": "prometheus-initiative" } },
+                    "text": "\"The Gate Anchor's control housing has been reached. Its systems are dormant, not dead. Restart appears possible. Risk assessment: not required.\" The report is signed by a director nobody has seen in a year. The dig is still going."
+                },
+                {
+                    "id": "ledger-galaxy-entertainment",
+                    "title": "GEN, uplink licence",
+                    "unlock": { "pick": { "role": "sponsor", "id": "galaxy-entertainment" } },
+                    "text": "GEN owns the last working uplink on Moor. The licence lets it broadcast; it does not say who it broadcasts to. GEN engineers report that the uplink still receives, very faintly, on a channel nobody on Moor transmits on."
+                }
+            ]
+        },
+        {
+            "id": "proving-grounds",
+            "title": "The Proving Grounds",
+            "entries": [
+                {
+                    "id": "grounds-entry",
+                    "title": "Rules of entry",
+                    "unlock": { "runs": 1 },
+                    "text": "GEN's Proving Grounds began as a recruiting show for claim companies. A company that lost its audience lost its sponsor, and a company that lost its sponsor went home. The cameras made it a sport. The Reactor Core in the middle of every arena is a tapped Anchor head; GEN calls that \"atmosphere\"."
+                },
+                {
+                    "id": "grounds-headliners",
+                    "title": "Headliner contracts",
+                    "unlock": { "round": 10 },
+                    "text": "Every fifth fight is a headliner: Ironclad's showpiece, a caught Choir queen, a frame bigger than the Juggernaut's. The Swarm Mother's contract has one clause the others do not: \"GEN accepts no liability should the hive remember.\""
+                },
+                {
+                    "id": "grounds-tapes",
+                    "title": "Archive tape 117",
+                    "unlock": { "round": 20 },
+                    "text": "Every company you fight that is not in the arena with you is a holo-sim from GEN's archive: a real company's formation, recorded and replayed. Tape 117 is labelled \"do not air\". It shows a company that fought in the first season, and one figure in it is standing exactly where the Shade stands now."
+                },
+                {
+                    "id": "grounds-season",
+                    "title": "Season champion",
+                    "unlock": { "run_won": true },
+                    "text": "The season champion's prize is a contract, a parade through the Holdfast and, in the small print, a seat on whichever ship goes up first if the Gate ever opens. GEN has never had to honour that clause. GEN would like everyone to keep watching anyway."
+                }
+            ]
+        }
+    ]
+}

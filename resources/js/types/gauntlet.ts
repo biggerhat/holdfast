@@ -114,7 +114,13 @@ export interface RunState {
     bossEvery: number;
     relics: Relic[];
     /** the camp's visitor, waiting for an answer before the shop opens (some answers cannot be taken: `problem` says why) */
-    event: { id: string; name: string; text: string; choices: { label: string; text: string; problem: string | null }[] } | null;
+    event: {
+        id: string;
+        name: string;
+        text: string;
+        flavor?: string | null;
+        choices: { label: string; text: string; problem: string | null }[];
+    } | null;
     /** items kept unworn, and the ones on sale this round (null where one was bought) */
     stash: string[];
     armory: (string | null)[];
@@ -125,7 +131,7 @@ export interface RunState {
     /** the offer is a choice of augments (not a boss's relics) */
     offerAugment: boolean;
     /** the run's rule for the whole table */
-    modifier: { id: string; name: string; text: string } | null;
+    modifier: { id: string; name: string; text: string; flavor?: string | null } | null;
     /** the shop is kept for the next round */
     shopLocked: boolean;
     skipGold: number;

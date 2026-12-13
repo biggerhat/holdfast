@@ -5,6 +5,7 @@
             "name": "Plasma Blade",
             "slot": "weapon",
             "text": "Hits 12% harder.",
+            "flavor": "Ironclad's arena line: a hotter edge for the cameras.",
             "bonus": {
                 "attack_pct": 12
             }
@@ -14,6 +15,7 @@
             "name": "Rapid Coil",
             "slot": "weapon",
             "text": "Attacks 12% faster.",
+            "flavor": "A spring of Anchor alloy that winds itself between strikes.",
             "bonus": {
                 "attack_speed_pct": 12
             }
@@ -23,6 +25,7 @@
             "name": "Sniper Optic",
             "slot": "weapon",
             "text": "Crits 12% more often and crits hit 15% harder.",
+            "flavor": "Bounty Hunters' guild issue, lent out to companies who pay the fee.",
             "bonus": {
                 "crit_pct": 12,
                 "crit_dmg_pct": 15
@@ -33,6 +36,7 @@
             "name": "Long Barrel",
             "slot": "weapon",
             "text": "Hits 25% harder while standing in the back row.",
+            "flavor": "Built to fire over a friend's shoulder.",
             "bonus": {
                 "back_attack_pct": 25
             }
@@ -42,6 +46,7 @@
             "name": "Venom Edge",
             "slot": "weapon",
             "text": "Hits 4% harder, and its hits halve the target's healing for 3 seconds.",
+            "flavor": "Understory toxin on a tide-house blade.",
             "bonus": {
                 "attack_pct": 4,
                 "wound_on_hit": 30
@@ -52,6 +57,7 @@
             "name": "Breaker Ram",
             "slot": "weapon",
             "text": "Hits 6% harder. At the start of the fight it pushes the nearest enemy back a tile.",
+            "flavor": "A siege ram cut down to fit one pair of arms.",
             "bonus": {
                 "attack_pct": 6,
                 "opening_push": 1
@@ -62,6 +68,7 @@
             "name": "Plate Vest",
             "slot": "armor",
             "text": "10 more armor and 4% more health.",
+            "flavor": "Standard Ironclad plate. Every company buys it, both sides of every fight.",
             "bonus": {
                 "armor": 10,
                 "hp_pct": 4
@@ -72,6 +79,7 @@
             "name": "Bulwark Shield",
             "slot": "armor",
             "text": "16 more armor while standing in the front row.",
+            "flavor": "Marshal pattern, made for standing at the front and not moving.",
             "bonus": {
                 "front_armor": 16
             }
@@ -81,6 +89,7 @@
             "name": "Reactive Mesh",
             "slot": "armor",
             "text": "Reflects 25% of the melee damage it takes.",
+            "flavor": "It fires back when it is struck, as all Ironclad gear does.",
             "bonus": {
                 "thorns_pct": 25
             }
@@ -90,6 +99,7 @@
             "name": "Regen Weave",
             "slot": "armor",
             "text": "Heals 1.2% of its health a second.",
+            "flavor": "A Helix weave that knits itself, and the wearer, a little every second.",
             "bonus": {
                 "regen_pm": 12
             }
@@ -99,6 +109,7 @@
             "name": "Phase Cloak",
             "slot": "armor",
             "text": "12% of the attacks against it miss.",
+            "flavor": "Shade crews will not say where they get these. The tide-houses will, for a price.",
             "bonus": {
                 "evade_pct": 12
             }
@@ -108,6 +119,7 @@
             "name": "Vanguard Harness",
             "slot": "armor",
             "text": "25% more health while standing in the front row.",
+            "flavor": "Whoever wears this goes first. That is the whole of the contract.",
             "bonus": {
                 "front_hp_pct": 25
             }
@@ -117,6 +129,7 @@
             "name": "Energy Cell",
             "slot": "accessory",
             "text": "Starts the fight with 15 Energy.",
+            "flavor": "A spare cell of Anchor current, charged at the Reactor Core.",
             "bonus": {
                 "opening_energy": 15
             }
@@ -126,6 +139,7 @@
             "name": "Haste Charm",
             "slot": "accessory",
             "text": "Attacks 25% faster for the first five seconds.",
+            "flavor": "A Choir charm. Nobody knows why it works, and the Choir is not saying.",
             "bonus": {
                 "opening_haste": 25
             }
@@ -135,6 +149,7 @@
             "name": "Field Generator",
             "slot": "accessory",
             "text": "Starts the fight with a shield of 18% of its health.",
+            "flavor": "A pocket version of the arena's own shield grid.",
             "bonus": {
                 "opening_ward_pct": 18
             }
@@ -144,6 +159,7 @@
             "name": "Vamp Fang",
             "slot": "accessory",
             "text": "Heals 12% of the damage it deals.",
+            "flavor": "A Revenant trinket: it drinks a little of what it takes.",
             "bonus": {
                 "lifesteal_pct": 12
             }
@@ -153,6 +169,7 @@
             "name": "Targeting Chip",
             "slot": "accessory",
             "text": "Crits 6% more often, and its first attack always crits.",
+            "flavor": "Machine Oracle code on a chip. It knows where the first shot should go.",
             "bonus": {
                 "crit_pct": 6,
                 "opening_crit": 1
@@ -163,6 +180,7 @@
             "name": "Overclocker",
             "slot": "accessory",
             "text": "Attacks 20% faster while standing in the back row.",
+            "flavor": "Hums a pitch only the back row can stand.",
             "bonus": {
                 "back_haste_pct": 20
             }
