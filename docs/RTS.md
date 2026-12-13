@@ -11,19 +11,19 @@ Design goals, in order:
 1. **Readable on a phone.** Hex tiles, few unit types, no micro that needs a mouse. One thumb can play it.
 2. **Deterministic.** Integer maths and a seeded source, like `Battle`: the same orders replay to the same match. This is what makes async play, replays, spectating and bot simulation possible.
 3. **Reuse.** Hex maths, maps and walls, Champion identities, unit art and icons, the bot-and-simulator workflow, and the `GameEngine` contract.
-4. **Its own thing.** Not the Gauntlet with a mouse. The decisions are about _where_ and _when_: expansion, scouting, timing and positioning.
+4. **Its own thing.** Not the Gauntlet with a mouse. The decisions are about *where* and *when*: expansion, scouting, timing and positioning.
 
 ## 2. What is reused
 
-| Part                                                                                                   | Reused as                                                                      |
-| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `Hex`, `HexGrid` (distance, rings, `reachable`, `hasLineOfSight`)                                      | Movement, vision, range, area effects. Pathfinding extends `reachable`.        |
-| `HexMap`, `MapGenerator`, `Maps::walkable`, walls on edges, `pierce`                                   | Maps with lanes, chokepoints and walls. Resource nodes are a new tile feature. |
-| `GameEngine`, `GameType`, `BotDriver`, `GameService`, async clock, Reverb `GameUpdated` (version only) | The whole server side: actions, saved state, pace, notifications, spectators.  |
-| `Battle`'s tick loop and `Combatant`                                                                   | The seed of the combat step (see 4), already integer-only and tested.          |
-| Champions (`components.json`), Gauntlet units (`units.json`), traits                                   | Heroes and the unit roster, re-costed for an economy.                          |
-| `UnitCard`/`UnitIcon`, art lookup, `ReplayBoard`, `useReplay`                                          | Drawing units, and watching a match back.                                      |
-| Rating, stats, player pages, claim/share of guest results                                              | As the Gauntlet's did: a per-game record, `game_type` filtered.                |
+| Part | Reused as |
+|---|---|
+| `Hex`, `HexGrid` (distance, rings, `reachable`, `hasLineOfSight`) | Movement, vision, range, area effects. Pathfinding extends `reachable`. |
+| `HexMap`, `MapGenerator`, `Maps::walkable`, walls on edges, `pierce` | Maps with lanes, chokepoints and walls. Resource nodes are a new tile feature. |
+| `GameEngine`, `GameType`, `BotDriver`, `GameService`, async clock, Reverb `GameUpdated` (version only) | The whole server side: actions, saved state, pace, notifications, spectators. |
+| `Battle`'s tick loop and `Combatant` | The seed of the combat step (see 4), already integer-only and tested. |
+| Champions (`components.json`), Gauntlet units (`units.json`), traits | Heroes and the unit roster, re-costed for an economy. |
+| `UnitCard`/`UnitIcon`, art lookup, `ReplayBoard`, `useReplay` | Drawing units, and watching a match back. |
+| Rating, stats, player pages, claim/share of guest results | As the Gauntlet's did: a per-game record, `game_type` filtered. |
 
 `CLAUDE.md` already says every Holdfast query over seats or games must filter `game_type`; a third type extends that rule and the `GameTypes` registry, nothing more.
 
@@ -43,13 +43,12 @@ Picks are made before the match (draft or direct), as in the Gauntlet's team car
 **Time.** The match runs in fixed ticks (10 per simulated second). Live play streams ticks; async play advances N simulated seconds per turn and stops when a player's orders are due. Everything inside a tick is a pure function of state and the orders given.
 
 **Map.** The existing arena grid, scaled up (radius 8 to 12), point-symmetric for two players, with:
-
 - **Bases** at the edges (the start-tile logic of `Deployment` and `StartPositions` already picks fair edge tiles).
-- **Resource nodes** on tiles (one kind to start: _Ore_), placed in symmetric pairs by `MapGenerator`. Holding a node means a worker or an outpost stands on it.
+- **Resource nodes** on tiles (one kind to start: *Ore*), placed in symmetric pairs by `MapGenerator`. Holding a node means a worker or an outpost stands on it.
 - **Walls and mountains** as now; `pierce` becomes a per-unit trait for ranged units.
 - **Fog of war**: vision radius per unit (`hasLineOfSight` already handles walls and mountains).
 
-**Economy.** One resource at first (Ore), mined by **Workers** at nodes, delivered to the base. Supply cap raised by buildings. Gold-and-interest from the Gauntlet is _not_ reused: income here is territory-based, so the map matters. Sponsors bend this curve.
+**Economy.** One resource at first (Ore), mined by **Workers** at nodes, delivered to the base. Supply cap raised by buildings. Gold-and-interest from the Gauntlet is *not* reused: income here is territory-based, so the map matters. Sponsors bend this curve.
 
 **Production.** Buildings (Barracks, Workshop, Tower, Depot, reusing the Holdfast structure names where they fit) train units from the Gauntlet roster by tier: tier 1 from the start, higher tiers behind an **Armoury** tech step. Cost, build time and supply per unit are derived from the existing `tier` and stats, then tuned.
 
@@ -79,7 +78,6 @@ resources/js/components/rts/         MatchBoard, OrderBar, ProductionPanel, Mini
 ```
 
 Rules that carry over from the Gauntlet's hard-won conventions:
-
 - **State is plain arrays**, saved as JSON, with a default for every new field so older matches load.
 - **Private information is computed server-side per viewer.** Fog of war is the point: a client must never receive units it cannot see. `RtsView::for($engine, $seat)` filters state to what that seat sees, so a bug in the page cannot leak it. This is the biggest difference from the Gauntlet, where the opponent was public.
 - **Reverb sends only a version**, as now; a client then fetches its own view. Live play uses a short poll or the same version signal at tick boundaries, not state in the event.
