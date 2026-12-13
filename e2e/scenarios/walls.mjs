@@ -16,7 +16,8 @@ export default async function ({ a, base, OUT }) {
     await a.waitForSelector('svg[aria-label="Game board"]');
 
     const walls = await a.locator('[data-testid="walls"] [data-wall]').count();
-    expect(walls >= 16, `the fortress draws its walls (found ${walls} line segments)`);
+    // the keep is 14 segments (a ring of 18 edges round the middle, less 4 gates); the seed adds 0 or more random walls
+    expect(walls >= 14, `the fortress draws its walls (found ${walls} line segments)`);
     ok(`the board shows walls (${walls / 2} of them)`);
     expect((await text(a)).includes('Wall'), 'the map key explains walls');
     ok('the map key explains walls');
