@@ -1,0 +1,150 @@
+{
+    "intro": "Moor is a broken world that should have flown apart long ago. It didn't, because someone pinned it. Humans came through a Gate to claim it, under a Charter that says ground belongs to whoever walks it. Then the Gate went dark, and the colony was left with a failing world, a law nobody can enforce and a dozen powers ready to settle who owns it. They settle it on the board.",
+    "sections": [
+        {
+            "id": "world",
+            "title": "The world of Moor",
+            "paragraphs": [
+                "Moor is a cracked planet: plates of shale over a restless core. By rights it should have come apart. It is held together by the Anchors, machines buried at the seams, each a column of dark alloy kilometres deep with its head standing above the ground. Nobody who built them is still here.",
+                "The Anchors leak power as they work. The colony calls it Anchor current: it can be tapped, banked and spent, it runs everything from a jetpack to a city, and every card you play draws on it. It is why anyone lives on Moor, and why they fight over it.",
+                "The Holdfast is the colony's citadel, built around the greatest Anchor of all, the one that powered the Gate. Out in the seams the land is surveyed into claim cells, a hexagonal grid the first surveyors laid over the whole planet. Every board is one sector of it."
+            ],
+            "entries": [
+                { "name": "Plains", "text": "Scoured shale and dust over the plates." },
+                { "name": "Forest", "text": "Understory growth breaking the surface: slow going for anyone it doesn't know." },
+                { "name": "Mountains", "text": "Pressure ridges where two plates grind together. Nothing crosses them and nothing sees past them." },
+                { "name": "Reactor Core", "text": "An Anchor head where current comes up strongest." },
+                { "name": "Energy Well", "text": "A pocket where current has pooled. It can be drained once." },
+                { "name": "Communications Array", "text": "A mast of the old survey network that still watches its sector." }
+            ]
+        },
+        {
+            "id": "history",
+            "title": "How it came to this",
+            "entries": [
+                {
+                    "name": "Long ago",
+                    "text": "The Anchorwrights pin Moor in place and vanish. Prometheus calls them the Precursors. Nobody has found a body, a picture or a word of their language."
+                },
+                {
+                    "name": "Two hundred years ago",
+                    "text": "A survey ship finds Moor through the Gate, a ring the Anchorwrights left in orbit. The Concord, far away, writes the Charter and opens the planet to claims."
+                },
+                {
+                    "name": "The colonial years",
+                    "text": "Corporations buy Charter licences and build the Holdfast. The Vesh arrive through the Gate as traders and engineers."
+                },
+                {
+                    "name": "The Survey Wars",
+                    "text": "The first claim disputes are settled with guns. The Concord answers with the Claims Code: duels under rules, instead of wars without them."
+                },
+                { "name": "Twelve years ago", "text": "The Silence. The Gate goes dark. No convoy, signal or ship has come through since." },
+                {
+                    "name": "Now",
+                    "text": "The Charter is the only law left that everybody shares, so every claim is still settled by its duels. And the Anchors have started to fail."
+                }
+            ]
+        },
+        {
+            "id": "claims",
+            "title": "The law of the claim",
+            "paragraphs": ["The Claims Code is why a Holdfast match plays the way it does."],
+            "entries": [
+                {
+                    "name": "Walking a claim",
+                    "text": "A claim is valid when a licensed claimant crosses the cell. The Champion is that claimant: every tile they step on is theirs."
+                },
+                { "name": "Title", "text": "Whoever holds a majority of a sector's cells is granted title to it." },
+                {
+                    "name": "Champion, Coach and Sponsor",
+                    "text": "A claim needs a claimant to walk it, a backer to pay for it and, since the Silence, a strategist directing it from the Holdfast."
+                },
+                {
+                    "name": "Power Struggles",
+                    "text": "Two claimants pouring current into the same ground until one gives way. A pitched card is gear burnt out to push more current through."
+                },
+                {
+                    "name": "Falling and coming back",
+                    "text": "Sponsors keep a body on file, and a Holdfast clinic reprints a fallen Champion. The reprint is paid for by pledging claimed ground, so a Champion with nothing left to pledge stays down."
+                },
+                {
+                    "name": "Overload",
+                    "text": "A long contest strains its Anchor, and the surges hit whoever holds the least ground, with the fewest pylons to earth them."
+                },
+                {
+                    "name": "The ruling",
+                    "text": "When the contest window closes, the Claims Office rules: the most ground wins, then the healthiest claimant."
+                }
+            ]
+        },
+        {
+            "id": "peoples",
+            "title": "Peoples of Moor",
+            "entries": [
+                {
+                    "name": "Humans",
+                    "text": "Most of the colony: born on Moor or stranded by the Silence, living in the Holdfast and in claim towns across the seams."
+                },
+                {
+                    "name": "The Vesh",
+                    "text": "Tall, long-limbed and grey, with four eyes and an inner sense that feels gravity the way you feel heat. They came through the Gate soon after humans and were stranded with them. The Vesh make the best Anchor engineers on Moor and its most nervous citizens, because they can feel the Anchors straining. Their families, the tide-houses, trade debt like money. The Vesh are spoken of as \"they\"."
+                },
+                {
+                    "name": "The Understory",
+                    "text": "Moor's own life: a slow mind of root and fungus spread under the shale, feeding on current. Its forests are where it breaks the surface, and it has started to wake."
+                },
+                {
+                    "name": "The Choir",
+                    "text": "Small chitinous fliers that live in the ridges in vast colonies, each hive sharing one mind. They are not enemies to clear: they have their own interests, and the mines are taking their ridges."
+                },
+                {
+                    "name": "The Echo",
+                    "text": "The Anchors remember what happens near them, the dead included, and sometimes they play it back. An Echo is a person replayed: solid, stubborn and not quite the same each time."
+                },
+                {
+                    "name": "Machine minds",
+                    "text": "Defence grids, survey brains and the Claims Office's own arbitration engines. Some of them outlived the people they served."
+                }
+            ]
+        },
+        {
+            "id": "powers",
+            "title": "The powers",
+            "paragraphs": [
+                "Eight Champions walk the claims: a marshal sealed into an Anchorwright frame, a bounty hunter with one warrant left, a Vesh nobody can name, an engineer carrying a piece of an Anchor, an Echo who keeps coming back, a grafter the Understory answers, a woman who speaks for a Choir hive and a salvager who has seen lights on the dead Gate.",
+                "Six Coaches direct them from the Holdfast, and six Sponsors pay for it all: a biotech house growing the Understory into its products, the only arms foundry on Moor, the miners who own the deed to the frontier, a Vesh debt network, a foundation that means to open the Gate again and the network that broadcasts every war. Their stories are on the Characters page."
+            ]
+        },
+        {
+            "id": "gauntlet",
+            "title": "The Gauntlet",
+            "paragraphs": [
+                "The Galaxy Entertainment Network owns the Holdfast's last working uplink, which makes it the only voice everyone on Moor still hears. Its Proving Grounds are arenas built around a tapped Anchor head, and the Gauntlet is their season: Champions leading hired companies of their own people, for an audience with nothing else to watch.",
+                "The opponents you meet are GEN's archive, real companies' formations replayed as holo-sims. Every fifth round GEN books a headliner, and the prize is a relic: Anchorwright fragments and trophies. Lose the crowd and GEN drops you."
+            ],
+            "entries": [
+                { "name": "The Juggernaut's marshals", "text": "Engineers and the machines they keep running." },
+                { "name": "The Bounty Hunter's guns", "text": "Licensed shooters working Claims Office warrants." },
+                { "name": "The Shade's crews", "text": "Humans and Vesh working off tide-house debts." },
+                { "name": "The Graviton's engineers", "text": "Anchor technicians who learned to pull." },
+                { "name": "The Revenant's Echoes", "text": "The dead, played back." },
+                { "name": "The Rootwarden's grove", "text": "People the Understory adopted, and things it grew." },
+                { "name": "The Swarmkeeper's Choir", "text": "A hive that chose to follow her." },
+                { "name": "The Aeronaut's fliers", "text": "Survey and convoy craft, re-armed." }
+            ]
+        },
+        {
+            "id": "questions",
+            "title": "What nobody knows",
+            "entries": [
+                { "name": "The Silence", "text": "Why the Gate went dark, and whether anyone is still on the other side." },
+                {
+                    "name": "The Anchors",
+                    "text": "Why they are failing. And the old Oracle's fear: that they were never holding Moor together, but holding something in."
+                },
+                { "name": "The Echo", "text": "What the reprint clinics really do, and what the Revenant knows about it." },
+                { "name": "The Shade", "text": "Who they are, and what they owe." }
+            ]
+        }
+    ]
+}

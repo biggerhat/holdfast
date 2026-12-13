@@ -65,6 +65,16 @@ export default async function ({ a, base, OUT }) {
     await a.keyboard.press('e');
     await a.waitForSelector('[data-testid="card-flash"], [data-testid="recap"]', { timeout: 20000 }).catch(() => {});
     await a.waitForSelector('text=Your turn', { timeout: 20000 });
+    // the bot may have attacked us on its turn: pass on any window it opened, so the action bar is back
+    for (let n = 0; n < 40 && (await a.locator('[data-testid="actions"]').count()) === 0; n++) {
+        const pass = a.locator('button:has-text("Pass")');
+        if (await pass.count())
+            await pass
+                .first()
+                .click({ timeout: 2000 })
+                .catch(() => {});
+        await a.waitForTimeout(250);
+    }
     ok('end turn by key, then the bot takes its turn');
     const t = await text(a);
     expect(/Since your last turn|Bot 1/.test(t), 'the log or recap names what the bot did');

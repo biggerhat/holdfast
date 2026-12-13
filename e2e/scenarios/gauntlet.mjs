@@ -6,6 +6,10 @@ export const solo = true;
 export default async function ({ a, base, OUT }) {
     // the page ignores clicks while an action is on its way: wait for it to settle before the next one
     const idle = () => a.waitForSelector('[aria-busy="false"]');
+    const closeShop = async () => {
+        await a.click('[data-testid="shop-done"]', { timeout: 5000 }).catch(() => {});
+        await a.waitForFunction(() => !document.querySelector('[data-testid="shop-dialog"]'));
+    };
     await a.goto(`${base}/gauntlet`);
     expect((await a.locator('[data-testid="start-bar"]').count()) === 1, 'the start bar is on the page');
     expect((await a.locator('[data-testid="team-summary"]').textContent()).includes('·'), 'the chosen team is summarised');
@@ -148,8 +152,8 @@ export default async function ({ a, base, OUT }) {
                 await a.waitForSelector('[data-testid="event-dialog"]', { state: 'detached' });
                 metVisitor = true;
             } else if (await a.locator('[data-testid="shop-done"]').count()) {
-                await a.click('[data-testid="shop-done"]');
-                await a.waitForFunction(() => !document.querySelector('[data-testid="shop-dialog"]'));
+                // the shop can close on its own between the count and the click (a round's update arriving): then there is nothing to do
+                await closeShop();
             } else {
                 await a.waitForTimeout(250);
                 if (!(await a.locator('[data-testid="relic-dialog"], [data-testid="event-dialog"], [data-testid="shop-done"]').count())) break;
@@ -164,7 +168,7 @@ export default async function ({ a, base, OUT }) {
         );
         await a.click('[data-testid="continue"]');
         await a.waitForFunction(() => !document.querySelector('[data-testid="fight"]'));
-        if (await a.locator('[data-testid="shop-done"]').count()) await a.click('[data-testid="shop-done"]');
+        if (await a.locator('[data-testid="shop-done"]').count()) await closeShop();
     }
     expect(metVisitor, 'a visitor came to the camp before the run ended');
     ok('a visitor at the camp is answered before the shop opens and a fight can start');

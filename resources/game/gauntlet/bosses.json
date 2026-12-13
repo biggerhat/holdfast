@@ -4,6 +4,7 @@
             "id": "ironhide",
             "name": "Ironhide",
             "text": "A wall of metal: far more health and armor, a turret at its back and walls across its half.",
+            "flavor": "Ironclad's showpiece: a walking product demonstration. Every season GEN books it, and every season the price of armour goes up.",
             "bonus": {
                 "hp_pct": 30,
                 "armor": 10
@@ -15,6 +16,7 @@
             "id": "swarm-mother",
             "name": "The Swarm Mother",
             "text": "Attacks much faster, faster still with every ally beside it, and brings two of her brood.",
+            "flavor": "A wild Choir queen that never answered anyone. GEN keeps her in a cage under the arena and opens it for the ratings.",
             "bonus": {
                 "attack_speed_pct": 15,
                 "swarm_pct": 1
@@ -25,6 +27,7 @@
             "id": "dread-marksman",
             "name": "The Dread Marksman",
             "text": "Hits harder, crits often and its crits hurt; a spotter guards its aim.",
+            "flavor": "The Bounty Hunter's old rival. They trained together, and only one of them ever stopped taking shots for free.",
             "bonus": {
                 "attack_pct": 25,
                 "crit_pct": 20,
@@ -36,6 +39,7 @@
             "id": "phantom-regent",
             "name": "The Phantom Regent",
             "text": "Dodges attacks and opens fast, with a Nightwatch at its side.",
+            "flavor": "The street king the Shade's crews answer to when the Shade isn't looking. Its face has never been seen, by its own choice.",
             "bonus": {
                 "evade_pct": 10,
                 "opening_haste": 20,
@@ -47,6 +51,7 @@
             "id": "siege-titan",
             "name": "The Siege Titan",
             "text": "Huge health, thorns that return damage and slow regeneration, behind a turret and a wall.",
+            "flavor": "A frame built by the same hands as the Juggernaut's, and bigger. Its pilot was never found.",
             "bonus": {
                 "hp_pct": 40,
                 "thorns_pct": 15,
@@ -59,6 +64,7 @@
             "id": "overmind",
             "name": "The Overmind",
             "text": "Starts with Energy, steals life, is stronger all round and fields a Drone Carrier.",
+            "flavor": "A claims-arbitration engine that decided disputes would be settled faster without claimants. GEN thinks it is under control.",
             "bonus": {
                 "opening_energy": 25,
                 "lifesteal_pct": 6,

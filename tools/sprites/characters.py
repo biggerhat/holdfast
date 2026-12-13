@@ -336,13 +336,26 @@ def human_head(h, skin, hair, eyes='dark'):
     part('box', h, (0, -0.104, 0.082), (0.042, 0.012, 0.009), m='#4a2a24/cloth', bevel=0, outline=0)   # mouth
 
 
-# ---------------------------------------------------------------- Shade: optical-camo infiltrator with arm blades
+def vesh_head(h, skin, eyes='accent'):
+    """A Vesh head (docs/LORE.md): a long skull swept back into a crest, no nose but two slits, four eyes (a large
+    upper pair and a small lower pair) and a narrow mouth."""
+    part('ball', h, (0, 0.0, 0.16), (0.19, 0.24, 0.3), m=skin, smooth=True, outline=0.012)                 # long skull
+    part('ball', h, (0, 0.09, 0.27), (0.12, 0.2, 0.16), rot=(-30, 0, 0), m=skin, smooth=True, outline=0.01)   # swept crest
+    part('ball', h, (0, -0.05, 0.06), (0.11, 0.12, 0.12), m=skin, smooth=True, outline=0.0)               # narrow jaw
+    for s in (1, -1):
+        part('ball', h, (s * 0.05, -0.104, 0.18), (0.055, 0.018, 0.026), rot=(0, s * 22, 0), m=eyes, outline=0)      # upper eyes
+        part('ball', h, (s * 0.042, -0.106, 0.135), (0.036, 0.014, 0.017), rot=(0, s * 22, 0), m=eyes, outline=0)    # lower eyes
+        part('box', h, (s * 0.012, -0.112, 0.098), (0.006, 0.01, 0.02), m='#3a4048/cloth', bevel=0, outline=0)       # nose slits
+
+
+# ---------------------------------------------------------------- Shade: a Vesh infiltrator, hooded and masked, with arm blades
 def shade():
-    r = Rig(hip_height=0.82, shoulder_x=0.24, shoulder_z=0.5, hip_x=0.11, thigh=0.41, upper_arm=0.27, neck_z=0.6)
+    # a Vesh (docs/LORE.md): taller and longer-limbed than a human, grey skin, four eyes under the hood
+    r = Rig(hip_height=0.94, shoulder_x=0.24, shoulder_z=0.56, hip_x=0.11, thigh=0.47, upper_arm=0.31, neck_z=0.7)
     j = r.j
     SUIT, WRAP, ARMOR, MASK = '#22202f/cloth', '#302d40/cloth', '#48445f/metal', '#64607e/metal'
-    SKIN = '#b98a6e/cloth'
-    human_body(r, LITHE, SUIT, '#15141c/cloth', SKIN, fore_len=0.25, legs=WRAP)
+    SKIN = '#7d8a98/cloth'
+    human_body(r, GAUNT, SUIT, '#15141c/cloth', SKIN, fore_len=0.29, legs=WRAP)
     boots(r, 0.12, 0.23, 0.1, ARMOR)
     hp = j['hips']
     part('ring', hp, (0, 0, 0.06), (0.27, 0.22, 0.2), m=WRAP, minor=0.15)
@@ -360,10 +373,12 @@ def shade():
 
     h = j['head']
     h.scale = (1.05, 1.05, 1.05)
-    human_head(h, SKIN, '#121118/cloth', eyes='accent')
-    part('ball', h, (0, 0.055, 0.15), (0.26, 0.29, 0.31), m=SUIT, smooth=True, outline=0.012)        # hood
-    part('ball', h, (0, -0.075, 0.075), (0.165, 0.1, 0.095), m=MASK, smooth=True, outline=0.008)     # half-mask
-    part('box', h, (0, -0.122, 0.07), (0.07, 0.01, 0.012), m='accent')
+    vesh_head(h, SKIN)
+    part('ball', h, (0, 0.075, 0.2), (0.25, 0.32, 0.37), m=SUIT, smooth=True, outline=0.012)          # a deep hood over the crest
+    part('cone', h, (0, 0.22, 0.34), (0.1, 0.1, 0.2), rot=(-65, 0, 0), m=SUIT, verts=8, smooth=True)   # its point, swept back
+    part('ball', h, (0, -0.07, 0.07), (0.15, 0.1, 0.09), m=MASK, smooth=True, outline=0.008)          # breathing mask
+    for s in (1, -1):
+        part('box', h, (s * 0.03, -0.118, 0.065), (0.02, 0.01, 0.04), m='accent')
 
     for s, tag in ((1, 'l'), (-1, 'r')):                                         # energy blades along the forearms
         part('box', j['elbow_' + tag], (s * 0.05, 0, -0.2), (0.04, 0.07, 0.1), m='dark')

@@ -1,6 +1,29 @@
 [
     {
         "date": "2026-12-13",
+        "title": "The world of Moor",
+        "summary": "Holdfast has a story: a broken world, a dark Gate and a law that says the ground belongs to whoever walks it.",
+        "items": [
+            {
+                "tag": "Screen",
+                "text": "A new Lore page tells the story of Moor: the Anchors that hold it together, the Silence that cut it off, the peoples who live there and why claims are settled on the board."
+            },
+            {
+                "tag": "Champions",
+                "text": "Every Champion, Coach and Sponsor has new lore tying them to the world. The Shade is now a Vesh, a tall, four-eyed alien, with a new look under the hood and mask; the Gravimetrist is a Vesh too."
+            },
+            {
+                "tag": "Art",
+                "text": "The Shade's portrait and board sprite show their Vesh face: grey skin, a long crested head and four eyes."
+            },
+            {
+                "tag": "Screen",
+                "text": "Every Gauntlet unit, boss and relic has a line of story: on the whole unit card, the boss banner and the relic offer."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-13",
         "title": "Gauntlet units on the board",
         "summary": "Every Gauntlet unit now fights as an animated figure instead of an icon in a circle.",
         "items": [
@@ -11,6 +34,18 @@
             {
                 "tag": "Art",
                 "text": "Champions on the Holdfast board are a fifth larger."
+            },
+            {
+                "tag": "Art",
+                "text": "Units turn to aim at what they attack, up, down or across the board, and the shot or spell now leaves from the gun barrel, blade or staff as it fires instead of from the middle of the tile. Champions on the Holdfast board turn to face the one they hit the same way."
+            },
+            {
+                "tag": "Screen",
+                "text": "The Gauntlet board is bigger: it keeps the arena's own shape and fills the width of a phone, and grows on larger screens while the bench stays in view."
+            },
+            {
+                "tag": "Art",
+                "text": "Twelve units got a look of their own so they stop blending together: the Cutpurse is a short thief with a sack of loot, the Backstabber wears a white mask and a red scarf, the Nightwatch a high-collared cape and lantern, the Smoke Dancer walks in smoke, the Nightblade is taller with horns and a greatsword, the Spotter has a hat and a spotting drone, the Long Rifle a shaggy ghillie suit, the Thornkeeper a robe and a crown of blossoms, the Briar Sower a basket of sprouts, the Rootbinder great antlers and root claws, the Gravity Tech three orbiting masses, and the Ace is a dark twin-tailed jet."
             }
         ]
     },

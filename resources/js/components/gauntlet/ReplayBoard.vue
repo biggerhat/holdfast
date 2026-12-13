@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { SPRITE_FEET, SPRITE_FRAMES, terrainArt, unitIcon, unitSpriteArt, type SpriteAction } from '@/lib/art';
+import { nearestAim, sheetFrames, SPRITE_FEET, SPRITE_FRAMES, terrainArt, unitIcon, unitSpriteArt, type AimKey, type SpriteSheet } from '@/lib/art';
 import { EMBLEMS, FILLED } from '@/lib/emblems';
 import { hexCenter, hexPoints, parseKey, type HexCell } from '@/lib/hex';
 import type { Floater, Strike, UnitState } from '@/lib/replay';
 import { seatColour } from '@/types/game';
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue';
 import HexCanvas from '../game/HexCanvas.vue';
 
 interface ArenaCell extends HexCell {
@@ -39,7 +39,9 @@ const outline = hexPoints(SIZE - 1.5);
 /** Terrain art is clipped to the hex and sized to its bounding box, as on the Holdfast board. */
 const TILE_W = 2 * (SIZE - 1.5);
 const TILE_H = Math.sqrt(3) * (SIZE - 1.5);
-const clipId = `rb-hex-${Math.random().toString(36).slice(2, 7)}`;
+// unique per board, so two boards on one page keep their clips and masks apart
+const boardId = useId();
+const clipId = `rb-hex-${boardId}`;
 const sideColour = (side: 'a' | 'b') => seatColour(side === 'a' ? 1 : 2);
 const zoneTint = (c: ArenaCell) => (c.r >= 1 ? seatColour(1) : c.r <= -1 ? seatColour(2) : 'none');
 
@@ -57,16 +59,6 @@ const at = (key: string) => {
 const byId = computed(() => Object.fromEntries(props.units.map((u) => [u.id, u])));
 const living = computed(() => props.units.filter((u) => u.alive));
 
-const strikeLines = computed(() =>
-    props.strikes.flatMap((s) => {
-        const from = byId.value[s.from];
-        const to = byId.value[s.to];
-        if (!from || !to) return [];
-        const a = at(from.hex);
-        const b = at(to.hex);
-        return [{ key: s.key, x1: a.x, y1: a.y, x2: b.x, y2: b.y, cast: s.kind === 'cast', opacity: 1 - s.age, side: from.side }];
-    }),
-);
 const floaterPoints = computed(() =>
     props.floaters.flatMap((f) => {
         const u = byId.value[f.id];
@@ -97,20 +89,23 @@ const healthColour = (ratio: number) => (ratio > 0.5 ? '#4ade80' : ratio > 0.25 
 // A unit with rendered sheets (resources/art/units/<id>/) stands on its tile instead of the round icon token, its
 // glow filled with its side's colour (the same SVG mask trick as the Holdfast board). Attack and hit frames come from
 // the replay itself (a strike's or a hurt number's age), so scrubbing and skipping stay in step; only the idle and
-// walk loops run on a clock (10 fps), and with reduced motion they stand still.
+// walk loops run on a clock (10 fps), and with reduced motion they stand still. An attack is drawn turned towards its
+// target (the nearest of five directions, mirrored for the left) and its line leaves from the muzzle as it fires.
 const sprite = (unit: string) => unitSpriteArt(unit);
 const spriteSets = computed(() =>
     [...new Set(props.units.map((u) => u.unit))].flatMap((id) => {
-        const sheets = unitSpriteArt(id);
-        return sheets
-            ? (Object.keys(SPRITE_FRAMES) as SpriteAction[]).map((a) => ({ id, action: a, href: sheets[a], frames: SPRITE_FRAMES[a] }))
+        const art = unitSpriteArt(id);
+        return art
+            ? (Object.entries(art.sheets) as [SpriteSheet, string][]).map(([sheet, href]) => ({ id, sheet, href, frames: sheetFrames(sheet) }))
             : [];
     }),
 );
 const SPRITE = 96;
 const SPRITE_FOOT_Y = 12;
+/** Where a strike lands on a unit drawn as a sprite: its middle, not its feet. */
+const SPRITE_BODY_Y = -18;
 const SPRITE_BOX = { x: -SPRITE / 2, y: SPRITE_FOOT_Y - SPRITE * SPRITE_FEET, w: SPRITE, h: SPRITE };
-const maskId = `rb-sp-${Math.random().toString(36).slice(2, 7)}`;
+const maskId = `rb-sp-${boardId}`;
 const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const tick = ref(0);
 const movingUntil = reactive<Record<number, number>>({});
@@ -132,28 +127,71 @@ watch(
     },
     { immediate: true },
 );
-// a unit turns to face whatever it strikes
+// a unit stays facing whatever it last struck
 watch(
     () => props.strikes.map((s) => s.key).join('|'),
     () => {
         for (const s of props.strikes) {
-            const from = byId.value[s.from];
-            const to = byId.value[s.to];
-            if (!from || !to) continue;
-            const dx = at(to.hex).x - at(from.hex).x;
-            if (dx !== 0) facing[s.from] = dx > 0 ? 1 : -1;
+            const aim = aimOf(s);
+            if (aim) facing[s.from] = aim.flip;
         }
     },
 );
-function spriteFrame(u: UnitState): { action: SpriteAction; frame: number } {
-    const strike = props.strikes.find((s) => s.from === u.id);
-    if (strike) return { action: 'attack', frame: Math.min(SPRITE_FRAMES.attack - 1, Math.floor(strike.age * SPRITE_FRAMES.attack)) };
-    const hurt = props.floaters.find((f) => f.id === u.id && f.kind === 'hurt' && f.age < 1 / 3);
-    if (hurt) return { action: 'hit', frame: Math.min(SPRITE_FRAMES.hit - 1, Math.floor(hurt.age * 3 * SPRITE_FRAMES.hit)) };
-    const loop = reducedMotion ? 0 : tick.value + u.id * 3;
-    if ((movingUntil[u.id] ?? 0) > Date.now()) return { action: 'move', frame: loop % SPRITE_FRAMES.move };
-    return { action: 'idle', frame: loop % SPRITE_FRAMES.idle };
+/** Which way a strike is drawn: the sheet nearest the target's direction, and whether it is mirrored. */
+function aimOf(s: Strike): { key: AimKey; flip: 1 | -1 } | undefined {
+    const from = byId.value[s.from];
+    const to = byId.value[s.to];
+    if (!from || !to) return undefined;
+    const a = at(from.hex);
+    const b = at(to.hex);
+    const dx = b.x - a.x;
+    const dy = b.y + (sprite(to.unit) ? SPRITE_BODY_Y : 0) - (a.y + SPRITE_BODY_Y);
+    const flip: 1 | -1 = dx > 0 ? 1 : dx < 0 ? -1 : (facing[s.from] ?? 1);
+    const angle = (Math.atan2(dy, Math.abs(dx)) * 180) / Math.PI;
+    return { key: nearestAim(angle), flip };
 }
+function spriteFrame(u: UnitState): { sheet: SpriteSheet; frame: number; flip: 1 | -1 } {
+    const strike = props.strikes.find((s) => s.from === u.id);
+    const aim = strike && aimOf(strike);
+    if (strike && aim)
+        return {
+            sheet: `attack-${aim.key}`,
+            frame: Math.min(SPRITE_FRAMES.attack - 1, Math.floor(strike.age * SPRITE_FRAMES.attack)),
+            flip: aim.flip,
+        };
+    const flip = facing[u.id] ?? 1;
+    const hurt = props.floaters.find((f) => f.id === u.id && f.kind === 'hurt' && f.age < 1 / 3);
+    if (hurt) return { sheet: 'hit', frame: Math.min(SPRITE_FRAMES.hit - 1, Math.floor(hurt.age * 3 * SPRITE_FRAMES.hit)), flip };
+    const loop = reducedMotion ? 0 : tick.value + u.id * 3;
+    if ((movingUntil[u.id] ?? 0) > Date.now()) return { sheet: 'move', frame: loop % SPRITE_FRAMES.move, flip };
+    return { sheet: 'idle', frame: loop % SPRITE_FRAMES.idle, flip };
+}
+/** Attack and cast lines: from the attacker (its muzzle, once it fires, for a sprite) to the target, fading out. */
+const strikeLines = computed(() =>
+    props.strikes.flatMap((s) => {
+        const from = byId.value[s.from];
+        const to = byId.value[s.to];
+        if (!from || !to) return [];
+        const a = at(from.hex);
+        const b = at(to.hex);
+        let start = { x: a.x, y: a.y };
+        let shown = 0;
+        const art = sprite(from.unit);
+        const aim = art && aimOf(s);
+        if (art && aim) {
+            const fire = art.fire ?? SPRITE_FRAMES.attack / 2;
+            shown = fire / SPRITE_FRAMES.attack;
+            const m = art.muzzle?.[aim.key];
+            start = m
+                ? { x: a.x + aim.flip * (SPRITE_BOX.x + m[0] * SPRITE), y: a.y + SPRITE_BOX.y + m[1] * SPRITE }
+                : { x: a.x, y: a.y + SPRITE_BODY_Y };
+        }
+        if (s.age < shown) return [];
+        const end = { x: b.x, y: b.y + (sprite(to.unit) ? SPRITE_BODY_Y : 0) };
+        const opacity = 1 - (s.age - shown) / (1 - shown);
+        return [{ key: s.key, x1: start.x, y1: start.y, x2: end.x, y2: end.y, cast: s.kind === 'cast', opacity, side: from.side }];
+    }),
+);
 let clock: ReturnType<typeof setInterval> | undefined;
 let mounted = false;
 const runClock = () => {
@@ -173,7 +211,7 @@ onBeforeUnmount(() => clock && clearInterval(clock));
         :walls="walls"
         :size="SIZE"
         label="Fight"
-        class="hud-glow"
+        class="hud-glow overflow-visible"
         :is-actionable="(key: string) => highlight?.has(key) ?? false"
         :cell-label="(c: ArenaCell) => `Tile ${c.key}`"
         @hex="emit('hex', $event)"
@@ -182,8 +220,8 @@ onBeforeUnmount(() => clock && clearInterval(clock));
             <clipPath :id="clipId"><polygon :points="outline" /></clipPath>
             <mask
                 v-for="sp in spriteSets"
-                :id="`${maskId}-${sp.id}-${sp.action}`"
-                :key="`${sp.id}-${sp.action}`"
+                :id="`${maskId}-${sp.id}-${sp.sheet}`"
+                :key="`${sp.id}-${sp.sheet}`"
                 maskUnits="userSpaceOnUse"
                 maskContentUnits="userSpaceOnUse"
                 x="0"
@@ -281,31 +319,31 @@ onBeforeUnmount(() => clock && clearInterval(clock));
                     />
                     <ellipse v-if="u.star >= 3" :cy="SPRITE_FOOT_Y" rx="23.5" ry="10.5" fill="none" stroke="#fbbf24" stroke-width="1" opacity="0.5" />
                     <ellipse :cy="SPRITE_FOOT_Y" rx="15" ry="6" fill="#05080f" fill-opacity="0.75" :stroke="sideColour(u.side)" stroke-width="2.2" />
-                    <g :transform="facing[u.id] === -1 ? 'scale(-1 1)' : undefined" data-testid="unit-sprite">
+                    <g v-for="f in [spriteFrame(u)]" :key="f.sheet" :transform="f.flip === -1 ? 'scale(-1 1)' : undefined" data-testid="unit-sprite">
                         <svg
                             :x="SPRITE_BOX.x"
                             :y="SPRITE_BOX.y"
                             :width="SPRITE_BOX.w"
                             :height="SPRITE_BOX.h"
-                            :viewBox="`${spriteFrame(u).frame} 0 1 1`"
-                            :data-action="spriteFrame(u).action"
+                            :viewBox="`${f.frame} 0 1 1`"
+                            :data-action="f.sheet"
                             overflow="hidden"
                         >
                             <image
-                                :href="sprite(u.unit)![spriteFrame(u).action]"
+                                :href="sprite(u.unit)!.sheets[f.sheet]"
                                 x="0"
                                 y="0"
-                                :width="SPRITE_FRAMES[spriteFrame(u).action]"
+                                :width="sheetFrames(f.sheet)"
                                 height="2"
                                 preserveAspectRatio="none"
                             />
                             <rect
                                 x="0"
                                 y="0"
-                                :width="SPRITE_FRAMES[spriteFrame(u).action]"
+                                :width="sheetFrames(f.sheet)"
                                 height="1"
                                 :fill="sideColour(u.side)"
-                                :mask="`url(#${maskId}-${u.unit}-${spriteFrame(u).action})`"
+                                :mask="`url(#${maskId}-${u.unit}-${f.sheet})`"
                             />
                         </svg>
                     </g>

@@ -7,6 +7,7 @@ const user = computed(() => (page.props.auth as { user?: { name: string } | null
 const holdfastLinks = [
     { name: 'rules', label: 'Rules' },
     { name: 'characters', label: 'Characters' },
+    { name: 'lore', label: 'Lore' },
     { name: 'cards', label: 'Cards' },
     { name: 'stats', label: 'Stats' },
     { name: 'updates', label: 'Updates' },
@@ -16,6 +17,7 @@ const gauntletLinks = [
     { name: 'gauntlet.units', label: 'Units' },
     { name: 'gauntlet.leaderboard', label: 'Best runs' },
     { name: 'characters', label: 'Characters' },
+    { name: 'lore', label: 'Lore' },
     { name: 'updates', label: 'Updates' },
 ];
 const here = (name: string) => route().current(name);
@@ -32,6 +34,7 @@ const links = computed(() =>
           ? holdfastLinks
           : [
                 { name: 'characters', label: 'Characters' },
+                { name: 'lore', label: 'Lore' },
                 { name: 'updates', label: 'Updates' },
             ],
 );

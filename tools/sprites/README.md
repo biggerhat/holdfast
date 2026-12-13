@@ -26,9 +26,9 @@ the board. Materials ending in `/glow` are fixed-colour lights (terrain signatur
 
 ## Champion sprites (on the Holdfast board)
 
-    blender -b --factory-startup -P tools/sprites/render.py -- --board --out resources/art/champions [--only aeronaut]
+    blender -b --factory-startup -P tools/sprites/render.py -- --board --aim --out resources/art/champions [--only aeronaut]
 
-`--board` writes exactly what the board plays: `<id>/idle.webp`, `move`, `attack` and `hit`, and no token. `HexBoard`
+`--board --aim` writes exactly what the board plays: `<id>/idle.webp`, `move`, `hit`, the attack in five directions and `aim.json` (see `--aim` below), and no token. `HexBoard`
 shows them in place of the round token (an SVG mask fills the glow row with the seat colour, as for the structures).
 Without `--board` the script writes PNGs of every action, the specials included, plus `token.png`:
 
@@ -44,12 +44,22 @@ other side) and the feet sit 86.1% down the frame. To check them:
 
 ## Gauntlet unit sprites (on the Gauntlet board)
 
-    blender -b --factory-startup -P tools/sprites/render.py -- --units --board --out resources/art/units [--only husk,glider]
+    blender -b --factory-startup -P tools/sprites/render.py -- --units --board --aim --out resources/art/units [--only husk,glider]
 
 `units.py` builds every Gauntlet unit (and the summoned drone, barricade and sprout) the same way as the Champions, in
 its theme's palette: people get a skinned body (`person`), machines and fliers hang rigid parts on a `flier` rig with
 `float_moves`, things that never walk use `static_moves`. Shared attacks: `shoot` (with `gun`), `stab`, `swing`,
 `cast`, `throw`, `flier_attack`. `ReplayBoard` plays the sheets.
+
+`--aim` renders the attack five times instead of once, the figure turned so that its shot (the way its first effect
+points away from the joint it hangs on: a barrel, a spell in front) lands on screen straight up, up-right, right,
+down-right and straight down (`kit.AIMS`, `attack-<key>.webp`). The camera looks down at 30 degrees, so a ground
+direction (sin a, -cos a) shows on screen as (sin a, cos a / 2). `aim.json` records the frame the effect first shows in
+and where it is in each sheet, so the board can start the strike line at the muzzle. A unit with no effect (the gnat
+swarm) has `fire: null` and its line leaves from its middle.
+
+Units of one theme should not look alike at board size, where only the silhouette, size and main colour read: give
+each its own shape (a hat, a cape, a sack, antlers, an orbit, a robe) rather than a detail on the chest.
 
 ## How a Champion is built
 
@@ -64,3 +74,5 @@ its theme's palette: people get a skinned body (`person`), machines and fliers h
   the mask; `'#rrggbb/cloth'` is matte, `'#rrggbb/metal'` shinier.
 - **Style:** people, not robots: visible faces and hair, matte cloth, metal only for armour and weapons. The Juggernaut's
   mech frame and the Revenant's skull stay mechanical on purpose.
+- **Aliens:** the Shade is a Vesh (`vesh_head`: a long crested skull, four eyes, no nose; a taller, longer-limbed rig
+  and grey skin), hooded and masked. See `docs/LORE.md` for what each people looks like.

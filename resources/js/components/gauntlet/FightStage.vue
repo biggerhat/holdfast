@@ -45,7 +45,7 @@ const sides = computed(() => {
                 >{{ verdict }}</span
             >
         </div>
-        <div class="mx-auto aspect-[4/3] max-h-[32rem] w-full rounded-lg border border-slate-800 bg-slate-950" data-testid="arena-fight">
+        <div class="mx-auto aspect-[8/9] w-full max-w-[min(46rem,64vh)] rounded-lg border border-slate-800 bg-slate-950" data-testid="arena-fight">
             <ReplayBoard
                 :cells="cells"
                 :walls="fight.walls"

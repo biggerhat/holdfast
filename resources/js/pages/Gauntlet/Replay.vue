@@ -106,7 +106,10 @@ const verdict = computed(() => {
 
             <div v-if="events.length" class="grid gap-6 lg:grid-cols-[1fr_18rem]">
                 <section class="space-y-3">
-                    <div class="mx-auto aspect-[4/3] max-h-[34rem] w-full rounded-lg border border-slate-800 bg-slate-950" data-testid="arena">
+                    <div
+                        class="mx-auto aspect-[8/9] w-full max-w-[min(46rem,74vh)] rounded-lg border border-slate-800 bg-slate-950"
+                        data-testid="arena"
+                    >
                         <ReplayBoard
                             :cells="cells"
                             :walls="walls"

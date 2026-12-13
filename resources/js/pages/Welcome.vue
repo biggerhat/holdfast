@@ -20,6 +20,11 @@ defineProps<{
                 <p class="mt-5 max-w-2xl text-xl text-slate-300">
                     Duel friends for territory with cards, or take on the Gauntlet alone: build a team, set it on the board and watch it fight.
                 </p>
+                <p class="mt-3 max-w-2xl text-slate-400" data-testid="setting">
+                    On Moor, a broken world pinned together by machines nobody remembers building, the Gate home has been dark for twelve years. The
+                    ground belongs to whoever walks it.
+                    <Link :href="route('lore')" class="text-cyan-300 underline underline-offset-4 hover:text-cyan-200">Read the story</Link>
+                </p>
 
                 <div class="mt-10 grid gap-6 md:grid-cols-2">
                     <article class="flex flex-col gap-4 rounded-sm border border-slate-800 bg-slate-900/60 p-6" data-testid="game-holdfast">
