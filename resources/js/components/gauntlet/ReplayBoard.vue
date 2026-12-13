@@ -1,5 +1,16 @@
 <script setup lang="ts">
-import { nearestAim, sheetFrames, SPRITE_FEET, SPRITE_FRAMES, terrainArt, unitIcon, unitSpriteArt, type AimKey, type SpriteSheet } from '@/lib/art';
+import {
+    AIMS,
+    nearestAim,
+    sheetFrames,
+    SPRITE_FEET,
+    SPRITE_FRAMES,
+    terrainArt,
+    unitIcon,
+    unitSpriteArt,
+    type AimKey,
+    type SpriteSheet,
+} from '@/lib/art';
 import { EMBLEMS, FILLED } from '@/lib/emblems';
 import { hexCenter, hexPoints, parseKey, type HexCell } from '@/lib/hex';
 import type { Floater, Strike, UnitState } from '@/lib/replay';
@@ -118,16 +129,25 @@ const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(pre
 const tick = ref(0);
 const movingUntil = reactive<Record<number, number>>({});
 const facing = reactive<Record<number, 1 | -1>>({});
+/** The screen angle a unit looks along (degrees, y down, as for a figure facing right; `facing` mirrors it): the way it last
+ * stepped or struck, and at first towards the enemy's side. Its idle and walk use the turned sheet nearest it, when it has them. */
+const heading = reactive<Record<number, number>>({});
+const angleOf = (dx: number, dy: number) => (Math.atan2(dy, Math.abs(dx)) * 180) / Math.PI;
 const lastAt: Record<number, string> = {};
 watch(
     () => props.units.map((u) => `${u.id}:${u.hex}`).join('|'),
     () => {
         for (const u of props.units) {
             const before = lastAt[u.id];
-            if (before === undefined) facing[u.id] ??= at(u.hex).x > 0 ? -1 : 1;
-            else if (before !== u.hex) {
+            if (before === undefined) {
+                facing[u.id] ??= at(u.hex).x > 0 ? -1 : 1;
+                // side A deploys at the bottom and looks up the board, side B the other way
+                heading[u.id] ??= u.side === 'a' ? -45 : 45;
+            } else if (before !== u.hex) {
                 const dx = at(u.hex).x - at(before).x;
+                const dy = at(u.hex).y - at(before).y;
                 if (dx !== 0) facing[u.id] = dx > 0 ? 1 : -1;
+                heading[u.id] = angleOf(dx, dy);
                 if (props.glideMs > 0) movingUntil[u.id] = Date.now() + Math.max(props.glideMs, 200);
             }
             lastAt[u.id] = u.hex;
@@ -141,7 +161,10 @@ watch(
     () => {
         for (const s of props.strikes) {
             const aim = aimOf(s);
-            if (aim) facing[s.from] = aim.flip;
+            if (aim) {
+                facing[s.from] = aim.flip;
+                heading[s.from] = AIMS[aim.key];
+            }
         }
     },
 );
@@ -168,11 +191,13 @@ function spriteFrame(u: UnitState): { sheet: SpriteSheet; frame: number; flip: 1
             flip: aim.flip,
         };
     const flip = facing[u.id] ?? 1;
+    const turned = sprite(u.unit)?.turned ?? [];
+    const loopSheet = (action: 'idle' | 'move'): SpriteSheet => (turned.includes(action) ? `${action}-${nearestAim(heading[u.id] ?? 0)}` : action);
     const hurt = props.floaters.find((f) => f.id === u.id && f.kind === 'hurt' && f.age < 1 / 3);
     if (hurt) return { sheet: 'hit', frame: Math.min(SPRITE_FRAMES.hit - 1, Math.floor(hurt.age * 3 * SPRITE_FRAMES.hit)), flip };
     const loop = reducedMotion ? 0 : tick.value + u.id * 3;
-    if ((movingUntil[u.id] ?? 0) > Date.now()) return { sheet: 'move', frame: loop % SPRITE_FRAMES.move, flip };
-    return { sheet: 'idle', frame: loop % SPRITE_FRAMES.idle, flip };
+    if ((movingUntil[u.id] ?? 0) > Date.now()) return { sheet: loopSheet('move'), frame: loop % SPRITE_FRAMES.move, flip };
+    return { sheet: loopSheet('idle'), frame: loop % SPRITE_FRAMES.idle, flip };
 }
 /** Attack and cast lines: from the attacker (its muzzle, once it fires, for a sprite) to the target, fading out. */
 const strikeLines = computed(() =>
@@ -353,7 +378,7 @@ onBeforeUnmount(() => clock && clearInterval(clock));
                             overflow="hidden"
                         >
                             <image
-                                :href="sprite(u.unit)!.sheets[f.sheet]"
+                                :href="sprite(u.unit)!.sheets[f.sheet]!"
                                 x="0"
                                 y="0"
                                 :width="sheetFrames(f.sheet)"
