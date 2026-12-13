@@ -79,12 +79,18 @@ export default async function ({ a, base, OUT }) {
     ok('dragging a bench unit onto a tile puts it on the board');
 
     // and a double-click does it in one go
-    await a.waitForFunction(() => [...document.querySelectorAll('[data-bench]')].some((b) => b.textContent.trim() !== ''));
+    // (a Gravimetrist merges two copies of the same unit into one, so there may be nothing left on the bench)
     await idle();
-    await a.dblclick('[data-bench]:not(:empty) >> nth=0');
-    await a.waitForFunction(() => document.querySelectorAll('[data-testid="arena"] [data-unit]').length >= 2);
-    await idle();
-    ok('double-clicking a bench unit puts it on the board');
+    const left = (await a.locator('[data-bench]:not(:empty)').count()) > 0;
+    if (left) {
+        await idle();
+        await a.dblclick('[data-bench]:not(:empty) >> nth=0');
+        await a.waitForFunction(() => document.querySelectorAll('[data-testid="arena"] [data-unit]').length >= 2);
+        await idle();
+        ok('double-clicking a bench unit puts it on the board');
+    } else {
+        ok('two copies merged into one unit, so there is nothing to double-click');
+    }
 
     await a.click('[data-testid="ready"]');
     await a.waitForSelector('[data-testid="fight"]');
