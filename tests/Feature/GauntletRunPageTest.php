@@ -48,7 +48,7 @@ it('shows the player their own run', function () {
         ->where('uuid', $game->uuid)
         ->where('run.round', 1)->where('run.hp', 40)->where('run.gold', 5)->where('run.level', 2)->where('run.boardSize', 2)
         ->has('run.shop', 5)->has('run.bench', 9)->where('run.board', [])
-        ->has('units', 38)->has('traitInfo')->has('cells', 37)
+        ->has('units', 44)->has('traitInfo')->has('cells', 37)
         // the fight is large and comes only when asked for
         ->missing('lastFight'));
 });
@@ -218,7 +218,7 @@ it('shows a Ghost Operator the opponent they face', function () {
 it('gives the start page each Commander\'s units, cheapest first, with the names to show them', function () {
     $this->get(route('gauntlet.index'))->assertInertia(fn (Assert $p) => $p
         ->has('themeUnits', 8)->has('themeUnits.warden', 5)->where('themeUnits.warden.0', 'ram-frame')
-        ->has('units', 38)->where('units.ram-frame.tier', 1));
+        ->has('units', 44)->where('units.ram-frame.tier', 1)->where('units.ironhide.beast', true));
 });
 
 it('tells the run page what the next round pays, before interest and wins are known', function () {

@@ -63,6 +63,8 @@ export interface EquipmentItem {
 }
 
 export interface CardDef {
+    /** a line of story; only the reference pages send it */
+    flavor?: string | null;
     /** ignores walls when aimed */
     pierce?: boolean;
     ends_turn?: boolean;

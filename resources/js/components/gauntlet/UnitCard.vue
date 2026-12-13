@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
+import TraitIcon from '@/components/gauntlet/TraitIcon.vue';
+import UnitPortrait from '@/components/gauntlet/UnitPortrait.vue';
 import { ATTACK_LABEL, ruleText, TIER_BORDER, TIER_TEXT } from '@/lib/gauntlet';
 import type { UnitInfo } from '@/types/gauntlet';
 import { computed } from 'vue';
 
 /**
- * One unit, always laid out the same way so cards can be compared at a glance: a header (icon, name, badge), the
+ * One unit, always laid out the same way so cards can be compared at a glance: a header (picture, name, badge), the
  * traits (only traits: a unit's role is not one), six stats in a fixed grid, then Attack, Passive and Ultimate in that order, the star perks, and a footer slot.
  * Rows that a unit lacks still show ("Basic attack", "None"), so a card never changes shape.
  */
@@ -56,7 +57,7 @@ const perkLines = computed(() => Object.entries(props.unit.star_perks ?? {}).map
         :data-unit-card="unit.id"
     >
         <header class="flex items-center gap-2">
-            <UnitIcon :id="unit.id" :size="roomy ? 40 : 32" class="shrink-0" :class="TIER_TEXT[unit.tier]" />
+            <UnitPortrait :id="unit.id" :width="roomy ? 56 : brief ? 36 : 44" :class="TIER_TEXT[unit.tier]" />
             <div class="min-w-0 flex-1">
                 <h3 class="truncate font-bold leading-tight text-slate-100" :class="roomy ? 'text-lg' : 'text-sm'">
                     {{ unit.name }}<span v-if="star > 0" class="ml-1 text-amber-300">{{ '★'.repeat(star) }}</span>
@@ -67,9 +68,13 @@ const perkLines = computed(() => Object.entries(props.unit.star_perks ?? {}).map
         </header>
 
         <div class="flex flex-wrap gap-1" :class="text">
-            <span v-for="t in unit.traits" :key="t" class="rounded-sm border border-cyan-700 px-1.5 py-0.5 text-cyan-200">{{
-                traitNames[t] ?? t
-            }}</span>
+            <span
+                v-for="t in unit.traits"
+                :key="t"
+                class="inline-flex items-center gap-1 rounded-sm border border-cyan-700 px-1.5 py-0.5 text-cyan-200"
+                :data-trait="t"
+                ><TraitIcon :id="t" :size="roomy ? 15 : 13" />{{ traitNames[t] ?? t }}</span
+            >
         </div>
 
         <dl class="grid grid-cols-3 gap-x-2 gap-y-1 rounded-sm bg-slate-950/60 px-2 py-1.5">

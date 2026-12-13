@@ -47,6 +47,7 @@ Route::prefix('/gauntlet/runs/{game:uuid}')->name('gauntlet.runs.')->group(funct
 });
 Route::get('/updates', [ReferenceController::class, 'updates'])->name('updates');
 Route::get('/lore', [ReferenceController::class, 'lore'])->name('lore');
+Route::get('/archive', [ReferenceController::class, 'archive'])->name('archive');
 Route::get('/credits', [ReferenceController::class, 'credits'])->name('credits');
 Route::get('/cards/{card}/print', [ReferenceController::class, 'printCard'])->name('cards.print');
 

@@ -7,6 +7,7 @@ defineProps<{
     license: string;
     cardCount: number;
     unitCount: number;
+    traitCount: number;
     authors: { id: string; name: string; url: string; license: string; icons: number }[];
 }>();
 </script>
@@ -21,9 +22,10 @@ defineProps<{
             </header>
 
             <section class="space-y-3">
-                <h2 class="text-2xl font-bold text-cyan-300">Card and unit icons</h2>
+                <h2 class="text-2xl font-bold text-cyan-300">Card, unit and trait icons</h2>
                 <p class="leading-relaxed text-slate-300">
-                    The picture on each of the {{ cardCount }} cards and each of the {{ unitCount }} Gauntlet units is an icon from
+                    The picture on each of the {{ cardCount }} cards and each of the {{ unitCount }} Gauntlet units, and the mark of each of the
+                    {{ traitCount }} traits, is an icon from
                     <a :href="source" class="text-cyan-300 underline" rel="noopener" target="_blank">game-icons.net</a>, shown in the card's or the
                     team's colour. They are released under the
                     <a :href="license" class="text-cyan-300 underline" rel="noopener" target="_blank">Creative Commons Attribution 3.0</a>

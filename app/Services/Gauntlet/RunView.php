@@ -52,10 +52,10 @@ final class RunView
             'offerAugment' => $run->offer !== null && (Relics::default()->relic($run->offer[0])['augment'] ?? false),
             'skipGold' => Rules::RELIC_SKIP_GOLD,
             'stash' => $run->stash,
-            'armory' => $run->armory,
+            'loot' => $run->loot,
             'itemInfo' => collect(Items::default()->all())->mapWithKeys(fn (array $i) => [$i['id'] => ['id' => $i['id'], 'name' => $i['name'], 'slot' => $i['slot'], 'text' => $i['text']]])->all(),
-            'itemRules' => ['cost' => Rules::ITEM_COST, 'sell' => Rules::ITEM_SELL, 'stash' => Rules::STASH_SIZE],
-            'modifier' => $run->modifier === null ? null : (fn (array $m) => ['id' => $m['id'], 'name' => $m['name'], 'text' => $m['text']])(Modifiers::default()->find($run->modifier)),
+            'itemRules' => ['bossDrops' => Rules::BOSS_DROPS, 'knockoutDrops' => Rules::KNOCKOUT_DROPS, 'sell' => Rules::ITEM_SELL, 'stash' => Rules::STASH_SIZE],
+            'modifier' => $run->modifier === null ? null : (fn (array $m) => ['id' => $m['id'], 'name' => $m['name'], 'text' => $m['text'], 'flavor' => $m['flavor'] ?? null])(Modifiers::default()->find($run->modifier)),
             'shopLocked' => $run->shopLocked,
             'event' => $run->event === null ? null : $this->eventView($run),
             // a Coach that scouts shows what the opponent fields
@@ -120,7 +120,7 @@ final class RunView
     {
         $e = Events::default()->event((string) $run->event);
 
-        return ['id' => $e['id'], 'name' => $e['name'], 'text' => $e['text'],
+        return ['id' => $e['id'], 'name' => $e['name'], 'text' => $e['text'], 'flavor' => $e['flavor'] ?? null,
             'choices' => array_map(fn (array $c) => ['label' => $c['label'], 'text' => $c['text'], 'problem' => $run->eventProblem($c)], $e['choices'])];
     }
 
@@ -145,12 +145,12 @@ final class RunView
         return ['id' => $r['id'], 'name' => $r['name'], 'text' => $r['text'], 'augment' => $r['augment'] ?? false, 'flavor' => $r['flavor'] ?? null];
     }
 
-    /** @return array<string, array<string, mixed>> every unit, for names, costs, stats and abilities */
+    /** @return array<string, array<string, mixed>> every unit, and the bosses' beasts (marked `beast`), for names, costs, stats and abilities */
     public function catalogue(): array
     {
         $out = [];
-        foreach ($this->registry->units() as $id => $u) {
-            $out[$id] = ['id' => $id, 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits'], 'stats' => $u['stats'], 'role' => $u['role'] ?? null, 'attack' => isset($u['attack']) && $u['attack']['kind'] !== 'normal' ? ['kind' => $u['attack']['kind'], 'text' => $u['attack']['text']] : null, 'passive' => isset($u['passive']) ? ['name' => $u['passive']['name'], 'text' => $u['passive']['text']] : null, 'star_perks' => array_map(fn (array $p) => $p['rules'] ?? [], $u['star_perks'] ?? []), 'energy' => $u['energy'] ?? null, 'ability' => isset($u['ability']) ? ['name' => $u['ability']['name'], 'text' => $u['ability']['text']] : null, 'flavor' => $u['flavor'] ?? null];
+        foreach ([...$this->registry->units(), ...$this->registry->beasts()] as $id => $u) {
+            $out[$id] = ['id' => $id, 'beast' => isset($this->registry->beasts()[$id]), 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits'], 'stats' => $u['stats'], 'role' => $u['role'] ?? null, 'attack' => isset($u['attack']) && $u['attack']['kind'] !== 'normal' ? ['kind' => $u['attack']['kind'], 'text' => $u['attack']['text']] : null, 'passive' => isset($u['passive']) ? ['name' => $u['passive']['name'], 'text' => $u['passive']['text']] : null, 'star_perks' => array_map(fn (array $p) => $p['rules'] ?? [], $u['star_perks'] ?? []), 'energy' => $u['energy'] ?? null, 'ability' => isset($u['ability']) ? ['name' => $u['ability']['name'], 'text' => $u['ability']['text']] : null, 'flavor' => $u['flavor'] ?? null];
         }
 
         return $out;

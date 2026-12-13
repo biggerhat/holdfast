@@ -3,6 +3,8 @@
     ~/tools/blender -b --factory-startup -P render.py -- --out DIR [--only warden,marksman] [--actions idle,attack] [--size 128] [--board]
 
 Writes DIR/<id>/<action>.png (frames side by side; top row lit, bottom row accent mask) and token.png.
+--beasts renders the bosses' beasts (beasts.py) on a canvas board_scale times larger, and --aim writes that scale into
+aim.json so the board draws them larger (--out resources/art/units: they are units to the board).
 --board writes what the Holdfast board uses: idle, move, attack and hit as WebP, no token
 (tools/sprites -> resources/art/champions with --out resources/art/champions).
 The site's portrait (profile picture) is profile.py.
@@ -28,13 +30,15 @@ ap.add_argument('--size', type=int, default=128)
 ap.add_argument('--samples', type=int, default=32)
 ap.add_argument('--board', action='store_true')
 ap.add_argument('--units', action='store_true', help='render the Gauntlet units (units.py) instead of the Champions')
+ap.add_argument('--beasts', action='store_true', help="render the bosses' beasts (beasts.py), drawn larger on the board")
 ap.add_argument('--aim', action='store_true',
                 help='with --board: the attack turned towards five screen directions (attack-u ... attack-d) plus aim.json, '
                      'in place of the single attack sheet')
 args = ap.parse_args(argv)
 
 import units  # noqa: E402
-ROSTER = units.UNITS if args.units else characters.CHAMPIONS
+import beasts  # noqa: E402
+ROSTER = beasts.BEASTS if args.beasts else units.UNITS if args.units else characters.CHAMPIONS
 ids = [i for i in args.only.split(',') if i] or list(ROSTER)
 for cid in ids:
     s = kit.reset()
@@ -45,11 +49,16 @@ for cid in ids:
     os.makedirs(out, exist_ok=True)
     tmp = tempfile.mkdtemp(prefix=f'sprite-{cid}-')
 
-    kit.camera(frame['scale'], frame['target'], w=args.size, h=args.size)
+    # a beast is drawn larger on the board: a bigger canvas keeps the same detail per pixel, and aim.json says how much
+    big = frame.get('board_scale', 1)
+    size = round(args.size * big)
+    kit.camera(frame['scale'], frame['target'], w=size, h=size)
     frames = {**kit.ACTIONS, **{k: v[0] for k, v in rig.specials.items()}}
     wanted = [a for a in args.actions.split(',') if a] or (list(kit.ACTIONS) if args.board else list(frames))
     if args.aim:
         aims = kit.aim_sheets(rig, frames['attack'], out, tmp)
+        if big != 1:
+            aims['scale'] = big
         with open(os.path.join(out, 'aim.json'), 'w') as fh:
             json.dump(aims, fh, separators=(',', ':'))
         for name in aims['sheets']:

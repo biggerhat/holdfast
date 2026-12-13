@@ -1,6 +1,64 @@
 [
     {
         "date": "2026-12-13",
+        "title": "Beasts, spoils and portraits",
+        "summary": "Gauntlet bosses are alien beasts now, items drop instead of being sold, and every unit has a picture.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Every Gauntlet boss is led by an alien beast GEN caught: Ironhide, the Swarm Mother, the Spinecaster, the Veilstalker, the Seam Colossus and the Wellmaw. Each is a unit of its own with an ability, drawn larger on the board, and never for sale."
+            },
+            {
+                "tag": "Rules",
+                "text": "Items are no longer sold in the shop. Beating a boss drops two, and knocking a rival out of the run drops one; the spoils show above your item tray."
+            },
+            {
+                "tag": "Balance",
+                "text": "Units no longer stand still when their target is surrounded: they hit an enemy in reach, walk around their allies, or pick another target."
+            },
+            {
+                "tag": "Balance",
+                "text": "Rivals and made-up squads field different units, like you, instead of a row of the same one."
+            },
+            {
+                "tag": "Art",
+                "text": "Every unit and beast has a rendered portrait on its card, and every trait its own icon, on unit cards, your board's trait list and the Units page."
+            },
+            {
+                "tag": "Screen",
+                "text": "The Units page filters by any trait, and lists the bosses' beasts."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-13",
+        "title": "The Archive",
+        "summary": "Every card has a line of story, and a new Archive unlocks documents from Moor's past as you play.",
+        "items": [
+            {
+                "tag": "Screen",
+                "text": "The Archive: 29 documents from the Claims Office, the sponsors and GEN's vaults, one for every Champion, Coach and Sponsor and more for milestones in both games. Sign in and play to unlock them."
+            },
+            {
+                "tag": "Cards",
+                "text": "Every card has a line of story, shown under it on the Cards page."
+            },
+            {
+                "tag": "Screen",
+                "text": "Gauntlet arena rules, camp visitors and items have story lines too: on the Gauntlet rules page and in the visitor's dialog."
+            },
+            {
+                "tag": "Art",
+                "text": "The Nightblade and the Backstabber are Vesh now: taller, grey and four-eyed, like the Shade they follow."
+            },
+            {
+                "tag": "Rules",
+                "text": "The Fortress map always keeps its whole keep. A mountain that would seal one of its gates becomes forest instead."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-13",
         "title": "The world of Moor",
         "summary": "Holdfast has a story: a broken world, a dark Gate and a law that says the ground belongs to whoever walks it.",
         "items": [

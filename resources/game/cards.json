@@ -14,6 +14,7 @@
             }
         ],
         "text": "Deal 3 damage. The target may contest it.",
+        "flavor": "Raw Anchor current, thrown rather than spent.",
         "struggle": {
             "attacker_wins": [
                 {
@@ -44,6 +45,7 @@
             }
         ],
         "text": "Claim a tile within 2.",
+        "flavor": "A stake moved in the night still counts, as long as nobody saw it move.",
         "range": 2,
         "pitch": 1
     },
@@ -62,6 +64,7 @@
             }
         ],
         "text": "Deal 5 damage. Power Struggle.",
+        "flavor": "Built to break a siege. It has not met a siege yet that it could not break.",
         "struggle": {
             "attacker_wins": [
                 {
@@ -92,6 +95,7 @@
             }
         ],
         "text": "Reduce the damage you would take from that card by 2. Spoils: Heal 1.",
+        "flavor": "Lock every joint, plant both feet, and let the hit go somewhere else.",
         "trigger": "damaged",
         "pitch": 2,
         "struggle_win": {
@@ -113,6 +117,7 @@
             }
         ],
         "text": "Move up to 2 additional hexes this turn. Spoils: Heal 1.",
+        "flavor": "Clinic stock, meant for the living. It works on Echoes too, which the clinics do not advertise.",
         "subtype": "consumable",
         "pitch": 2,
         "struggle_win": {
@@ -134,6 +139,7 @@
             }
         ],
         "text": "Move 1 additional hex this turn. Spoils: Heal 1.",
+        "flavor": "Every step is downhill when you carry the slope with you.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
@@ -154,6 +160,7 @@
             }
         ],
         "text": "Draw 2 cards.",
+        "flavor": "The tide-houses plan in generations. A match is a short afternoon.",
         "pitch": 1
     },
     {
@@ -169,6 +176,7 @@
             }
         ],
         "text": "Move to an adjacent empty hex. If you are then out of that card's range, it does nothing to you. Spoils: Draw 1 card.",
+        "flavor": "Knowing when to give ground is how you live long enough to take it back.",
         "trigger": "damaged",
         "pitch": 2,
         "struggle_win": {
@@ -189,6 +197,7 @@
             }
         ],
         "text": "Cancel that card's effects against you. Cannot answer a High Stakes card.",
+        "flavor": "\"Sorry. Were you doing something?\"",
         "trigger": "targeted",
         "answers": ["uncontested", "contestable"],
         "pitch": 1
@@ -207,6 +216,7 @@
             }
         ],
         "text": "Draw 1 card. Spoils: Draw 1 card.",
+        "flavor": "Every sector of Moor on one screen, and every one of them contested.",
         "subtype": "consumable",
         "pitch": 2,
         "struggle_win": {
@@ -229,6 +239,7 @@
             }
         ],
         "text": "Deal 4 damage from up to 3 hexes away. Power Struggle. Pierces walls.",
+        "flavor": "One of the last things that still works in orbit, and the most expensive to call.",
         "range": 3,
         "struggle": {
             "attacker_wins": [
@@ -265,6 +276,7 @@
             }
         ],
         "text": "Gain 2 Energy.",
+        "flavor": "Signed, stamped, charged to the sponsor.",
         "pitch": 1
     },
     {
@@ -281,6 +293,7 @@
             }
         ],
         "text": "Reduce the damage you would take from that card by 3. Spoils: Gain 1 Energy.",
+        "flavor": "Frontier insures its people. The excess is higher than the payout.",
         "trigger": "damaged",
         "pitch": 2,
         "struggle_win": {
@@ -305,6 +318,7 @@
             }
         ],
         "text": "Cancel that card's effects against you and draw a card. Cannot answer a High Stakes card.",
+        "flavor": "The sponsors' lawyers outnumber the colony's courts, three to one.",
         "trigger": "targeted",
         "answers": ["uncontested", "contestable"],
         "pitch": 1
@@ -324,6 +338,7 @@
             }
         ],
         "text": "Restore 3 Health. Spoils: Gain 1 Energy.",
+        "flavor": "Ironclad foundry rations. Tastes of shale and current.",
         "subtype": "consumable",
         "pitch": 2,
         "struggle_win": {
@@ -346,6 +361,7 @@
             }
         ],
         "text": "Deal 3 damage to an enemy within 2.",
+        "flavor": "Ironclad's best-selling line, ten years running.",
         "subtype": "consumable",
         "range": 2,
         "pitch": 1
@@ -366,6 +382,7 @@
             }
         ],
         "text": "Secretly mine an adjacent open tile. The next enemy to step there takes 3 damage.",
+        "flavor": "Anchor static, packed in a can. Echoes can hear it humming.",
         "pitch": 1
     },
     {
@@ -384,6 +401,7 @@
             }
         ],
         "text": "Deal 4 damage to an enemy within 3. The target may contest it.",
+        "flavor": "Every shot she fires is entered in the Claims Office ledger, and every one gets paid.",
         "struggle": {
             "attacker_wins": [
                 {
@@ -416,6 +434,7 @@
             }
         ],
         "text": "Deal 3 damage to an enemy within 2.",
+        "flavor": "Twelve years on Moor, and she has never once been the second to draw.",
         "pitch": 1
     },
     {
@@ -434,6 +453,7 @@
             }
         ],
         "text": "Deal 3 damage to an adjacent enemy. The target may contest it.",
+        "flavor": "The Shade's blades are tide-house issue, and so is the debt that came with them.",
         "struggle": {
             "attacker_wins": [
                 {
@@ -468,6 +488,7 @@
             }
         ],
         "text": "Move up to 2 additional hexes this turn.",
+        "flavor": "Vesh legs are longer than yours. So is the dark between claim stakes.",
         "pitch": 1
     },
     {
@@ -484,6 +505,7 @@
             }
         ],
         "text": "Claim every tile around your Champion.",
+        "flavor": "Concord survey pylons, still stamped with a seal nobody else on Moor salutes.",
         "pitch": 1
     },
     {
@@ -495,6 +517,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. +1 Speed. Discharge (3): Move 4 more.",
+        "flavor": "Stolen from a GEN courier, which is to say, stolen twice.",
         "equipment": {
             "passive": [
                 {
@@ -523,6 +546,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. +1 Range. Discharge (2): Draw 2 cards, then discard.",
+        "flavor": "Its reticle still reads in the units of a world nobody on Moor will see again.",
         "equipment": {
             "passive": [
                 {
@@ -552,6 +576,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. Each hit you take does 1 less damage. Discharge (4): Heal 5, then discard.",
+        "flavor": "It burns away so you do not. Then it bills you for a replacement.",
         "equipment": {
             "passive": [
                 {
@@ -582,6 +607,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. You can hold 3 more Energy than usual. Discharge (4): Gain 5 Energy.",
+        "flavor": "Anchor current, bottled and resold at a markup.",
         "equipment": {
             "passive": [
                 {
@@ -610,6 +636,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. Your maximum hand size is 1 higher. Spoils: Heal 1.",
+        "flavor": "A direct line to the militia's last relay.",
         "equipment": {
             "passive": [
                 {
@@ -638,6 +665,7 @@
             }
         ],
         "text": "Destroy one piece of an enemy's equipment within 3.",
+        "flavor": "Defaults are bad for business, and someone has to make an example.",
         "pitch": 1
     },
     {
@@ -655,6 +683,7 @@
             }
         ],
         "text": "Deal 3 damage to an enemy within 3. The target may contest it. Win the struggle to draw a card.",
+        "flavor": "One order, sent on every channel the militia still has.",
         "pitch": 1,
         "range": 3,
         "struggle": {
@@ -681,6 +710,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. Discharge (3): Deal 3 damage to each adjacent enemy.",
+        "flavor": "A pylon's worth of current, wired to a backpack.",
         "equipment": {
             "passive": [],
             "cash_in": {
@@ -705,6 +735,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. Each hit you take does 2 less damage.",
+        "flavor": "The same plate Ironclad sells your opponent, a little thicker for the price.",
         "equipment": {
             "passive": [
                 {
@@ -729,6 +760,7 @@
             }
         ],
         "text": "Gain 3 Energy.",
+        "flavor": "Selling tomorrow's current today. The Anchors may not agree to the terms.",
         "pitch": 0,
         "subtype": "consumable"
     },
@@ -750,6 +782,7 @@
             }
         ],
         "text": "Draw a card and move 1 more hex.",
+        "flavor": "\"Form up. The Concord is watching.\" It is not, and they form up anyway.",
         "pitch": 1
     },
     {
@@ -761,6 +794,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. Your maximum hand size is 1 higher. Discharge (3): Draw 3 cards, then discard.",
+        "flavor": "The Holdfast militia's field kit, unchanged since the convoys stopped.",
         "equipment": {
             "passive": [
                 {
@@ -796,6 +830,7 @@
             }
         ],
         "text": "Signature. Deal 4 damage to each adjacent enemy.",
+        "flavor": "The Anchors hum when she does this. The Vesh say it is the frame calling home.",
         "pitch": 0
     },
     {
@@ -812,6 +847,7 @@
             }
         ],
         "text": "Signature. Reduce the damage you would take from that card by 4.",
+        "flavor": "\"Hold fast\" was the Concord's last order before the Silence. She is still obeying it.",
         "pitch": 0,
         "trigger": "damaged"
     },
@@ -830,6 +866,7 @@
             }
         ],
         "text": "Signature. Deal 2 damage to an enemy within 3.",
+        "flavor": "She names the spot. Then she hits it. Then she names the next one.",
         "pitch": 0,
         "range": 3
     },
@@ -850,6 +887,7 @@
             }
         ],
         "text": "Signature. Move to an adjacent empty hex and take 1 less damage. If you are then out of that card's range, it does nothing to you.",
+        "flavor": "Twelve years of frontier warrants, and not a scratch she did not choose.",
         "pitch": 0,
         "trigger": "damaged"
     },
@@ -872,6 +910,7 @@
             }
         ],
         "text": "Signature. Deal 2 damage to an adjacent enemy, then move up to 1.",
+        "flavor": "The Shade was standing there the whole time. Ask anyone. Nobody saw them.",
         "pitch": 0,
         "range": 1
     },
@@ -892,6 +931,7 @@
             }
         ],
         "text": "Signature. Move to an adjacent empty hex and take 2 less damage. If you are then out of that card's range, it does nothing to you.",
+        "flavor": "\"Blink, and I was never here.\"",
         "pitch": 0,
         "trigger": "damaged"
     },
@@ -915,6 +955,7 @@
             }
         ],
         "text": "Pull an enemy within 3 up to 2 hexes toward you, then deal 1 damage.",
+        "flavor": "Gravity bends around him like a weight he can lift but not put down. He has learned to aim it.",
         "pitch": 1
     },
     {
@@ -932,6 +973,7 @@
             }
         ],
         "text": "Push an enemy within 2 up to 2 hexes away. If it hits a Mountain, the board's edge or another Champion, it takes 3 damage.",
+        "flavor": "Push hard enough and the shale does the rest.",
         "pitch": 1
     },
     {
@@ -948,6 +990,7 @@
             }
         ],
         "text": "Swap places with an enemy within 3.",
+        "flavor": "For a moment two people stand in the same place, and only one of them is ready for it.",
         "pitch": 1
     },
     {
@@ -967,6 +1010,7 @@
             }
         ],
         "text": "You cannot be pulled, pushed or swapped by that card, and you take 1 less damage from it.",
+        "flavor": "They have tuned Anchors for forty years. They can tune themselves to stay put.",
         "trigger": "targeted",
         "pitch": 1
     },
@@ -990,6 +1034,7 @@
             }
         ],
         "text": "Signature. Pull an enemy within 3 up to 2 hexes toward you, then deal 3 damage.",
+        "flavor": "\"Everything falls toward something. I choose what.\"",
         "pitch": 0
     },
     {
@@ -1009,6 +1054,7 @@
             }
         ],
         "text": "Signature. You cannot be pulled, pushed or swapped by that card, and you take 2 less damage from it.",
+        "flavor": "Gravity bends around him. So does everything aimed at him.",
         "trigger": "targeted",
         "pitch": 0
     },
@@ -1030,6 +1076,7 @@
             }
         ],
         "text": "Signature. Deal 2 damage, plus 1 for each time you have fallen (up to +2). The target may contest it.",
+        "flavor": "Every death she remembers. Every killer she visits.",
         "struggle": {
             "attacker_wins": [
                 {
@@ -1060,6 +1107,7 @@
             }
         ],
         "text": "Signature. If that card would defeat you, you are left with 1 Health instead.",
+        "flavor": "The first of the claim party to die, the first to come back, and not done yet.",
         "pitch": 0
     },
     {
@@ -1076,6 +1124,7 @@
             }
         ],
         "text": "Return the card you discarded most recently to your hand.",
+        "flavor": "On second thought.",
         "pitch": 1
     },
     {
@@ -1095,6 +1144,7 @@
             }
         ],
         "text": "Shuffle your discard pile into your draw pile, then draw 2 cards.",
+        "flavor": "It has played this match before. It would like another go.",
         "pitch": 1
     },
     {
@@ -1115,6 +1165,7 @@
             }
         ],
         "text": "Draw 1 card, then look at the top 2 cards of your draw pile.",
+        "flavor": "It once settled every claim on Moor. It still knows how each one ends.",
         "pitch": 1
     },
     {
@@ -1131,6 +1182,7 @@
             }
         ],
         "text": "Gain a ward of 4: it soaks up damage from cards until the start of your next turn. Spoils: Heal 1.",
+        "flavor": "The frame grows new plates when it is hit. Nobody taught it to.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
@@ -1156,6 +1208,7 @@
             }
         ],
         "text": "Claim every tile around your Champion and restore 2 Health. Closer.",
+        "flavor": "The marshal does not retreat to repair. She repairs where she stands, and stands there after.",
         "pitch": 1,
         "ends_turn": true
     },
@@ -1178,6 +1231,7 @@
             }
         ],
         "text": "Deal 2 damage to an adjacent enemy, then push it 1 hex away. If it hits something, it takes 3 more. Closer.",
+        "flavor": "One piston, older than the colony, and it has never once missed a stroke.",
         "pitch": 1,
         "range": 1,
         "ends_turn": true
@@ -1200,6 +1254,7 @@
             }
         ],
         "text": "Reduce the damage you would take by 1. If you are still hurt, the attacker takes 2 damage. Spoils: Heal 1.",
+        "flavor": "The frame's guns answer on their own. The marshal stopped arguing with them years ago.",
         "pitch": 2,
         "trigger": "damaged",
         "struggle_win": {
@@ -1225,6 +1280,7 @@
             }
         ],
         "text": "Reduce the damage you would take by 3. If you are still hurt, the attacker takes 1 damage.",
+        "flavor": "Plates that flex at the shot and slam shut behind it. Ironclad has been trying to copy them for a decade.",
         "pitch": 1,
         "trigger": "damaged"
     },
@@ -1246,6 +1302,7 @@
             }
         ],
         "text": "Deal 2 damage to an enemy within 3. It cannot move on its next turn.",
+        "flavor": "She does not need the mark dead. She needs the mark to stay where it is.",
         "pitch": 1,
         "range": 3
     },
@@ -1264,6 +1321,7 @@
             }
         ],
         "text": "Deal 4 damage to an enemy within 4. It cannot be answered. Pierces walls.",
+        "flavor": "The warrant says dead or alive. The warrant has never cared which.",
         "pitch": 0,
         "range": 4,
         "unblockable": true,
@@ -1287,6 +1345,7 @@
             }
         ],
         "text": "You have +2 Range this turn. Draw a card. Spoils: Heal 1.",
+        "flavor": "Breathe out. Wait for the wind off the shale to stop. It always stops.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
@@ -1306,6 +1365,7 @@
             }
         ],
         "text": "Jump to an open hex within 2. Spoils: Heal 1.",
+        "flavor": "Four eyes see the gaps in a crowd that two never will.",
         "pitch": 2,
         "range": 2,
         "struggle_win": {
@@ -1328,6 +1388,7 @@
             }
         ],
         "text": "Deal 2 damage to an adjacent enemy. It cannot be answered.",
+        "flavor": "No warning, no answer, no name on the report.",
         "pitch": 1,
         "range": 1,
         "unblockable": true
@@ -1350,6 +1411,7 @@
             }
         ],
         "text": "Gain a ward of 1 and move 1 additional hex this turn. Spoils: Heal 1.",
+        "flavor": "The smoke is cheap. Being gone when it clears is the expensive part.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
@@ -1371,6 +1433,7 @@
             }
         ],
         "text": "Pull every enemy within 2 one hex toward you.",
+        "flavor": "The Vesh cross the street when they see him coming. Now you know why.",
         "pitch": 0
     },
     {
@@ -1392,6 +1455,7 @@
             }
         ],
         "text": "Deal 3 damage to an enemy within 2 and make the tile it stands on neutral.",
+        "flavor": "Claim stakes fold like paper under a fragment of an Anchor.",
         "pitch": 1,
         "range": 2
     },
@@ -1414,6 +1478,7 @@
             }
         ],
         "text": "Pull an enemy within 4 up to 3 hexes toward you, then deal 1 damage.",
+        "flavor": "The core pulls like a tide. He has stopped trying to swim against it.",
         "pitch": 1,
         "range": 4
     },
@@ -1430,6 +1495,7 @@
             }
         ],
         "text": "Fall toward an open hex within 4. Spoils: Heal 1.",
+        "flavor": "Falling sideways, at a target of his choosing.",
         "pitch": 2,
         "range": 4,
         "struggle_win": {
@@ -1451,6 +1517,7 @@
             }
         ],
         "text": "If that card hurts you, its owner takes 3 damage. Spoils: Heal 1.",
+        "flavor": "She has died before. She makes sure it costs somebody every time.",
         "pitch": 2,
         "trigger": "damaged",
         "struggle_win": {
@@ -1473,6 +1540,7 @@
             }
         ],
         "text": "Secretly mine the tile you stand on. The next enemy to step there takes 3 damage.",
+        "flavor": "A marker for the next grave, already dug.",
         "pitch": 1,
         "subtype": "trap"
     },
@@ -1497,6 +1565,7 @@
             }
         ],
         "text": "Restore 2 Health, plus 1 for each time you have fallen (up to +3).",
+        "flavor": "Each time the Anchor brings her back, it brings back a little more.",
         "pitch": 1
     },
     {
@@ -1525,6 +1594,7 @@
             }
         ],
         "text": "Deal 1 damage, plus 1 for each time you have fallen (up to +2). Restore 1 Health. Pierces walls.",
+        "flavor": "The Anchor replays her where it likes, walls or no walls.",
         "pitch": 1,
         "range": 3,
         "pierce": true
@@ -1543,6 +1613,7 @@
             }
         ],
         "text": "Reduce the damage you would take by 3.",
+        "flavor": "Death has a ledger too. She has been crossing out her own name for years.",
         "pitch": 1,
         "trigger": "damaged"
     },
@@ -1564,6 +1635,7 @@
             }
         ],
         "text": "Reduce the damage you would take by 1 and draw a card. Spoils: Draw 1 card.",
+        "flavor": "There is always a plan for when the plan fails. She wrote most of them.",
         "pitch": 2,
         "trigger": "damaged",
         "struggle_win": {
@@ -1585,6 +1657,7 @@
             }
         ],
         "text": "Secretly trap an open tile within 2. The next enemy to step there stops moving for the turn.",
+        "flavor": "Old-fashioned, she admits. So is losing a leg to one.",
         "pitch": 1,
         "range": 2,
         "subtype": "trap"
@@ -1603,6 +1676,7 @@
             }
         ],
         "text": "Secretly mine an open tile within 2. The next enemy to step there takes 3 damage.",
+        "flavor": "\"Step softly. Somebody is buried here.\"",
         "pitch": 1,
         "range": 2,
         "subtype": "trap"
@@ -1626,6 +1700,7 @@
             }
         ],
         "text": "Deal 2 damage to an enemy within 3. It discards a random card.",
+        "flavor": "Red or blue? She has never once cared.",
         "pitch": 1,
         "range": 3
     },
@@ -1648,6 +1723,7 @@
             }
         ],
         "text": "An enemy within 3 takes 1 damage and discards a random card. Pierces walls.",
+        "flavor": "She used to fell pylons for Frontier Extraction. Now she fells their signals.",
         "pitch": 1,
         "range": 3,
         "pierce": true
@@ -1671,6 +1747,7 @@
             }
         ],
         "text": "Deal 2 damage to each adjacent enemy and draw a card.",
+        "flavor": "Hesitation, she tells her officers, is how Moor eats people.",
         "pitch": 0
     },
     {
@@ -1693,6 +1770,7 @@
             }
         ],
         "text": "Draw 1 card for every 5 tiles you own (up to 3). Spoils: Draw 1 card.",
+        "flavor": "The more ground you hold, the more people turn up to hold it.",
         "pitch": 2,
         "struggle_win": {
             "type": "draw",
@@ -1720,6 +1798,7 @@
             }
         ],
         "text": "You cannot be pulled, pushed or swapped by that card, you take 1 less damage and draw a card. Spoils: Draw 1 card.",
+        "flavor": "A slight shift of mass, and the snare closes on nothing.",
         "pitch": 2,
         "trigger": "targeted",
         "struggle_win": {
@@ -1744,6 +1823,7 @@
             }
         ],
         "text": "Take 2 less damage, and you cannot be pulled, pushed or swapped by that card.",
+        "flavor": "Every pull has an answer, if you can feel where it is coming from.",
         "pitch": 1,
         "trigger": "targeted"
     },
@@ -1767,6 +1847,7 @@
             }
         ],
         "text": "Gain 1 Energy, plus 1 for every 4 tiles you own (up to +2).",
+        "flavor": "The shareholders are twelve years away and still expect their payout.",
         "pitch": 1
     },
     {
@@ -1783,6 +1864,7 @@
             }
         ],
         "text": "An enemy within 3 loses 4 Energy.",
+        "flavor": "Section nine: you agree not to have any Energy.",
         "pitch": 1,
         "range": 3
     },
@@ -1807,6 +1889,7 @@
             }
         ],
         "text": "Deal 2 damage, plus 1 for each piece of equipment you have in play (up to +3). The target may contest it.",
+        "flavor": "Every match is a demonstration. Every demonstration is a sale.",
         "pitch": 1,
         "range": 2,
         "struggle": {
@@ -1844,6 +1927,7 @@
             }
         ],
         "text": "Gain 1 Energy, plus 1 for each piece of equipment you have in play (up to +3).",
+        "flavor": "Ironclad offers a volume discount. It also sells to the other side, at the same discount.",
         "pitch": 1
     },
     {
@@ -1864,6 +1948,7 @@
             }
         ],
         "text": "Reduce the damage you would take by 2. If you are still hurt, the attacker takes 1 damage. Spoils: Gain 1 Energy.",
+        "flavor": "Each plate fires back when it is struck. Ironclad calls that customer service.",
         "pitch": 2,
         "trigger": "damaged",
         "struggle_win": {
@@ -1889,6 +1974,7 @@
             }
         ],
         "text": "An enemy within 3 loses 2 Energy and you gain 2.",
+        "flavor": "The Claims Office has a fee for everything, and a collector for every fee.",
         "pitch": 1,
         "range": 3
     },
@@ -1911,6 +1997,7 @@
             }
         ],
         "text": "Deal 3 damage to an enemy within 3 and make it lose 2 Energy. It cannot be answered.",
+        "flavor": "Some debts are settled in current. Some are settled in other ways.",
         "pitch": 0,
         "range": 3,
         "unblockable": true
@@ -1934,6 +2021,7 @@
             }
         ],
         "text": "Restore 2 Health and gain a ward of 1.",
+        "flavor": "The tide-houses keep a doctor who asks no questions and leaves no records.",
         "pitch": 1
     },
     {
@@ -1953,6 +2041,7 @@
             }
         ],
         "text": "Destroy one piece of an enemy's equipment within 3 and make it lose 1 Energy.",
+        "flavor": "When the house cuts you loose, it takes your gear with it.",
         "pitch": 1,
         "range": 3
     },
@@ -1973,6 +2062,7 @@
             }
         ],
         "text": "Cancel that card's effects against you and gain 1 Energy. Can answer anything, even a High Stakes card.",
+        "flavor": "The Charter allows one veto per sector. Nobody has worked out who holds it.",
         "pitch": 1,
         "trigger": "targeted"
     },
@@ -1995,6 +2085,7 @@
             }
         ],
         "text": "Restore 2 Health and gain a ward of 2. Closer.",
+        "flavor": "A Helix house call: very discreet, very expensive, never quite finished.",
         "pitch": 1,
         "ends_turn": true
     },
@@ -2019,6 +2110,7 @@
             }
         ],
         "text": "Deal 2 damage, plus 1 for every 4 tiles you own (up to +2). The target may contest it.",
+        "flavor": "The Claims Office still pays for every cell taken off a rival.",
         "pitch": 1,
         "range": 3,
         "struggle": {
@@ -2051,6 +2143,7 @@
             }
         ],
         "text": "Deal 2 damage to an enemy within your Range, or anywhere on or touching your roots (1 less down the roots). The target may contest it.",
+        "flavor": "The roots carry her reach farther than her arm ever did.",
         "struggle": {
             "attacker_wins": [
                 {
@@ -2088,6 +2181,7 @@
             }
         ],
         "text": "Signature. Deal 2 damage, plus 1 for every 4 tiles you own (up to +3). Reaches along the roots.",
+        "flavor": "The more ground she holds, the more of the Understory wakes to hold it with her.",
         "struggle": {
             "attacker_wins": [
                 {
@@ -2122,6 +2216,7 @@
             }
         ],
         "text": "Signature. Reduce the damage you would take by 2. If you are still hurt, the attacker takes 1 damage.",
+        "flavor": "Bark over skin, a gift the graft gave her without asking.",
         "trigger": "damaged",
         "pitch": 0
     },
@@ -2143,6 +2238,7 @@
             }
         ],
         "text": "Deal 2 damage. The target cannot move on its next turn. Travels the roots.",
+        "flavor": "The Understory holds on, and it does not like to let go.",
         "pitch": 1
     },
     {
@@ -2164,6 +2260,7 @@
             }
         ],
         "text": "Claim a tile within 2 and gain 1 Energy.",
+        "flavor": "Graft a root, wake a cell, drink a little current from the seam.",
         "pitch": 1
     },
     {
@@ -2181,6 +2278,7 @@
             }
         ],
         "text": "Secretly bury a root under the tile you stand on. The next enemy to step there stops moving for the turn.",
+        "flavor": "Somewhere under that tile, a root is waiting to close.",
         "pitch": 1,
         "subtype": "trap"
     },
@@ -2198,6 +2296,7 @@
             }
         ],
         "text": "If the attack hurts you, the attacker takes 2 damage. Spoils: Heal 1.",
+        "flavor": "Cut the Understory and it cuts back.",
         "trigger": "damaged",
         "pitch": 2,
         "struggle_win": {
@@ -2223,6 +2322,7 @@
             }
         ],
         "text": "Claim every open tile around you and draw a card.",
+        "flavor": "Where she walks, the shale greens over. Frontier Extraction would like that stopped.",
         "pitch": 1
     },
     {
@@ -2242,6 +2342,7 @@
             }
         ],
         "text": "The target cannot move on its next turn and discards a random card. Travels the roots.",
+        "flavor": "Spores the colony has no name for yet. The Understory has had them for an age.",
         "pitch": 1
     },
     {
@@ -2263,6 +2364,7 @@
             }
         ],
         "text": "Deal 2 damage to an adjacent enemy, then move 1.",
+        "flavor": "By the time anyone turns round, the Shade is a rumour again.",
         "pitch": 1,
         "range": 1
     },
@@ -2283,6 +2385,7 @@
             }
         ],
         "text": "See an enemy's whole hand until your next turn, and draw a card. Spoils: Heal 1.",
+        "flavor": "Know the board, know the hand, know the claim.",
         "pitch": 2,
         "range": 6,
         "struggle_win": {
@@ -2304,6 +2407,7 @@
             }
         ],
         "text": "Discard your hand, then draw that many cards plus 1.",
+        "flavor": "Throw the plan out. Draw a new one.",
         "pitch": 1
     },
     {
@@ -2328,6 +2432,7 @@
             }
         ],
         "text": "An enemy takes 1 damage, cannot play Reactions for the rest of this turn, and discards a random card. Pierces walls.",
+        "flavor": "Static on every channel, and nobody coming to fix it.",
         "pitch": 1,
         "range": 6,
         "pierce": true
@@ -2354,6 +2459,7 @@
             }
         ],
         "text": "An enemy takes 1 damage, discards 2 random cards and cannot play Reactions this turn. Pierces walls.",
+        "flavor": "Hands full of cards, none of them the right one.",
         "pitch": 0,
         "range": 6,
         "pierce": true
@@ -2372,6 +2478,7 @@
             }
         ],
         "text": "You may pitch up to 2 more cards this turn.",
+        "flavor": "Standing orders from a government twelve years silent. They still work.",
         "pitch": 1
     },
     {
@@ -2391,6 +2498,7 @@
             }
         ],
         "text": "Cancel that card's effects against you and draw a card. Cannot answer a High Stakes card.",
+        "flavor": "She has countermanded better officers than you.",
         "pitch": 1,
         "trigger": "targeted",
         "answers": ["uncontested", "contestable"]
@@ -2413,6 +2521,7 @@
             }
         ],
         "text": "Deal 2 damage to an enemy. It cannot play Reactions for the rest of this turn. Pierces walls.",
+        "flavor": "A Vesh can feel where you are by the weight of you. Walls do not change your weight.",
         "pitch": 1,
         "range": 6,
         "pierce": true
@@ -2436,6 +2545,7 @@
             }
         ],
         "text": "Take the first Reaction in your draw pile into your hand, and draw a card.",
+        "flavor": "Every Anchor fails in a pattern. So does every opponent.",
         "pitch": 1
     },
     {
@@ -2456,6 +2566,7 @@
             }
         ],
         "text": "Move up to 2 more and gain a ward of 1.",
+        "flavor": "The dead do not tire. They do not stop, either.",
         "pitch": 1
     },
     {
@@ -2474,6 +2585,7 @@
             }
         ],
         "text": "Secretly trap an adjacent open tile. The next enemy to step there stops moving for the turn.",
+        "flavor": "The alley crews' oldest trick, and still the one that works.",
         "pitch": 1
     },
     {
@@ -2491,6 +2603,7 @@
             }
         ],
         "text": "Every tile around a hex within 3 becomes neutral.",
+        "flavor": "If they cannot take it, nobody keeps it. The tide-houses call that a fair settlement.",
         "pitch": 1
     },
     {
@@ -2507,6 +2620,7 @@
             }
         ],
         "text": "Move up to 2 additional hexes this turn.",
+        "flavor": "Thrusters meant for orbital drops, burning on a planet that was never supposed to need them.",
         "pitch": 1
     },
     {
@@ -2524,6 +2638,7 @@
             }
         ],
         "text": "Make a tile within 2 neutral.",
+        "flavor": "The roots let go of a cell, and it is nobody's again.",
         "pitch": 1
     },
     {
@@ -2541,6 +2656,7 @@
             }
         ],
         "text": "Deal 2 damage to each adjacent enemy. Closer.",
+        "flavor": "The frame stamps once, and the shale answers for half a sector.",
         "pitch": 1,
         "ends_turn": true
     },
@@ -2558,6 +2674,7 @@
             }
         ],
         "text": "Every adjacent enemy-owned tile becomes yours. Closer.",
+        "flavor": "\"Filed in the name of the Concord. Again.\"",
         "pitch": 1,
         "ends_turn": true
     },
@@ -2576,6 +2693,7 @@
             }
         ],
         "text": "Put a drone on an open tile within 2 of your Champion or any of your drones (a drone fills an item slot). Drones fly: walls do not stop it. Spoils: Heal 1.",
+        "flavor": "Not drones, the Choir would say if it said anything. Daughters.",
         "pitch": 2,
         "pierce": true,
         "struggle_win": {
@@ -2599,6 +2717,7 @@
             }
         ],
         "text": "Deal 2 damage to an enemy next to your Champion or any of your drones. Or shoot down an enemy drone there. The target may contest it.",
+        "flavor": "The hive stings once. Then it remembers your scent.",
         "struggle": {
             "attacker_wins": [
                 {
@@ -2632,6 +2751,7 @@
             }
         ],
         "text": "Deal 3 damage to an enemy within 2 of your Champion or any of your drones. Or shoot down an enemy drone there. The target may contest it.",
+        "flavor": "A Choir hive thinks with every wing at once.",
         "struggle": {
             "attacker_wins": [
                 {
@@ -2665,6 +2785,7 @@
             }
         ],
         "text": "Spend one of your drones: your Champion jumps to its tile.",
+        "flavor": "She goes where the hive already is. It is everywhere.",
         "pitch": 1
     },
     {
@@ -2687,6 +2808,7 @@
             }
         ],
         "text": "Spend one of your drones: it bursts for 3 damage to each enemy next to it, and destroys enemy drones next to it. Cannot be answered.",
+        "flavor": "The Choir mourns no single flier. It mourns, she says, in a key you cannot hear.",
         "pitch": 0
     },
     {
@@ -2707,6 +2829,7 @@
             }
         ],
         "text": "Spend one of your drones: every tile around it becomes neutral.",
+        "flavor": "The hive burns what the miners want, before the miners can have it.",
         "pitch": 1
     },
     {
@@ -2723,6 +2846,7 @@
             }
         ],
         "text": "You have 3 more movement this turn, to spend on your Champion or your drones. Spoils: Heal 1.",
+        "flavor": "The hum goes up a pitch, and the whole swarm moves faster.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
@@ -2748,6 +2872,7 @@
             }
         ],
         "text": "Signature. Put a drone on an open tile within 3, and gain 2 movement.",
+        "flavor": "She is no longer sure where she ends and the hive begins. Neither is the hive.",
         "pitch": 0
     },
     {
@@ -2768,6 +2893,7 @@
         ],
         "trigger": "damaged",
         "text": "Signature. Take 2 less damage and slip to an adjacent empty hex.",
+        "flavor": "Hit a swarm and you hit nothing at all.",
         "pitch": 0
     },
     {
@@ -2784,6 +2910,7 @@
             }
         ],
         "text": "Turn a plain tile you own within 2 into Forest. Forest costs 2 to enter: 1 for you, 3 for enemies on your ground. Spoils: Heal 1.",
+        "flavor": "A forest in an afternoon. The roots remember where the old ones stood.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
@@ -2809,6 +2936,7 @@
             }
         ],
         "text": "Charge in a straight line at an enemy up to 3 away, claiming the tiles you cross, then deal 2 damage and shove it 1 hex. Needs a clear path.",
+        "flavor": "There is no subtle way to move a frame that size, so she has stopped looking for one.",
         "pitch": 1
     },
     {
@@ -2828,6 +2956,7 @@
             }
         ],
         "text": "Become cloaked until your next turn: enemies can only target you from right next to you. Draw a card.",
+        "flavor": "Nobody has met the Ghost Operator. There may be nobody to meet.",
         "pitch": 1
     },
     {
@@ -2847,6 +2976,7 @@
             }
         ],
         "text": "Played face down. Until your next turn nobody can see your hand size or your discard pile. Draw a card.",
+        "flavor": "The file says nothing happened here. The file is very thorough.",
         "pitch": 1,
         "covert": true
     },
@@ -2864,6 +2994,7 @@
             }
         ],
         "text": "Played face down. Draw 2 cards.",
+        "flavor": "Played in a whisper, on a channel nobody else is tuned to.",
         "pitch": 1,
         "covert": true
     },
@@ -2884,6 +3015,7 @@
             }
         ],
         "text": "See an enemy's whole hand until your next turn, and draw a card.",
+        "flavor": "Every comm on Moor passes through somewhere. The Ghost Operator is somewhere.",
         "pitch": 1,
         "range": 3
     },
@@ -2905,6 +3037,7 @@
             }
         ],
         "text": "See an enemy's whole hand until your next turn. It discards the most expensive card in it.",
+        "flavor": "The order you were saving never arrives.",
         "pitch": 1,
         "range": 3
     },
@@ -2932,6 +3065,7 @@
             }
         ],
         "text": "Deal 2 damage to an adjacent enemy, or 5 if you are cloaked. You are no longer cloaked. The target may contest it.",
+        "flavor": "A voice on the comms, then a blade from nowhere.",
         "pitch": 1,
         "range": 1,
         "struggle": {
@@ -2966,6 +3100,7 @@
             }
         ],
         "text": "Reduce the damage you would take by 2, and become cloaked until your next turn.",
+        "flavor": "Sometimes a signal just drops. Sometimes it means to.",
         "pitch": 1,
         "trigger": "damaged"
     },
@@ -2986,6 +3121,7 @@
             }
         ],
         "text": "Played face down. See an enemy's whole hand until your next turn, and draw 2 cards.",
+        "flavor": "Every company has one. The trick is never being the one who finds out which.",
         "pitch": 1,
         "range": 3,
         "covert": true
@@ -3008,6 +3144,7 @@
             }
         ],
         "text": "Gain 2 renown and draw a card.",
+        "flavor": "Never lost a battle on the record. The press office writes the record.",
         "pitch": 1
     },
     {
@@ -3033,6 +3170,7 @@
             }
         ],
         "text": "Deal 2 damage to an enemy within 3; it draws 1 fewer card next turn. Gain 1 renown, whatever they answer. If the target contests and wins, the rest does not happen; if you win the struggle, draw a card and deal 1 more.",
+        "flavor": "Whatever happens next, it happens on camera.",
         "pitch": 1,
         "range": 3,
         "struggle": {
@@ -3071,6 +3209,7 @@
             }
         ],
         "text": "An enemy within 3 draws 1 fewer card next turn. Gain 1 renown.",
+        "flavor": "His best weapon is a microphone, and the whole of Moor hears it.",
         "pitch": 1,
         "range": 3
     },
@@ -3094,6 +3233,7 @@
             }
         ],
         "text": "Draw 1 card, plus 1 for each renown you have (up to 4 more).",
+        "flavor": "The crowd decides who won. The crowd has been very well paid.",
         "pitch": 1
     },
     {
@@ -3120,6 +3260,7 @@
             }
         ],
         "text": "Deal 3 damage to an enemy within 3, plus 1 for each renown you have. Then lose all your renown. The target may contest it.",
+        "flavor": "Every season needs a finale. He books his in advance.",
         "pitch": 0,
         "range": 3,
         "struggle": {
@@ -3155,6 +3296,7 @@
             }
         ],
         "text": "Reduce the damage you would take by 2, and gain 1 renown.",
+        "flavor": "Contracted, uniformed, and very photogenic.",
         "pitch": 1,
         "trigger": "damaged"
     },
@@ -3180,6 +3322,7 @@
             }
         ],
         "text": "An enemy within 3 discards a random card and draws 1 fewer card next turn. Gain 1 renown. The target may contest it: if they win, none of it happens to them.",
+        "flavor": "A rumour on GEN at prime time is worth a battalion.",
         "pitch": 1,
         "range": 3,
         "struggle": {
@@ -3210,6 +3353,7 @@
             }
         ],
         "text": "Gain 1 renown.",
+        "flavor": "\"To the claim office, with love.\"",
         "pitch": 1
     },
     {
@@ -3227,6 +3371,7 @@
             }
         ],
         "text": "Forecast: the next enemy turn includes a damaging card. If it does, draw 2 cards.",
+        "flavor": "It ran every possible tomorrow. In most of them, you swing first.",
         "pitch": 1
     },
     {
@@ -3245,6 +3390,7 @@
             }
         ],
         "text": "Forecast: the next enemy turn includes no damaging card. If so, draw a card and restore 3 Health.",
+        "flavor": "A quiet turn ahead. It will not say why it is so sure.",
         "pitch": 1
     },
     {
@@ -3263,6 +3409,7 @@
             }
         ],
         "text": "Forecast: the enemy plays 3 or more cards next turn. If so, draw 2 cards and deal them 2 damage.",
+        "flavor": "It has seen your plan. It has seen all of your plans.",
         "pitch": 1
     },
     {
@@ -3281,6 +3428,7 @@
             }
         ],
         "text": "Forecast: the enemy moves 3 or more hexes next turn. If so, draw a card and deal them 3 damage.",
+        "flavor": "It knows where you will run. It ran there first, a million times over.",
         "pitch": 1
     },
     {
@@ -3299,6 +3447,7 @@
             }
         ],
         "text": "Forecast: the enemy ends its next turn within 2 hexes of you. If so, draw a card and deal them 3 damage.",
+        "flavor": "Every road on the board ends at the Oracle. It made sure of that.",
         "pitch": 1
     },
     {
@@ -3318,6 +3467,7 @@
             }
         ],
         "text": "Look at the top 3 cards of your draw pile, then put the top one on the bottom.",
+        "flavor": "Some tomorrows it keeps to itself. The Silence is one of them.",
         "pitch": 1
     },
     {
@@ -3340,6 +3490,7 @@
             }
         ],
         "text": "Draw a card, plus 2 more if one of your forecasts is waiting.",
+        "flavor": "Each forecast it makes narrows the future a little more.",
         "pitch": 1
     },
     {
@@ -3360,6 +3511,7 @@
             }
         ],
         "text": "Reduce the damage you would take by 2 and draw a card.",
+        "flavor": "It moved before you did. It moved before you decided to.",
         "pitch": 1,
         "trigger": "damaged"
     },
@@ -3381,6 +3533,7 @@
             }
         ],
         "text": "Draw 2 cards. You may pitch 1 more card this turn.",
+        "flavor": "An old Concord anthem. Half the militia never heard the original.",
         "pitch": 1
     },
     {
@@ -3402,6 +3555,7 @@
             }
         ],
         "text": "Deal 1 damage to an enemy within 2 and draw a card.",
+        "flavor": "Keep their heads down long enough to think.",
         "pitch": 1,
         "range": 2
     },
@@ -3430,6 +3584,7 @@
             }
         ],
         "text": "An enemy within 3 takes 1 damage and discards a random card, plus 1 more for every 2 cards in its hand (up to 2 more).",
+        "flavor": "The more you hoard, the more there is to break.",
         "pitch": 1,
         "range": 3
     },
@@ -3451,6 +3606,7 @@
             }
         ],
         "text": "Deal 2 damage to an enemy within 3. It cannot play Reactions for the rest of this turn. The target may contest it.",
+        "flavor": "One burst of Anchor static and every reflex locks up.",
         "pitch": 1,
         "range": 3,
         "struggle": {
@@ -3476,6 +3632,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. +1 {charge} each turn. Discharge (4): Heal 3 Health, then discard.",
+        "flavor": "Cultured from the Understory. You are already one of ours.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -3502,6 +3659,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. Each hit you take does 1 less damage. +1 {charge} each turn. Discharge (4): Gain a ward of 3.",
+        "flavor": "A second skin, grown in a Helix vat, that keeps growing.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -3532,6 +3690,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. Your maximum hand size is 1 higher. +1 {charge} each turn. Discharge (5): Gain 4 Energy, then discard.",
+        "flavor": "Helix's terms of service run to four hundred pages. Nobody reads past the first.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -3562,6 +3721,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. +1 {charge} each turn. Discharge (4): Gain 2 Energy.",
+        "flavor": "It feeds on current and gives some back. The ratio is a trade secret.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -3587,6 +3747,7 @@
         "contest": "uncontested",
         "target": "self",
         "text": "Each equipment you have in play gains 1 {charge}.",
+        "flavor": "Everything Helix sells is alive. Everything alive can be made to grow faster.",
         "pitch": 1,
         "effects": [
             {
@@ -3603,6 +3764,7 @@
         "contest": "uncontested",
         "target": "self",
         "text": "Restore 1 Health and gain 1 Energy.",
+        "flavor": "One dose, and a little of Moor grows in you.",
         "pitch": 1,
         "effects": [
             {
@@ -3625,6 +3787,7 @@
         "contest": "uncontested",
         "target": "self",
         "text": "Gain 1 Energy, plus 1 for each piece of equipment you have in play (up to +3).",
+        "flavor": "The more Helix you carry, the more Helix carries you.",
         "pitch": 1,
         "effects": [
             {
@@ -3647,6 +3810,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Reduce the damage you would take by 2 and gain 1 Energy.",
+        "flavor": "The graft learned to flinch before you did.",
         "pitch": 1,
         "effects": [
             {
@@ -3668,6 +3832,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. Gives you 2 more item slots while in play (so net 1 more).",
+        "flavor": "The Juggernaut's frame was Anchorwright work. This is Ironclad's best guess at it.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -3688,6 +3853,7 @@
         "contest": "uncontested",
         "target": "self",
         "text": "Each equipment you have in play gains 1 {charge}. Gain 1 Energy.",
+        "flavor": "Every Ironclad product ships with a service plan, and every plan has a catch.",
         "pitch": 1,
         "effects": [
             {
@@ -3708,6 +3874,7 @@
         "contest": "uncontested",
         "target": "self",
         "text": "Deal 3 damage to each adjacent enemy.",
+        "flavor": "Mass-produced at the Holdfast foundry. Sold by the crate, to everyone.",
         "pitch": 1,
         "effects": [
             {
@@ -3726,6 +3893,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. Gain 1 Energy at the start of each of your turns.",
+        "flavor": "It mines the alloy round the Anchors. The Anchors fail a little faster. Frontier knows.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -3746,6 +3914,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. Gain 2 Energy at the start of each of your turns.",
+        "flavor": "A refinery in orbit, one of the last things that still works up there.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -3766,6 +3935,7 @@
         "contest": "uncontested",
         "target": "self",
         "text": "Stake a claim: gain 5 Energy at the start of your turn after next.",
+        "flavor": "Stake it now, strip it later. That is the deed Frontier bought.",
         "pitch": 1,
         "effects": [
             {
@@ -3783,6 +3953,7 @@
         "contest": "uncontested",
         "target": "self",
         "text": "Gain 1 Energy for every 3 tiles you own (up to 3).",
+        "flavor": "The more ground they hold, the more of it they take apart.",
         "pitch": 1,
         "effects": [
             {
@@ -3805,6 +3976,7 @@
         "contest": "uncontested",
         "target": "enemy",
         "text": "Take one piece of an enemy's equipment within 3 for yourself (it is destroyed if you have no room).",
+        "flavor": "The house lent it to you. The house would like it back.",
         "pitch": 1,
         "effects": [
             {
@@ -3821,6 +3993,7 @@
         "contest": "uncontested",
         "target": "enemy",
         "text": "An enemy within 3 loses 1 Energy and you gain 1.",
+        "flavor": "A little off the top. The tide-houses call it interest.",
         "pitch": 1,
         "effects": [
             {
@@ -3842,6 +4015,7 @@
         "contest": "uncontested",
         "target": "enemy",
         "text": "An enemy within 3 loses 2 Energy and you gain 2.",
+        "flavor": "Every page of the Ledger is a debt owed to a house.",
         "pitch": 1,
         "effects": [
             {
@@ -3863,6 +4037,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Reduce the damage you would take by 1. If you are still hurt, the attacker takes 1 damage.",
+        "flavor": "Every Ledger operative has three names, two alibis and one debt.",
         "pitch": 1,
         "effects": [
             {
@@ -3884,6 +4059,7 @@
         "contest": "uncontested",
         "target": "self",
         "text": "Gain 2 Energy.",
+        "flavor": "Clean current, from somewhere very dirty.",
         "pitch": 1,
         "effects": [
             {
@@ -3901,6 +4077,7 @@
         "contest": "uncontested",
         "target": "self",
         "text": "Take the first Item in your draw pile into your hand.",
+        "flavor": "Somewhere under the shale is the rest of the Anchorwrights' work. Prometheus is digging.",
         "pitch": 1,
         "effects": [
             {
@@ -3917,6 +4094,7 @@
         "contest": "uncontested",
         "target": "self",
         "text": "Gain 3 Energy and a ward of 2.",
+        "flavor": "Precursor tech, catalogued, crated and pointed at people.",
         "pitch": 1,
         "effects": [
             {
@@ -3938,6 +4116,7 @@
         "contest": "uncontested",
         "target": "enemy",
         "text": "An enemy within 3 loses 4 Energy and you gain 4.",
+        "flavor": "Pulled from a seam. It drinks current from anything nearby.",
         "pitch": 1,
         "effects": [
             {
@@ -3960,6 +4139,7 @@
         "contest": "uncontested",
         "target": "enemy",
         "text": "Deal 5 damage to an enemy within 3.",
+        "flavor": "Tuned to the Anchors' frequency. Only Prometheus thinks that is a good idea.",
         "pitch": 1,
         "effects": [
             {
@@ -3979,6 +4159,7 @@
         "contest": "uncontested",
         "target": "self",
         "text": "Gain a ward of 5.",
+        "flavor": "A shard of Anchor alloy that freezes everything near it, including time, a little.",
         "pitch": 1,
         "effects": [
             {
@@ -3996,6 +4177,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. +1 {charge} each turn. Discharge (4): Gain 8 Energy, then discard.",
+        "flavor": "Nobody understands how it works. Prometheus has stopped asking whether it should run it.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -4021,6 +4203,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. Each hit you take does 1 less damage. +1 {charge} each turn. Discharge (3): Deal 4 damage to each adjacent enemy, then discard.",
+        "flavor": "Prometheus rates it safe. Prometheus rates most things safe.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -4052,6 +4235,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. Your maximum hand size is 1 higher. Discharge (3): Gain 5 Energy, then discard.",
+        "flavor": "Look through it and you see the Anchors as their makers did: unfinished.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -4081,6 +4265,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Reduce the damage you would take by 3.",
+        "flavor": "Built to hold a Precursor relic. It holds a person just as well.",
         "pitch": 1,
         "effects": [
             {
@@ -4098,6 +4283,7 @@
         "contest": "uncontested",
         "target": "enemy",
         "text": "Put a bounty of 5 Energy on an enemy within 4. The next time anyone damages it, they gain that Energy.",
+        "flavor": "GEN posts the price, and all of Moor tunes in to see who collects.",
         "pitch": 1,
         "effects": [
             {
@@ -4115,6 +4301,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. Whenever you deal 2 or more damage with one hit, gain 2 Energy.",
+        "flavor": "Big hits, big ratings, big payouts.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -4135,6 +4322,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. Whenever you win a Power Struggle, gain 3 Energy.",
+        "flavor": "Win on camera and GEN pays twice.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -4154,6 +4342,7 @@
         "contest": "uncontested",
         "target": "self",
         "text": "Gain 1 Energy for each card you have played this turn, this one included (up to 4).",
+        "flavor": "Every card played is another second of airtime.",
         "pitch": 1,
         "effects": [
             {
@@ -4176,6 +4365,7 @@
         "contest": "uncontested",
         "target": "self",
         "text": "Gain 2 Energy and a ward of 1.",
+        "flavor": "GEN owns the footage, the replay rights and, by some readings, you.",
         "pitch": 1,
         "effects": [
             {
@@ -4197,6 +4387,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Reduce the damage you would take by 2 and gain 1 Energy.",
+        "flavor": "The crowd will not let their favourite go down. Not this episode.",
         "pitch": 1,
         "effects": [
             {
@@ -4218,6 +4409,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "That card cannot take your last Health. Gain 3 Energy.",
+        "flavor": "The producers had a feeling about this one.",
         "pitch": 1,
         "effects": [
             {
@@ -4238,6 +4430,7 @@
         "contest": "contestable",
         "target": "enemy",
         "text": "Deal 3 damage to an enemy within 3 and put a bounty of 2 Energy on it. The target may contest it.",
+        "flavor": "Tonight, on the last working uplink on Moor.",
         "pitch": 1,
         "effects": [
             {
@@ -4275,6 +4468,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. You can hold 4 more Energy than usual.",
+        "flavor": "Stockpiles of alloy nobody is allowed to see the bottom of.",
         "equipment": {
             "passive": [
                 {
@@ -4301,6 +4495,7 @@
             }
         ],
         "text": "Deal 2 damage to an enemy within range. The target may contest it.",
+        "flavor": "She learned to shoot by flying the old survey routes, where things shot back.",
         "struggle": {
             "attacker_wins": [
                 {
@@ -4336,6 +4531,7 @@
             }
         ],
         "text": "Fly to an open hex within 3, over anything, and deal 2 damage to each enemy next to it.",
+        "flavor": "Up past the ridges, a look at the stars, then straight down.",
         "pitch": 1
     },
     {
@@ -4352,6 +4548,7 @@
             }
         ],
         "text": "You have 3 more movement this turn. Spoils: Heal 1.",
+        "flavor": "The fuel was still good. Twelve years later, it still is. Nobody knows why.",
         "pitch": 2,
         "struggle_win": {
             "type": "heal",
@@ -4378,6 +4575,7 @@
             }
         ],
         "text": "Deal 1 damage to an enemy within 2 and push it 1 hex. If it hits a wall, a Mountain or another Champion, it takes 3 damage.",
+        "flavor": "The best way to win a fight in the air is to keep it on the ground.",
         "pitch": 1
     },
     {
@@ -4397,6 +4595,7 @@
             }
         ],
         "text": "Signature. Deal 3 damage to an enemy within 2. Pierces walls. The target may contest it.",
+        "flavor": "From up there the walls are just lines on the shale.",
         "struggle": {
             "attacker_wins": [
                 {
@@ -4431,6 +4630,7 @@
         ],
         "trigger": "damaged",
         "text": "Signature. Take 1 less damage and slip to an adjacent empty hex.",
+        "flavor": "\"Missed me. Again. Write that down for the broadcast.\"",
         "pitch": 0
     },
     {
@@ -4453,6 +4653,7 @@
             }
         ],
         "text": "An enemy within 3 discards a random card and draws 1 fewer card next turn. Pierces walls.",
+        "flavor": "Frontier Extraction still owes her for six months. She takes it out of their comms.",
         "pitch": 1
     },
     {
@@ -4475,6 +4676,7 @@
             }
         ],
         "text": "Gain 1 Energy, and 1 more for every 2 tiles you own (up to 3 more).",
+        "flavor": "Moor's first rush brought the colony. Frontier never stopped running the second.",
         "pitch": 1
     },
     {
@@ -4501,6 +4703,7 @@
             }
         ],
         "text": "Deal 2 damage to an enemy within 3. It loses 2 Energy and you gain 1.",
+        "flavor": "The tide-houses are patient. Their collectors are not.",
         "pitch": 1
     }
 ]
