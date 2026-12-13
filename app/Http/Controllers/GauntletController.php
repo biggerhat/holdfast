@@ -6,7 +6,11 @@ use App\Game\Board\HexMap;
 use App\Game\Gauntlet\Battle\Arena;
 use App\Game\Gauntlet\Battle\Battle;
 use App\Game\Gauntlet\Battle\BoardSpec;
+use App\Game\Gauntlet\Run\Items;
+use App\Game\Gauntlet\Run\Lobby;
+use App\Game\Gauntlet\Run\Modifiers;
 use App\Game\Gauntlet\Run\Picks;
+use App\Game\Gauntlet\Run\Relics;
 use App\Game\Gauntlet\Run\Rules;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Models\Game;
@@ -41,6 +45,13 @@ class GauntletController extends Controller
             'shopSize' => Rules::SHOP_SIZE, 'bench' => Rules::BENCH_SIZE, 'rerollCost' => Rules::REROLL_COST, 'xpCost' => Rules::XP_COST, 'xpBought' => Rules::XP_BOUGHT,
             'income' => Rules::BASE_INCOME, 'interestPer' => Rules::INTEREST_PER, 'maxInterest' => Rules::MAX_INTEREST,
             'odds' => Rules::SHOP_ODDS, 'upgrades' => Rules::COMMANDER_UPGRADES,
+            'players' => Lobby::RIVALS + 1, 'augmentRounds' => Rules::AUGMENT_ROUNDS, 'itemCost' => Rules::ITEM_COST, 'armorySize' => Rules::ARMORY_SIZE, 'stashSize' => Rules::STASH_SIZE, 'itemSell' => Rules::ITEM_SELL,
+        ], 'lists' => [
+            'coaches' => array_map(fn (array $p) => ['name' => $p['name'], 'text' => $p['text']], $picks->all('coaches')),
+            'sponsors' => array_map(fn (array $p) => ['name' => $p['name'], 'text' => $p['text']], $picks->all('sponsors')),
+            'modifiers' => array_map(fn (array $m) => ['name' => $m['name'], 'text' => $m['text']], Modifiers::default()->all()),
+            'augments' => array_values(array_map(fn (array $r) => ['name' => $r['name'], 'text' => $r['text']], array_filter(Relics::default()->relics(), fn (array $r) => $r['augment'] ?? false))),
+            'items' => array_map(fn (string $slot) => ['slot' => $slot, 'list' => array_values(array_map(fn (array $i) => ['name' => $i['name'], 'text' => $i['text']], array_filter(Items::default()->all(), fn (array $i) => $i['slot'] === $slot)))], Items::SLOTS),
         ]]);
     }
 

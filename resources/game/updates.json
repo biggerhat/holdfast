@@ -15,6 +15,10 @@
             {
                 "tag": "Screen",
                 "text": "The Items tray under the bench lists what you hold unworn and, for the unit you have picked up, its three slots."
+            },
+            {
+                "tag": "Screen",
+                "text": "The Gauntlet rules page now covers the table and the shared pool, the run's rule, augments, items and positioning, and lists every Coach and Sponsor."
             }
         ]
     },

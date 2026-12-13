@@ -2,6 +2,11 @@
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 
+interface Entry {
+    name: string;
+    text: string;
+}
+
 defineProps<{
     rules: {
         startHp: number;
@@ -24,8 +29,23 @@ defineProps<{
         eventEvery: number;
         relicChoices: number;
         skipGold: number;
+        players: number;
+        augmentRounds: number[];
+        itemCost: number;
+        armorySize: number;
+        stashSize: number;
+        itemSell: number;
+    };
+    lists: {
+        coaches: Entry[];
+        sponsors: Entry[];
+        modifiers: Entry[];
+        augments: Entry[];
+        items: { slot: string; list: Entry[] }[];
     };
 }>();
+const rounds = (list: number[]) => list.join(', ').replace(/, (\d+)$/, ' and $1');
+const slotTitle: Record<string, string> = { weapon: 'Weapons', armor: 'Armor', accessory: 'Accessories' };
 </script>
 
 <template>
@@ -35,8 +55,8 @@ defineProps<{
             <header>
                 <h1 class="text-4xl font-bold uppercase tracking-wider">How the Gauntlet works</h1>
                 <p class="mt-3 text-lg text-slate-300">
-                    A solo auto-battler. You build a team between fights; the fights play themselves. Lose a fight and you lose health. Survive
-                    {{ rules.rounds }} rounds and you win the run.
+                    An auto-battler for one player at a table of {{ rules.players }}. You build a team between fights; the fights play themselves.
+                    Lose a fight and you lose health. Be the last one standing, or survive {{ rules.rounds }} rounds, and you win the run.
                 </p>
             </header>
 
@@ -50,14 +70,33 @@ defineProps<{
                         from round 20 {{ rules.upgrades[20] }}%.
                     </li>
                     <li>
-                        A <strong>Coach</strong> changes how you decide: free rerolls, scouting the next opponent, extra board slots, or weakening
-                        what you fight.
+                        A <strong>Coach</strong> changes how you decide: card flow and tempo (rerolls, experience, board slots), what you know about
+                        the next opponent, and how your fights open.
                     </li>
                     <li>
                         A <strong>Sponsor</strong> changes your money (starting gold, interest, win bonuses, discounts) and sometimes gears up your
                         whole team.
                     </li>
                 </ul>
+                <p class="text-slate-300">Each Coach and Sponsor has one upside and a price, so you choose a style rather than a best pick:</p>
+                <div class="grid gap-3 sm:grid-cols-2" data-testid="picks-list">
+                    <div>
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-fuchsia-300">Coaches</h3>
+                        <ul class="mt-1 space-y-1 text-sm text-slate-300">
+                            <li v-for="c in lists.coaches" :key="c.name">
+                                <strong class="text-slate-100">{{ c.name }}.</strong> {{ c.text }}
+                            </li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-fuchsia-300">Sponsors</h3>
+                        <ul class="mt-1 space-y-1 text-sm text-slate-300">
+                            <li v-for="c in lists.sponsors" :key="c.name">
+                                <strong class="text-slate-100">{{ c.name }}.</strong> {{ c.text }}
+                            </li>
+                        </ul>
+                    </div>
+                </div>
             </section>
 
             <section class="space-y-2">
@@ -65,12 +104,21 @@ defineProps<{
                 <ol class="list-decimal space-y-1 pl-5 text-slate-300">
                     <li>
                         <strong>Shop.</strong> {{ rules.shopSize }} units are on offer. Buy one for its tier in gold, or pay {{ rules.rerollCost }} to
-                        reroll the shop. Bought units wait on a bench of {{ rules.bench }}.
+                        reroll the shop. Bought units wait on a bench of {{ rules.bench }}. <strong>Lock</strong> the shop (the Lock button, or K) to
+                        keep what is left of it for next round; it works once, and a locked unit stays out of everyone else's shop.
+                    </li>
+                    <li>
+                        <strong>Armory.</strong> {{ rules.armorySize }} items are on sale beside the units, for {{ rules.itemCost }} gold each. See
+                        Items below.
                     </li>
                     <li>
                         <strong>Level up.</strong> Pay {{ rules.xpCost }} gold for {{ rules.xpBought }} experience; every round also gives experience
                         by itself. A higher level means a bigger board and better units in the shop (level {{ rules.startLevel }} to
                         {{ rules.maxLevel }}).
+                    </li>
+                    <li>
+                        <strong>Augments.</strong> The rounds that open with a choice of {{ rules.relicChoices }} augments are
+                        {{ rounds(rules.augmentRounds) }}. Take one, or {{ rules.skipGold }} gold instead; an augment stays for the run.
                     </li>
                     <li>
                         <strong>Bosses.</strong> Every {{ rules.bossEvery }}th round the opponent is a boss: a strong board with its own strengths,
@@ -83,13 +131,10 @@ defineProps<{
                         fight waits until you answer.
                     </li>
                     <li><strong>Merge.</strong> Three copies of a unit become one ★ unit, three of those a ★★: much stronger.</li>
+                    <li><strong>Place.</strong> Put units on your half of the hex board. The row a unit starts in matters: see Positioning below.</li>
                     <li>
-                        <strong>Place.</strong> Put units on your half of the hex board. Where they stand decides a lot. Placement decides a lot of
-                        fights.
-                    </li>
-                    <li>
-                        <strong>Fight.</strong> Both boards fight automatically against a bot team or a saved ghost of someone's earlier team. You
-                        lose health for each enemy unit left standing.
+                        <strong>Fight.</strong> Both boards fight automatically against the player the table pairs you with, or a boss. You lose
+                        health for each enemy unit left standing. You can open the unit stats at any time, during a fight too.
                     </li>
                     <li>
                         <strong>Earn.</strong> {{ rules.income }} gold a round, plus 1 gold of interest for every {{ rules.interestPer }} you hold (up
@@ -97,7 +142,79 @@ defineProps<{
                     </li>
                 </ol>
                 <p class="text-slate-300">
-                    You start with {{ rules.startHp }} health and {{ rules.startGold }} gold. Selling a unit gives back everything it cost.
+                    You start with {{ rules.startHp }} health and {{ rules.startGold }} gold. Selling a unit gives back everything it cost, and any
+                    gear it wore.
+                </p>
+            </section>
+
+            <section class="space-y-2" data-testid="rules-table">
+                <h2 class="text-2xl font-bold uppercase tracking-wide">The table</h2>
+                <ul class="list-disc space-y-1 pl-5 text-slate-300">
+                    <li>
+                        {{ rules.players }} players sit at the table: you, other players' saved runs, and made-up players who each play a real run of
+                        their own (they shop, level up and merge like you).
+                    </li>
+                    <li>
+                        <strong>Everyone draws from one pool.</strong> Each unit has a limited number of copies. A copy in someone's shop or on their
+                        board is not in yours, and a player who goes out gives theirs back.
+                    </li>
+                    <li>
+                        Each round the table pairs players off. Lose and you lose health; reach zero and you are out. Everyone's health and record is
+                        in the standings.
+                    </li>
+                    <li>Be the last player standing and the run is won at once. Otherwise survive all {{ rules.rounds }} rounds.</li>
+                </ul>
+            </section>
+
+            <section class="space-y-2" data-testid="rules-modifier">
+                <h2 class="text-2xl font-bold uppercase tracking-wide">The run's rule</h2>
+                <p class="text-slate-300">
+                    Every run draws one rule that holds for you and everyone you fight, shown at the top of the run page. One of:
+                </p>
+                <ul class="grid gap-x-4 gap-y-1 text-sm text-slate-300 sm:grid-cols-2">
+                    <li v-for="m in lists.modifiers" :key="m.name">
+                        <strong class="text-slate-100">{{ m.name }}.</strong> {{ m.text }}
+                    </li>
+                </ul>
+            </section>
+
+            <section class="space-y-2" data-testid="rules-augments">
+                <h2 class="text-2xl font-bold uppercase tracking-wide">Augments</h2>
+                <p class="text-slate-300">Each one changes your economy or your whole team, and many cost you something:</p>
+                <ul class="grid gap-x-4 gap-y-1 text-sm text-slate-300 sm:grid-cols-2">
+                    <li v-for="a in lists.augments" :key="a.name">
+                        <strong class="text-slate-100">{{ a.name }}.</strong> {{ a.text }}
+                    </li>
+                </ul>
+            </section>
+
+            <section class="space-y-2" data-testid="rules-items">
+                <h2 class="text-2xl font-bold uppercase tracking-wide">Items</h2>
+                <p class="text-slate-300">
+                    A unit wears up to three items: one weapon, one armor and one accessory. Buy them in the Armory ({{ rules.itemCost }} gold each),
+                    pick one up in the Items tray under the bench and then the unit to put it on. Putting on a second item of the same slot sends the
+                    first back to your stash (it holds {{ rules.stashSize }}). Take an item off to reuse it, or sell it for {{ rules.itemSell }} gold.
+                    A merged unit keeps the gear of the copies it came from.
+                </p>
+                <div class="grid gap-3 sm:grid-cols-3">
+                    <div v-for="group in lists.items" :key="group.slot">
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-fuchsia-300">{{ slotTitle[group.slot] }}</h3>
+                        <ul class="mt-1 space-y-1 text-sm text-slate-300">
+                            <li v-for="i in group.list" :key="i.name">
+                                <strong class="text-slate-100">{{ i.name }}.</strong> {{ i.text }}
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <section class="space-y-2" data-testid="rules-positioning">
+                <h2 class="text-2xl font-bold uppercase tracking-wide">Positioning</h2>
+                <p class="text-slate-300">
+                    Your half of the board has three rows. Row 1, nearest the enemy, is the <strong>front</strong>; row 3 is the
+                    <strong>back</strong>. A unit's starting row decides the front-row and back-row effects on items: tough gear pays only in front,
+                    damage gear only behind. Melee units want to be in front and ranged units behind, but your gear may say otherwise. Some effects
+                    shove the nearest enemy back at the start of the fight.
                 </p>
             </section>
 
