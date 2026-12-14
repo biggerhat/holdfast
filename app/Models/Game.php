@@ -28,7 +28,6 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $turn_deadline
  * @property ?int $deadline_actor
  * @property ?string $puzzle
-
  * @property ?int $score
  */
 class Game extends Model

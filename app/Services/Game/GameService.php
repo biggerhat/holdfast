@@ -164,6 +164,11 @@ class GameService
             $seat = $this->addSeat($game, 1, $name, $user);
             $seat->update(['champion' => $champion]);
 
+            return [$game, $seat];
+        });
+    }
+
+    /**
      * Start a Holdfast puzzle: a practice game already under way at the puzzle's position, with you as seat 1. The
      * other seat is nobody's (no bot plays it): `Puzzle::settle` answers for it after each of your actions.
      *
@@ -182,6 +187,11 @@ class GameService
             $other = $this->addSeat($game, 2, collect($this->registry->componentSummaries('champions'))->firstWhere('id', $them['champion'])['name'] ?? 'Rival', null);
             $other->update(['champion' => $them['champion'], 'coach' => $them['coach'], 'sponsor' => $them['sponsor']]);
 
+            return [$game, $seat];
+        });
+    }
+
+    /**
      * Start a Siege: one seat, the board empty and the first wave waiting.
      *
      * @return array{0: Game, 1: Seat}

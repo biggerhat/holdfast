@@ -9,9 +9,8 @@ use App\Http\Controllers\Gauntlet\RunController as GauntletRunController;
 use App\Http\Controllers\GauntletController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\ReferenceController;
-use App\Http\Controllers\Skirmish\SkirmishController;
-
 use App\Http\Controllers\Siege\SiegeController;
+use App\Http\Controllers\Skirmish\SkirmishController;
 use App\Http\Controllers\StatsController;
 use App\Models\Game;
 use App\Models\GauntletResult;
