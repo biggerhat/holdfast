@@ -85,6 +85,12 @@ const matchupText = computed(() => (props.run.matchup === 'about even' ? 'about 
             Paced run: a computer player plays this round for you at {{ new Date(deadline).toLocaleString() }} if you have not.
         </p>
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+            <span
+                v-if="run.daily"
+                class="rounded-sm border border-fuchsia-400/70 px-1.5 py-0.5 font-bold uppercase tracking-wider text-fuchsia-200"
+                data-testid="daily-tag"
+                >Daily run · {{ run.daily }}</span
+            >
             <p v-if="run.modifier" class="text-slate-300" :title="run.modifier.flavor ?? undefined" data-testid="modifier">
                 <span class="font-bold uppercase tracking-wider text-fuchsia-300">{{ run.modifier.name }}</span> · {{ run.modifier.text }}
             </p>

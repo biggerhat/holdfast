@@ -6,6 +6,7 @@ use App\Game\Board\HexMap;
 use App\Game\Gauntlet\Battle\Arena;
 use App\Game\Gauntlet\Battle\Battle;
 use App\Game\Gauntlet\Battle\BoardSpec;
+use App\Game\Gauntlet\Run\Daily;
 use App\Game\Gauntlet\Run\Items;
 use App\Game\Gauntlet\Run\Lobby;
 use App\Game\Gauntlet\Run\Modifiers;
@@ -24,16 +25,20 @@ use InvalidArgumentException;
 class GauntletController extends Controller
 {
     /** The best finished runs: a won run beats any lost one, then rounds survived, then health left. */
-    public function leaderboard(Picks $picks): Response
+    public function leaderboard(Request $request, Picks $picks): Response
     {
+        // the day's board ranks signed-in players only: they have one try a day, a guest could try again and again
+        $today = $request->query('board') === 'today';
         $name = fn (string $kind, ?string $id) => $id ? ($picks->find($kind, $id)['name'] ?? null) : null;
         // wins first, a win on a harder table above one on an easier (runs from before there was a choice count as easy: it
         // was the table they had); then the rounds a run lasted, the table again, and health
         $table = "case difficulty when 'hard' then 3 when 'normal' then 2 else 1 end";
-        $rows = GauntletResult::query()->orderByDesc('won')->orderByRaw("case when won then {$table} else 0 end desc")
+        $rows = GauntletResult::query()->when($today, fn ($q) => $q->where('daily', Daily::today())->whereNotNull('user_id'))->orderByDesc('won')->orderByRaw("case when won then {$table} else 0 end desc")
             ->orderByDesc('rounds')->orderByRaw("{$table} desc")->orderByDesc('hp')->orderBy('id')->limit(25)->get();
 
         return Inertia::render('Gauntlet/Leaderboard', [
+            'board' => $today ? 'today' : 'all',
+            'today' => Daily::today(),
             'rows' => $rows->map(fn (GauntletResult $r) => [
                 'name' => $r->name, 'difficulty' => $r->difficulty ?? 'easy', 'rounds' => $r->rounds, 'won' => $r->won, 'hp' => $r->hp, 'userId' => $r->user_id,
                 'commander' => $name('commanders', $r->picks['commander'] ?? null), 'coach' => $name('coaches', $r->picks['coach'] ?? null), 'sponsor' => $name('sponsors', $r->picks['sponsor'] ?? null),
@@ -72,7 +77,26 @@ class GauntletController extends Controller
         // each Commander's units, cheapest first, so the start page can show what a theme brings
         $units = collect(UnitRegistry::default()->units())->sortBy('tier')->groupBy('theme', preserveKeys: true)->map(fn ($list) => $list->keys()->values()->all())->all();
 
-        return Inertia::render('Gauntlet/Index', ['last' => Game::playableRun($request->cookie('gauntlet_run')), 'picks' => $views->picks($picks), 'themeUnits' => $units, 'units' => $views->catalogue()]);
+        return Inertia::render('Gauntlet/Index', ['last' => Game::playableRun($request->cookie('gauntlet_run')), 'picks' => $views->picks($picks), 'themeUnits' => $units, 'units' => $views->catalogue(), 'daily' => $this->daily($request)]);
+    }
+
+    /** @return array<string, mixed> the day's run as the start page shows it, and how the signed-in player fared in it */
+    private function daily(Request $request): array
+    {
+        $date = Daily::today();
+        $user = $request->user();
+        $game = $user === null ? null : Game::dailyRunOf($user->id, $date);
+        $result = $game === null ? null : GauntletResult::query()->where('game_id', $game->id)->first();
+        $modifiers = Modifiers::default();
+        $modifier = $modifiers->find($modifiers->idFor(Daily::seed($date)));
+
+        return [
+            'date' => $date,
+            'picks' => Daily::picks($date),
+            'modifier' => ['name' => $modifier['name'], 'text' => $modifier['text']],
+            'players' => GauntletResult::query()->where('daily', $date)->whereNotNull('user_id')->count(),
+            'played' => $game === null ? null : ['uuid' => $game->uuid, 'finished' => $result !== null, 'rounds' => $result?->rounds, 'won' => $result?->won],
+        ];
     }
 
     /** Watch one fight between two boards written as text (see BoardSpec). Nothing is stored. */

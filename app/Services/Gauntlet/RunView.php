@@ -4,6 +4,7 @@ namespace App\Services\Gauntlet;
 
 use App\Game\Gauntlet\Run\Events;
 use App\Game\Gauntlet\Run\Items;
+use App\Game\Gauntlet\Run\Lobby;
 use App\Game\Gauntlet\Run\Modifiers;
 use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\Run\Relics;
@@ -46,6 +47,9 @@ final class RunView
             'recent' => $run->recent,
             'placement' => $run->placement,
             'difficulty' => $run->difficulty,
+            'daily' => $run->daily,
+            // each rival's board as it fought last round, to scout (never this round's: that is the scouting Coach's)
+            'scout' => (object) $this->scout($run),
             'playersLeft' => $run->rivals === [] ? null : count($run->standing()) + ($run->status === 'lost' ? 0 : 1),
             'bossEvery' => Rules::BOSS_EVERY,
             'relics' => array_map(fn (string $id) => $this->relicView($id), $run->relics),
@@ -73,6 +77,9 @@ final class RunView
                 'freeRerolls' => $run->freeRerolls,
                 'xpCost' => $run->xpCost(),
                 'xpBought' => Rules::XP_BOUGHT,
+                // the chance of each tier in a shop slot, at this level and the next
+                'odds' => Rules::SHOP_ODDS[$run->level],
+                'nextOdds' => Rules::SHOP_ODDS[$run->level + 1] ?? null,
                 'interest' => Rules::interest($run->gold, $run->maxInterest()),
                 'maxInterest' => $run->maxInterest(),
                 'income' => Rules::BASE_INCOME + $run->effect('income'),
@@ -170,6 +177,49 @@ final class RunView
      *
      * @return list<array{id: string, count: int, reached: int, next: ?int, bench: int}>
      */
+    /** @return array<int, array{round: int, units: list<array<string, mixed>>, walls: list<string>, traits: list<array{id: string, count: int, reached: int}>}> */
+    private function scout(RunEngine $run): array
+    {
+        $out = [];
+        foreach ($run->rivals as $r) {
+            $seen = $r['seen'] ?? null;
+            if ($seen === null) {
+                continue;
+            }
+            // shown on the far (enemy) side of the board, as it would stand against you
+            $flipped = Lobby::flip(['units' => $seen['units'], 'walls' => $seen['walls'] ?? []]);
+            $out[$r['id']] = ['round' => $seen['round'], 'units' => $flipped['units'], 'walls' => $flipped['walls'], 'traits' => $this->activeTraits($seen['units'])];
+        }
+
+        return $out;
+    }
+
+    /**
+     * The traits a board has switched on, counted as the fight counts them (one per unit, by `UnitRegistry::countKey`).
+     *
+     * @param  list<array{unit: string, star: int, hex: string}>  $units
+     * @return list<array{id: string, count: int, reached: int}>
+     */
+    private function activeTraits(array $units): array
+    {
+        $counted = [];
+        foreach ($units as $u) {
+            foreach ($this->registry->traitsFor($u['unit'], $u['star']) as $trait) {
+                $counted[$trait][UnitRegistry::countKey($trait, $u['hex'], $u['unit'])] = true;
+            }
+        }
+        $out = [];
+        foreach ($counted as $id => $keys) {
+            $reached = count(array_filter($this->registry->trait($id)['tiers'], fn (array $t) => count($keys) >= $t['count']));
+            if ($reached > 0) {
+                $out[] = ['id' => $id, 'count' => count($keys), 'reached' => $reached];
+            }
+        }
+        usort($out, fn (array $a, array $b) => [$b['reached'], $b['count'], $a['id']] <=> [$a['reached'], $a['count'], $b['id']]);
+
+        return $out;
+    }
+
     private function traits(RunEngine $run): array
     {
         $units = [];
