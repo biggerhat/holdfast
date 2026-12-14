@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { portraitArt, structureArt, terrainArt, unitIcon } from '@/lib/art';
+import SiegeSprite from '@/components/siege/SiegeSprite.vue';
+import { nearestAim, SPRITE_FRAMES, spriteArt, structureArt, terrainArt, unitIcon, unitSpriteArt, type SpriteSheet } from '@/lib/art';
 import { boardBounds, hexCenter, hexPoints, parseKey } from '@/lib/hex';
 import type { SiegeState, SiegeWave } from '@/types/siege';
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const props = defineProps<{
     siege: SiegeState;
@@ -51,7 +52,27 @@ const paths = computed(() =>
           ),
 );
 const structures = computed(() => props.siege.structures.map((s) => ({ ...s, c: at(s.hex), art: structureArt(s.kind) })));
-const champ = computed(() => (props.siege.champion_hex ? { c: at(props.siege.champion_hex), art: portraitArt(props.siege.champion.id) } : null));
+const champ = computed(() => (props.siege.champion_hex ? { c: at(props.siege.champion_hex), art: spriteArt(props.siege.champion.id) } : null));
+
+// the figures breathe and walk on a 10 fps clock of their own (still with reduced motion); a Champion's attack frames come from the replay
+const SPRITE = SIZE * 3.4;
+const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const beat = ref(0);
+let clock: ReturnType<typeof setInterval> | undefined;
+onMounted(() => {
+    if (!reducedMotion) clock = setInterval(() => beat.value++, 100);
+});
+onBeforeUnmount(() => clock && clearInterval(clock));
+/** the way a figure faces: the nearest drawn direction to a step, mirrored for the left */
+const heading = (dx: number, dy: number) => ({ key: nearestAim((Math.atan2(dy, Math.abs(dx)) * 180) / Math.PI), flip: (dx < 0 ? -1 : 1) as 1 | -1 });
+/** a walker's sheet: its walk while it is crossing between tiles, its stance otherwise, turned the way it faces when it has the turned loops */
+const walkSheet = (w: { art?: { turned: string[] }; sliding: boolean; face: { key: string } }): SpriteSheet => {
+    const turned = w.art?.turned ?? [];
+    const action = w.sliding && turned.includes('move') ? 'move' : 'idle';
+    return (turned.length ? `${action}-${w.face.key}` : action) as SpriteSheet;
+};
+const SIDE = '#fb7185';
+const CHAMPION = '#fbbf24';
 
 // the replay: where each walker is at this tick (sliding between tiles), its health, and the shots just fired
 const walkers = computed(() => {
@@ -71,6 +92,15 @@ const walkers = computed(() => {
             const here = at(e.steps[i][1]);
             const next = e.steps[i + 1];
             let { x, y } = here;
+            // facing: towards the next tile, or the way it last came when it has nowhere left to go
+            const ahead = next ? at(next[1]) : null;
+            const behind = i > 0 ? at(e.steps[i - 1][1]) : null;
+            const face = ahead
+                ? heading(ahead.x - here.x, ahead.y - here.y)
+                : behind
+                  ? heading(here.x - behind.x, here.y - behind.y)
+                  : heading(-here.x, -here.y);
+            let sliding = false;
             if (next) {
                 // slide toward the next tile over the last few ticks before the step
                 const span = Math.min(6, next[0] - e.steps[i][0]);
@@ -78,8 +108,20 @@ const walkers = computed(() => {
                 const there = at(next[1]);
                 x += (there.x - x) * f;
                 y += (there.y - y) * f;
+                sliding = f > 0;
             }
-            return { id: e.id, unit: e.unit, boss: e.boss, x, y, hp: (hp.get(e.id) ?? e.hp) / e.hp, icon: unitIcon(e.unit) };
+            return {
+                id: e.id,
+                unit: e.unit,
+                boss: e.boss,
+                x,
+                y,
+                hp: (hp.get(e.id) ?? e.hp) / e.hp,
+                icon: unitIcon(e.unit),
+                art: unitSpriteArt(e.unit),
+                face,
+                sliding,
+            };
         });
 });
 const shots = computed(() => {
@@ -90,6 +132,20 @@ const shots = computed(() => {
         .filter((s) => s[0] <= props.tick && s[0] > props.tick - 3)
         .map((s) => ({ from: at(s[1]), to: where.get(s[2]) }))
         .filter((s) => s.to);
+});
+/** the Champion's own sprite: attacking (turned towards the walker it shot) for a moment after each shot, standing otherwise */
+const championFrame = computed<{ sheet: SpriteSheet; frame: number; flip: 1 | -1 }>(() => {
+    const c = champ.value;
+    const w = props.replay;
+    if (c && w && props.siege.champion_hex) {
+        const shot = [...w.shots].reverse().find((s) => s[1] === props.siege.champion_hex && s[0] <= props.tick && s[0] > props.tick - 8);
+        const target = shot && walkers.value.find((k) => k.id === shot[2]);
+        if (shot && target) {
+            const f = heading(target.x - c.c.x, target.y - c.c.y);
+            return { sheet: `attack-${f.key}`, frame: Math.min(SPRITE_FRAMES.attack - 1, props.tick - shot[0]), flip: f.flip };
+        }
+    }
+    return { sheet: 'idle', frame: beat.value % SPRITE_FRAMES.idle, flip: 1 };
 });
 const blasts = computed(() => (props.replay?.mines ?? []).filter((m) => m[0] <= props.tick && m[0] > props.tick - 6).map((m) => at(m[1])));
 </script>
@@ -154,10 +210,31 @@ const blasts = computed(() => (props.replay?.mines ?? []).filter((m) => m[0] <= 
             <text v-if="s.level > 1" x="12" y="18" font-size="10" fill="#fde68a" font-weight="700">{{ '★'.repeat(s.level - 1) }}</text>
         </g>
         <g v-if="champ" :transform="`translate(${champ.c.x},${champ.c.y})`" pointer-events="none" data-testid="siege-champion">
-            <circle r="17" fill="#0f172a" stroke="#fbbf24" stroke-width="2" />
-            <clipPath id="siege-champ"><circle r="16" /></clipPath>
-            <image v-if="champ.art" :href="champ.art" x="-16" y="-19" width="32" height="38" clip-path="url(#siege-champ)" />
-            <text v-else text-anchor="middle" dy="5" font-size="14" fill="#fde68a">{{ siege.champion.name[0] }}</text>
+            <template v-if="champ.art">
+                <ellipse
+                    :cy="SIZE * 0.35"
+                    :rx="SIZE * 0.45"
+                    :ry="SIZE * 0.18"
+                    fill="#05080f"
+                    fill-opacity="0.75"
+                    :stroke="CHAMPION"
+                    stroke-width="2"
+                />
+                <g :transform="`translate(0 ${SIZE * 0.35})`">
+                    <SiegeSprite
+                        :art="champ.art"
+                        :sheet="championFrame.sheet"
+                        :frame="championFrame.frame"
+                        :flip="championFrame.flip"
+                        :colour="CHAMPION"
+                        :size="SPRITE"
+                    />
+                </g>
+            </template>
+            <template v-else>
+                <circle r="17" fill="#0f172a" stroke="#fbbf24" stroke-width="2" />
+                <text text-anchor="middle" dy="5" font-size="14" fill="#fde68a">{{ siege.champion.name[0] }}</text>
+            </template>
         </g>
         <g pointer-events="none">
             <line
@@ -173,17 +250,40 @@ const blasts = computed(() => (props.replay?.mines ?? []).filter((m) => m[0] <= 
             />
             <circle v-for="(b, i) in blasts" :key="`b${i}`" :cx="b.x" :cy="b.y" r="18" fill="#f97316" opacity="0.5" />
             <g v-for="w in walkers" :key="`e${w.id}`" :transform="`translate(${w.x},${w.y})`" data-testid="siege-enemy">
-                <circle :r="w.boss ? 13 : 9" :fill="w.boss ? '#9f1239' : '#4c0519'" stroke="#fda4af" stroke-width="1.2" />
-                <image
-                    v-if="w.icon"
-                    :href="w.icon"
-                    :x="w.boss ? -9 : -6"
-                    :y="w.boss ? -9 : -6"
-                    :width="w.boss ? 18 : 12"
-                    :height="w.boss ? 18 : 12"
-                />
-                <rect x="-10" :y="w.boss ? -19 : -15" width="20" height="3" fill="#1e293b" />
-                <rect x="-10" :y="w.boss ? -19 : -15" :width="20 * Math.max(0, w.hp)" height="3" fill="#4ade80" />
+                <template v-if="w.art">
+                    <ellipse
+                        :cy="SIZE * 0.35"
+                        :rx="SIZE * 0.42 * (w.art.scale ?? 1)"
+                        :ry="SIZE * 0.17 * (w.art.scale ?? 1)"
+                        fill="#05080f"
+                        fill-opacity="0.75"
+                        :stroke="SIDE"
+                        stroke-width="1.6"
+                    />
+                    <g :transform="`translate(0 ${SIZE * 0.35})`">
+                        <SiegeSprite
+                            :art="w.art"
+                            :sheet="walkSheet(w)"
+                            :frame="(beat + w.id * 3) % 8"
+                            :flip="w.face.flip"
+                            :colour="SIDE"
+                            :size="SPRITE"
+                        />
+                    </g>
+                </template>
+                <template v-else>
+                    <circle :r="w.boss ? 13 : 9" :fill="w.boss ? '#9f1239' : '#4c0519'" stroke="#fda4af" stroke-width="1.2" />
+                    <image
+                        v-if="w.icon"
+                        :href="w.icon"
+                        :x="w.boss ? -9 : -6"
+                        :y="w.boss ? -9 : -6"
+                        :width="w.boss ? 18 : 12"
+                        :height="w.boss ? 18 : 12"
+                    />
+                </template>
+                <rect x="-10" :y="-SIZE * (w.art ? 1.45 * (w.art.scale ?? 1) : 0.6)" width="20" height="3" fill="#1e293b" />
+                <rect x="-10" :y="-SIZE * (w.art ? 1.45 * (w.art.scale ?? 1) : 0.6)" :width="20 * Math.max(0, w.hp)" height="3" fill="#4ade80" />
             </g>
         </g>
     </svg>

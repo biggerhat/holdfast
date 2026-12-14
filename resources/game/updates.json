@@ -1,6 +1,17 @@
 [
     {
         "date": "2026-12-15",
+        "title": "Siege: real sprites on the board",
+        "summary": "The Siege board now draws the animated unit and Champion sprites instead of flat icons.",
+        "items": [
+            {
+                "tag": "Art",
+                "text": "Enemies walk in as their rendered sprites, turned the way they are heading, with a boss beast drawn larger; your Champion stands on its tile and fires in the direction of its target."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-15",
         "title": "Gauntlet tables: play with friends",
         "summary": "Open a table, share the link and start whenever you like: everyone who joined plays the same Gauntlet and meets on the board, and made-up players fill the rest of the eight.",
         "items": [

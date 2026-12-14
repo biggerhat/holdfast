@@ -148,3 +148,7 @@
 - Time moves without a socket: `gauntlet:table-tick` (every minute) and `GameService::advanceTable` on every page view call `tick`; the engine reads the clock through `Carbon::now()`, so tests `travel`. `Game.turn_deadline` mirrors `TableEngine::dueAt()`.
 - Tables are unrated; a visitor without a seat at a started table gets 403. The game ends when no person is left in, one entrant is left, or after round 30. `TableView` builds the per-seat payload on top of `RunView`.
 - Tests: `tests/Unit/Gauntlet/TableEngineTest.php`, `tests/Feature/GauntletTableTest.php`, e2e `gauntlet-table`.
+
+## Siege art
+
+- `components/siege/SiegeBoard.vue` draws enemies with `unitSpriteArt` (the Gauntlet unit and beast sheets) and your Champion with `spriteArt`, through `SiegeSprite.vue` (one frame of a sheet, glow tinted); a unit without sheets falls back to its icon. Walkers use the turned `move`/`idle` loops facing their next tile; the Champion plays its `attack-<dir>` sheet for a few ticks after each of its shots. New Siege enemies therefore need sprites like any unit (`tools/sprites`).
