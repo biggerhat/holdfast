@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="55%" r="70%"><stop offset="0" stop-color="#172554"/><stop offset="1" stop-color="#020617"/></radialGradient>
+    <linearGradient id="fire" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ea580c"/><stop offset="0.6" stop-color="#fb923c"/><stop offset="1" stop-color="#fef3c7"/></linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#bg)"/>
+  <!-- the Gate: a ring broken at the top, and the stolen fire rising through it -->
+  <path d="M96 52 A86 86 0 1 0 160 52" fill="none" stroke="#7dd3fc" stroke-width="14" stroke-linecap="round"/>
+  <g fill="#7dd3fc"><rect x="44" y="124" width="16" height="8"/><rect x="196" y="124" width="16" height="8"/><rect x="124" y="204" width="8" height="16"/></g>
+  <path d="M128 36 C150 80 176 98 170 140 C166 170 146 188 128 188 C110 188 90 170 86 140 C82 112 104 100 108 76 C118 92 120 102 128 108 C132 88 132 66 128 36 Z" fill="url(#fire)"/>
+  <path d="M128 112 C140 132 148 142 146 158 C144 172 136 178 128 178 C120 178 112 172 110 158 C108 144 120 132 128 112 Z" fill="#fff7ed"/>
+</svg>

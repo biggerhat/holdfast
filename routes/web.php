@@ -1,12 +1,16 @@
 <?php
 
 use App\Game\Cards\CardRegistry;
+use App\Http\Controllers\Expedition\ExpeditionController;
 use App\Http\Controllers\Games\GameActionController;
 use App\Http\Controllers\Games\GameController;
+use App\Http\Controllers\Games\PuzzleController;
 use App\Http\Controllers\Gauntlet\RunController as GauntletRunController;
 use App\Http\Controllers\GauntletController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\ReferenceController;
+use App\Http\Controllers\Siege\SiegeController;
+use App\Http\Controllers\Skirmish\SkirmishController;
 use App\Http\Controllers\StatsController;
 use App\Models\Game;
 use App\Models\GauntletResult;
@@ -22,6 +26,8 @@ Route::get('/holdfast', [ReferenceController::class, 'holdfast'])->name('holdfas
 // Public reference pages
 Route::get('/rules', [ReferenceController::class, 'rules'])->name('rules');
 Route::get('/characters', [ReferenceController::class, 'characters'])->name('characters');
+Route::get('/characters/{champion}', [ReferenceController::class, 'character'])->name('characters.show')->where('champion', '[a-z-]+');
+Route::get('/play', [ReferenceController::class, 'play'])->name('play');
 Route::get('/cards', [ReferenceController::class, 'cards'])->name('cards');
 Route::get('/players/{user}', [PlayerController::class, 'show'])->whereNumber('user')->name('players.show');
 Route::get('/health', function () {
@@ -57,6 +63,23 @@ Route::get('/cards/{card}/print', [ReferenceController::class, 'printCard'])->na
 
 // Each throttle has its own bucket name: unnamed throttles share one counter per client across every route that uses them.
 // Games are playable by guests: a seat is held by a secret in a cookie (or the rejoin link), an account is optional.
+Route::get('/skirmish', [SkirmishController::class, 'index'])->name('skirmish.index');
+Route::post('/skirmish', [SkirmishController::class, 'start'])->name('skirmish.start')->middleware('throttle:20,1,skirmish-start');
+Route::get('/skirmish/{game:uuid}', [SkirmishController::class, 'show'])->name('skirmish.show');
+Route::post('/skirmish/{game:uuid}/join', [SkirmishController::class, 'join'])->name('skirmish.join')->middleware('throttle:30,1,skirmish-join');
+Route::post('/skirmish/{game:uuid}/actions', [SkirmishController::class, 'act'])->name('skirmish.actions')->middleware('throttle:240,1,skirmish-actions');
+Route::get('/expedition', [ExpeditionController::class, 'index'])->name('expedition.index');
+Route::post('/expedition', [ExpeditionController::class, 'start'])->name('expedition.start')->middleware('throttle:20,1,expedition-start');
+Route::get('/expedition/{game:uuid}', [ExpeditionController::class, 'show'])->name('expedition.show');
+Route::post('/expedition/{game:uuid}/actions', [ExpeditionController::class, 'act'])->name('expedition.actions')->middleware('throttle:300,1,expedition-actions');
+
+Route::get('/holdfast/puzzles', [PuzzleController::class, 'index'])->name('puzzles.index');
+Route::post('/holdfast/puzzles/{puzzle}', [PuzzleController::class, 'start'])->name('puzzles.start')->middleware('throttle:30,1,puzzles-start');
+
+Route::get('/siege', [SiegeController::class, 'index'])->name('siege.index');
+Route::post('/siege', [SiegeController::class, 'start'])->name('siege.start')->middleware('throttle:20,1,siege-start');
+Route::get('/siege/{game:uuid}', [SiegeController::class, 'show'])->name('siege.show');
+Route::post('/siege/{game:uuid}/actions', [SiegeController::class, 'act'])->name('siege.actions')->middleware('throttle:240,1,siege-actions');
 Route::post('/games/practice', [GameController::class, 'practice'])->name('games.practice')->middleware('throttle:20,1,games-practice');
 Route::get('/games/new', [GameController::class, 'create'])->name('games.create');
 Route::post('/games', [GameController::class, 'store'])->name('games.store')->middleware('throttle:20,1,games-create');
@@ -80,7 +103,8 @@ Route::prefix('/games/{game:uuid}')->name('games.')->group(function () {
 });
 
 Route::get('dashboard', function (Request $request) {
-    $matches = Seat::query()->where('user_id', $request->user()->id)->whereHas('game', fn ($q) => $q->where('game_type', Game::TYPE_HOLDFAST))->with('game')->latest('id')->limit(30)->get()
+    // puzzles have their own page (with what you have solved): they would bury the real matches here
+    $matches = Seat::query()->where('user_id', $request->user()->id)->whereHas('game', fn ($q) => $q->where('game_type', Game::TYPE_HOLDFAST)->whereNull('puzzle'))->with('game')->latest('id')->limit(30)->get()
         ->map(fn (Seat $s) => [
             'uuid' => $s->game->uuid,
             'status' => $s->game->status,

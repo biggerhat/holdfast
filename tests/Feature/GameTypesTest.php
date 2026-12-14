@@ -39,7 +39,8 @@ it('loads a saved Holdfast match as a GameEngine', function () {
 
 describe('the two games on one site', function () {
     it('shows both games on the front door, and the card duel on its own page', function () {
-        $this->get('/')->assertInertia(fn ($page) => $page->component('Welcome')->has('champions', 8)->where('champions.0.commander', fn ($t) => is_string($t) && $t !== ''));
+        $this->get('/')->assertInertia(fn ($page) => $page->component('Welcome')->has('champions', 8));
+        $this->get('/characters/warden')->assertInertia(fn ($page) => $page->component('Character')->where('commander.text', fn ($t) => is_string($t) && $t !== ''));
         $this->get('/holdfast')->assertInertia(fn ($page) => $page->component('Holdfast/Home')->has('champions', 8));
     });
 

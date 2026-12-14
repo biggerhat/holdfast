@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#3b0a45"/><stop offset="1" stop-color="#0a020d"/></radialGradient>
+    <radialGradient id="core"><stop offset="0" stop-color="#fff"/><stop offset="0.5" stop-color="#f5d0fe"/><stop offset="1" stop-color="#e879f9" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#bg)"/>
+  <!-- a spiral galaxy whose arms open into broadcast waves -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M128 128 C128 96 168 90 182 116 C196 146 168 180 132 182 C92 184 66 150 72 112 C78 70 124 48 166 58" stroke="#e879f9" stroke-width="14"/>
+    <path d="M128 128 C128 160 88 166 74 140 C60 110 88 76 124 74 C164 72 190 106 184 144 C178 186 132 208 90 198" stroke="#22d3ee" stroke-width="10" opacity="0.9"/>
+    <path d="M178 62 A40 40 0 0 1 196 94" stroke="#f0abfc" stroke-width="9"/>
+    <path d="M184 40 A64 64 0 0 1 216 92" stroke="#f0abfc" stroke-width="7" opacity="0.7"/>
+  </g>
+  <circle cx="128" cy="128" r="26" fill="url(#core)"/>
+  <circle cx="128" cy="128" r="9" fill="#fff"/>
+</svg>

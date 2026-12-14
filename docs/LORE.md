@@ -193,7 +193,7 @@ Canon lore is kept. Each gets a want, a tie to the world and an open thread for 
 
 ## 7. The Coaches
 
-Coaches stay off the board, so none of them has art yet. That makes them the cheapest place to bring in aliens.
+Coaches stay off the board, so their only art is a portrait (`tools/sprites/coaches.py`), which still makes them the cheapest place to bring in aliens.
 
 - **Commander.** Canon: her orders carry farthest. Proposal: a former Concord officer who still runs the Holdfast's
   militia as if the Concord were coming back. She and the Juggernaut are the last two loyalists.

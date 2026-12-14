@@ -27,6 +27,8 @@ use Illuminate\Support\Carbon;
  * @property bool $team_mode
  * @property ?Carbon $turn_deadline
  * @property ?int $deadline_actor
+ * @property ?string $puzzle
+ * @property ?int $score
  */
 class Game extends Model
 {
@@ -35,6 +37,12 @@ class Game extends Model
     public const TYPE_HOLDFAST = 'holdfast';
 
     public const TYPE_GAUNTLET = 'gauntlet';
+
+    public const TYPE_SKIRMISH = 'skirmish';
+
+    public const TYPE_EXPEDITION = 'expedition';
+
+    public const TYPE_SIEGE = 'siege';
 
     public const LOBBY = 'lobby';
 
@@ -47,6 +55,18 @@ class Game extends Model
     public const FINISHED = 'finished';
 
     protected $guarded = ['id'];
+
+    /**
+     * The ids of the puzzles a user has solved.
+     *
+     * @return list<string>
+     */
+    public static function solvedPuzzles(int $userId): array
+    {
+        return self::query()->whereNotNull('puzzle')->where('winner_seat', 1)
+            ->whereHas('seats', fn ($q) => $q->where('number', 1)->where('user_id', $userId))
+            ->distinct()->pluck('puzzle')->all();
+    }
 
     protected function casts(): array
     {

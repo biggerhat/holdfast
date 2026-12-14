@@ -12,12 +12,19 @@ use App\Game\Engine\Deployment;
 use App\Game\Engine\Event;
 use App\Game\Engine\GameMatch;
 use App\Game\Engine\RuleViolation;
+use App\Game\Expedition\ExpeditionEngine;
 use App\Game\Gauntlet\Run\Daily;
 use App\Game\Gauntlet\Run\RunEngine;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Hex\Hex;
+use App\Game\Puzzles\Puzzle;
+use App\Game\Puzzles\PuzzleBook;
 use App\Game\Rules\RuleSet;
+use App\Game\Siege\SiegeEngine;
+use App\Game\Siege\SiegeRules;
 use App\Game\Sim\Bot;
+use App\Game\Skirmish\SkirmishEngine;
+use App\Game\Skirmish\SkirmishRules;
 use App\Game\Types\GameTypes;
 use App\Models\Game;
 use App\Models\GameEvent;
@@ -87,6 +94,119 @@ class GameService
         $this->start($game->fresh());
 
         return [$game->fresh(), $seat];
+    }
+
+    /**
+     * Start a Skirmish. Against a bot ('normal' or 'easy') it begins at once, the bot taking three other Champions; for
+     * 'friend' it waits in the lobby, holding your team in its state, until someone joins by the link.
+     *
+     * @param  list<string>  $team
+     * @return array{0: Game, 1: Seat}
+     */
+    public function startSkirmish(string $name, ?User $user, array $team, string $opponent): array
+    {
+        return DB::transaction(function () use ($name, $user, $team, $opponent) {
+            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::LOBBY, 'max_players' => 2, 'game_type' => Game::TYPE_SKIRMISH, 'state' => ['lobby' => [1 => $team]], 'version' => 1, 'map' => 'classic', 'mode' => 'standard']);
+            $seat = $this->addSeat($game, 1, $name, $user);
+            if ($opponent !== 'friend') {
+                $others = array_values(array_diff(SkirmishRules::default()->championIds(), $team));
+                shuffle($others);
+                $botTeam = array_slice(count($others) >= 3 ? $others : SkirmishRules::default()->championIds(), 0, SkirmishRules::default()->teamSize());
+                Seat::create(['game_id' => $game->id, 'number' => 2, 'name' => 'Bot', 'token' => Str::random(48), 'is_bot' => true, 'bot_level' => $opponent, 'champion' => $botTeam[0], 'coach' => '', 'sponsor' => '']);
+                $this->beginSkirmish($game, [1 => $team, 2 => $botTeam]);
+            }
+
+            return [$game, $seat];
+        });
+    }
+
+    /**
+     * Take the second seat of a Skirmish waiting for a friend, and begin. Null when it is no longer waiting.
+     *
+     * @param  list<string>  $team
+     */
+    public function joinSkirmish(Game $game, string $name, ?User $user, array $team): ?Seat
+    {
+        $seat = DB::transaction(function () use ($game, $name, $user, $team) {
+            $locked = Game::query()->lockForUpdate()->find($game->id);
+            if (! $locked || $locked->status !== Game::LOBBY || $locked->game_type !== Game::TYPE_SKIRMISH || $locked->seats()->count() >= 2) {
+                return null;
+            }
+            $seat = $this->addSeat($locked, 2, $name, $user);
+            $this->beginSkirmish($locked, [1 => array_values($locked->state['lobby'][1] ?? $locked->state['lobby']['1'] ?? []), 2 => $team]);
+
+            return $seat;
+        });
+        $this->announce($game->fresh());
+
+        return $seat;
+    }
+
+    /** @param  array<int, list<string>>  $teams */
+    private function beginSkirmish(Game $game, array $teams): void
+    {
+        $engine = SkirmishEngine::start($teams);
+        $game->status = Game::ACTIVE;
+        $events = [];
+        $this->save($game, $engine, $events);
+    }
+
+    /**
+     * Set out on an Expedition with one Champion. The map, the first recruits and every draw come from a random seed.
+     *
+     * @return array{0: Game, 1: Seat}
+     */
+    public function startExpedition(string $name, ?User $user, string $champion): array
+    {
+        return DB::transaction(function () use ($name, $user, $champion) {
+            $engine = new ExpeditionEngine(random_int(1, 2_000_000_000), $champion, app(UnitRegistry::class));
+            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => 1, 'game_type' => Game::TYPE_EXPEDITION, 'state' => $engine->toArray(), 'version' => 1, 'map' => 'classic', 'mode' => 'standard']);
+            $seat = $this->addSeat($game, 1, $name, $user);
+            $seat->update(['champion' => $champion]);
+
+            return [$game, $seat];
+        });
+    }
+
+    /**
+     * Start a Holdfast puzzle: a practice game already under way at the puzzle's position, with you as seat 1. The
+     * other seat is nobody's (no bot plays it): `Puzzle::settle` answers for it after each of your actions.
+     *
+     * @return array{0: Game, 1: Seat}
+     */
+    public function startPuzzle(Puzzle $puzzle, string $name, ?User $user = null): array
+    {
+        return DB::transaction(function () use ($puzzle, $name, $user) {
+            $match = $puzzle->build($this->registry);
+            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => 2, 'map' => 'classic', 'mode' => 'standard', 'practice' => true, 'puzzle' => $puzzle->id(),
+                'rules' => $match->rules->toArray(), 'state' => $match->toArray(), 'version' => 1]);
+            $seat = $this->addSeat($game, 1, $name, $user);
+            $you = $puzzle->def['you'];
+            $them = $puzzle->def['them'];
+            $seat->update(['champion' => $you['champion'], 'coach' => $you['coach'], 'sponsor' => $you['sponsor']]);
+            $other = $this->addSeat($game, 2, collect($this->registry->componentSummaries('champions'))->firstWhere('id', $them['champion'])['name'] ?? 'Rival', null);
+            $other->update(['champion' => $them['champion'], 'coach' => $them['coach'], 'sponsor' => $them['sponsor']]);
+
+            return [$game, $seat];
+        });
+    }
+
+    /**
+     * Start a Siege: one seat, the board empty and the first wave waiting.
+     *
+     * @return array{0: Game, 1: Seat}
+     */
+    public function startSiege(string $name, ?User $user, string $champion, ?int $seed = null): array
+    {
+        return DB::transaction(function () use ($name, $user, $champion, $seed) {
+            $siege = new SiegeEngine($seed ?? random_int(1, PHP_INT_MAX >> 16), $champion, app(UnitRegistry::class), SiegeRules::default());
+            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => 1, 'game_type' => Game::TYPE_SIEGE, 'state' => $siege->toArray(), 'version' => 1,
+                'map' => 'classic', 'mode' => 'standard']);
+            $seat = $this->addSeat($game, 1, $name, $user);
+            $seat->update(['champion' => $champion]);
+
+            return [$game, $seat];
+        });
     }
 
     /** Take the next free seat. Null when the game is full or already started. */
@@ -197,8 +317,8 @@ class GameService
      */
     private function runBots(Game $game, GameEngine $match, array &$events): void
     {
-        if ($this->botDelayMs() > 0 && $game->turn_hours === 0) {
-            return; // bots are paced instead: see stepBot()
+        if ($game->game_type === Game::TYPE_HOLDFAST && $this->botDelayMs() > 0 && $game->turn_hours === 0) {
+            return; // Holdfast bots are paced instead: see stepBot(). The other games' bots answer at once and the page replays them.
         }
         $bots = $game->seats()->where('is_bot', true)->get()->keyBy('number');
         if ($bots->isEmpty()) {
@@ -492,10 +612,32 @@ class GameService
             $match = $this->engine($locked);
             $action = $this->types->for($locked)->prepareAction($locked, $match, $seat, $action);
             $events = $match->act($seat->number, $action);
-            $this->runBots($locked, $match, $events);
+            if ($locked->puzzle !== null && $match instanceof GameMatch) {
+                $this->settlePuzzle($locked, $match, $events);
+            } else {
+                $this->runBots($locked, $match, $events);
+            }
             $this->save($locked, $match, $events);
         });
         $this->announce($game->fresh());
+    }
+
+    /**
+     * After a move in a puzzle: answer for the other side, then end the game the moment the goal is met (won) or can no
+     * longer be (your turn is over).
+     *
+     * @param  list<Event>  $events
+     */
+    private function settlePuzzle(Game $game, GameMatch $match, array &$events): void
+    {
+        $puzzle = PuzzleBook::default()->find((string) $game->puzzle) ?? throw new \LogicException("Unknown puzzle {$game->puzzle}.");
+        array_push($events, ...Puzzle::settle($match));
+        $status = $puzzle->status($match);
+        if ($status !== 'playing') {
+            $game->status = Game::FINISHED;
+            $game->winner_seat = $status === 'solved' ? Puzzle::YOU : Puzzle::THEM;
+            $events[] = new Event('puzzle', ['puzzle' => $puzzle->id(), 'solved' => $status === 'solved']);
+        }
     }
 
     /** The engine of this game's own type, loaded from its saved state. */
@@ -520,10 +662,13 @@ class GameService
         // every step of a window gets a fresh clock; none when nothing is waiting
         $game->pending_until = ! $match->isAnswering() ? null : now()->addSeconds(self::RESPONSE_SECONDS);
         // when a bot is up, it may move again after its pause; nobody is paced otherwise
-        $game->bot_ready_at = $game->turn_hours === 0 && $this->botDelayMs() > 0 && $this->waitingOnBot($game, $match) ? now()->addMilliseconds($this->botDelayMs()) : null;
+        $game->bot_ready_at = $game->game_type === Game::TYPE_HOLDFAST && $game->turn_hours === 0 && $this->botDelayMs() > 0 && $this->waitingOnBot($game, $match) ? now()->addMilliseconds($this->botDelayMs()) : null;
         if ($match->isFinished()) {
             $game->status = Game::FINISHED;
             $game->winner_seat = $match->winnerSeat();
+        }
+        if ($match instanceof SiegeEngine) {
+            $game->score = $match->held();
         }
         $notify = $this->setDeadline($game, $match);
         $game->save();

@@ -66,10 +66,12 @@ const bar = (n: number, max: number) => `${Math.min(100, (n / max) * 100)}%`;
     <Head title="Characters" />
     <SiteLayout>
         <div class="mx-auto max-w-6xl px-4 py-10">
-            <h1 class="text-4xl font-bold uppercase tracking-wider">Characters</h1>
+            <p class="text-sm uppercase tracking-[0.3em] text-slate-400">The people of Moor</p>
+            <h1 class="mt-2 text-4xl font-bold uppercase tracking-wider">Characters</h1>
             <p class="mt-3 max-w-2xl text-lg text-slate-300">
-                In Holdfast each player brings a Champion, a Coach and a Sponsor, each adding 20 cards to your deck. Any combination is legal, and the
-                <Link :href="route('rules')" class="text-cyan-300 underline">rules</Link> explain how it all fits together.
+                The eight Champions walk into every game; open one to see who they are and what they do in each. Coaches and Sponsors back them in the
+                card duel, where each player brings one of each, every one adding 20 cards to the deck (the
+                <Link :href="route('rules')" class="text-cyan-300 underline">rules</Link> explain how it fits together).
             </p>
 
             <ul class="mt-6 grid gap-3 text-sm sm:grid-cols-3" data-testid="axes">
@@ -114,11 +116,18 @@ const bar = (n: number, max: number) => `${Math.min(100, (n / max) * 100)}%`;
                     :class="open === p.id ? 'md:col-span-2' : ''"
                 >
                     <div class="flex items-start gap-4">
-                        <ChampionPortrait v-if="tab === 'champions'" :id="p.id" :colour="colourFor(i)" :size="104" class="shrink-0 rounded-sm" />
+                        <ChampionPortrait v-if="tab !== 'sponsors'" :id="p.id" :colour="colourFor(i)" :size="104" class="shrink-0 rounded-sm" />
                         <ChampionEmblem v-else :id="p.id" :colour="colourFor(i)" :size="72" class="shrink-0" />
                         <div class="min-w-0 flex-1">
                             <p class="text-xs uppercase tracking-widest text-slate-400">{{ p.archetype }}</p>
                             <h2 class="text-2xl font-bold">{{ p.name }}</h2>
+                            <Link
+                                v-if="tab === 'champions'"
+                                :href="route('characters.show', p.id)"
+                                class="text-sm text-slate-200 underline underline-offset-4 hover:text-white"
+                                :data-testid="`profile-${p.id}`"
+                                >Profile: {{ p.name }} in every game</Link
+                            >
                             <p v-if="p.blurb" class="mt-1 text-slate-300">{{ p.blurb }}</p>
                         </div>
                     </div>

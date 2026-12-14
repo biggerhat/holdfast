@@ -1,0 +1,133 @@
+{
+    "radius": 6,
+    "waves": 20,
+    "lives": 20,
+    "gold": 30,
+    "wave_bonus": 5,
+    "spawn_every": 12,
+    "move_pct": 200,
+    "hp_base_pct": 22,
+    "structures": {
+        "tower": {
+            "name": "Tower",
+            "text": "Shoots the enemy nearest the core in its range.",
+            "levels": [
+                {
+                    "cost": 8,
+                    "damage": 45,
+                    "range": 2,
+                    "every": 10
+                },
+                {
+                    "cost": 10,
+                    "damage": 80,
+                    "range": 2,
+                    "every": 9
+                },
+                {
+                    "cost": 16,
+                    "damage": 130,
+                    "range": 3,
+                    "every": 8
+                }
+            ]
+        },
+        "barricade": {
+            "name": "Barricade",
+            "text": "Blocks its tile, so the enemy walks around it. The way to the core must stay open.",
+            "levels": [
+                {
+                    "cost": 2
+                }
+            ]
+        },
+        "depot": {
+            "name": "Depot",
+            "text": "Pays out after every wave you hold.",
+            "levels": [
+                {
+                    "cost": 12,
+                    "income": 3
+                },
+                {
+                    "cost": 12,
+                    "income": 6
+                }
+            ]
+        },
+        "mine": {
+            "name": "Mine",
+            "text": "Lies on open ground the enemy walks over and blows up under the first one each wave. It re-arms between waves.",
+            "levels": [
+                {
+                    "cost": 5,
+                    "damage": 250
+                },
+                {
+                    "cost": 8,
+                    "damage": 500
+                }
+            ]
+        }
+    },
+    "champions": {
+        "warden": {
+            "damage": 100,
+            "range": 1,
+            "every": 10,
+            "perk": "splash",
+            "text": "Slams every enemy beside it."
+        },
+        "marksman": {
+            "damage": 110,
+            "range": 3,
+            "every": 14,
+            "perk": null,
+            "text": "Long range, heavy shots."
+        },
+        "shade": {
+            "damage": 90,
+            "range": 1,
+            "every": 5,
+            "perk": null,
+            "text": "Strikes twice as often as anyone else."
+        },
+        "graviton": {
+            "damage": 55,
+            "range": 2,
+            "every": 10,
+            "perk": "slow",
+            "text": "Its hits slow the enemy to half speed for two seconds."
+        },
+        "revenant": {
+            "damage": 60,
+            "range": 2,
+            "every": 10,
+            "perk": "reap",
+            "text": "Every 10 enemies it finishes give back a life."
+        },
+        "rootwarden": {
+            "damage": 50,
+            "range": 2,
+            "every": 10,
+            "perk": "roots",
+            "text": "Hits for triple on enemies in Forest."
+        },
+        "swarmkeeper": {
+            "damage": 35,
+            "range": 2,
+            "every": 8,
+            "perk": "volley",
+            "text": "Its drones hit up to three enemies at once."
+        },
+        "aeronaut": {
+            "damage": 55,
+            "range": 3,
+            "every": 9,
+            "perk": "chain",
+            "text": "Its shots jump to a second enemy beside the first for half."
+        }
+    },
+    "hp_growth_pct": 16,
+    "boss_hp_pct": 150
+}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2410"/><stop offset="1" stop-color="#140b04"/></linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#bg)"/>
+  <!-- a ridge line, and a drill bit driving down into the seam -->
+  <path d="M20 176 L82 98 L118 140 L160 74 L236 176 Z" fill="#78350f"/>
+  <path d="M20 176 L82 98 L118 140 L160 74 L236 176" fill="none" stroke="#fbbf24" stroke-width="10" stroke-linejoin="round"/>
+  <rect x="20" y="176" width="216" height="12" fill="#fbbf24"/>
+  <path d="M110 40 H146 V120 L128 232 L110 120 Z" fill="#fde68a" stroke="#1c1006" stroke-width="6" stroke-linejoin="round"/>
+  <g stroke="#b45309" stroke-width="8" stroke-linecap="round"><line x1="112" y1="134" x2="142" y2="150"/><line x1="116" y1="162" x2="138" y2="174"/><line x1="120" y1="190" x2="134" y2="198"/></g>
+  <rect x="100" y="32" width="56" height="22" rx="4" fill="#f59e0b" stroke="#1c1006" stroke-width="6"/>
+</svg>

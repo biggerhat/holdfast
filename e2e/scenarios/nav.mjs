@@ -15,7 +15,21 @@ export default async function ({ a, base, OUT }) {
         .newContext({ viewport: { width: 360, height: 700 } });
     const p = await phone.newPage();
     p.on('pageerror', (e) => console.log('    PAGEERROR', e.message));
-    for (const path of ['/', '/holdfast', '/rules', '/cards', '/stats', '/gauntlet', '/gauntlet/rules', '/gauntlet/units']) {
+    for (const path of [
+        '/',
+        '/play',
+        '/characters/warden',
+        '/holdfast',
+        '/rules',
+        '/cards',
+        '/stats',
+        '/gauntlet',
+        '/gauntlet/rules',
+        '/gauntlet/units',
+        '/skirmish',
+        '/expedition',
+        '/siege',
+    ]) {
         await p.goto(base + path);
         const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(overflow <= 0, `${path} must not scroll sideways on a phone (by ${overflow}px)`);
@@ -31,8 +45,8 @@ export default async function ({ a, base, OUT }) {
     await p.screenshot({ path: `${OUT}/nav-phone.png` });
     ok('the phone menu opens with the links and Log in / Register');
 
-    await p.click('[data-testid="nav-menu"] >> text=Rules');
-    await p.waitForURL('**/rules');
+    await p.click('[data-testid="nav-menu"] >> text=Characters');
+    await p.waitForURL('**/characters');
     expect(!(await p.locator('[data-testid="nav-menu"]').count()), 'the menu closes after choosing a page');
     ok('choosing a link closes the menu');
 

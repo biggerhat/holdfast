@@ -1,6 +1,25 @@
 [
     {
         "date": "2026-12-15",
+        "title": "A home for the world of Moor",
+        "summary": "The site now leads with the world and its cast, with a page for every game and a profile for every Champion.",
+        "items": [
+            {
+                "tag": "Screen",
+                "text": "A new front door: the story of Moor, the eight Champions, the five games and what changed lately."
+            },
+            {
+                "tag": "Screen",
+                "text": "Every Champion has a profile: their story, and what they are in Holdfast, the Gauntlet, Skirmish, Expedition and Siege."
+            },
+            {
+                "tag": "Screen",
+                "text": "The header has Story, Characters, Games, Archive and Updates on every page; inside a game, a strip in that game's colour holds its own pages. Skirmish (violet) and Expedition (emerald) are games of their own."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-15",
         "title": "Daily run, scouting and sound",
         "summary": "One run a day that everyone plays, a look at your rivals' boards, the shop's odds and sound.",
         "items": [
@@ -19,6 +38,44 @@
             {
                 "tag": "Screen",
                 "text": "Sound: buying, merging, rerolling, levelling up, hits, crits, falls and the result of each fight. The speaker button (or M) switches it off."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-14",
+        "title": "Expedition: a run with one Champion",
+        "summary": "Take a Champion and two hired units up a branching road to a beast, fighting Skirmish-style on the way.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Expedition (Holdfast, Expedition in the menu): choose your road up ten floors of fights, elite fights, rests, shops and strangers. Fights play like a Skirmish, with your Champion and its recruits against Gauntlet units; Health carries on, and a recruit who falls is gone."
+            },
+            {
+                "tag": "Rules",
+                "text": "After a win, take a recruit, a relic or some mending. Eight relics (more attack, more Health, a longer reach, a quicker ability and others) and six events along the way."
+            },
+            {
+                "tag": "Screen",
+                "text": "The Expedition map shows each place with its own mark (fight, elite, rest, shop, event, boss) and lights up where you can go next."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-14",
+        "title": "Skirmish: three Champions, no cards",
+        "summary": "A short tactics game on a small board: your three Champions against three others, with nothing left to luck.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Skirmish (Holdfast, Skirmish in the menu): each turn use one Champion, never the same one twice running, to walk up to its Speed and then attack or use its ability. The Reactor Core heals, and from round 8 the core overloads and hurts Champions far from it. Defeat all three of theirs."
+            },
+            {
+                "tag": "Champions",
+                "text": "Every Champion has a Skirmish ability: Seismic Slam, Aimed Shot, Shadowstep, Gravity Well, Haunt, Entangle, Swarm and Dive."
+            },
+            {
+                "tag": "Screen",
+                "text": "Play the bot (normal or easy) or send a friend a link: they pick their own three and the skirmish begins. The page checks for their move every few seconds."
             }
         ]
     },
@@ -96,6 +153,55 @@
             {
                 "tag": "Rules",
                 "text": "Bosses, relic offers and visitors now come in a different order for every run (most runs had been getting the same order)."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-14",
+        "title": "Faces for the Coaches, logos for the Sponsors",
+        "summary": "Every Coach now has a portrait and every Sponsor a logo, in both games.",
+        "items": [
+            {
+                "tag": "Art",
+                "text": "Portraits for the six Coaches: the Commander in her Concord greatcoat, the Saboteur with her goggles up, the Vesh Gravimetrist, the Ghost Operator (a hood, a headset and a swarm where a face should be), the Celebrity General and the Machine Oracle."
+            },
+            {
+                "tag": "Art",
+                "text": "Logos for the six Sponsors, on the Characters page, in the draft and on the Gauntlet's start page."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-14",
+        "title": "Holdfast puzzles",
+        "summary": "Ten one-turn puzzles: a set position, the cards in your hand, and a goal to reach before your turn ends.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Puzzles (Holdfast, Puzzles in the menu): defeat a Champion or take ground in a single turn, from easy to hard. The other side never answers back, so every puzzle plays the same way each time."
+            },
+            {
+                "tag": "Screen",
+                "text": "A puzzle of the day, a hint on every puzzle, Try again and Next puzzle buttons, and a tick beside the ones you have solved when signed in. Puzzles never count toward ratings, stats or your match history."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-14",
+        "title": "Siege: a tower defence on the classic map",
+        "summary": "A third game: hold the Reactor Core against twenty waves coming down the six walled lanes.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Siege (from the front page or the game switch): Gauntlet units and beasts walk the shortest way to the core, and you hold it with Towers, Barricades (to make the way in longer, never closed), Depots for income, Mines and one Champion, set down on any open tile."
+            },
+            {
+                "tag": "Champions",
+                "text": "Each Champion fights its own way in a Siege: the Juggernaut slams everything beside it, the Graviton slows, the Rootwarden hits hardest in Forest, the Swarmkeeper hits three at once, the Revenant reaps lives back, and so on."
+            },
+            {
+                "tag": "Screen",
+                "text": "The next wave is shown before you send it (who, from which corners, and the dashed way they will walk), then played out on the board at 1×, 2× or 4×. A list of the longest-held sieges sits on the Siege page."
             }
         ]
     },
