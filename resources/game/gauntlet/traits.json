@@ -57,19 +57,19 @@
             {
                 "count": 2,
                 "buffs": {
-                    "attack_speed_pct": 10
+                    "attack_speed_pct": 15
                 },
                 "rules": {
-                    "kill_attack_pct": 6
+                    "kill_attack_pct": 8
                 }
             },
             {
                 "count": 4,
                 "buffs": {
-                    "attack_speed_pct": 20
+                    "attack_speed_pct": 25
                 },
                 "rules": {
-                    "kill_attack_pct": 12
+                    "kill_attack_pct": 15
                 }
             }
         ]
@@ -185,19 +185,19 @@
             {
                 "count": 2,
                 "buffs": {
-                    "attack_speed_pct": 10
+                    "attack_speed_pct": 15
                 },
                 "rules": {
-                    "lifesteal_pct": 8
+                    "lifesteal_pct": 10
                 }
             },
             {
                 "count": 4,
                 "buffs": {
-                    "attack_speed_pct": 25
+                    "attack_speed_pct": 30
                 },
                 "rules": {
-                    "lifesteal_pct": 16,
+                    "lifesteal_pct": 18,
                     "leap": 1,
                     "evade_pct": 10
                 }
@@ -205,10 +205,10 @@
             {
                 "count": 6,
                 "buffs": {
-                    "attack_speed_pct": 40
+                    "attack_speed_pct": 45
                 },
                 "rules": {
-                    "lifesteal_pct": 24,
+                    "lifesteal_pct": 26,
                     "leap": 1,
                     "evade_pct": 20
                 }
@@ -262,29 +262,29 @@
             {
                 "count": 2,
                 "buffs": {
-                    "hp_pct": 15
+                    "hp_pct": 10
                 },
                 "rules": {
-                    "regen_pm": 20
+                    "regen_pm": 15
                 }
             },
             {
                 "count": 4,
                 "buffs": {
-                    "hp_pct": 30
+                    "hp_pct": 22
                 },
                 "rules": {
-                    "regen_pm": 40,
+                    "regen_pm": 30,
                     "thorns_pct": 15
                 }
             },
             {
                 "count": 6,
                 "buffs": {
-                    "hp_pct": 45
+                    "hp_pct": 35
                 },
                 "rules": {
-                    "regen_pm": 60,
+                    "regen_pm": 45,
                     "thorns_pct": 30,
                     "aura_guard_pct": 10
                 }
@@ -302,7 +302,7 @@
                     "attack_speed_pct": 10
                 },
                 "rules": {
-                    "swarm_pct": 2
+                    "swarm_pct": 3
                 }
             },
             {
@@ -311,7 +311,7 @@
                     "attack_speed_pct": 20
                 },
                 "rules": {
-                    "swarm_pct": 4,
+                    "swarm_pct": 5,
                     "opening_haste": 20
                 }
             },
@@ -321,7 +321,7 @@
                     "attack_speed_pct": 30
                 },
                 "rules": {
-                    "swarm_pct": 6,
+                    "swarm_pct": 7,
                     "opening_haste": 40
                 }
             }
@@ -443,29 +443,29 @@
             {
                 "count": 2,
                 "buffs": {
-                    "attack_pct": 10
+                    "attack_pct": 8
                 },
                 "rules": {
-                    "opening_energy": 15
+                    "opening_energy": 10
                 }
             },
             {
                 "count": 4,
                 "buffs": {
-                    "attack_pct": 20
+                    "attack_pct": 16
                 },
                 "rules": {
-                    "opening_energy": 25,
+                    "opening_energy": 20,
                     "cast_refund": 20
                 }
             },
             {
                 "count": 6,
                 "buffs": {
-                    "attack_pct": 35
+                    "attack_pct": 28
                 },
                 "rules": {
-                    "opening_energy": 35,
+                    "opening_energy": 30,
                     "cast_refund": 40
                 }
             }
@@ -479,7 +479,7 @@
             {
                 "count": 3,
                 "buffs": {
-                    "armor": 8
+                    "armor": 10
                 },
                 "rules": {
                     "opening_ward_pct": 8
@@ -488,7 +488,7 @@
             {
                 "count": 5,
                 "buffs": {
-                    "armor": 16
+                    "armor": 20
                 },
                 "rules": {
                     "opening_ward_pct": 15
@@ -497,7 +497,7 @@
             {
                 "count": 7,
                 "buffs": {
-                    "armor": 26
+                    "armor": 30
                 },
                 "rules": {
                     "opening_ward_pct": 25,

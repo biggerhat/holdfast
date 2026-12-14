@@ -152,8 +152,57 @@ const now = ref(0);
 let frame = 0;
 const run = () => {
     now.value = performance.now();
-    frame = Object.values(glides).some((g) => now.value < g.start + g.ms) ? requestAnimationFrame(run) : 0;
+    const busy =
+        Object.values(glides).some((g) => now.value < g.start + g.ms) ||
+        Object.values(diedAt).some((t) => now.value < t + DEATH_MS) ||
+        Object.values(bornAt).some((t) => now.value < t + BIRTH_MS);
+    frame = busy ? requestAnimationFrame(run) : 0;
 };
+const startClock = () => {
+    if (!frame && !reducedMotion) frame = requestAnimationFrame(run);
+};
+// A unit that falls sinks and fades on its tile, in its flinch frame, instead of vanishing; one that appears during a fight
+// (a summon) pops in. The first units on the board just stand there.
+const DEATH_MS = 650;
+const BIRTH_MS = 320;
+const diedAt = reactive<Record<number, number>>({});
+const bornAt = reactive<Record<number, number>>({});
+const lastAlive: Record<number, boolean> = {};
+watch(
+    () => props.units.map((u) => `${u.id}:${u.alive ? 1 : 0}`).join('|'),
+    (_, old) => {
+        const t = performance.now();
+        for (const u of props.units) {
+            const was = lastAlive[u.id];
+            if (was === true && !u.alive) diedAt[u.id] = t;
+            else if (u.alive && (was === false || (was === undefined && old !== undefined))) {
+                delete diedAt[u.id];
+                bornAt[u.id] = t;
+            }
+            lastAlive[u.id] = u.alive;
+        }
+        startClock();
+    },
+    { immediate: true },
+);
+/** how far into its fall (0..1) a unit that has just died is, or null when it is not falling */
+const falling = (u: UnitState): number | null => {
+    const t = diedAt[u.id];
+    if (u.alive || t === undefined || reducedMotion) return null;
+    const k = (now.value - t) / DEATH_MS;
+    return k < 1 ? Math.max(0, k) : null;
+};
+/** a unit's opacity and scale as it falls or appears */
+function presence(u: UnitState): { opacity: number; scale: number; sink: number } {
+    const f = falling(u);
+    if (f !== null) return { opacity: 1 - f, scale: 1 - 0.15 * f, sink: 8 * f };
+    const b = bornAt[u.id];
+    if (b !== undefined && !reducedMotion && now.value < b + BIRTH_MS) {
+        const k = Math.max(0, (now.value - b) / BIRTH_MS);
+        return { opacity: k, scale: 0.5 + 0.5 * (1 - (1 - k) ** 2), sink: 0 };
+    }
+    return { opacity: 1, scale: 1, sink: 0 };
+}
 /** where a unit is drawn: on its tile, or part of the way there (eased out) */
 function pos(u: UnitState): { x: number; y: number } {
     const g = glides[u.id];
@@ -163,7 +212,7 @@ function pos(u: UnitState): { x: number; y: number } {
     const k = 1 - (1 - t) ** 3;
     return { x: g.fx + (to.x - g.fx) * k, y: g.fy + (to.y - g.fy) * k };
 }
-const drawOrder = computed(() => [...living.value].sort((a, b) => pos(a).y - pos(b).y || a.id - b.id));
+const drawOrder = computed(() => props.units.filter((u) => u.alive || falling(u) !== null).sort((a, b) => pos(a).y - pos(b).y || a.id - b.id));
 watch(
     () => props.units.map((u) => `${u.id}:${u.hex}`).join('|'),
     () => {
@@ -183,7 +232,7 @@ watch(
                     // from wherever it is now: on its last tile, or still on its way there
                     const from = pos({ ...u, hex: before });
                     glides[u.id] = { fx: from.x, fy: from.y, start: performance.now(), ms: props.glideMs };
-                    if (!frame) frame = requestAnimationFrame(run);
+                    startClock();
                 }
             }
             lastAt[u.id] = u.hex;
@@ -227,6 +276,7 @@ function spriteFrame(u: UnitState): { sheet: SpriteSheet; frame: number; flip: 1
             flip: aim.flip,
         };
     const flip = facing[u.id] ?? 1;
+    if (!u.alive) return { sheet: 'hit', frame: SPRITE_FRAMES.hit - 1, flip };
     const turned = sprite(u.unit)?.turned ?? [];
     const loopSheet = (action: 'idle' | 'move'): SpriteSheet => (turned.includes(action) ? `${action}-${nearestAim(heading[u.id] ?? 0)}` : action);
     const hurt = props.floaters.find((f) => f.id === u.id && f.kind === 'hurt' && f.age < 1 / 3);
@@ -373,8 +423,10 @@ onBeforeUnmount(() => {
                 :key="u.id"
                 :data-unit="u.id"
                 :data-side="u.side"
+                :data-falling="!u.alive || undefined"
                 class="pointer-events-none"
-                :transform="`translate(${pos(u).x}, ${pos(u).y})`"
+                :transform="`translate(${pos(u).x}, ${pos(u).y + presence(u).sink}) scale(${presence(u).scale})`"
+                :opacity="presence(u).opacity"
             >
                 <title>{{ u.unit }} ★{{ u.star }}: {{ u.hp }}/{{ u.maxHp }} health{{ statusLabel(u) }}</title>
                 <template v-if="sprite(u.unit)">
@@ -481,7 +533,7 @@ onBeforeUnmount(() => {
             </g>
             <!-- stars, bars and status badges above every figure, so a unit in front never hides another's -->
             <g
-                v-for="u in drawOrder"
+                v-for="u in living"
                 :key="`over-${u.id}`"
                 class="pointer-events-none"
                 :transform="`translate(${pos(u).x}, ${pos(u).y})`"

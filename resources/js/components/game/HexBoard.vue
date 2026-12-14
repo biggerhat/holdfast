@@ -279,6 +279,48 @@ watch(
     { immediate: true },
 );
 const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+// Champions glide here rather than by a CSS transition: they are drawn back to front, and when one passes another the
+// re-sorting moves its element in the DOM, which would cancel a transition (it would jump).
+interface Glide {
+    fx: number;
+    fy: number;
+    start: number;
+    ms: number;
+}
+const glides: Record<number, Glide> = {};
+const now = ref(0);
+let frame = 0;
+const runGlides = () => {
+    now.value = performance.now();
+    frame = Object.values(glides).some((g) => now.value < g.start + g.ms) ? requestAnimationFrame(runGlides) : 0;
+};
+/** where a Champion is drawn: on its hex, or part of the way there (eased out, as the old transition was) */
+function drawn(ch: { seat: number; x: number; y: number }): { x: number; y: number } {
+    const g = glides[ch.seat];
+    if (!g || now.value >= g.start + g.ms) return { x: ch.x, y: ch.y };
+    const k = 1 - (1 - Math.max(0, (now.value - g.start) / g.ms)) ** 3;
+    return { x: g.fx + (ch.x - g.fx) * k, y: g.fy + (ch.y - g.fy) * k };
+}
+const drawnAt: Record<number, { x: number; y: number }> = {};
+watch(
+    () => champions.value.map((c) => `${c.seat}:${c.x}:${c.y}`).join('|'),
+    () => {
+        for (const c of champions.value) {
+            const last = drawnAt[c.seat];
+            if (last && (last.x !== c.x || last.y !== c.y) && !reducedMotion) {
+                // from wherever it is drawn now: its last hex, or still on its way there
+                const from = drawn({ seat: c.seat, x: last.x, y: last.y });
+                glides[c.seat] = { fx: from.x, fy: from.y, start: performance.now(), ms: glideMs[c.seat] ?? 250 };
+                if (!frame) frame = requestAnimationFrame(runGlides);
+            }
+            drawnAt[c.seat] = { x: c.x, y: c.y };
+        }
+    },
+    { immediate: true },
+);
+/** the Champions back to front by where they are drawn, so one lower on the board stands in front */
+const championsInDepth = computed(() => [...champions.value].sort((a, b) => drawn(a).y - drawn(b).y));
 let clock: ReturnType<typeof setInterval> | undefined;
 let mounted = false;
 const runClock = () => {
@@ -289,7 +331,10 @@ onMounted(() => {
     mounted = true;
     runClock();
 });
-onBeforeUnmount(() => clock && clearInterval(clock));
+onBeforeUnmount(() => {
+    if (clock) clearInterval(clock);
+    cancelAnimationFrame(frame);
+});
 
 const TERRAIN_NAMES: Record<Cell['terrain'], string> = {
     plain: 'Open ground',
@@ -604,13 +649,9 @@ const healthColour = (ratio: number): string => (ratio > 0.5 ? '#4ade80' : ratio
                 </g>
             </g>
 
-            <template v-for="ch in champions" :key="ch.seat">
+            <template v-for="ch in championsInDepth" :key="ch.seat">
                 <!-- the animated figure moves with the Champion but is drawn apart from the clickable group, whose box stays fixed -->
-                <g
-                    v-if="sprite(ch.seat)"
-                    class="champion-token pointer-events-none"
-                    :style="{ transform: `translate(${ch.x}px, ${ch.y}px)`, transitionDuration: `${glideMs[ch.seat] ?? 250}ms` }"
-                >
+                <g v-if="sprite(ch.seat)" class="pointer-events-none" :style="{ transform: `translate(${drawn(ch).x}px, ${drawn(ch).y}px)` }">
                     <ellipse
                         v-if="ch.seat === activeSeat"
                         :cy="SPRITE_FOOT_Y"
@@ -669,8 +710,7 @@ const healthColour = (ratio: number): string => (ratio > 0.5 ? '#4ade80' : ratio
                 </g>
                 <g
                     :data-champion="ch.seat"
-                    class="champion-token"
-                    :style="{ transform: `translate(${ch.x}px, ${ch.y}px)`, transitionDuration: `${glideMs[ch.seat] ?? 250}ms` }"
+                    :style="{ transform: `translate(${drawn(ch).x}px, ${drawn(ch).y}px)` }"
                     :class="targetSeats.has(ch.seat) ? 'cursor-crosshair' : ''"
                     @click.stop="emit('champion', ch.seat)"
                 >

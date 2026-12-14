@@ -296,5 +296,168 @@
                 "lifesteal_pct": 10
             }
         }
+    },
+    {
+        "id": "hollowhorn",
+        "name": "Hollowhorn",
+        "flavor": "A grazer of the high moor whose skull grows into two hollow horns. When it bellows the whole arena hums, and everything in it turns to look; GEN sells the seats nearest the cage at a premium.",
+        "theme": "beast",
+        "tier": 5,
+        "traits": ["frontline", "organic"],
+        "stats": {
+            "hp": 1900,
+            "attack": 66,
+            "range": 1,
+            "attack_interval": 11,
+            "move_interval": 10,
+            "armor": 36
+        },
+        "energy": {
+            "max": 100,
+            "start": 40,
+            "per_attack": 10,
+            "per_hit": 6
+        },
+        "ability": {
+            "name": "Bellow",
+            "text": "Bellows through its horns: everything near its target is hurt, every enemy turns on it, and it braces behind a shield.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "enemies_near_target",
+                    "amount": 110,
+                    "radius": 2
+                },
+                {
+                    "type": "taunt",
+                    "to": "self",
+                    "ticks": 30
+                },
+                {
+                    "type": "ward",
+                    "to": "self",
+                    "amount": 320
+                }
+            ]
+        },
+        "role": "tank",
+        "passive": {
+            "name": "Thick Coat",
+            "text": "Starts every fight with a shield of 20% of its health.",
+            "rules": {
+                "opening_ward_pct": 20
+            }
+        }
+    },
+    {
+        "id": "ashwing",
+        "name": "The Ashwing",
+        "flavor": "A ray that glides the thermals over the slag fields and eats what the fires leave. It breathes the embers back out. The Aeronauts tried to tame one; the hangar is still black.",
+        "theme": "beast",
+        "tier": 5,
+        "traits": ["flight", "ranged", "organic"],
+        "stats": {
+            "hp": 1150,
+            "attack": 70,
+            "range": 3,
+            "attack_interval": 8,
+            "move_interval": 5,
+            "armor": 10
+        },
+        "energy": {
+            "max": 80,
+            "start": 20,
+            "per_attack": 12
+        },
+        "ability": {
+            "name": "Ash Breath",
+            "text": "Breathes embers over its target and the enemies beside it: they burn, and their armor cracks.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "to": "enemies_near_target",
+                    "amount": 120,
+                    "radius": 1
+                },
+                {
+                    "type": "dot",
+                    "to": "enemies_near_target",
+                    "radius": 1,
+                    "amount": 30,
+                    "ticks": 40
+                },
+                {
+                    "type": "sunder",
+                    "to": "enemies_near_target",
+                    "radius": 1,
+                    "pct": 20,
+                    "ticks": 40
+                }
+            ]
+        },
+        "role": "marksman",
+        "passive": {
+            "name": "Cinders",
+            "text": "Its attacks also hit enemies beside the target for 20%.",
+            "rules": {
+                "splash_pct": 20
+            }
+        }
+    },
+    {
+        "id": "coilback",
+        "name": "The Coilback",
+        "flavor": "A serpent of the drowned seams that hunts by reeling: it hooks its prey with the tendrils at its jaw and drags it into the coils. The Rootwardens leave offerings at its holes. GEN leaves a camera.",
+        "theme": "beast",
+        "tier": 5,
+        "traits": ["control", "organic"],
+        "stats": {
+            "hp": 1600,
+            "attack": 66,
+            "range": 2,
+            "attack_interval": 9,
+            "move_interval": 7,
+            "armor": 18
+        },
+        "energy": {
+            "max": 90,
+            "start": 30,
+            "per_attack": 10,
+            "per_hit": 5
+        },
+        "ability": {
+            "name": "Reel",
+            "text": "Hooks its target, drags it in and holds it stunned in its coils; the wound heals badly.",
+            "effects": [
+                {
+                    "type": "pull",
+                    "to": "target",
+                    "amount": 2
+                },
+                {
+                    "type": "stun",
+                    "to": "target",
+                    "ticks": 20
+                },
+                {
+                    "type": "damage",
+                    "to": "target",
+                    "amount": 140
+                },
+                {
+                    "type": "wound",
+                    "to": "target",
+                    "ticks": 40
+                }
+            ]
+        },
+        "role": "caster",
+        "passive": {
+            "name": "Shed Skin",
+            "text": "Heals 1.5% of its health every second.",
+            "rules": {
+                "regen_pm": 15
+            }
+        }
     }
 ]

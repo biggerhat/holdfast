@@ -326,7 +326,152 @@ def wellmaw():
     return r, frame(r)
 
 
+# ---------------------------------------------------------------- Hollowhorn: a shaggy grazer whose skull is a horn
+def hollowhorn():
+    FUR, DARK, HORN, SKIN = '#5e4a3a/cloth', '#2c2219/cloth', '#d8cdb4/cloth', '#7a6656/cloth'
+    r = body_rig(0.85)
+    t, j = r.j['torso'], r.j
+    part('ball', t, (0, 0.1, 0.3), (1.25, 1.8, 1.0), m=FUR, smooth=True, outline=0.02)                    # the shaggy bulk
+    part('ball', t, (0, -0.45, 0.55), (1.15, 0.8, 0.9), m=FUR, smooth=True, outline=0.016)                 # a high hump of shoulder
+    for y in (-0.6, -0.3, 0.0, 0.3, 0.6):                                                                  # long fur hanging down the flanks
+        for side in (1, -1):
+            part('cone', t, (side * 0.58, y, -0.08), (0.18, 0.18, 0.45), rot=(180, side * 12, 0), m=DARK, verts=5)
+    # the throat sac it bellows through, glowing when it fills
+    part('ball', t, (0, -0.85, 0.0), (0.5, 0.4, 0.45), m=SKIN, smooth=True)
+    part('ball', t, (0, -0.92, 0.0), (0.32, 0.25, 0.3), m='accent')
+    r.j['head'].location = (0, -1.0, 0.55)
+    h = r.j['head']
+    part('ball', h, (0, -0.15, 0), (0.55, 0.65, 0.5), m=FUR, smooth=True, outline=0.015)
+    part('box', h, (0, -0.48, -0.1), (0.36, 0.2, 0.22), m=DARK)                                              # muzzle
+    mirror(lambda s: part('ball', h, (s * 0.2, -0.38, 0.12), (0.07, 0.05, 0.05), m='accent'))
+    # the hollow horns: two great curls swept back and round, ringed where they resound
+    for s in (1, -1):
+        # a ram's curl on each side of the head: up and back from the brow, round, and forward again under itself
+        for k in range(9):
+            a = k * 0.7
+            rr = 0.36 - 0.025 * k
+            pos = (s * (0.36 + 0.035 * k), 0.05 - rr * math.sin(a), 0.12 + rr * math.cos(a))
+            sz = 0.26 - 0.017 * k
+            part('ball', h, pos, (sz, sz, sz), m=HORN, smooth=True, outline=0.008)
+            if k in (2, 5):
+                part('ring', h, pos, (sz * 1.05,) * 3, rot=(0, 90, 0), m='accent', minor=0.022, verts=12)
+    names = legs(r, [(0.45, -0.6), (-0.45, -0.6), (0.45, 0.65), (-0.45, 0.65)], 0.85, 0.24, FUR, DARK)
+    quad_moves(r, names, stride=0.3, heavy=True)
+    r.fx['bellow'] = [part('ring', h, (0, -0.6 - 0.15 * k, 0.0), (0.35 + 0.18 * k,) * 3, rot=(90, 0, 0), m='accent', minor=0.035, verts=20)
+                      for k in range(3)]
+    rear = {'torso': -0.2, 'head': -0.4}
+    roar = {'torso': 0.1, 'head': 0.25}
+    r.attack = lambda rig, t: keyed(rig, t, [
+        (0.0, {}), (0.35, {'rots': rear, 'hips': (0, 0.1, 0.08)}), (0.5, {'rots': roar, 'hips': (0, -0.15, 0), 'fx': {'bellow': 0.7}}),
+        (0.72, {'rots': roar, 'hips': (0, -0.15, 0), 'fx': {'bellow': 1.15}}), (1.0, {}),
+    ])
+    return r, frame(r)
+
+
+# ---------------------------------------------------------------- The Ashwing: a gliding ray that breathes what it burns
+def ashwing():
+    SKIN, BELLY, MEMBRANE, DARK = '#3a2f36/cloth', '#6a5560/cloth', '#7a4f52/cloth', '#1a1418/cloth'
+    r = body_rig(1.15)
+    t, j = r.j['torso'], r.j
+    part('ball', t, (0, 0.05, 0), (0.6, 1.3, 0.42), m=SKIN, smooth=True, outline=0.016)                    # a flat, wide body
+    part('ball', t, (0, 0.05, -0.1), (0.45, 1.05, 0.25), m=BELLY, smooth=True)
+    for y in (-0.3, 0.0, 0.3):                                                                             # embers glowing through the back
+        part('ball', t, (0, y, 0.18), (0.12, 0.12, 0.08), m='accent')
+    tail = r.add_joint('tail', 'torso', (0, 0.7, 0))
+    for k in range(5):
+        part('ball', tail, (0, 0.18 + k * 0.22, -0.03 * k), (0.16 - k * 0.025, 0.26, 0.12 - k * 0.015), m=SKIN, smooth=True)
+    part('cone', tail, (0, 1.3, -0.15), (0.14, 0.14, 0.3), rot=(-100, 0, 0), m='accent', verts=5)
+    # wings: three ribbed panels each side, on joints of their own so they beat
+    for side, tag in ((1, 'a'), (-1, 'b')):
+        w = r.add_joint('wing_' + tag, 'torso', (side * 0.25, -0.05, 0.05))
+        # a swept wing: a broad inner panel and a narrower tip, with a glowing leading edge
+        part('box', w, (side * 0.45, 0.05, 0), (0.75, 0.85, 0.03), m=MEMBRANE, bevel=0, outline=0.006)
+        part('box', w, (side * 0.95, 0.22, 0), (0.45, 0.55, 0.03), rot=(0, 0, side * 18), m=MEMBRANE, bevel=0, outline=0.006)
+        rod(w, (side * 0.1, -0.35, 0.02), (side * 1.15, 0.0, 0.02), 0.03, m='accent')
+        rod(w, (side * 0.45, -0.3, 0.02), (side * 0.6, 0.45, 0.02), 0.02, m=DARK)
+    r.j['head'].location = (0, -0.7, 0.05)
+    h = r.j['head']
+    part('ball', h, (0, -0.15, 0), (0.42, 0.5, 0.3), m=SKIN, smooth=True, outline=0.012)
+    mirror(lambda s: part('cone', h, (s * 0.2, -0.32, 0.0), (0.09, 0.09, 0.3), rot=(-110, s * 25, 0), m=DARK, verts=5))  # horn-lobes
+    mirror(lambda s: part('ball', h, (s * 0.12, -0.36, 0.08), (0.06, 0.04, 0.04), m='accent'))
+    part('box', h, (0, -0.42, -0.08), (0.24, 0.1, 0.05), m='accent')                                      # a mouth full of coals
+
+    def flap(amount, speed=1.0):
+        def pose(rig, t):
+            b = math.sin(TAU * t * speed)
+            rig.pose({'wing_a': (0, -amount * b, 0), 'wing_b': (0, amount * b, 0), 'tail': (0.1 * b, 0, 0.12 * math.cos(TAU * t)),
+                      'torso': (0.04 * b, 0, 0)}, hips=(0, 0, 0.06 * b))
+        return pose
+
+    def hurt(rig, t):
+        k = math.sin(math.pi * t)
+        rig.pose({'wing_a': (0, 0.6 * k, 0), 'wing_b': (0, -0.6 * k, 0), 'torso': (-0.3 * k, 0, 0)}, hips=(0, 0.1 * k, -0.15 * k))
+
+    r.overrides.update({'idle': flap(0.25), 'move': flap(0.55), 'hit': hurt})
+    r.fx['breath'] = [part('cone', h, (0, -0.95, -0.1), (0.35, 0.35, 0.9), rot=(90, 0, 0), m='accent', verts=10)]
+    up = {'wing_a': (0, -0.7, 0), 'wing_b': (0, 0.7, 0), 'torso': -0.25, 'head': -0.25}
+    breathe = {'wing_a': (0, 0.35, 0), 'wing_b': (0, -0.35, 0), 'torso': 0.15, 'head': 0.3}
+    r.attack = lambda rig, t: keyed(rig, t, [
+        (0.0, {}), (0.3, {'rots': up, 'hips': (0, 0.1, 0.15)}), (0.48, {'rots': breathe, 'hips': (0, -0.1, -0.05), 'fx': {'breath': 1.0}}),
+        (0.7, {'rots': breathe, 'hips': (0, -0.1, -0.05), 'fx': {'breath': 0.8}}), (1.0, {}),
+    ])
+    return r, frame(r, BIG, 0.75)
+
+
+# ---------------------------------------------------------------- The Coilback: a serpent that reels its prey in
+def coilback():
+    SCALE, BELLY, DARK, FRILL = '#2f4a44/cloth', '#9db8a2/cloth', '#122420/cloth', '#3f6a5c/cloth'
+    r = body_rig(0.3)
+    t, j = r.j['torso'], r.j
+    # an S of body on the ground behind, banded, rising at the front into a hooded neck
+    for k in range(11):
+        a = k / 10
+        x, y = 0.45 * math.sin(a * 2.6 * math.pi), 0.1 + 1.25 * a
+        sz = 0.42 - 0.18 * a
+        part('ball', t, (x, y, 0.0), (sz, sz * 1.2, sz * 0.85), m=SCALE, smooth=True, outline=0.012)
+        if k % 2 == 0:
+            part('ring', t, (x, y, 0.0), (sz * 0.95,) * 3, rot=(90, 0, 0), m='accent', minor=0.02, verts=12)
+    neck = r.add_joint('neck', 'torso', (0, -0.1, 0.1))
+    for k in range(5):
+        part('ball', neck, (0, -0.06 * k, 0.15 + k * 0.24), (0.42 - k * 0.02, 0.4, 0.36), m=SCALE if k % 2 else BELLY, smooth=True)
+    r.j['head'].parent = neck
+    r.j['head'].location = (0, -0.35, 1.35)
+    h = r.j['head']
+    part('ball', h, (0, -0.15, 0), (0.42, 0.6, 0.3), m=SCALE, smooth=True, outline=0.014)
+    # a wide hood behind the head, ribbed with glowing lines
+    part('ball', h, (0, 0.12, -0.05), (1.15, 0.18, 0.95), m=FRILL, smooth=True, outline=0.012)
+    for a in (-50, -25, 0, 25, 50):
+        rod(h, (0, 0.05, -0.05), (0.52 * math.sin(math.radians(a)), 0.08, 0.4 * math.cos(math.radians(a)) - 0.05), 0.018, m='accent')
+    mirror(lambda s: part('ball', h, (s * 0.15, -0.36, 0.08), (0.07, 0.05, 0.05), m='accent'))
+    # the tendrils it reels with, hanging from its jaw
+    for s in (1, -1):
+        rod(h, (s * 0.12, -0.38, -0.12), (s * 0.3, -0.6, -0.55), 0.03, m=DARK)
+        part('ball', h, (s * 0.3, -0.6, -0.55), (0.07, 0.07, 0.07), m='accent')
+
+    def idle(rig, t):
+        b = math.sin(TAU * t)
+        rig.pose({'neck': (0.06 * b, 0.08 * math.cos(TAU * t), 0.05 * b), 'head': (-0.06 * b, 0, 0)})
+
+    def move(rig, t):
+        b = math.sin(TAU * t)
+        rig.pose({'torso': (0, 0, 0.12 * b), 'neck': (0.12, 0, -0.15 * b), 'head': (-0.05, 0, 0.05 * b)}, hips=(0.05 * b, 0, 0))
+
+    def hurt(rig, t):
+        k = math.sin(math.pi * t)
+        rig.pose({'neck': (-0.4 * k, 0.2 * k, 0), 'head': (-0.3 * k, 0, 0)})
+
+    r.overrides.update({'idle': idle, 'move': move, 'hit': hurt})
+    r.fx['lash'] = [rod(h, (0, -0.4, -0.05), (0, -1.6, -0.2), 0.05, m='accent'),
+                    part('ball', h, (0, -1.6, -0.2), (0.16, 0.16, 0.16), m='accent')]
+    back = {'neck': -0.4, 'head': -0.2}
+    strike = {'neck': 0.5, 'head': 0.2}
+    r.attack = lambda rig, t: keyed(rig, t, [
+        (0.0, {}), (0.32, {'rots': back}), (0.46, {'rots': strike, 'fx': {'lash': 1.0}}), (0.66, {'rots': strike, 'fx': {'lash': 0.7}}), (1.0, {}),
+    ])
+    return r, frame(r)
+
+
 BEASTS = {
     'ironhide': ironhide, 'swarm-mother': swarm_mother, 'spinecaster': spinecaster, 'veilstalker': veilstalker,
-    'seam-colossus': seam_colossus, 'wellmaw': wellmaw,
+    'seam-colossus': seam_colossus, 'wellmaw': wellmaw, 'hollowhorn': hollowhorn, 'ashwing': ashwing, 'coilback': coilback,
 }

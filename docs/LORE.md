@@ -254,6 +254,9 @@ Proposal throughout.
   - **The Veilstalker:** a predator that lives half a step out of the world, where the Vesh go when they fold.
   - **The Seam Colossus:** something that came up out of a mine seam with half the mountain on its back.
   - **The Wellmaw:** a coil that drinks the current out of the ground; the arena runs on what it leaves.
+  - **Hollowhorn:** a high-moor grazer whose skull grows into hollow horns; its bellow makes everything turn to it.
+  - **The Ashwing:** a ray that glides the thermals over the slag fields and breathes the embers back out.
+  - **The Coilback:** a serpent of the drowned seams that hooks its prey with its jaw tendrils and reels it in.
 - **Item drops:** gear is not sold. It is what the beasts were wearing when the handlers took them down (two pieces a
   boss), and what a knocked-out company leaves behind (one piece).
 - **Relics:** prizes from the boss fights, Anchorwright fragments and trophies. The Commander keepsakes (Siege Banner,
