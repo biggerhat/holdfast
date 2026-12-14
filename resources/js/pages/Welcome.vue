@@ -18,7 +18,8 @@ defineProps<{
                 <p class="text-sm uppercase tracking-[0.3em] text-cyan-300">Two games · one cast of eight Champions</p>
                 <h1 class="mt-3 text-5xl font-bold uppercase tracking-[0.12em] sm:text-6xl md:text-7xl">Holdfast</h1>
                 <p class="mt-5 max-w-2xl text-xl text-slate-300">
-                    Duel friends for territory with cards, or take on the Gauntlet alone: build a team, set it on the board and watch it fight.
+                    Duel friends for territory with cards, take on the Gauntlet alone (build a team and watch it fight), or hold the core against a
+                    Siege.
                 </p>
                 <p class="mt-3 max-w-2xl text-slate-400" data-testid="setting">
                     On Moor, a broken world pinned together by machines nobody remembers building, the Gate home has been dark for twelve years. The
@@ -82,6 +83,27 @@ defineProps<{
                                 :href="route('gauntlet.rules')"
                                 class="self-center text-sm uppercase tracking-wide text-slate-400 hover:text-fuchsia-300"
                                 >How it works</Link
+                            >
+                        </div>
+                    </article>
+
+                    <article
+                        class="flex flex-col gap-4 rounded-sm border border-slate-800 bg-slate-900/60 p-6 md:col-span-2"
+                        data-testid="game-siege"
+                    >
+                        <div>
+                            <p class="text-xs uppercase tracking-widest text-amber-300">Tower defence · solo</p>
+                            <h2 class="text-3xl font-bold uppercase tracking-wide">Siege</h2>
+                        </div>
+                        <p class="text-slate-300">
+                            Hold the Reactor Core of the classic map against twenty waves coming down its six walled lanes. Build Towers, block the
+                            way in with Barricades, and set your Champion where it hurts most.
+                        </p>
+                        <div class="mt-auto flex flex-wrap gap-3">
+                            <Link
+                                :href="route('siege.index')"
+                                class="rounded-sm border border-amber-400 bg-amber-400/15 px-5 py-2 font-semibold uppercase tracking-wide text-amber-100 hover:bg-amber-400/25"
+                                >Start a siege</Link
                             >
                         </div>
                     </article>

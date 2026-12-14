@@ -1,0 +1,190 @@
+<script setup lang="ts">
+import { portraitArt, structureArt, terrainArt, unitIcon } from '@/lib/art';
+import { boardBounds, hexCenter, hexPoints, parseKey } from '@/lib/hex';
+import type { SiegeState, SiegeWave } from '@/types/siege';
+import { computed } from 'vue';
+
+const props = defineProps<{
+    siege: SiegeState;
+    selected: string | null;
+    /** the wave being replayed, and how far into it (in ticks); null when nobody is walking */
+    replay: SiegeWave | null;
+    tick: number;
+}>();
+const emit = defineEmits<{ pick: [hex: string] }>();
+
+const SIZE = 24;
+const TERRAIN_FILL: Record<string, string> = {
+    plain: '#1e293b',
+    forest: '#14532d',
+    reactor_core: '#854d0e',
+    comms_array: '#1e3a8a',
+    energy_well: '#155e75',
+    mountain: '#44403c',
+};
+const at = (key: string) => {
+    const { q, r } = parseKey(key);
+    return hexCenter(q, r, SIZE);
+};
+const cells = computed(() => props.siege.board.tiles.map((t) => ({ ...t, ...parseKey(t.hex), c: at(t.hex) })));
+const box = computed(() => boardBounds(cells.value, SIZE));
+const spawns = computed(() => new Set(props.siege.board.spawns));
+const walls = computed(() =>
+    props.siege.board.walls.map((w) => {
+        const [a, b] = w.split('|').map(at);
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        const px = (-(b.y - a.y) / len) * (SIZE / 2);
+        const py = ((b.x - a.x) / len) * (SIZE / 2);
+        return { x1: mx - px, y1: my - py, x2: mx + px, y2: my + py };
+    }),
+);
+const paths = computed(() =>
+    props.replay
+        ? []
+        : (props.siege.next?.paths ?? []).map((p) =>
+              p
+                  .map((k) => at(k))
+                  .map((c) => `${c.x},${c.y}`)
+                  .join(' '),
+          ),
+);
+const structures = computed(() => props.siege.structures.map((s) => ({ ...s, c: at(s.hex), art: structureArt(s.kind) })));
+const champ = computed(() => (props.siege.champion_hex ? { c: at(props.siege.champion_hex), art: portraitArt(props.siege.champion.id) } : null));
+
+// the replay: where each walker is at this tick (sliding between tiles), its health, and the shots just fired
+const walkers = computed(() => {
+    const w = props.replay;
+    if (!w) return [];
+    const t = props.tick;
+    const hp = new Map<number, number>();
+    for (const s of w.shots) {
+        if (s[0] > t) break;
+        hp.set(s[2], s[3]);
+    }
+    return w.enemies
+        .filter((e) => e.steps[0][0] <= t && (e.end === null || e.end[0] > t))
+        .map((e) => {
+            let i = 0;
+            while (i + 1 < e.steps.length && e.steps[i + 1][0] <= t) i++;
+            const here = at(e.steps[i][1]);
+            const next = e.steps[i + 1];
+            let { x, y } = here;
+            if (next) {
+                // slide toward the next tile over the last few ticks before the step
+                const span = Math.min(6, next[0] - e.steps[i][0]);
+                const f = Math.max(0, 1 - (next[0] - t) / span);
+                const there = at(next[1]);
+                x += (there.x - x) * f;
+                y += (there.y - y) * f;
+            }
+            return { id: e.id, unit: e.unit, boss: e.boss, x, y, hp: (hp.get(e.id) ?? e.hp) / e.hp, icon: unitIcon(e.unit) };
+        });
+});
+const shots = computed(() => {
+    const w = props.replay;
+    if (!w) return [];
+    const where = new Map(walkers.value.map((k) => [k.id, k]));
+    return w.shots
+        .filter((s) => s[0] <= props.tick && s[0] > props.tick - 3)
+        .map((s) => ({ from: at(s[1]), to: where.get(s[2]) }))
+        .filter((s) => s.to);
+});
+const blasts = computed(() => (props.replay?.mines ?? []).filter((m) => m[0] <= props.tick && m[0] > props.tick - 6).map((m) => at(m[1])));
+</script>
+
+<template>
+    <svg
+        :viewBox="`${box.x} ${box.y} ${box.w} ${box.h}`"
+        class="mx-auto h-auto w-full select-none"
+        :style="{ maxHeight: 'calc(100vh - 10rem)' }"
+        role="group"
+        aria-label="The Siege board"
+        data-testid="siege-board"
+    >
+        <defs>
+            <clipPath id="siege-hex"><polygon :points="hexPoints(SIZE)" /></clipPath>
+        </defs>
+        <g
+            v-for="c in cells"
+            :key="c.hex"
+            :transform="`translate(${c.c.x},${c.c.y})`"
+            :data-hex="c.hex"
+            class="cursor-pointer"
+            @click="emit('pick', c.hex)"
+        >
+            <polygon :points="hexPoints(SIZE - 0.6)" :fill="TERRAIN_FILL[c.terrain] ?? '#1e293b'" />
+            <image
+                v-if="terrainArt(c.terrain)"
+                :href="terrainArt(c.terrain)"
+                :x="-SIZE"
+                :y="-SIZE"
+                :width="SIZE * 2"
+                :height="SIZE * 2"
+                clip-path="url(#siege-hex)"
+                opacity="0.55"
+                preserveAspectRatio="xMidYMid slice"
+            />
+            <polygon
+                :points="hexPoints(SIZE - 1.5)"
+                fill="none"
+                :stroke="c.hex === selected ? '#fbbf24' : spawns.has(c.hex) ? '#fb7185' : '#334155'"
+                :stroke-width="c.hex === selected ? 2.5 : spawns.has(c.hex) ? 2 : 0.8"
+            />
+        </g>
+        <line v-for="(w, i) in walls" :key="`w${i}`" v-bind="w" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" pointer-events="none" />
+        <polyline
+            v-for="(p, i) in paths"
+            :key="`p${i}`"
+            :points="p"
+            fill="none"
+            stroke="#fb7185"
+            stroke-width="2"
+            stroke-dasharray="4 4"
+            opacity="0.8"
+            pointer-events="none"
+            data-testid="siege-path"
+        />
+        <g v-for="s in structures" :key="s.hex" :transform="`translate(${s.c.x},${s.c.y})`" pointer-events="none" :data-structure="s.kind">
+            <image v-if="s.art && s.kind !== 'mine'" :href="s.art" :x="-SIZE * 0.8" :y="-SIZE * 0.8" :width="SIZE * 1.6" :height="SIZE * 1.6" />
+            <rect v-else-if="s.kind === 'barricade'" x="-14" y="-6" width="28" height="12" rx="2" fill="#78716c" stroke="#e7e5e4" />
+            <circle v-else-if="s.kind === 'mine'" r="7" fill="#7f1d1d" stroke="#fca5a5" stroke-width="1.5" />
+            <polygon v-else :points="hexPoints(SIZE * 0.6)" :fill="s.kind === 'tower' ? '#0e7490' : '#a16207'" stroke="#e2e8f0" />
+            <text v-if="s.level > 1" x="12" y="18" font-size="10" fill="#fde68a" font-weight="700">{{ '★'.repeat(s.level - 1) }}</text>
+        </g>
+        <g v-if="champ" :transform="`translate(${champ.c.x},${champ.c.y})`" pointer-events="none" data-testid="siege-champion">
+            <circle r="17" fill="#0f172a" stroke="#fbbf24" stroke-width="2" />
+            <clipPath id="siege-champ"><circle r="16" /></clipPath>
+            <image v-if="champ.art" :href="champ.art" x="-16" y="-19" width="32" height="38" clip-path="url(#siege-champ)" />
+            <text v-else text-anchor="middle" dy="5" font-size="14" fill="#fde68a">{{ siege.champion.name[0] }}</text>
+        </g>
+        <g pointer-events="none">
+            <line
+                v-for="(s, i) in shots"
+                :key="`s${i}`"
+                :x1="s.from.x"
+                :y1="s.from.y"
+                :x2="s.to!.x"
+                :y2="s.to!.y"
+                stroke="#fde047"
+                stroke-width="1.5"
+                opacity="0.85"
+            />
+            <circle v-for="(b, i) in blasts" :key="`b${i}`" :cx="b.x" :cy="b.y" r="18" fill="#f97316" opacity="0.5" />
+            <g v-for="w in walkers" :key="`e${w.id}`" :transform="`translate(${w.x},${w.y})`" data-testid="siege-enemy">
+                <circle :r="w.boss ? 13 : 9" :fill="w.boss ? '#9f1239' : '#4c0519'" stroke="#fda4af" stroke-width="1.2" />
+                <image
+                    v-if="w.icon"
+                    :href="w.icon"
+                    :x="w.boss ? -9 : -6"
+                    :y="w.boss ? -9 : -6"
+                    :width="w.boss ? 18 : 12"
+                    :height="w.boss ? 18 : 12"
+                />
+                <rect x="-10" :y="w.boss ? -19 : -15" width="20" height="3" fill="#1e293b" />
+                <rect x="-10" :y="w.boss ? -19 : -15" :width="20 * Math.max(0, w.hp)" height="3" fill="#4ade80" />
+            </g>
+        </g>
+    </svg>
+</template>

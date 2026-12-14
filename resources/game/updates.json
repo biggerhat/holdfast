@@ -24,6 +24,25 @@
     },
     {
         "date": "2026-12-14",
+        "title": "Siege: a tower defence on the classic map",
+        "summary": "A third game: hold the Reactor Core against twenty waves coming down the six walled lanes.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Siege (from the front page or the game switch): Gauntlet units and beasts walk the shortest way to the core, and you hold it with Towers, Barricades (to make the way in longer, never closed), Depots for income, Mines and one Champion, set down on any open tile."
+            },
+            {
+                "tag": "Champions",
+                "text": "Each Champion fights its own way in a Siege: the Juggernaut slams everything beside it, the Graviton slows, the Rootwarden hits hardest in Forest, the Swarmkeeper hits three at once, the Revenant reaps lives back, and so on."
+            },
+            {
+                "tag": "Screen",
+                "text": "The next wave is shown before you send it (who, from which corners, and the dashed way they will walk), then played out on the board at 1×, 2× or 4×. A list of the longest-held sieges sits on the Siege page."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-14",
         "title": "A cleaner Gauntlet screen",
         "summary": "Board, bench, shop and the buttons you need, all on one screen.",
         "items": [

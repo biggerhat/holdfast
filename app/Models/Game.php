@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property bool $team_mode
  * @property ?Carbon $turn_deadline
  * @property ?int $deadline_actor
+ * @property ?int $score
  */
 class Game extends Model
 {
@@ -35,6 +36,8 @@ class Game extends Model
     public const TYPE_HOLDFAST = 'holdfast';
 
     public const TYPE_GAUNTLET = 'gauntlet';
+
+    public const TYPE_SIEGE = 'siege';
 
     public const LOBBY = 'lobby';
 

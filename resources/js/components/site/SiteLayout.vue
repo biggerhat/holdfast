@@ -20,30 +20,44 @@ const gauntletLinks = [
     { name: 'lore', label: 'Lore' },
     { name: 'updates', label: 'Updates' },
 ];
+const siegeLinks = [
+    { name: 'siege.index', label: 'Siege' },
+    { name: 'characters', label: 'Characters' },
+    { name: 'lore', label: 'Lore' },
+    { name: 'updates', label: 'Updates' },
+];
 const here = (name: string) => route().current(name);
 // which game the visitor is in: the Gauntlet pages, the Holdfast pages, or neither (the front door, the dashboard, shared pages)
-const game = computed<'holdfast' | 'gauntlet' | null>(() => {
+const game = computed<'holdfast' | 'gauntlet' | 'siege' | null>(() => {
     if (here('gauntlet.*')) return 'gauntlet';
+    if (here('siege.*')) return 'siege';
     if (['holdfast.index', 'rules', 'cards', 'stats', 'games.*'].some(here)) return 'holdfast';
     return null;
 });
 const links = computed(() =>
     game.value === 'gauntlet'
         ? gauntletLinks
-        : game.value === 'holdfast'
-          ? holdfastLinks
-          : [
-                { name: 'characters', label: 'Characters' },
-                { name: 'lore', label: 'Lore' },
-                { name: 'updates', label: 'Updates' },
-            ],
+        : game.value === 'siege'
+          ? siegeLinks
+          : game.value === 'holdfast'
+            ? holdfastLinks
+            : [
+                  { name: 'characters', label: 'Characters' },
+                  { name: 'lore', label: 'Lore' },
+                  { name: 'updates', label: 'Updates' },
+              ],
 );
 const games = [
     { key: 'holdfast', label: 'Holdfast', href: () => route('holdfast.index') },
     { key: 'gauntlet', label: 'Gauntlet', href: () => route('gauntlet.index') },
+    { key: 'siege', label: 'Siege', href: () => route('siege.index') },
 ] as const;
 const play = computed(() =>
-    game.value === 'gauntlet' ? { href: route('gauntlet.index'), label: 'Play' } : { href: route('games.create'), label: 'Play' },
+    game.value === 'gauntlet'
+        ? { href: route('gauntlet.index'), label: 'Play' }
+        : game.value === 'siege'
+          ? { href: route('siege.index'), label: 'Play' }
+          : { href: route('games.create'), label: 'Play' },
 );
 // phones: the links fold into a panel under the bar; it closes whenever the page changes
 const open = ref(false);
@@ -68,7 +82,7 @@ const linkClass = (name: string) => (here(name) ? 'bg-slate-800 text-cyan-300' :
                         class="px-2 py-1"
                         :class="game === g.key ? 'bg-cyan-400/15 text-cyan-200' : 'text-slate-400 hover:text-slate-200'"
                         :data-testid="`switch-${g.key}`"
-                        >{{ g.key === 'holdfast' ? 'Card duel' : 'Gauntlet' }}</Link
+                        >{{ g.key === 'holdfast' ? 'Card duel' : g.label }}</Link
                     >
                 </div>
                 <div class="hidden min-w-0 flex-1 gap-1 md:flex">
@@ -121,7 +135,7 @@ const linkClass = (name: string) => (here(name) ? 'bg-slate-800 text-cyan-300' :
                         :href="g.href()"
                         class="flex-1 rounded-sm border px-3 py-2 text-center text-sm uppercase tracking-wide"
                         :class="game === g.key ? 'border-cyan-400 bg-cyan-400/10 text-cyan-200' : 'border-slate-700 text-slate-300'"
-                        >{{ g.key === 'holdfast' ? 'Card duel' : 'Gauntlet' }}</Link
+                        >{{ g.key === 'holdfast' ? 'Card duel' : g.label }}</Link
                     >
                 </div>
                 <Link
@@ -154,8 +168,8 @@ const linkClass = (name: string) => (here(name) ? 'bg-slate-800 text-cyan-300' :
         </header>
         <main class="flex-1"><slot /></main>
         <footer class="border-t border-slate-800 py-6 text-center text-xs text-slate-400">
-            Holdfast: a hex-territory card duel and a solo auto-battler, with one cast of eight Champions. Rules are a working draft and change as we
-            playtest.
+            Holdfast: a hex-territory card duel, a solo auto-battler and a tower defence, with one cast of eight Champions. Rules are a working draft
+            and change as we playtest.
             <Link :href="route('credits')" class="ml-2 underline hover:text-slate-200">Credits</Link>
         </footer>
     </div>

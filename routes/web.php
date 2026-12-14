@@ -7,6 +7,7 @@ use App\Http\Controllers\Gauntlet\RunController as GauntletRunController;
 use App\Http\Controllers\GauntletController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\ReferenceController;
+use App\Http\Controllers\Siege\SiegeController;
 use App\Http\Controllers\StatsController;
 use App\Models\Game;
 use App\Models\GauntletResult;
@@ -57,6 +58,10 @@ Route::get('/cards/{card}/print', [ReferenceController::class, 'printCard'])->na
 
 // Each throttle has its own bucket name: unnamed throttles share one counter per client across every route that uses them.
 // Games are playable by guests: a seat is held by a secret in a cookie (or the rejoin link), an account is optional.
+Route::get('/siege', [SiegeController::class, 'index'])->name('siege.index');
+Route::post('/siege', [SiegeController::class, 'start'])->name('siege.start')->middleware('throttle:20,1,siege-start');
+Route::get('/siege/{game:uuid}', [SiegeController::class, 'show'])->name('siege.show');
+Route::post('/siege/{game:uuid}/actions', [SiegeController::class, 'act'])->name('siege.actions')->middleware('throttle:240,1,siege-actions');
 Route::post('/games/practice', [GameController::class, 'practice'])->name('games.practice')->middleware('throttle:20,1,games-practice');
 Route::get('/games/new', [GameController::class, 'create'])->name('games.create');
 Route::post('/games', [GameController::class, 'store'])->name('games.store')->middleware('throttle:20,1,games-create');

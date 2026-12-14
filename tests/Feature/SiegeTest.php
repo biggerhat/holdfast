@@ -1,0 +1,142 @@
+<?php
+
+use App\Game\Engine\RuleViolation;
+use App\Game\Gauntlet\UnitRegistry;
+use App\Game\Siege\SiegeBot;
+use App\Game\Siege\SiegeEngine;
+use App\Game\Siege\SiegeRules;
+use App\Models\Game;
+use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
+
+function siege(int $seed = 7, string $champion = 'marksman'): SiegeEngine
+{
+    return new SiegeEngine($seed, $champion, app(UnitRegistry::class), SiegeRules::default());
+}
+
+it('builds, upgrades and sells, paying and refunding gold', function () {
+    $e = siege();
+    $gold = $e->gold;
+    $e->act(1, ['type' => 'build', 'kind' => 'tower', 'hex' => '2,-1']);
+    expect($e->gold)->toBe($gold - 8)->and($e->structures['2,-1'])->toBe(['kind' => 'tower', 'level' => 1, 'spent' => 8]);
+    $e->act(1, ['type' => 'upgrade', 'hex' => '2,-1']);
+    expect($e->structures['2,-1']['level'])->toBe(2)->and($e->gold)->toBe($gold - 18);
+    $e->act(1, ['type' => 'sell', 'hex' => '2,-1']);
+    expect($e->structures)->toBe([])->and($e->gold)->toBe($gold - 18 + 9);
+});
+
+it('refuses the core, the corners, a taken tile, an empty purse and an unknown structure', function () {
+    $e = siege();
+    expect(fn () => $e->act(1, ['type' => 'build', 'kind' => 'tower', 'hex' => '0,0']))->toThrow(RuleViolation::class)
+        ->and(fn () => $e->act(1, ['type' => 'build', 'kind' => 'tower', 'hex' => '6,0']))->toThrow(RuleViolation::class)
+        ->and(fn () => $e->act(1, ['type' => 'build', 'kind' => 'castle', 'hex' => '2,-1']))->toThrow(RuleViolation::class);
+    $e->act(1, ['type' => 'place', 'hex' => '2,-1']);
+    expect(fn () => $e->act(1, ['type' => 'build', 'kind' => 'tower', 'hex' => '2,-1']))->toThrow(RuleViolation::class);
+    $e->gold = 3;
+    expect(fn () => $e->act(1, ['type' => 'build', 'kind' => 'tower', 'hex' => '3,-1']))->toThrow(RuleViolation::class, 'costs 8');
+});
+
+it('never lets the way to the core be closed, by a structure or the Champion', function () {
+    $e = siege();
+    $ring = ['1,0', '0,1', '-1,1', '-1,0', '0,-1'];
+    foreach ($ring as $hex) {
+        $e->act(1, ['type' => 'build', 'kind' => 'barricade', 'hex' => $hex]);
+    }
+    $gold = $e->gold;
+    expect(fn () => $e->act(1, ['type' => 'build', 'kind' => 'barricade', 'hex' => '1,-1']))->toThrow(RuleViolation::class, 'close the last way')
+        ->and($e->gold)->toBe($gold)->and($e->structures)->not->toHaveKey('1,-1')
+        ->and(fn () => $e->act(1, ['type' => 'place', 'hex' => '1,-1']))->toThrow(RuleViolation::class, 'close the last way')
+        ->and($e->championHex)->toBeNull();
+    // a Mine does not block
+    $e->act(1, ['type' => 'build', 'kind' => 'mine', 'hex' => '1,-1']);
+    expect($e->pathsOpen())->toBeTrue();
+});
+
+it('lets an undefended wave through, costing lives, and plays the wave it showed', function () {
+    $e = siege();
+    $shown = $e->nextWave();
+    $e->act(1, ['type' => 'start_wave']);
+    expect($e->wave)->toBe(1)->and($e->last['leaked'])->toBe(count($shown['enemies']))
+        ->and($e->lives)->toBe(20 - $e->last['lives_lost'])
+        ->and(array_column($e->last['enemies'], 'unit'))->toBe(array_column($shown['enemies'], 'unit'))
+        ->and($e->last['lanes'])->toBe($shown['lanes']);
+});
+
+it('stops the first wave with a few Towers along its way in, and pays for it', function () {
+    $e = siege();
+    $e->act(1, ['type' => 'place', 'hex' => '1,0']);
+    foreach (['2,0', '0,1', '-1,0'] as $hex) {
+        $e->act(1, ['type' => 'build', 'kind' => 'tower', 'hex' => $hex]);
+    }
+    $gold = $e->gold;
+    $e->act(1, ['type' => 'start_wave']);
+    expect($e->last['leaked'])->toBe(0)->and($e->lives)->toBe(20)->and($e->gold)->toBe($gold + $e->last['bounty'] + 5)
+        ->and($e->last['shots'])->not->toBeEmpty();
+});
+
+it('plays the same wave the same way every time, and saves and loads', function () {
+    $a = siege(11);
+    $a->act(1, ['type' => 'build', 'kind' => 'mine', 'hex' => '3,-3']);
+    $a->act(1, ['type' => 'build', 'kind' => 'tower', 'hex' => '3,-2']);
+    $b = SiegeEngine::fromArray($a->toArray(), app(UnitRegistry::class));
+    $a->act(1, ['type' => 'start_wave']);
+    $b->act(1, ['type' => 'start_wave']);
+    expect($a->toArray())->toBe($b->toArray());
+});
+
+it('sets a Mine off under the first enemy to walk onto it, once a wave', function () {
+    $e = siege(3);
+    $path = $e->paths()[$e->nextWave()['lanes'][0]];
+    $e->act(1, ['type' => 'build', 'kind' => 'mine', 'hex' => $path[2]]);
+    $e->act(1, ['type' => 'start_wave']);
+    expect($e->last['mines'])->toHaveCount(1)->and($e->last['mines'][0][1])->toBe($path[2]);
+});
+
+it('ends when the lives run out, with no winner, and the bot can play a whole siege', function () {
+    $e = siege();
+    while (! $e->isFinished()) {
+        $e->act(1, ['type' => 'start_wave']);
+    }
+    expect($e->lives)->toBe(0)->and($e->winnerSeat())->toBeNull()->and($e->held())->toBe($e->wave - 1);
+    expect(fn () => $e->act(1, ['type' => 'start_wave']))->toThrow(RuleViolation::class);
+
+    $b = siege(5, 'aeronaut');
+    $bot = new SiegeBot;
+    for ($i = 0; $i < 25 && ! $b->isFinished(); $i++) {
+        $bot->act($b);
+    }
+    expect($b->isFinished())->toBeTrue()->and($b->held())->toBeGreaterThan(5);
+});
+
+it('starts a siege from the page and plays it through the site', function () {
+    $user = User::factory()->create();
+    $this->get(route('siege.index'))->assertOk()->assertInertia(fn (Assert $p) => $p->component('Siege/Index')->has('champions', 8)->where('mine', []));
+    $this->actingAs($user)->post(route('siege.start'), ['champion' => 'rootwarden'])->assertRedirect();
+    $game = Game::query()->latest('id')->firstOrFail();
+    expect($game->game_type)->toBe(Game::TYPE_SIEGE)->and($game->state['champion'])->toBe('rootwarden');
+
+    $this->actingAs($user)->get(route('siege.show', $game))->assertOk()->assertInertia(fn (Assert $p) => $p
+        ->component('Siege/Play')->where('siege.wave', 0)->where('siege.lives', 20)->has('siege.next.paths')->where('siege.last', null));
+    $this->actingAs($user)->post(route('siege.actions', $game), ['type' => 'build', 'kind' => 'tower', 'hex' => '0,0'])->assertSessionHasErrors('action');
+    $this->actingAs($user)->post(route('siege.actions', $game), ['type' => 'place', 'hex' => '1,0'])->assertSessionHasNoErrors();
+    $this->actingAs($user)->post(route('siege.actions', $game), ['type' => 'start_wave'])->assertSessionHasNoErrors();
+    $game->refresh();
+    expect($game->state['wave'])->toBe(1)->and($game->score)->toBe(1);
+
+    // somebody else's siege is not theirs to see or play
+    $this->actingAs(User::factory()->create())->get(route('siege.show', $game))->assertForbidden();
+    $this->post(route('siege.start'), ['champion' => 'nobody'])->assertSessionHasErrors('champion');
+});
+
+it('lists finished sieges by waves held, and keeps them out of Holdfast pages', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user)->post(route('siege.start'), ['champion' => 'warden']);
+    $game = Game::query()->latest('id')->firstOrFail();
+    for ($i = 0; $i < 30 && $game->fresh()->status !== Game::FINISHED; $i++) {
+        $this->actingAs($user)->post(route('siege.actions', $game), ['type' => 'start_wave']);
+    }
+    $game->refresh();
+    expect($game->status)->toBe(Game::FINISHED);
+    $this->get(route('siege.index'))->assertInertia(fn (Assert $p) => $p->has('best', 1)->where('best.0.name', $user->name)->where('best.0.held', $game->score));
+    $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn (Assert $p) => $p->has('matches', 0));
+});

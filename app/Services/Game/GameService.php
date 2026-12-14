@@ -17,6 +17,8 @@ use App\Game\Gauntlet\Run\RunEngine;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Hex\Hex;
 use App\Game\Rules\RuleSet;
+use App\Game\Siege\SiegeEngine;
+use App\Game\Siege\SiegeRules;
 use App\Game\Sim\Bot;
 use App\Game\Types\GameTypes;
 use App\Models\Game;
@@ -87,6 +89,24 @@ class GameService
         $this->start($game->fresh());
 
         return [$game->fresh(), $seat];
+    }
+
+    /**
+     * Start a Siege: one seat, the board empty and the first wave waiting.
+     *
+     * @return array{0: Game, 1: Seat}
+     */
+    public function startSiege(string $name, ?User $user, string $champion, ?int $seed = null): array
+    {
+        return DB::transaction(function () use ($name, $user, $champion, $seed) {
+            $siege = new SiegeEngine($seed ?? random_int(1, PHP_INT_MAX >> 16), $champion, app(UnitRegistry::class), SiegeRules::default());
+            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => 1, 'game_type' => Game::TYPE_SIEGE, 'state' => $siege->toArray(), 'version' => 1,
+                'map' => 'classic', 'mode' => 'standard']);
+            $seat = $this->addSeat($game, 1, $name, $user);
+            $seat->update(['champion' => $champion]);
+
+            return [$game, $seat];
+        });
     }
 
     /** Take the next free seat. Null when the game is full or already started. */
@@ -524,6 +544,9 @@ class GameService
         if ($match->isFinished()) {
             $game->status = Game::FINISHED;
             $game->winner_seat = $match->winnerSeat();
+        }
+        if ($match instanceof SiegeEngine) {
+            $game->score = $match->held();
         }
         $notify = $this->setDeadline($game, $match);
         $game->save();
