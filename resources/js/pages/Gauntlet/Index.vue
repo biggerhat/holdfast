@@ -2,10 +2,11 @@
 import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
 import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
-import { TIER_TEXT } from '@/lib/gauntlet';
+import { DIFFICULTY_LABEL, DIFFICULTY_SHORT, TIER_TEXT } from '@/lib/gauntlet';
 import { SEAT_COLOURS } from '@/types/game';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { computed, reactive, ref } from 'vue';
+import type { Difficulty } from '@/types/gauntlet';
+import { computed, reactive, ref, watch } from 'vue';
 
 interface Pick {
     id: string;
@@ -22,6 +23,10 @@ const props = defineProps<{
 
 const random = (list: Pick[]) => list[Math.floor(Math.random() * list.length)].id;
 const turnHours = ref(0);
+// the table's strength, remembered between runs on this device
+const saved = typeof localStorage === 'undefined' ? null : localStorage.getItem('gauntlet-difficulty');
+const difficulty = ref<Difficulty>(saved === 'easy' || saved === 'hard' ? saved : 'normal');
+watch(difficulty, (d) => localStorage.setItem('gauntlet-difficulty', d));
 const chosen = reactive({ commander: random(props.picks.commanders), coach: random(props.picks.coaches), sponsor: random(props.picks.sponsors) });
 const groups = computed(() => [
     {
@@ -39,7 +44,7 @@ const shuffle = () => {
     chosen.sponsor = random(props.picks.sponsors);
 };
 const nameOf = (kind: 'commanders' | 'coaches' | 'sponsors', id: string) => props.picks[kind].find((p) => p.id === id)?.name ?? id;
-const start = () => router.post(route('gauntlet.runs.start'), { ...chosen, turn_hours: turnHours.value });
+const start = () => router.post(route('gauntlet.runs.start'), { ...chosen, turn_hours: turnHours.value, difficulty: difficulty.value });
 </script>
 
 <template>
@@ -58,6 +63,22 @@ const start = () => router.post(route('gauntlet.runs.start'), { ...chosen, turn_
                     <Link :href="route('gauntlet.units')" class="text-fuchsia-300 underline">Units and traits</Link>
                 </p>
             </header>
+            <div class="flex flex-wrap items-center gap-4">
+                <Link
+                    v-if="last"
+                    :href="route('gauntlet.runs.show', last)"
+                    class="rounded-sm border border-fuchsia-400 px-4 py-2 text-sm font-bold uppercase tracking-wide text-fuchsia-200 hover:bg-fuchsia-400/10"
+                    data-testid="continue-run"
+                >
+                    Continue your last run
+                </Link>
+                <Link
+                    :href="route('gauntlet.leaderboard')"
+                    class="text-sm text-slate-300 underline hover:text-fuchsia-300"
+                    data-testid="leaderboard-link"
+                    >Best runs</Link
+                >
+            </div>
 
             <section class="space-y-5" aria-label="Choose your team">
                 <fieldset v-for="g in groups" :key="g.key" class="space-y-2">
@@ -96,43 +117,41 @@ const start = () => router.post(route('gauntlet.runs.start'), { ...chosen, turn_
                     </div>
                 </fieldset>
             </section>
-
-            <div class="flex flex-wrap items-center gap-4">
-                <Link
-                    v-if="last"
-                    :href="route('gauntlet.runs.show', last)"
-                    class="rounded-sm border border-slate-600 px-4 py-2 text-sm uppercase tracking-wide hover:bg-slate-800"
-                    data-testid="continue-run"
-                >
-                    Continue your last run
-                </Link>
-                <Link
-                    :href="route('gauntlet.leaderboard')"
-                    class="text-sm text-slate-300 underline hover:text-fuchsia-300"
-                    data-testid="leaderboard-link"
-                    >Best runs</Link
-                >
-            </div>
         </div>
 
         <!-- the choice and the button stay in reach however long the list is -->
         <div class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-700 bg-slate-950/95 backdrop-blur" data-testid="start-bar">
-            <div class="mx-auto flex max-w-4xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-                <p class="min-w-0 flex-1 truncate text-sm text-slate-300" data-testid="team-summary">
+            <div class="mx-auto grid max-w-4xl grid-cols-2 items-center gap-2 px-4 py-3 sm:flex sm:gap-3">
+                <p class="hidden min-w-0 flex-1 truncate text-sm text-slate-300 sm:block" data-testid="team-summary">
                     <span class="text-slate-400">Your team:</span>
                     {{ nameOf('commanders', chosen.commander) }} · {{ nameOf('coaches', chosen.coach) }} · {{ nameOf('sponsors', chosen.sponsor) }}
                 </p>
-                <label class="text-sm text-slate-300">
-                    <span class="sr-only sm:not-sr-only">Pace</span>
-                    <select v-model.number="turnHours" class="ml-2 rounded-sm border border-slate-600 bg-slate-900 px-2 py-1" data-testid="pace">
+                <label class="flex min-w-0 items-center gap-2 text-sm text-slate-300">
+                    <span class="shrink-0">Table</span>
+                    <select
+                        v-model="difficulty"
+                        class="min-w-0 flex-1 rounded-sm border border-slate-600 bg-slate-900 px-2 py-1.5"
+                        data-testid="difficulty"
+                        :title="DIFFICULTY_LABEL[difficulty]"
+                    >
+                        <option v-for="(label, key) in DIFFICULTY_LABEL" :key="key" :value="key" :title="label">{{ DIFFICULTY_SHORT[key] }}</option>
+                    </select>
+                </label>
+                <label class="flex min-w-0 items-center gap-2 text-sm text-slate-300">
+                    <span class="shrink-0">Pace</span>
+                    <select
+                        v-model.number="turnHours"
+                        class="min-w-0 flex-1 rounded-sm border border-slate-600 bg-slate-900 px-2 py-1.5"
+                        data-testid="pace"
+                    >
                         <option :value="0">Live</option>
-                        <option :value="24">Daily: a day a round</option>
-                        <option :value="72">Relaxed: three days a round</option>
+                        <option :value="24">Daily</option>
+                        <option :value="72">Relaxed</option>
                     </select>
                 </label>
                 <button
                     type="button"
-                    class="rounded-sm border border-slate-600 px-3 py-2 text-sm uppercase hover:bg-slate-800"
+                    class="whitespace-nowrap rounded-sm border border-slate-600 px-3 py-2 text-sm uppercase hover:bg-slate-800"
                     data-testid="shuffle"
                     @click="shuffle"
                 >
@@ -140,12 +159,13 @@ const start = () => router.post(route('gauntlet.runs.start'), { ...chosen, turn_
                 </button>
                 <button
                     type="button"
-                    class="rounded-sm bg-fuchsia-400 px-6 py-2 font-bold uppercase tracking-wide text-slate-950 hover:bg-fuchsia-300"
+                    class="whitespace-nowrap rounded-sm bg-fuchsia-400 px-6 py-2 font-bold uppercase tracking-wide text-slate-950 hover:bg-fuchsia-300"
                     data-testid="start-run"
                     @click="start"
                 >
                     Start a run
                 </button>
+                <p class="col-span-2 text-xs text-slate-400 sm:hidden">{{ DIFFICULTY_LABEL[difficulty] }}</p>
             </div>
         </div>
     </SiteLayout>

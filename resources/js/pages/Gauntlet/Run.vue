@@ -3,7 +3,6 @@ import TraitStrip from '@/components/gauntlet/TraitStrip.vue';
 import BenchStrip from '@/components/gauntlet/BenchStrip.vue';
 import ItemTray from '@/components/gauntlet/ItemTray.vue';
 import EventDialog from '@/components/gauntlet/EventDialog.vue';
-import GhostFightDialog from '@/components/gauntlet/GhostFightDialog.vue';
 import FightStage from '@/components/gauntlet/FightStage.vue';
 import ReplayBoard from '@/components/gauntlet/ReplayBoard.vue';
 import RunHud from '@/components/gauntlet/RunHud.vue';
@@ -17,9 +16,10 @@ import SiteLayout from '@/components/site/SiteLayout.vue';
 import { useReplay } from '@/composables/useReplay';
 import { starText } from '@/lib/gauntlet';
 import { parseKey } from '@/lib/hex';
-import type { BattleEvent, SetupUnit, UnitState } from '@/lib/replay';
+import type { UnitState } from '@/lib/replay';
 import type { Fight, Held, PickInfo, RunState, Spot, TraitInfo, UnitInfo } from '@/types/gauntlet';
 import { Head, router, usePage } from '@inertiajs/vue3';
+import { useMediaQuery } from '@vueuse/core';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 const props = defineProps<{
@@ -27,7 +27,6 @@ const props = defineProps<{
     /** when the round's clock runs out, for a paced run */
     deadline: string | null;
     /** how the boards you fought with did when other runs met them */
-    ghostRecord: { round: number; fights: number; wins: number; watch: boolean }[];
     run: RunState;
     units: Record<string, UnitInfo>;
     traitInfo: Record<string, TraitInfo>;
@@ -35,7 +34,6 @@ const props = defineProps<{
     cells: { key: string; q: number; r: number; terrain: string }[];
     lastFight?: Fight | null;
     /** a fight another run had against one of your boards, when asked for */
-    ghostFight?: { round: number; challenger: string; winner: 'a' | 'b' | 'draw'; walls: string[]; setup: SetupUnit[]; events: BattleEvent[] } | null;
 }>();
 
 const page = usePage();
@@ -220,11 +218,16 @@ const placed = computed(() => Object.keys(props.run.board).length);
 const stage = ref<'off' | 'real' | 'again'>('off');
 const paid = ref(false);
 const shopOpen = ref(false);
+/** a wide screen: the traits get a column of their own and the shop docks at the bottom instead of opening as a dialog */
+const wide = useMediaQuery('(min-width: 1024px)');
+/**
+ * On a wide screen the board is sized to the screen's height, so the board, the bench and the action bar are all in view
+ * at once (the docked shop takes its share when it is open); a phone scrolls, and the board fills the width.
+ */
+const boardWidth = computed(() =>
+    wide.value ? `min(48rem, max(17rem, calc((100vh - ${shopOpen.value ? 600 : 440}px) * 0.89)), 100%)` : 'min(48rem, 100%)',
+);
 const statsOpen = ref(false);
-const watchingGhost = ref(false);
-function watchGhost(round: number) {
-    router.reload({ only: ['ghostFight'], data: { ghost_round: round }, onSuccess: () => (watchingGhost.value = true) });
-}
 const fightSetup = computed(() => props.lastFight?.setup ?? []);
 const fightEvents = computed(() => props.lastFight?.events ?? []);
 const replay = useReplay(fightSetup, fightEvents);
@@ -351,7 +354,11 @@ function onKey(e: KeyboardEvent) {
         return;
     }
     if (inspecting.value || statsOpen.value) return;
-    if (e.key === 'Escape') return clear();
+    if (e.key === 'Escape') {
+        // the docked shop closes first, as a dialog would; then whatever is picked up is let go
+        if (shopOpen.value && wide.value) return void (shopOpen.value = false);
+        return clear();
+    }
     const k = e.key.toLowerCase();
     if (k === 't' && !shopOpen.value && !e.ctrlKey && !e.metaKey) return void (statsOpen.value = true);
     if (over.value || fighting.value) return;
@@ -399,13 +406,17 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
     <Head title="Gauntlet run" />
     <SiteLayout>
         <div
-            class="mx-auto max-w-6xl space-y-4 px-3 py-4 pb-28 sm:px-4 lg:pb-4"
-            :class="[busy ? 'cursor-wait' : '', drag ? 'select-none' : '']"
+            class="mx-auto max-w-[90rem] space-y-3 px-3 py-3 sm:px-4"
+            :class="[
+                busy ? 'cursor-wait' : '',
+                drag ? 'select-none' : '',
+                !over && stage === 'off' && !fighting ? (shopOpen && wide ? 'pb-80' : 'pb-28') : 'pb-6',
+            ]"
             :aria-busy="busy"
             @pointerdown="onPointerDown"
         >
             <RunHud :run="run" :deadline="deadline" :over="over" />
-            <RunOver v-if="over" :run="run" :units="units" :team="team" @watch-again="watchAgain" @stats="statsOpen = true" />
+            <RunOver v-if="over" :run="run" :uuid="uuid" :units="units" :team="team" @watch-again="watchAgain" @stats="statsOpen = true" />
 
             <section v-if="showGuide" class="rounded-lg border border-fuchsia-400/50 bg-fuchsia-400/10 p-3 text-sm" data-testid="guide">
                 <div class="flex items-start justify-between gap-3">
@@ -438,8 +449,25 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                 {{ notice }}
             </p>
 
-            <div class="grid gap-4 lg:grid-cols-[1fr_17rem]">
-                <section class="space-y-3">
+            <div class="grid gap-4 lg:grid-cols-[12rem_minmax(0,1fr)_17rem] xl:grid-cols-[14rem_minmax(0,1fr)_19rem]">
+                <!-- wide screens: the trait tracker in its own column beside the board -->
+                <aside v-if="wide" class="space-y-1" aria-label="Traits on your board">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Traits</h2>
+                    <TraitStrip :run="run" :trait-info="traitInfo" vertical />
+                    <ItemTray
+                        v-if="stage === 'off' && !fighting"
+                        class="pt-3"
+                        :run="run"
+                        :selected-item="selectedItem"
+                        :unit="selectedUnit"
+                        :unit-name="selectedUnit ? name(selectedUnit.unit) : null"
+                        :disabled="over || busy"
+                        @pick="(i) => ((selectedItem = selectedItem === i ? null : i), (selected = null))"
+                        @sell="(i) => send({ type: 'sell_item', item: i }, { after: clear })"
+                        @unequip="(slot) => selected && send({ type: 'unequip', from: selected, itemSlot: slot })"
+                    />
+                </aside>
+                <section class="min-w-0 space-y-3">
                     <p
                         v-if="run.boss && !over"
                         class="rounded-sm border border-fuchsia-400/60 bg-fuchsia-400/10 px-3 py-2 text-sm text-fuchsia-100"
@@ -447,9 +475,6 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                     >
                         <strong>{{ run.opponent }}.</strong> {{ run.boss.text }} Beat it for a relic.
                         <span v-if="run.boss.flavor" class="mt-1 block italic text-fuchsia-200/90">{{ run.boss.flavor }}</span>
-                    </p>
-                    <p v-else-if="!over && run.round < run.maxRounds" class="text-xs text-slate-300" data-testid="boss-hint">
-                        Next boss in round {{ Math.ceil(run.round / run.bossEvery) * run.bossEvery }}.
                     </p>
                     <FightStage
                         v-if="stage !== 'off' && lastFight"
@@ -465,7 +490,8 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                     <p v-else-if="fighting" class="text-sm text-slate-300" data-testid="fight-loading">Setting up the fight…</p>
                     <div
                         v-if="stage === 'off' && !fighting"
-                        class="mx-auto aspect-[8/9] w-full max-w-[min(46rem,64vh)] rounded-lg border border-slate-800 bg-slate-950"
+                        class="mx-auto aspect-[8/9] w-full rounded-lg border border-slate-800 bg-slate-950"
+                        :style="{ maxWidth: boardWidth }"
                         data-testid="arena"
                     >
                         <ReplayBoard
@@ -482,17 +508,18 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                             @hex="onHex"
                         />
                     </div>
-                    <TraitStrip :run="run" :trait-info="traitInfo" />
-                    <p v-if="stage === 'off' && !fighting" class="flex flex-wrap items-center gap-x-4 text-xs text-slate-400" aria-hidden="true">
-                        <span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-cyan-400/60" />Your side (lower half)</span>
-                        <span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-rose-400/60" />Their side (upper half)</span>
-                    </p>
-                    <p v-if="stage === 'off' && !fighting" class="text-sm text-slate-400">
-                        {{ placed }} of {{ run.boardSize }} units placed.
+                    <TraitStrip v-if="!wide" :run="run" :trait-info="traitInfo" />
+                    <p v-if="stage === 'off' && !fighting" class="text-sm text-slate-300" data-testid="placement">
+                        <span class="hud-num font-bold" :class="placed < run.boardSize ? 'text-amber-200' : 'text-slate-100'"
+                            >{{ placed }}/{{ run.boardSize }}</span
+                        >
+                        units placed<span class="text-slate-400"> · your side is the lower, cyan half</span>.
                         <span v-if="surplus" class="text-amber-200" data-testid="surplus"
                             >{{ surplus }} over the limit: bench {{ surplus === 1 ? 'one' : surplus }} to fight.</span
                         >
-                        Drag a unit, or pick it up and then choose a tile or bench slot. Drop one on the shop to sell it.
+                        <span v-if="run.round <= 2" class="text-slate-400"
+                            >Drag a unit, or pick it up and then choose a tile or bench slot. Drop one on the shop or the bar below to sell it.</span
+                        >
                     </p>
                     <p
                         v-if="error"
@@ -503,12 +530,17 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                         {{ error }}
                     </p>
 
-                    <div v-if="stage === 'off' && !fighting" data-sell-zone>
-                        <BenchStrip :run="run" :units="units" :selected="selected" @bench="onBench" @quick="quickPlace" />
-                    </div>
+                    <BenchStrip
+                        v-if="stage === 'off' && !fighting"
+                        :run="run"
+                        :units="units"
+                        :selected="selected"
+                        @bench="onBench"
+                        @quick="quickPlace"
+                    />
 
                     <ItemTray
-                        v-if="stage === 'off' && !fighting"
+                        v-if="!wide && stage === 'off' && !fighting"
                         :run="run"
                         :selected-item="selectedItem"
                         :unit="selectedUnit"
@@ -518,58 +550,8 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                         @sell="(i) => send({ type: 'sell_item', item: i }, { after: clear })"
                         @unequip="(slot) => selected && send({ type: 'unequip', from: selected, itemSlot: slot })"
                     />
-
-                    <div v-if="stage === 'off' && !fighting" class="flex flex-wrap items-center gap-2">
-                        <button
-                            type="button"
-                            class="rounded-sm border border-amber-300 px-4 py-2 text-sm font-bold uppercase text-amber-200 hover:bg-slate-800 disabled:opacity-40"
-                            :disabled="over || !!run.offer || !!run.event"
-                            data-testid="open-shop"
-                            @click="shopOpen = true"
-                        >
-                            Shop · {{ run.gold }}g
-                        </button>
-                        <button
-                            type="button"
-                            class="rounded-sm border border-slate-600 px-3 py-2 text-sm uppercase hover:bg-slate-800"
-                            data-testid="open-stats"
-                            @click="statsOpen = true"
-                        >
-                            Stats
-                        </button>
-                        <button
-                            type="button"
-                            class="rounded-sm bg-fuchsia-400 px-6 py-2 font-bold uppercase tracking-wide text-slate-950 hover:bg-fuchsia-300 disabled:opacity-40"
-                            :disabled="over || busy || !!run.offer || !!run.event || fighting || surplus > 0"
-                            :title="surplus ? `Bench ${surplus} unit${surplus === 1 ? '' : 's'} first` : undefined"
-                            data-testid="ready"
-                            @click="ready"
-                        >
-                            Fight
-                        </button>
-                        <button
-                            type="button"
-                            class="rounded-sm border border-slate-600 px-3 py-2 text-sm uppercase hover:bg-slate-800 disabled:opacity-40"
-                            :disabled="!selectedUnit || over"
-                            data-testid="sell"
-                            @click="selected && send({ type: 'sell', from: selected }, { after: clear })"
-                        >
-                            Sell{{ selectedUnit ? ` · ${sellValue}` : '' }}
-                        </button>
-                        <button
-                            v-if="run.history.length && !over"
-                            type="button"
-                            class="ml-auto text-sm text-slate-300 underline hover:text-cyan-300"
-                            @click="watchAgain"
-                        >
-                            Watch last fight
-                        </button>
-                    </div>
                     <p v-if="readyWarnings.length && !over && stage === 'off'" class="text-sm text-amber-200" data-testid="ready-warnings">
                         Before you fight: {{ readyWarnings.join('; ') }}.
-                    </p>
-                    <p v-if="!over" class="hidden text-xs text-slate-400 lg:block">
-                        Keys: B shop · 1-5 buy · R reroll · L level up · Shift+F fight · S sell · Esc let go · double-click a bench unit to place it.
                     </p>
                 </section>
 
@@ -580,8 +562,6 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                     :trait-info="traitInfo"
                     :picks="picks"
                     :team="team"
-                    :ghost-record="ghostRecord"
-                    @watch-ghost="watchGhost"
                     :over="over"
                     :hidden-result="fighting && !revealed"
                 />
@@ -604,7 +584,6 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
             :busy="busy"
             @choose="(index) => send({ type: 'event', index })"
         />
-        <GhostFightDialog v-if="watchingGhost && ghostFight" :fight="ghostFight" :cells="cells" :themes="themes" @close="watchingGhost = false" />
 
         <UnitStatsDialog v-if="statsOpen" :stats="run.unitStats" :units="units" @close="statsOpen = false" />
 
@@ -618,7 +597,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
         />
 
         <ShopDialog
-            v-if="shopOpen && !over && !run.offer && !run.event && stage === 'off' && !fighting"
+            v-if="shopOpen && !wide && !over && !run.offer && !run.event && stage === 'off' && !fighting"
             :run="run"
             :units="units"
             :trait-info="traitInfo"
@@ -640,51 +619,91 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
             {{ drag.label }}
         </div>
 
-        <!-- phones: the things you reach for stay at the bottom of the screen -->
+        <!-- the things you reach for stay at the bottom of the screen, on every screen; on a wide one the shop docks above them.
+             The bar (and the docked shop) is where a dragged unit is dropped to sell it. -->
         <div
             v-if="!over && stage === 'off' && !fighting"
-            class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-700 bg-slate-950/95 px-3 py-2 backdrop-blur lg:hidden"
-            data-testid="mobile-bar"
+            class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-700 bg-slate-950/95 backdrop-blur"
+            :class="drag ? 'ring-2 ring-inset ring-amber-300/70' : ''"
+            data-testid="action-bar"
+            data-sell-zone
         >
-            <p v-if="selectedUnit" class="mb-1 flex items-center justify-between gap-2 text-xs text-slate-200">
-                <span class="min-w-0 truncate"
-                    ><strong>{{ name(selectedUnit.unit) }}</strong> <span class="text-amber-300">{{ starText(selectedUnit.star) }}</span> ·
-                    {{ units[selectedUnit.unit].stats.hp }} hp · {{ units[selectedUnit.unit].stats.attack }} atk</span
-                >
-                <button
-                    type="button"
-                    class="shrink-0 rounded-sm border border-slate-600 px-2 py-0.5 uppercase"
-                    @click="selected && send({ type: 'sell', from: selected }, { after: clear })"
-                >
-                    Sell · {{ sellValue }}
-                </button>
-            </p>
-            <div class="flex items-center gap-2">
-                <span class="hud-num text-lg text-amber-300" aria-label="Gold">{{ run.gold }}g</span>
-                <button
-                    type="button"
-                    class="rounded-sm border border-amber-300 px-3 py-2 text-xs font-bold uppercase text-amber-200 disabled:opacity-40"
-                    :disabled="busy || fighting || !!run.offer || !!run.event"
-                    @click="shopOpen = true"
-                >
-                    Shop
-                </button>
-                <button
-                    type="button"
-                    class="rounded-sm border border-slate-600 px-3 py-2 text-xs font-bold uppercase text-slate-200"
-                    data-testid="mobile-stats"
-                    @click="statsOpen = true"
-                >
-                    Stats
-                </button>
-                <button
-                    type="button"
-                    class="ml-auto rounded-sm bg-fuchsia-400 px-5 py-2 text-sm font-bold uppercase text-slate-950 disabled:opacity-40"
-                    :disabled="busy || fighting || !!run.offer || !!run.event || surplus > 0"
-                    @click="ready"
-                >
-                    {{ surplus > 0 ? `Bench ${surplus}` : 'Fight' }}
-                </button>
+            <div class="mx-auto max-w-[90rem] px-3 py-2 sm:px-4">
+                <ShopDialog
+                    v-if="shopOpen && wide && !run.offer && !run.event"
+                    docked
+                    :run="run"
+                    :units="units"
+                    :trait-info="traitInfo"
+                    :over="over"
+                    class="mb-2"
+                    @close="shopOpen = false"
+                    @inspect="(unit) => (inspecting = unit)"
+                    @buy="(slot) => send({ type: 'buy', slot })"
+                    @reroll="send({ type: 'reroll' })"
+                    @lock="send({ type: 'lock_shop' })"
+                    @xp="send({ type: 'buy_xp' })"
+                />
+                <p v-if="drag" class="mb-1 text-center text-xs font-bold uppercase tracking-wider text-amber-200">Drop here to sell</p>
+                <p v-else-if="selectedUnit" class="mb-1 flex items-center justify-between gap-2 text-xs text-slate-200" data-testid="selected-line">
+                    <span class="min-w-0 truncate"
+                        ><strong>{{ name(selectedUnit.unit) }}</strong> <span class="text-amber-300">{{ starText(selectedUnit.star) }}</span> ·
+                        {{ units[selectedUnit.unit].stats.hp }} hp · {{ units[selectedUnit.unit].stats.attack }} atk</span
+                    >
+                    <span class="hidden text-slate-400 lg:inline">S sells · Esc lets go</span>
+                </p>
+                <div class="flex items-center gap-2">
+                    <span class="hud-num text-lg text-amber-300" aria-label="Gold">{{ run.gold }}g</span>
+                    <button
+                        type="button"
+                        class="rounded-sm border px-3 py-2 text-xs font-bold uppercase disabled:opacity-40 sm:text-sm"
+                        :class="
+                            shopOpen && wide ? 'border-amber-300 bg-amber-300 text-slate-950' : 'border-amber-300 text-amber-200 hover:bg-slate-800'
+                        "
+                        :disabled="busy || !!run.offer || !!run.event"
+                        :aria-pressed="wide ? shopOpen : undefined"
+                        data-testid="open-shop"
+                        @click="shopOpen = !shopOpen"
+                    >
+                        Shop<span class="hidden sm:inline"> · B</span>
+                    </button>
+                    <button
+                        type="button"
+                        class="rounded-sm border border-slate-600 px-3 py-2 text-xs font-bold uppercase text-slate-200 hover:bg-slate-800 sm:text-sm"
+                        data-testid="open-stats"
+                        @click="statsOpen = true"
+                    >
+                        Stats
+                    </button>
+                    <button
+                        type="button"
+                        class="rounded-sm border border-slate-600 px-3 py-2 text-xs font-bold uppercase text-slate-200 hover:bg-slate-800 disabled:opacity-40 sm:text-sm"
+                        :disabled="!selectedUnit || busy"
+                        data-testid="sell"
+                        @click="selected && send({ type: 'sell', from: selected }, { after: clear })"
+                    >
+                        Sell{{ selectedUnit ? ` · ${sellValue}g` : '' }}
+                    </button>
+                    <button
+                        v-if="run.history.length"
+                        type="button"
+                        class="hidden text-sm text-slate-300 underline hover:text-cyan-300 sm:inline"
+                        @click="watchAgain"
+                    >
+                        Watch last fight
+                    </button>
+                    <span class="ml-auto hidden text-xs text-slate-400 xl:inline">Shift+F fights</span>
+                    <button
+                        type="button"
+                        class="ml-auto rounded-sm bg-fuchsia-400 px-6 py-2 text-sm font-bold uppercase tracking-wide text-slate-950 hover:bg-fuchsia-300 disabled:opacity-40 xl:ml-0"
+                        :disabled="busy || !!run.offer || !!run.event || surplus > 0"
+                        :title="surplus ? `Bench ${surplus} unit${surplus === 1 ? '' : 's'} first` : undefined"
+                        data-testid="ready"
+                        @click="ready"
+                    >
+                        {{ surplus > 0 ? `Bench ${surplus}` : 'Fight' }}
+                    </button>
+                </div>
             </div>
         </div>
     </SiteLayout>

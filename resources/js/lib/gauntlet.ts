@@ -16,6 +16,21 @@ export const TIER_TEXT: Record<number, string> = {
     5: 'text-amber-300',
 };
 
+/** The table's strength, by colour (always shown with its name too). */
+export const DIFFICULTY_TEXT: Record<'easy' | 'normal' | 'hard', string> = {
+    easy: 'text-emerald-300',
+    normal: 'text-sky-300',
+    hard: 'text-rose-300',
+};
+
+export const DIFFICULTY_SHORT: Record<'easy' | 'normal' | 'hard', string> = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+
+export const DIFFICULTY_LABEL: Record<'easy' | 'normal' | 'hard', string> = {
+    easy: 'Easy: the others earn less than you',
+    normal: 'Normal: the others earn what you do',
+    hard: 'Hard: the others earn more and all chase merges',
+};
+
 const BUFF_LABELS: Record<string, string> = { hp_pct: 'health', attack_pct: 'attack', attack_speed_pct: 'attack speed' };
 
 /** "+30% attack, +10% health" */

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { DIFFICULTY_TEXT } from '@/lib/gauntlet';
+import type { Difficulty } from '@/types/gauntlet';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 
@@ -31,6 +33,7 @@ defineProps<{
         relicChoices: number;
         skipGold: number;
         players: number;
+        difficulties: Record<Difficulty, { income_penalty: number; stars_pct: number }>;
         augmentRounds: number[];
         bossDrops: number;
         knockoutDrops: number;
@@ -152,12 +155,23 @@ const slotTitle: Record<string, string> = { weapon: 'Weapons', armor: 'Armor', a
                 <h2 class="text-2xl font-bold uppercase tracking-wide">The table</h2>
                 <ul class="list-disc space-y-1 pl-5 text-slate-300">
                     <li>
-                        {{ rules.players }} players sit at the table: you, other players' saved runs, and made-up players who each play a real run of
+                        {{ rules.players }} players sit at the table: you and {{ rules.players - 1 }} rival companies who each play a real run of
                         their own (they shop, level up and merge like you).
+                        <Link :href="route('lore')" class="text-fuchsia-300 underline">The world</Link>
                     </li>
-                    <li>
-                        In the story, the saved runs are the Galaxy Entertainment Network's archive: real companies' past formations, replayed as
-                        holo-sims. <Link :href="route('lore')" class="text-fuchsia-300 underline">The world</Link>
+                    <li data-testid="rules-difficulty">
+                        <strong>Choose the table when you start.</strong>
+                        <span v-for="(d, key) in rules.difficulties" :key="key" class="block">
+                            <span class="capitalize" :class="DIFFICULTY_TEXT[key]">{{ key }}</span>: the others earn
+                            {{
+                                d.income_penalty > 0
+                                    ? `${d.income_penalty} gold less than you`
+                                    : d.income_penalty < 0
+                                      ? `${-d.income_penalty} gold more than you`
+                                      : 'what you do'
+                            }}
+                            a round, and {{ d.stars_pct >= 100 ? 'all' : `about ${d.stars_pct}% of them` }} play for merges.
+                        </span>
                     </li>
                     <li>
                         <strong>Everyone draws from one pool.</strong> Each unit has a limited number of copies. A copy in someone's shop or on their

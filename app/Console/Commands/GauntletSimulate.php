@@ -18,6 +18,8 @@ class GauntletSimulate extends Command
         {--bot=basic : How well the shop bot plays: basic, stars (plays for merges), economy (plays for interest and levels), smart (tests swaps against made-up opponents: fair, slow) or oracle (rehearses the real fight and rearranges: a ceiling, slow)}
         {--only= : With --picks, give every run this pick, or these picks separated by commas (like commander:graviton or coach:saboteur,sponsor:helix-dynamics) and cycle the other two kinds, so picks are compared on the same seeds}
         {--solo : Play one opponent a round as before, with no table of eight}
+        {--difficulty=normal : The table: easy, normal or hard (Rules::DIFFICULTIES)}
+        {--table= : A table of your own instead, for tuning: {"income_penalty":1,"stars_pct":60}}
         {--picks : Give each run a Commander, Coach and Sponsor (cycling through them all) and report how each does}';
 
     protected $description = 'Play full auto-battler runs with the shop bot and report how far it gets and how each unit and trait does (JSON)';
@@ -51,7 +53,8 @@ class GauntletSimulate extends Command
                     $picks[$kind] = $id;
                 }
             }
-            $run = RunEngine::start($first + $n, $registry, $picks, lobby: ! $this->option('solo'));
+            $table = $this->option('table') ? json_decode((string) $this->option('table'), true, flags: JSON_THROW_ON_ERROR) : null;
+            $run = RunEngine::start($first + $n, $registry, $picks, lobby: ! $this->option('solo'), difficulty: $table ?? (string) $this->option('difficulty'));
             $bot = new RunBotDriver($registry, (string) $this->option('bot'));
             for ($guard = 0; ! $run->isFinished() && $guard < Rules::MAX_ROUNDS + 5; $guard++) {
                 $bot->act($run);

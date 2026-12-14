@@ -3,13 +3,26 @@ import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
 import { starText, TIER_BORDER, TIER_TEXT } from '@/lib/gauntlet';
 import type { PickInfo, RunState, UnitInfo } from '@/types/gauntlet';
 import { Link, router } from '@inertiajs/vue3';
-import { computed } from 'vue';
-const props = defineProps<{ run: RunState; units: Record<string, UnitInfo>; team: { title: string; pick?: PickInfo }[] }>();
+import { computed, ref } from 'vue';
+const props = defineProps<{ run: RunState; uuid: string; units: Record<string, UnitInfo>; team: { title: string; pick?: PickInfo }[] }>();
 defineEmits<{ watchAgain: []; stats: [] }>();
 const name = (id: string) => props.units[id]?.name ?? id;
 const finalBoard = computed(() => Object.values(props.run.board));
 /** The same team, a fresh run. */
-const again = () => props.run.picks && router.post(route('gauntlet.runs.start'), { ...props.run.picks });
+const again = () =>
+    props.run.picks && router.post(route('gauntlet.runs.start'), { ...props.run.picks, difficulty: props.run.difficulty ?? undefined });
+/** The finished run as data (`RunReport`), for asking why it went the way it did: copied, or opened where copying is not allowed. */
+const reportUrl = computed(() => route('gauntlet.runs.report', props.uuid));
+const copied = ref(false);
+async function copyReport() {
+    try {
+        await navigator.clipboard.writeText(reportUrl.value);
+        copied.value = true;
+        setTimeout(() => (copied.value = false), 2500);
+    } catch {
+        window.open(reportUrl.value, '_blank', 'noopener');
+    }
+}
 </script>
 
 <template>
@@ -73,7 +86,17 @@ const again = () => props.run.picks && router.post(route('gauntlet.runs.start'),
             >
                 Unit stats
             </button>
+            <button
+                type="button"
+                class="rounded-sm border border-slate-600 px-4 py-1.5 text-sm uppercase hover:bg-slate-800"
+                data-testid="copy-report"
+                :data-report="reportUrl"
+                @click="copyReport"
+            >
+                {{ copied ? 'Link copied' : 'Copy run report' }}
+            </button>
             <Link :href="route('gauntlet.leaderboard')" class="text-sm text-slate-300 underline hover:text-fuchsia-300">Best runs</Link>
         </div>
+        <p class="sr-only" aria-live="polite">{{ copied ? 'Run report link copied' : '' }}</p>
     </div>
 </template>

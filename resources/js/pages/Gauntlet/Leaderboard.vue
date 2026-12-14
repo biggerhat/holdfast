@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import SiteLayout from '@/components/site/SiteLayout.vue';
+import { DIFFICULTY_TEXT } from '@/lib/gauntlet';
 import { Head, Link } from '@inertiajs/vue3';
 
 defineProps<{
     rows: {
         name: string;
+        difficulty: 'easy' | 'normal' | 'hard';
         rounds: number;
         won: boolean;
         hp: number;
@@ -22,7 +24,10 @@ defineProps<{
         <div class="mx-auto max-w-4xl space-y-6 px-4 py-10">
             <header>
                 <h1 class="text-3xl font-bold uppercase tracking-wider">Best runs</h1>
-                <p class="mt-2 text-slate-400">A run that lasted all thirty rounds beats any that fell, then more rounds, then more health left.</p>
+                <p class="mt-2 text-slate-400">
+                    A run that won its table beats any that fell, and a win on a harder table beats one on an easier; then more rounds, then more
+                    health left.
+                </p>
             </header>
             <p v-if="!rows.length" class="text-slate-400" data-testid="empty">No run has finished yet.</p>
             <div v-else class="overflow-x-auto">
@@ -31,6 +36,7 @@ defineProps<{
                         <tr>
                             <th class="py-2 pr-3">#</th>
                             <th class="pr-3">Player</th>
+                            <th class="pr-3">Table</th>
                             <th class="pr-3">Result</th>
                             <th class="pr-3 text-right">Health left</th>
                             <th>Team</th>
@@ -48,6 +54,7 @@ defineProps<{
                                 >
                                 <template v-else>{{ r.name }}</template>
                             </td>
+                            <td class="pr-3 capitalize" :class="DIFFICULTY_TEXT[r.difficulty]" data-testid="difficulty">{{ r.difficulty }}</td>
                             <td class="pr-3" :class="r.won ? 'text-emerald-300' : 'text-slate-300'">
                                 {{ r.won ? 'Won all rounds' : `Out in round ${r.rounds}` }}
                             </td>

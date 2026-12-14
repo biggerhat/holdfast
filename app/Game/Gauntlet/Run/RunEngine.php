@@ -124,6 +124,12 @@ final class RunEngine implements GameEngine
     /** Rerolls the Coach still gives this round. */
     public int $freeRerolls = 0;
 
+    /** How strong the table is (`Rules::DIFFICULTIES`), or null for a run saved before there was a choice. */
+    public ?string $difficulty = null;
+
+    /** For a rival's own run: the gold it earns less each round than a player would. */
+    private int $incomePenalty = Rules::RIVAL_INCOME_PENALTY;
+
     private static ?Picks $catalogue = null;
 
     /** Events for the site's own records (a snapshot for the ghosts): sent to no player and kept out of the log. */
@@ -139,8 +145,12 @@ final class RunEngine implements GameEngine
         $this->bench = array_fill(0, Rules::BENCH_SIZE, null);
     }
 
-    /** @param  ?array{commander: string, coach: string, sponsor: string}  $picks */
-    public static function start(int $seed, ?UnitRegistry $registry = null, ?array $picks = null, ?OpponentSource $source = null, bool $lobby = false, ?int $rating = null): self
+    /**
+     * @param  ?array{commander: string, coach: string, sponsor: string}  $picks
+     * @param  string|array{income_penalty: int, stars_pct: int}|null  $difficulty  a level of `Rules::DIFFICULTIES`, or a table of
+     *                                                                              its own (the simulator's, for tuning)
+     */
+    public static function start(int $seed, ?UnitRegistry $registry = null, ?array $picks = null, ?OpponentSource $source = null, bool $lobby = false, ?int $rating = null, string|array|null $difficulty = null): self
     {
         $registry ??= UnitRegistry::default();
         $run = new self($seed, Pool::full($registry), $registry);
@@ -155,11 +165,19 @@ final class RunEngine implements GameEngine
             // the table is seven made-up players shopping from the run's own pool; saved runs no longer take seats (they
             // did not share the pool, and a player's own old runs came back at them). Lobby still plays a run saved with them.
             $run->rivals = Lobby::create($seed, null, $commanders, $rating);
-            // every made-up rival plays a run of its own, from the same pool of copies as the player
+            $difficulty ??= Rules::DEFAULT_DIFFICULTY;
+            $run->difficulty = is_array($difficulty) ? 'custom' : $difficulty;
+            $table = is_array($difficulty) ? $difficulty : Rules::DIFFICULTIES[$difficulty] ?? throw new \InvalidArgumentException("Unknown difficulty {$difficulty}.");
+            // every made-up rival plays a run of its own, from the same pool of copies as the player; the strongest of them
+            // (by scale) are the ones that play for merges
+            $byScale = array_column($run->rivals, 'scale', 'id');
+            arsort($byScale);
+            $merging = array_slice(array_keys($byScale), 0, (int) round(count($byScale) * $table['stars_pct'] / 100));
             foreach ($run->rivals as $i => $r) {
                 if ($r['kind'] === 'bot') {
                     $run->engines[$r['id']] = self::rival($r['seed'], $registry, $run->pool, $run->picksFor($r), $run->modifier);
-                    $run->rivals[$i]['skill'] = $r['scale'] >= self::STARS_FROM_SCALE ? 'stars' : 'basic';
+                    $run->engines[$r['id']]->incomePenalty = $table['income_penalty'];
+                    $run->rivals[$i]['skill'] = in_array($r['id'], $merging, true) ? 'stars' : 'basic';
                     $run->saveEngine($r['id']);
                 }
             }
@@ -168,9 +186,6 @@ final class RunEngine implements GameEngine
 
         return $run;
     }
-
-    /** A rival with this scale (percent) or more plays for merges, as the best bot does; the rest shop plainly. */
-    private const STARS_FROM_SCALE = 120;
 
     /** Most actions a rival may take shopping in a round. */
     private const RIVAL_ACTIONS = 60;
@@ -285,7 +300,7 @@ final class RunEngine implements GameEngine
             false => min(-1, $this->streak - 1),
             default => $this->streak,
         };
-        $this->gold += max(0, Rules::BASE_INCOME + Rules::interest($this->gold, $this->maxInterest()) + Rules::streakBonus($this->streak) + ($won === true ? 1 : 0) - Rules::RIVAL_INCOME_PENALTY);
+        $this->gold += max(0, Rules::BASE_INCOME + Rules::interest($this->gold, $this->maxInterest()) + Rules::streakBonus($this->streak) + ($won === true ? 1 : 0) - $this->incomePenalty);
         $this->round++;
         $this->gainXp(Rules::XP_PER_ROUND);
         $this->beginRound();
@@ -1468,7 +1483,7 @@ final class RunEngine implements GameEngine
             'xp' => $this->xp, 'streak' => $this->streak, 'shop' => $this->shop, 'bench' => $this->bench, 'board' => $this->board, 'walls' => $this->walls,
             'pool' => $withPool ? $this->pool->toArray() : [], 'headless' => $this->headless, 'opponent' => $this->opponent, 'status' => $this->status, 'history' => $this->history,
             'picks' => $this->picks, 'free_rerolls' => $this->freeRerolls,
-            'relics' => $this->relics, 'offer' => $this->offer, 'event' => $this->event, 'rating' => $this->rating,
+            'relics' => $this->relics, 'offer' => $this->offer, 'event' => $this->event, 'rating' => $this->rating, 'difficulty' => $this->difficulty, 'income_penalty' => $this->incomePenalty,
             'stash' => $this->stash, 'item_draws' => $this->itemDraws, 'loot' => $this->loot, 'salvage' => $this->salvage, 'modifier' => $this->modifier, 'shop_locked' => $this->shopLocked, 'rivals' => $this->rivals, 'pairs' => $this->pairs, 'pending' => $this->pending, 'stats' => $this->stats, 'last_stats' => $this->lastStats, 'recent' => $this->recent, 'wins' => $this->wins, 'losses' => $this->losses, 'placement' => $this->placement,
         ];
     }
@@ -1488,6 +1503,8 @@ final class RunEngine implements GameEngine
         $run->relics = $d['relics'] ?? [];
         $run->offer = $d['offer'] ?? null;
         $run->rating = $d['rating'] ?? null;
+        $run->difficulty = $d['difficulty'] ?? null;
+        $run->incomePenalty = $d['income_penalty'] ?? Rules::RIVAL_INCOME_PENALTY;
         $run->event = $d['event'] ?? null;
         $run->stash = $d['stash'] ?? [];
         $run->itemDraws = $d['item_draws'] ?? 0;

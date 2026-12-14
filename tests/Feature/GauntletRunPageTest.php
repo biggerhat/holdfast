@@ -277,3 +277,15 @@ it('does not report a Holdfast game', function () {
     $game->update(['status' => Game::FINISHED]);
     $this->getJson(route('gauntlet.runs.report', $game))->assertNotFound();
 });
+
+it('starts a run at the chosen table, normal unless asked, and refuses a made-up one', function () {
+    $this->post(route('gauntlet.runs.start'), [...PICKS, 'difficulty' => 'hard']);
+    $game = Game::query()->where('game_type', Game::TYPE_GAUNTLET)->latest('id')->firstOrFail();
+    expect($game->state['difficulty'])->toBe('hard');
+    $seat = $game->seats()->first();
+    holding($game, $seat->token)->get(route('gauntlet.runs.show', $game))->assertInertia(fn (Assert $p) => $p->where('run.difficulty', 'hard'));
+
+    [$plain] = newRun();
+    expect($plain->state['difficulty'])->toBe('normal');
+    $this->post(route('gauntlet.runs.start'), [...PICKS, 'difficulty' => 'brutal'])->assertSessionHasErrors('difficulty');
+});

@@ -1,6 +1,64 @@
 [
     {
         "date": "2026-12-14",
+        "title": "A cleaner Gauntlet screen",
+        "summary": "Board, bench, shop and the buttons you need, all on one screen.",
+        "items": [
+            {
+                "tag": "Screen",
+                "text": "On a computer the shop docks along the bottom of the screen instead of covering the board, so you can buy and place without closing it. Drag a unit onto the shop (or the bar under it) to sell it."
+            },
+            {
+                "tag": "Screen",
+                "text": "Traits and items sit in a column left of the board, the standings and your team on the right, and the board sizes itself so the board, the bench and the Fight button fit on one screen."
+            },
+            {
+                "tag": "Screen",
+                "text": "Gold, Shop, Stats, Sell and Fight sit in one bar along the bottom on every screen; the run's round, health, gold and level fit on one line above the board."
+            },
+            {
+                "tag": "Screen",
+                "text": "Shop cards are shorter (the i button still opens the whole card), and on a phone the shop opens as a sheet from the bottom with the board still showing above it."
+            },
+            {
+                "tag": "Screen",
+                "text": "Damage numbers in a fight fan out instead of piling up, ordinary hits are smaller and crits stand out."
+            },
+            {
+                "tag": "Screen",
+                "text": "The start page keeps Continue your last run at the top, and its start bar fits on one line (two on a phone)."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-14",
+        "title": "Choose your table",
+        "summary": "Pick how strong the other seven players are, and share a finished run with one click.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Choose the table when you start a run: Easy (the others earn 2 gold less a round than you; the old table), Normal (they earn what you do) or Hard (they earn a gold more and all of them play for merges). Normal is the default."
+            },
+            {
+                "tag": "Balance",
+                "text": "Commanders evened out at the new Normal table: Shade units attack 10% faster (was 15%) and dodge 6% (was 10%); Graviton units get 50% more health and attack (was 30%); Bounty Hunter units get 22% more health, hit 28% harder and crit 15% more (was 10% harder, 10% crit); Aeronaut units hit 10% harder and attack 7% faster (was 6% and 3%)."
+            },
+            {
+                "tag": "Screen",
+                "text": "The standings show which table you are at, and Best runs ranks a win on a harder table above one on an easier."
+            },
+            {
+                "tag": "Screen",
+                "text": "When a run ends, Copy run report puts a link to the whole run (every round's boards and results) on your clipboard."
+            },
+            {
+                "tag": "Screen",
+                "text": "\"Your boards against other runs\" is gone: saved runs no longer sit at the table, so nothing meets them."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-14",
         "title": "A real table",
         "summary": "You now meet different players round to round, and everyone at the table shops from the same pool you do.",
         "items": [

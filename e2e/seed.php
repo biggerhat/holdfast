@@ -1,5 +1,8 @@
 <?php
 
+use App\Game\Gauntlet\Run\RunBotDriver;
+use App\Game\Gauntlet\Run\RunEngine;
+use App\Game\Gauntlet\UnitRegistry;
 use App\Models\Game;
 use Illuminate\Contracts\Console\Kernel;
 
@@ -35,6 +38,20 @@ if ($scenario === 'gauntlet-stash') {
     $state['loot'][] = ['from' => 'Ironhide', 'items' => ['plasma-blade'], 'sold' => []];
     $game->update(['state' => $state, 'version' => $game->version + 1]);
     echo "seeded {$scenario}\n";
+    exit(0);
+}
+// a Gauntlet run played on by the bot to round 12 (a full board and bench, relics, a stash): for looking at a run in full
+if ($scenario === 'gauntlet-midrun') {
+    $game = Game::where('uuid', $uuid)->firstOrFail();
+    $run = RunEngine::fromArray($game->state);
+    $bot = new RunBotDriver(UnitRegistry::default(), 'stars');
+    for ($guard = 0; $run->round < 12 && ! $run->isFinished() && $guard < 40; $guard++) {
+        $bot->act($run);
+    }
+    $state = $run->toArray();
+    $state['stash'] = [...$state['stash'], 'plasma-blade', 'plate-vest'];
+    $game->update(['state' => $state, 'version' => $game->version + 1]);
+    echo "seeded {$scenario} at round {$run->round}\n";
     exit(0);
 }
 if (! $uuid || ! isset($hands[$scenario])) {

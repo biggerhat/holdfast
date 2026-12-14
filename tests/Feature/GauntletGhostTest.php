@@ -10,7 +10,6 @@ use App\Models\GauntletGhost;
 use App\Models\GauntletResult;
 use App\Models\User;
 use App\Services\Game\GameService;
-use App\Services\Game\SeatResolver;
 use App\Services\Gauntlet\GhostBook;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -130,13 +129,17 @@ it('records how a run ended and ranks the best first', function () {
     app(GameService::class)->act($game, $seat, ['type' => 'ready']);
 
     $result = GauntletResult::query()->where('game_id', $game->id)->sole();
-    expect($result->won)->toBeFalse()->and($result->rounds)->toBe(2)->and($result->hp)->toBe(0)->and($result->picks)->toBe(TEAM);
+    expect($result->won)->toBeFalse()->and($result->rounds)->toBe(2)->and($result->hp)->toBe(0)->and($result->picks)->toBe(TEAM)->and($result->difficulty)->toBe('normal');
 
     GauntletResult::create(['game_id' => ghostRow()->game_id, 'name' => 'Champion', 'rounds' => 30, 'won' => true, 'hp' => 12, 'picks' => TEAM]);
     GauntletResult::create(['game_id' => ghostRow()->game_id, 'name' => 'Close', 'rounds' => 29, 'won' => false, 'hp' => 0, 'picks' => TEAM]);
 
     $this->get(route('gauntlet.leaderboard'))->assertOk()->assertInertia(fn (Assert $p) => $p->component('Gauntlet/Leaderboard')->has('rows', 3)
-        ->where('rows.0.name', 'Champion')->where('rows.1.name', 'Close')->where('rows.0.commander', 'Juggernaut'));
+        ->where('rows.0.name', 'Champion')->where('rows.1.name', 'Close')->where('rows.0.commander', 'Juggernaut')->where('rows.0.difficulty', 'easy'));
+
+    // a win on a harder table ranks above a longer-lasting easy one
+    GauntletResult::create(['game_id' => ghostRow()->game_id, 'name' => 'Hard winner', 'rounds' => 22, 'won' => true, 'hp' => 3, 'picks' => TEAM, 'difficulty' => 'hard']);
+    $this->get(route('gauntlet.leaderboard'))->assertInertia(fn (Assert $p) => $p->where('rows.0.name', 'Hard winner')->where('rows.0.difficulty', 'hard')->where('rows.1.name', 'Champion'));
 });
 
 it('shows an empty leaderboard before any run is done', function () {
@@ -237,17 +240,4 @@ it('keeps the latest fight against a board for its owner to watch, and nobody el
         ->and($book->record($game)[0])->toMatchArray(['round' => 1, 'fights' => 1, 'wins' => 1, 'watch' => true])
         ->and($book->fightOf($game, 2))->toBeNull()
         ->and($book->fightOf(Game::query()->findOrFail($other->game_id), 1))->toBeNull();
-});
-
-it('hands a fight to the run page only when asked for, and only for its own run', function () {
-    [$game, $seat] = app(GameService::class)->startRun('Bo', null, 7, TEAM);
-    $mine = GauntletGhost::create(['game_id' => $game->id, 'seed' => 7, 'name' => 'Bo', 'round' => 1, 'power' => 3, 'units' => [['unit' => 'husk', 'hex' => '0,1', 'star' => 1]], 'walls' => [], 'picks' => TEAM]);
-    [$challenger] = app(GameService::class)->startRun('Cy', null, 8, TEAM);
-    app(GhostBook::class)->observe($challenger, [new Event('fight', ['round' => 1, 'opponent' => 'Bo', 'ghost' => $mine->id, 'winner' => 'a', 'damage' => 0, 'hp' => 40, 'walls' => [], 'setup' => [], 'events' => [['t' => 0, 'type' => 'end', 'winner' => 'a']]])]);
-    $this->get(route('gauntlet.runs.show', [$game, 'ghost_round' => 1]))->assertForbidden();
-    $holding = fn () => $this->withCookie(SeatResolver::cookieName($game), $seat->token);
-
-    $first = $holding()->get(route('gauntlet.runs.show', $game))->assertOk()->assertInertia(fn (Assert $page) => $page->where('ghostRecord.0.watch', true)->missing('ghostFight'));
-    $holding()->get(route('gauntlet.runs.show', [$game, 'ghost_round' => 1]), ['X-Inertia' => 'true', 'X-Inertia-Version' => $first->viewData('page')['version'], 'X-Inertia-Partial-Component' => 'Gauntlet/Run', 'X-Inertia-Partial-Data' => 'ghostFight'])
-        ->assertOk()->assertJsonPath('props.ghostFight.challenger', 'A guest')->assertJsonPath('props.ghostFight.winner', 'a');
 });
