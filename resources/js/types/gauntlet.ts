@@ -1,5 +1,7 @@
 import type { BattleEvent, SetupUnit } from '@/lib/replay';
 
+export type Difficulty = 'easy' | 'normal' | 'hard';
+
 export interface UnitStat {
     fights: number;
     damage: number;
@@ -111,6 +113,8 @@ export interface RunState {
     recent: RoundResult[];
     placement: number | null;
     playersLeft: number | null;
+    /** the table's strength, or null for a run from before there was a choice */
+    difficulty: Difficulty | null;
     /** this round's opponent is a boss: a fixed strong board that pays a relic */
     boss: { id: string; name: string; text: string; flavor?: string | null } | null;
     bossEvery: number;

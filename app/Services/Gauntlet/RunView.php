@@ -45,6 +45,7 @@ final class RunView
             'standings' => $run->rivals === [] ? [] : $run->standings(),
             'recent' => $run->recent,
             'placement' => $run->placement,
+            'difficulty' => $run->difficulty,
             'playersLeft' => $run->rivals === [] ? null : count($run->standing()) + ($run->status === 'lost' ? 0 : 1),
             'bossEvery' => Rules::BOSS_EVERY,
             'relics' => array_map(fn (string $id) => $this->relicView($id), $run->relics),

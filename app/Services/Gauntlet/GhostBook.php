@@ -123,7 +123,7 @@ final class GhostBook implements OpponentSource
             } elseif ($event->type === 'run_end') {
                 GauntletResult::query()->updateOrCreate(['game_id' => $game->id], [
                     'user_id' => $seat?->user_id, 'name' => $name, 'rounds' => $event->data['round'], 'won' => $event->data['status'] === 'won',
-                    'hp' => $event->data['hp'], 'picks' => $game->state['picks'] ?? null,
+                    'hp' => $event->data['hp'], 'picks' => $game->state['picks'] ?? null, 'difficulty' => $game->state['difficulty'] ?? null,
                 ]);
             }
         }

@@ -2,7 +2,7 @@
 import TraitIcon from '@/components/gauntlet/TraitIcon.vue';
 import StandingsTable from '@/components/gauntlet/StandingsTable.vue';
 import UnitCard from '@/components/gauntlet/UnitCard.vue';
-import { ROLE_LABEL, starText, tierText } from '@/lib/gauntlet';
+import { DIFFICULTY_TEXT, ROLE_LABEL, starText, tierText } from '@/lib/gauntlet';
 import type { Held, PickInfo, RunState, TraitInfo, UnitInfo } from '@/types/gauntlet';
 import { computed } from 'vue';
 const props = defineProps<{
@@ -12,12 +12,10 @@ const props = defineProps<{
     traitInfo: Record<string, TraitInfo>;
     picks: { commanders: PickInfo[]; coaches: PickInfo[]; sponsors: PickInfo[] };
     team: { title: string; pick?: PickInfo }[];
-    ghostRecord: { round: number; fights: number; wins: number; watch: boolean }[];
     over: boolean;
     /** a fight is on screen and has not shown its winner yet: the table must not give it away */
     hiddenResult?: boolean;
 }>();
-const emit = defineEmits<{ watchGhost: [round: number] }>();
 const traitNames = computed(() => Object.fromEntries(Object.entries(props.traitInfo).map(([id, t]) => [id, t.name])));
 const name = (id: string) => props.units[id]?.name ?? id;
 /** the traits units on the board carry (the list also names those only the bench would bring) */
@@ -39,6 +37,13 @@ const traitBonus = (id: string, reached: number, next: number | null) => {
         <section v-if="run.lobby && !hiddenResult" aria-label="Standings">
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">
                 Standings <span class="normal-case tracking-normal text-slate-300">· {{ run.playersLeft }} left</span>
+                <span
+                    v-if="run.difficulty"
+                    class="ml-1 normal-case tracking-normal"
+                    :class="DIFFICULTY_TEXT[run.difficulty]"
+                    data-testid="run-difficulty"
+                    >· {{ run.difficulty[0].toUpperCase() + run.difficulty.slice(1) }} table</span
+                >
             </h2>
             <StandingsTable class="mt-1" :standings="run.standings" :max-hp="run.maxHp" :facing="run.opponent" :round="run.round" />
             <ul v-if="run.recent.length" class="mt-2 space-y-0.5 text-xs text-slate-300" data-testid="recent">
@@ -75,23 +80,6 @@ const traitBonus = (id: string, reached: number, next: number | null) => {
                     <span v-if="t.title === 'Commander' && run.commanderRank < 2" class="block text-xs text-slate-400"
                         >Buffs grow by half at round 10 and double at round 20.</span
                     >
-                </li>
-            </ul>
-        </section>
-        <section v-if="ghostRecord.length" aria-label="Your boards against others">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Your boards against other runs</h2>
-            <ul class="mt-1 space-y-0.5 text-sm text-slate-300" data-testid="ghost-record">
-                <li v-for="g in ghostRecord" :key="g.round">
-                    Round {{ g.round }}: met {{ g.fights }} {{ g.fights === 1 ? 'time' : 'times' }}, won {{ g.wins }}
-                    <button
-                        v-if="g.watch"
-                        type="button"
-                        class="ml-1 rounded-sm border border-slate-600 px-1.5 text-xs uppercase hover:bg-slate-800"
-                        :data-ghost-watch="g.round"
-                        @click="emit('watchGhost', g.round)"
-                    >
-                        Watch the latest
-                    </button>
                 </li>
             </ul>
         </section>

@@ -123,6 +123,21 @@ final class Rules
      */
     public const RIVAL_INCOME_PENALTY = 2;
 
+    /**
+     * How strong the table is, chosen when a run starts: the gold each rival earns less than a player would, and the share
+     * of rivals (percent) that play for merges like the `stars` bot (the rest shop plainly). Runs saved before this keep the
+     * old table (the penalty above, and the rivals' scale deciding who plays for merges).
+     */
+    public const DIFFICULTIES = [
+        // measured (200 runs each, picks, the `stars` bot as the player): easy 72.5% of runs won, normal 39%, hard 28%
+        'easy' => ['income_penalty' => 2, 'stars_pct' => 30],
+        'normal' => ['income_penalty' => 0, 'stars_pct' => 60],
+        // a negative penalty is a bonus: hard rivals earn a gold more than the player
+        'hard' => ['income_penalty' => -1, 'stars_pct' => 100],
+    ];
+
+    public const DEFAULT_DIFFICULTY = 'normal';
+
     public const POOL_COPIES = [1 => 29, 2 => 22, 3 => 18, 4 => 12, 5 => 10];
 
     /**

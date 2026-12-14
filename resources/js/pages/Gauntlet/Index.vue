@@ -2,10 +2,11 @@
 import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
 import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
-import { TIER_TEXT } from '@/lib/gauntlet';
+import { DIFFICULTY_LABEL, TIER_TEXT } from '@/lib/gauntlet';
 import { SEAT_COLOURS } from '@/types/game';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { computed, reactive, ref } from 'vue';
+import type { Difficulty } from '@/types/gauntlet';
+import { computed, reactive, ref, watch } from 'vue';
 
 interface Pick {
     id: string;
@@ -22,6 +23,10 @@ const props = defineProps<{
 
 const random = (list: Pick[]) => list[Math.floor(Math.random() * list.length)].id;
 const turnHours = ref(0);
+// the table's strength, remembered between runs on this device
+const saved = typeof localStorage === 'undefined' ? null : localStorage.getItem('gauntlet-difficulty');
+const difficulty = ref<Difficulty>(saved === 'easy' || saved === 'hard' ? saved : 'normal');
+watch(difficulty, (d) => localStorage.setItem('gauntlet-difficulty', d));
 const chosen = reactive({ commander: random(props.picks.commanders), coach: random(props.picks.coaches), sponsor: random(props.picks.sponsors) });
 const groups = computed(() => [
     {
@@ -39,7 +44,7 @@ const shuffle = () => {
     chosen.sponsor = random(props.picks.sponsors);
 };
 const nameOf = (kind: 'commanders' | 'coaches' | 'sponsors', id: string) => props.picks[kind].find((p) => p.id === id)?.name ?? id;
-const start = () => router.post(route('gauntlet.runs.start'), { ...chosen, turn_hours: turnHours.value });
+const start = () => router.post(route('gauntlet.runs.start'), { ...chosen, turn_hours: turnHours.value, difficulty: difficulty.value });
 </script>
 
 <template>
@@ -122,6 +127,12 @@ const start = () => router.post(route('gauntlet.runs.start'), { ...chosen, turn_
                     <span class="text-slate-400">Your team:</span>
                     {{ nameOf('commanders', chosen.commander) }} · {{ nameOf('coaches', chosen.coach) }} · {{ nameOf('sponsors', chosen.sponsor) }}
                 </p>
+                <label class="text-sm text-slate-300">
+                    <span class="sr-only sm:not-sr-only">Table</span>
+                    <select v-model="difficulty" class="ml-2 rounded-sm border border-slate-600 bg-slate-900 px-2 py-1" data-testid="difficulty">
+                        <option v-for="(label, key) in DIFFICULTY_LABEL" :key="key" :value="key">{{ label }}</option>
+                    </select>
+                </label>
                 <label class="text-sm text-slate-300">
                     <span class="sr-only sm:not-sr-only">Pace</span>
                     <select v-model.number="turnHours" class="ml-2 rounded-sm border border-slate-600 bg-slate-900 px-2 py-1" data-testid="pace">

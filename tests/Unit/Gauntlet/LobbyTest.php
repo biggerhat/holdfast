@@ -329,3 +329,37 @@ it('drops an item for the rival the player knocks out of the run, and gives riva
     $loot = collect($events)->firstWhere('type', 'loot');
     expect($loot)->not->toBeNull()->and($loot->data['from'])->toBe(Lobby::label($run->rivals[$partner - 1]))->and($run->stash)->toHaveCount(Rules::KNOCKOUT_DROPS);
 });
+
+it('sets the table by difficulty: what the rivals earn and how many play for merges, and keeps it when saved', function () {
+    $table = fn (string $d) => RunEngine::start(5, null, LOBBY_PICKS, lobby: true, difficulty: $d);
+    $easy = $table('easy');
+    $hard = $table('hard');
+    $merging = fn (RunEngine $run) => collect($run->rivals)->where('skill', 'stars')->count();
+    expect($easy->difficulty)->toBe('easy')->and($merging($easy))->toBe(2)->and($merging($hard))->toBe(7)
+        ->and($easy->rivals[0]['engine']['income_penalty'])->toBe(Rules::DIFFICULTIES['easy']['income_penalty'])
+        ->and($hard->rivals[0]['engine']['income_penalty'])->toBe(Rules::DIFFICULTIES['hard']['income_penalty'])
+        ->and(RunEngine::fromArray($hard->toArray())->difficulty)->toBe('hard')
+        ->and(lobbyRun()->difficulty)->toBe(Rules::DEFAULT_DIFFICULTY);
+
+    // a rival on a hard table ends the round with more gold than one on an easy table, everything else equal
+    $gold = function (string $d) {
+        $run = RunEngine::start(5, null, LOBBY_PICKS, lobby: true, difficulty: ['income_penalty' => Rules::DIFFICULTIES[$d]['income_penalty'], 'stars_pct' => 0]);
+        $run->act(RunEngine::SEAT, ['type' => 'ready']);
+
+        return array_sum(array_map(fn (array $r) => $r['engine']['gold'] + count(array_filter($r['engine']['bench'])) + count($r['engine']['board']), $run->rivals));
+    };
+    expect($gold('hard'))->toBeGreaterThan($gold('easy'));
+    expect(fn () => RunEngine::start(5, null, LOBBY_PICKS, lobby: true, difficulty: 'brutal'))->toThrow(InvalidArgumentException::class);
+});
+
+it('still plays a run saved before there was a choice of table, with the old rival pay', function () {
+    $state = lobbyRun()->toArray();
+    unset($state['difficulty']);
+    foreach ($state['rivals'] as $i => $r) {
+        unset($state['rivals'][$i]['engine']['income_penalty'], $state['rivals'][$i]['engine']['difficulty']);
+    }
+    $run = RunEngine::fromArray($state);
+    expect($run->difficulty)->toBeNull();
+    $run->act(RunEngine::SEAT, ['type' => 'ready']);
+    expect($run->round)->toBe(2)->and($run->rivals[0]['engine']['income_penalty'])->toBe(Rules::RIVAL_INCOME_PENALTY);
+});

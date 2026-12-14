@@ -89,6 +89,7 @@
 - Boss rounds and relics (`Run/Relics.php`, `resources/game/gauntlet/relics.json` and `bosses.json`): every 5th round is a boss (a beast leading a normal made-up board, the boss's `bonus` on every unit, never a ghost); beating it offers three relics (`relic`/`skip_relic` actions, `RunEngine::$offer` blocks `ready` until answered). A relic is a Coach-style `bonus` and/or `enemy` block. `RelicDialog.vue` shows the offer after the fight is left, before the shop opens. Details and numbers: `docs/AUTOBATTLER.md`.
 
 - Run reports: `GET /gauntlet/runs/{uuid}/report` (`RunReport`) returns a finished run as JSON (seed, picks, every round's two boards and unit ledger, end state; never rival names, never a run still going), and `GET /gauntlet/runs/recent` lists the latest finished runs with their report links. Use them to look into a reported run from the hosted site.
+- **Difficulty**: a run picks its table (`Rules::DIFFICULTIES`: rival income penalty and share playing for merges; default normal), shown in the standings, kept on results and ranked on the leaderboard. Tune with `gauntlet:simulate --difficulty` or `--table`, using `--bot=stars` as the player. The run-over panel has "Copy run report".
 - Seeded shuffles sort by `Rand::key` (xxh3), never `crc32` (linear: it kept the same order across rounds and seeds). The table is seven pool-sharing bots; saved runs no longer take seats.
 - The Gauntlet table: eight players (you, saved-run rivals, bots), health and placement, `Run/Lobby.php`; see `docs/AUTOBATTLER.md` ("The table").
 

@@ -15,10 +15,11 @@
         {
             "id": "marksman",
             "name": "Bounty Hunter",
-            "text": "Bounty Hunter units hit 10% harder and crit 10% more often; everyone hits 5% harder.",
+            "text": "Bounty Hunter units get 22% more health, hit 28% harder and crit 15% more often; everyone hits 5% harder.",
             "theme": {
-                "attack_pct": 10,
-                "crit_pct": 10
+                "attack_pct": 28,
+                "crit_pct": 15,
+                "hp_pct": 22
             },
             "all": {
                 "attack_pct": 5
@@ -27,10 +28,10 @@
         {
             "id": "shade",
             "name": "Shade",
-            "text": "Shade units attack 15% faster and dodge 10% of attacks; everyone attacks 5% faster.",
+            "text": "Shade units attack 10% faster and dodge 6% of attacks; everyone attacks 5% faster.",
             "theme": {
-                "attack_speed_pct": 15,
-                "evade_pct": 10
+                "attack_speed_pct": 10,
+                "evade_pct": 6
             },
             "all": {
                 "attack_speed_pct": 5
@@ -39,10 +40,10 @@
         {
             "id": "graviton",
             "name": "Graviton",
-            "text": "Graviton units get 30% more health and attack and start with 20 Energy; everyone gets 5% more health.",
+            "text": "Graviton units get 50% more health and attack and start with 20 Energy; everyone gets 5% more health.",
             "theme": {
-                "hp_pct": 30,
-                "attack_pct": 30,
+                "hp_pct": 50,
+                "attack_pct": 50,
                 "opening_energy": 20
             },
             "all": {
@@ -91,10 +92,10 @@
         {
             "id": "aeronaut",
             "name": "Aeronaut",
-            "text": "Aeronaut units hit 6% harder, attack 3% faster, and open the fight 8% faster for five seconds.",
+            "text": "Aeronaut units hit 10% harder, attack 7% faster, and open the fight 8% faster for five seconds.",
             "theme": {
-                "attack_pct": 6,
-                "attack_speed_pct": 3,
+                "attack_pct": 10,
+                "attack_speed_pct": 7,
                 "opening_haste": 8
             },
             "all": {}

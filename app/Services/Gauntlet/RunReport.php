@@ -31,6 +31,7 @@ class RunReport
             'finished_at' => $game->updated_at?->toIso8601String(),
             'seed' => $state['seed'],
             'status' => $state['status'],
+            'difficulty' => $state['difficulty'] ?? null,
             'placement' => $state['placement'],
             'round' => $state['round'],
             'hp' => $state['hp'],
@@ -74,7 +75,7 @@ class RunReport
             ->map(function (Game $game) {
                 $s = $game->state;
 
-                return ['uuid' => $game->uuid, 'finished_at' => $game->updated_at?->toIso8601String(), 'status' => $s['status'] ?? null, 'round' => $s['round'] ?? null,
+                return ['uuid' => $game->uuid, 'finished_at' => $game->updated_at?->toIso8601String(), 'status' => $s['status'] ?? null, 'round' => $s['round'] ?? null, 'difficulty' => $s['difficulty'] ?? null,
                     'placement' => $s['placement'] ?? null, 'picks' => $s['picks'] ?? null, 'report' => route('gauntlet.runs.report', $game)];
             })->values()->all();
     }

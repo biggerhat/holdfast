@@ -27,11 +27,15 @@ class GauntletController extends Controller
     public function leaderboard(Picks $picks): Response
     {
         $name = fn (string $kind, ?string $id) => $id ? ($picks->find($kind, $id)['name'] ?? null) : null;
-        $rows = GauntletResult::query()->orderByDesc('won')->orderByDesc('rounds')->orderByDesc('hp')->orderBy('id')->limit(25)->get();
+        // wins first, a win on a harder table above one on an easier (runs from before there was a choice count as easy: it
+        // was the table they had); then the rounds a run lasted, the table again, and health
+        $table = "case difficulty when 'hard' then 3 when 'normal' then 2 else 1 end";
+        $rows = GauntletResult::query()->orderByDesc('won')->orderByRaw("case when won then {$table} else 0 end desc")
+            ->orderByDesc('rounds')->orderByRaw("{$table} desc")->orderByDesc('hp')->orderBy('id')->limit(25)->get();
 
         return Inertia::render('Gauntlet/Leaderboard', [
             'rows' => $rows->map(fn (GauntletResult $r) => [
-                'name' => $r->name, 'rounds' => $r->rounds, 'won' => $r->won, 'hp' => $r->hp, 'userId' => $r->user_id,
+                'name' => $r->name, 'difficulty' => $r->difficulty ?? 'easy', 'rounds' => $r->rounds, 'won' => $r->won, 'hp' => $r->hp, 'userId' => $r->user_id,
                 'commander' => $name('commanders', $r->picks['commander'] ?? null), 'coach' => $name('coaches', $r->picks['coach'] ?? null), 'sponsor' => $name('sponsors', $r->picks['sponsor'] ?? null),
             ])->all(),
         ]);
@@ -45,7 +49,7 @@ class GauntletController extends Controller
             'shopSize' => Rules::SHOP_SIZE, 'bench' => Rules::BENCH_SIZE, 'rerollCost' => Rules::REROLL_COST, 'xpCost' => Rules::XP_COST, 'xpBought' => Rules::XP_BOUGHT,
             'income' => Rules::BASE_INCOME, 'interestPer' => Rules::INTEREST_PER, 'maxInterest' => Rules::MAX_INTEREST,
             'odds' => Rules::SHOP_ODDS, 'upgrades' => Rules::COMMANDER_UPGRADES,
-            'players' => Lobby::RIVALS + 1, 'augmentRounds' => Rules::AUGMENT_ROUNDS, 'bossDrops' => Rules::BOSS_DROPS, 'knockoutDrops' => Rules::KNOCKOUT_DROPS, 'stashSize' => Rules::STASH_SIZE, 'itemSell' => Rules::ITEM_SELL,
+            'players' => Lobby::RIVALS + 1, 'difficulties' => Rules::DIFFICULTIES, 'augmentRounds' => Rules::AUGMENT_ROUNDS, 'bossDrops' => Rules::BOSS_DROPS, 'knockoutDrops' => Rules::KNOCKOUT_DROPS, 'stashSize' => Rules::STASH_SIZE, 'itemSell' => Rules::ITEM_SELL,
         ], 'lists' => [
             'coaches' => array_map(fn (array $p) => ['name' => $p['name'], 'text' => $p['text']], $picks->all('coaches')),
             'sponsors' => array_map(fn (array $p) => ['name' => $p['name'], 'text' => $p['text']], $picks->all('sponsors')),

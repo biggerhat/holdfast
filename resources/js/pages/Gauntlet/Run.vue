@@ -3,7 +3,6 @@ import TraitStrip from '@/components/gauntlet/TraitStrip.vue';
 import BenchStrip from '@/components/gauntlet/BenchStrip.vue';
 import ItemTray from '@/components/gauntlet/ItemTray.vue';
 import EventDialog from '@/components/gauntlet/EventDialog.vue';
-import GhostFightDialog from '@/components/gauntlet/GhostFightDialog.vue';
 import FightStage from '@/components/gauntlet/FightStage.vue';
 import ReplayBoard from '@/components/gauntlet/ReplayBoard.vue';
 import RunHud from '@/components/gauntlet/RunHud.vue';
@@ -17,7 +16,7 @@ import SiteLayout from '@/components/site/SiteLayout.vue';
 import { useReplay } from '@/composables/useReplay';
 import { starText } from '@/lib/gauntlet';
 import { parseKey } from '@/lib/hex';
-import type { BattleEvent, SetupUnit, UnitState } from '@/lib/replay';
+import type { UnitState } from '@/lib/replay';
 import type { Fight, Held, PickInfo, RunState, Spot, TraitInfo, UnitInfo } from '@/types/gauntlet';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -27,7 +26,6 @@ const props = defineProps<{
     /** when the round's clock runs out, for a paced run */
     deadline: string | null;
     /** how the boards you fought with did when other runs met them */
-    ghostRecord: { round: number; fights: number; wins: number; watch: boolean }[];
     run: RunState;
     units: Record<string, UnitInfo>;
     traitInfo: Record<string, TraitInfo>;
@@ -35,7 +33,6 @@ const props = defineProps<{
     cells: { key: string; q: number; r: number; terrain: string }[];
     lastFight?: Fight | null;
     /** a fight another run had against one of your boards, when asked for */
-    ghostFight?: { round: number; challenger: string; winner: 'a' | 'b' | 'draw'; walls: string[]; setup: SetupUnit[]; events: BattleEvent[] } | null;
 }>();
 
 const page = usePage();
@@ -221,10 +218,6 @@ const stage = ref<'off' | 'real' | 'again'>('off');
 const paid = ref(false);
 const shopOpen = ref(false);
 const statsOpen = ref(false);
-const watchingGhost = ref(false);
-function watchGhost(round: number) {
-    router.reload({ only: ['ghostFight'], data: { ghost_round: round }, onSuccess: () => (watchingGhost.value = true) });
-}
 const fightSetup = computed(() => props.lastFight?.setup ?? []);
 const fightEvents = computed(() => props.lastFight?.events ?? []);
 const replay = useReplay(fightSetup, fightEvents);
@@ -405,7 +398,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
             @pointerdown="onPointerDown"
         >
             <RunHud :run="run" :deadline="deadline" :over="over" />
-            <RunOver v-if="over" :run="run" :units="units" :team="team" @watch-again="watchAgain" @stats="statsOpen = true" />
+            <RunOver v-if="over" :run="run" :uuid="uuid" :units="units" :team="team" @watch-again="watchAgain" @stats="statsOpen = true" />
 
             <section v-if="showGuide" class="rounded-lg border border-fuchsia-400/50 bg-fuchsia-400/10 p-3 text-sm" data-testid="guide">
                 <div class="flex items-start justify-between gap-3">
@@ -580,8 +573,6 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                     :trait-info="traitInfo"
                     :picks="picks"
                     :team="team"
-                    :ghost-record="ghostRecord"
-                    @watch-ghost="watchGhost"
                     :over="over"
                     :hidden-result="fighting && !revealed"
                 />
@@ -604,7 +595,6 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
             :busy="busy"
             @choose="(index) => send({ type: 'event', index })"
         />
-        <GhostFightDialog v-if="watchingGhost && ghostFight" :fight="ghostFight" :cells="cells" :themes="themes" @close="watchingGhost = false" />
 
         <UnitStatsDialog v-if="statsOpen" :stats="run.unitStats" :units="units" @close="statsOpen = false" />
 
