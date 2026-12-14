@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import QuitButton from '@/components/game/QuitButton.vue';
 import SiteLinks from '@/components/SiteLinks.vue';
 import CardFace from '@/components/game/CardFace.vue';
 import CardFlash from '@/components/game/CardFlash.vue';
@@ -676,6 +677,12 @@ const viewCard = ref<CardDef | null>(null);
                 >{{ name(game.waiting_on ?? m.turn.active) }}: {{ clock(turnLeft) }} left</span
             >
             <span v-if="winner && !game.puzzle" class="ml-auto rounded bg-amber-500 px-3 py-1 font-bold text-slate-950">{{ winner }} wins!</span>
+            <QuitButton
+                v-if="game.status === 'active' && you !== null && !game.puzzle"
+                :uuid="game.uuid"
+                what="Your Champion, drones and every tile you hold leave the board, and the others play on. If you were the last of the others' rivals, they win."
+                class="ml-auto"
+            />
             <button
                 v-if="canNotify && game.status === 'active' && you !== null"
                 type="button"

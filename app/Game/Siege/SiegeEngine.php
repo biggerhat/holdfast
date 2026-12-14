@@ -109,6 +109,20 @@ final class SiegeEngine implements GameEngine
         };
     }
 
+    /** @return list<Event> the keep falls: the waves held so far are the score */
+    public function quit(int $seat): array
+    {
+        if ($seat !== 1) {
+            throw new RuleViolation('This is not your siege.');
+        }
+        if ($this->isFinished()) {
+            throw new RuleViolation('The siege is over.');
+        }
+        $this->lives = 0;
+
+        return [new Event('siege_quit', ['wave' => $this->wave, 'held' => $this->held()])];
+    }
+
     public function forceAdvance(): array
     {
         return $this->startWave();

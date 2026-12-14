@@ -578,6 +578,31 @@ final class RunEngine implements GameEngine
         return $this->status === 'won' ? self::SEAT : null;
     }
 
+    /**
+     * The run is given up: it ends as a loss where it stands (a fight that was waiting to be watched is dropped).
+     *
+     * @return list<Event>
+     */
+    public function quit(int $seat): array
+    {
+        if ($seat !== self::SEAT) {
+            throw new RuleViolation('This run belongs to someone else.');
+        }
+        if ($this->isFinished()) {
+            throw new RuleViolation('This run is over.');
+        }
+        if ($this->pending !== null) {
+            $this->returnOpponent();
+            $this->opponent = [...($this->opponent ?? []), 'taken' => []];
+            $this->pending = null;
+        }
+        $this->hp = 0;
+        $this->status = 'lost';
+        $this->placement = $this->rivals === [] ? null : $this->placeOf($this->round);
+
+        return [new Event('run_end', ['status' => 'lost', 'round' => $this->round, 'hp' => 0, 'placement' => $this->placement, 'quit' => true])];
+    }
+
     /** @return list<Event> */
     public function forceAdvance(): array
     {

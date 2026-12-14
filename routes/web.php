@@ -111,6 +111,7 @@ Route::prefix('/games/{game:uuid}')->name('games.')->group(function () {
     Route::post('/draft', [GameController::class, 'draft'])->name('draft')->middleware('throttle:60,1,games-draft');
     Route::post('/start', [GameController::class, 'start'])->name('start')->middleware('throttle:20,1,games-start');
     Route::post('/actions', [GameActionController::class, 'store'])->name('actions')->middleware('throttle:240,1,games-actions');
+    Route::post('/quit', [GameActionController::class, 'quit'])->name('quit')->middleware('throttle:30,1,games-quit');
 });
 
 Route::get('dashboard', function (Request $request) {
