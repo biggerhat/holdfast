@@ -70,7 +70,9 @@ function send(action: Payload, options: { only?: string[]; after?: () => void } 
         preserveState: true,
         only: options.only ?? ['run'],
         onSuccess: () => options.after?.(),
+        // Inertia 3 skips onFinish for a cancelled visit, so both clear the flag
         onFinish: () => (busy.value = false),
+        onCancel: () => (busy.value = false),
     });
 }
 

@@ -213,7 +213,9 @@ function send(payload: Record<string, any>) {
             path.value = [];
             selected.value = null;
         },
+        // Inertia 3 skips onFinish for a visit another visit cancelled (a live refresh), so both clear the flag
         onFinish: () => (busy.value = false),
+        onCancel: () => (busy.value = false),
     });
 }
 
