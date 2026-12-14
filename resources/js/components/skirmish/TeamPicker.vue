@@ -18,7 +18,7 @@ const toggle = (id: string) => {
             :key="c.id"
             type="button"
             class="flex items-start gap-3 rounded-sm border p-3 text-left"
-            :class="team.includes(c.id) ? 'border-cyan-400 bg-cyan-400/10' : 'border-slate-800 bg-slate-900/60 hover:border-slate-600'"
+            :class="team.includes(c.id) ? 'border-violet-400 bg-violet-400/10' : 'border-slate-800 bg-slate-900/60 hover:border-slate-600'"
             :aria-pressed="team.includes(c.id)"
             :data-testid="`skirmish-pick-${c.id}`"
             @click="toggle(c.id)"
@@ -27,7 +27,7 @@ const toggle = (id: string) => {
             <span class="min-w-0 text-sm">
                 <span class="block font-semibold text-slate-100">
                     {{ c.name }}
-                    <span v-if="team.includes(c.id)" class="text-cyan-300">✓ {{ team.indexOf(c.id) + 1 }}</span>
+                    <span v-if="team.includes(c.id)" class="text-violet-300">✓ {{ team.indexOf(c.id) + 1 }}</span>
                 </span>
                 <span class="block text-xs text-slate-400"
                     >Health {{ c.hp }} · Speed {{ c.speed }} · Range {{ c.range }} · Attack {{ c.attack }}</span

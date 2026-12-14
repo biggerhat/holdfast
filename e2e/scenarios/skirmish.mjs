@@ -4,8 +4,8 @@ export const solo = true;
 
 // Skirmish against the bot: pick three, walk one Champion, end the turn, and the bot answers at once.
 export default async function ({ a, base, OUT }) {
-    await a.goto(base + '/holdfast');
-    await a.click('[data-testid="home-skirmish"]');
+    await a.goto(base + '/');
+    await a.click('[data-testid="game-skirmish"] a');
     await a.waitForSelector('[data-testid="skirmish-start"]');
     expect(await a.locator('[data-testid="skirmish-start"]').isDisabled(), 'cannot begin without three Champions');
     for (const id of ['warden', 'marksman', 'aeronaut']) await a.click(`[data-testid="skirmish-pick-${id}"]`);

@@ -79,9 +79,12 @@
 - **Player pages**: `/players/{user}` (`PlayerController`, `Player.vue`) is public: name, rating, rank, record per Champion and recent finished non-practice matches (links to `games.result`); no email and no unfinished games. The leaderboard links to it.
 - **Checks**: `npm run types` (vue-tsc, clean; it runs in CI) and the `e2e` workflow (`.github/workflows/e2e.yml`, installs Chromium and runs `npm run e2e`). `mine.owned` in the match view lists the tiles the viewer holds all game (building and respawning both pick from it).
 
-## Two games on one site
+## One world, five games
 
-- `/` is the front door (`Welcome.vue`: both games, plus each Champion's two roles); the card duel's landing is `/holdfast` (`Holdfast/Home.vue`, `holdfast.index`); the Gauntlet's is `/gauntlet`. `SiteLayout` picks the nav by route (`gauntlet.*` vs the Holdfast pages; neither on the front door, dashboard and shared pages) and has a game switch.
+- The site is the universe of Moor, not one game. `/` (`Welcome.vue`) leads with the world (`lore.json` intro), the cast (each links to `/characters/{id}`, `Character.vue`: their story and their part in every game), then the games, the story teaser and the three newest updates. `/play` (`Play.vue`) lists every game with its three steps.
+- **`resources/js/lib/games.ts` is the one list of games** (name, genre, accent classes, landing route, the route names that belong to it, its own links). `SiteLayout` reads it: the header holds the world links (`WORLD_LINKS`: Story, Characters, Games, Archive, Updates) on every page; on a game's pages a strip in its accent shows its name and links, and the Play button goes to that game. The footer and the front door read it too. A new game is one entry there (write the class strings whole, for Tailwind).
+- Accents: Holdfast cyan, Gauntlet fuchsia, Skirmish violet, Expedition emerald, Siege amber; the world pages are neutral slate. Functional colours inside a game (reach tiles, errors) do not follow the accent.
+- The card duel's landing is `/holdfast` (`Holdfast/Home.vue`, `holdfast.index`; Rules, Puzzles, Cards and Stats are its pages); the Gauntlet's is `/gauntlet`.
 - Gauntlet runs are `games` rows with a seat too, so **every Holdfast query over seats or games must filter `game_type`** (dashboard, player page, `/stats` do; `Game::isHoldfast()`). Gauntlet has its own record: `GauntletResult::summary`.
 - Gauntlet reference: `/gauntlet/rules` (numbers come from `Gauntlet\Run\Rules`, never copy them into the page) and `/gauntlet/units`. The Characters page shows each Champion's Commander role (`commanderRoles`).
 - A Commander's id is the Champion's id (`warden` is the Juggernaut, `marksman` the Bounty Hunter): players see names, never ids.
@@ -97,14 +100,14 @@
 
 ## Skirmish (no cards)
 
-- A game type of its own (`games.game_type = 'skirmish'`, `Types\SkirmishType`, `App\Game\Skirmish`), shown as part of Holdfast (cyan, `/skirmish`, in the Holdfast nav). Three Champions a side on a radius-4 board, no randomness at all. Board, stats and abilities live in `resources/game/skirmish.json` (`SkirmishRules`); `SkirmishTest` checks that each ability's text names its damage and reach.
+- A game type of its own (`games.game_type = 'skirmish'`, `Types\SkirmishType`, `App\Game\Skirmish`), a game of its own on the site (`/skirmish`, violet). Three Champions a side on a radius-4 board, no randomness at all. Board, stats and abilities live in `resources/game/skirmish.json` (`SkirmishRules`); `SkirmishTest` checks that each ability's text names its damage and reach.
 - A turn uses one Champion (`SkirmishEngine::cannotAct`: never the one used last turn unless it is the last): `move` once, then `attack` or `ability` (which ends the turn and rests for `cooldown` of the owner's turns), or `end_turn`. Sight is blocked by walls and Mountains. The core heals the Champion that ends its turn there; from `overload_from` the side to move takes 1 damage on each Champion more than `overload_radius` from the core (it is what stops two careful sides from waiting out the clock). After `round_limit`: more Champions standing, then more Health.
 - Against a bot the game starts at once (`GameService::startSkirmish`); a friend game waits in the lobby with the host's team in `state.lobby` until someone joins by the link (`joinSkirmish`). Non-Holdfast bots answer at once (`runBots` paces only Holdfast); the page polls with `router.reload({ only: ['skirmish'] })` while it waits.
 - Tune with `php artisan holdfast:skirmish` (bot against bot over random teams: first-seat rate, draws, length, % reaching the limit, each Champion's win rate).
 
 ## Expedition (a run)
 
-- A solo game type (`games.game_type = 'expedition'`, `Types\ExpeditionType`, `App\Game\Expedition`), under Holdfast (`/expedition`). One Champion and two tier-1 Gauntlet units climb a branching map (`ExpeditionMap::generate`, from the seed: the first row all fights, the last a rest, the boss above). Numbers, relics and events live in `resources/game/expedition.json`.
+- A solo game type (`games.game_type = 'expedition'`, `Types\ExpeditionType`, `App\Game\Expedition`), a game of its own on the site (`/expedition`, emerald). One Champion and two tier-1 Gauntlet units climb a branching map (`ExpeditionMap::generate`, from the seed: the first row all fights, the last a rest, the boss above). Numbers, relics and events live in `resources/game/expedition.json`.
 - Fights are `SkirmishEngine::withPieces` (any number a side, pieces may carry their own `stats`; units are scaled down by `ExpeditionEngine::unitPiece`). In them the overload and the core heal are off, and an enemy still standing at `round_limit` withdraws (`timeWinner`). The enemy is `SkirmishBot`, played inside the same request. `useSkirmishControls` and `SkirmishBoard` are shared by both pages.
 - Health carries over; a fallen recruit is gone, and the Champion gets up on 1. After a win everyone heals `patch_up_pct`, gold is paid, and a recruit, relic or mending is offered (`pick`, or `leave` for nothing). Relic bonuses are read in `withRelics`/`bonus` (`hp` is applied at once).
 - Tune with `php artisan holdfast:expedition --runs=N` (how far `ExpeditionBot` gets with each Champion; at the first tuning it wins about 1 run in 10).

@@ -4,8 +4,8 @@ export const solo = true;
 
 // An Expedition: pick a Champion, set out, take the first road into a fight, walk and end the turn while the enemy answers.
 export default async function ({ a, base, OUT }) {
-    await a.goto(base + '/holdfast');
-    await a.click('[data-testid="home-expedition"]');
+    await a.goto(base + '/');
+    await a.click('[data-testid="game-expedition"] a');
     await a.waitForSelector('[data-testid="exp-start"]');
     expect(await a.locator('[data-testid="exp-start"]').isDisabled(), 'cannot set out without a Champion');
     await a.click('[data-testid="exp-pick-warden"]');

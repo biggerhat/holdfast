@@ -133,7 +133,7 @@ const status = computed(() => {
             <p v-if="errors.team" class="mt-3 text-rose-300" role="alert">{{ errors.team }}</p>
             <button
                 type="button"
-                class="mt-6 min-h-11 rounded-sm border border-cyan-400 bg-cyan-400/15 px-6 py-2 font-semibold uppercase tracking-wide text-cyan-100 disabled:opacity-50"
+                class="mt-6 min-h-11 rounded-sm border border-violet-400 bg-violet-400/15 px-6 py-2 font-semibold uppercase tracking-wide text-violet-100 disabled:opacity-50"
                 :disabled="team.length !== 3"
                 data-testid="skirmish-join-go"
                 @click="join"
@@ -146,7 +146,7 @@ const status = computed(() => {
             <h1 class="text-3xl font-bold uppercase tracking-wide">Waiting for your friend</h1>
             <p class="mt-3 text-slate-300">Send them this link. The skirmish begins as soon as they pick their three.</p>
             <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
-                <code class="max-w-full truncate rounded-sm bg-slate-900 px-3 py-2 text-sm text-cyan-200" data-testid="skirmish-invite">{{
+                <code class="max-w-full truncate rounded-sm bg-slate-900 px-3 py-2 text-sm text-violet-200" data-testid="skirmish-invite">{{
                     skirmish.invite
                 }}</code>
                 <button type="button" class="min-h-10 rounded-sm border border-slate-600 px-3 text-slate-200" @click="copyInvite">
@@ -159,14 +159,14 @@ const status = computed(() => {
             <section class="min-w-0">
                 <div class="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                     <span
-                        >Round <b class="text-lg text-cyan-200" data-testid="skirmish-round">{{ m.round }}</b> / {{ skirmish.round_limit }}</span
+                        >Round <b class="text-lg text-violet-200" data-testid="skirmish-round">{{ m.round }}</b> / {{ skirmish.round_limit }}</span
                     >
                     <span
                         v-if="m.round >= skirmish.overload_from"
                         class="rounded bg-rose-900 px-2 py-0.5 text-xs uppercase tracking-wide text-rose-100"
                         >Overload: more than {{ skirmish.overload_radius }} from the core hurts</span
                     >
-                    <span class="font-semibold" :class="myTurn ? 'text-cyan-200' : 'text-slate-300'" data-testid="skirmish-status" role="status">{{
+                    <span class="font-semibold" :class="myTurn ? 'text-violet-200' : 'text-slate-300'" data-testid="skirmish-status" role="status">{{
                         status
                     }}</span>
                 </div>
@@ -210,9 +210,9 @@ const status = computed(() => {
             </section>
 
             <aside class="flex min-w-0 flex-col gap-3 text-sm">
-                <section v-if="result" class="rounded-sm border border-cyan-600 bg-cyan-950/40 p-3" data-testid="skirmish-result">
+                <section v-if="result" class="rounded-sm border border-violet-600 bg-violet-950/40 p-3" data-testid="skirmish-result">
                     <h2 class="text-lg font-bold">{{ result }}</h2>
-                    <Link :href="route('skirmish.index')" class="text-cyan-300 underline underline-offset-4">Another skirmish</Link>
+                    <Link :href="route('skirmish.index')" class="text-violet-300 underline underline-offset-4">Another skirmish</Link>
                 </section>
                 <section
                     v-for="seat in [1, 2]"

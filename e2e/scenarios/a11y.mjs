@@ -13,7 +13,13 @@ const KNOWN = {};
 
 const PAGES = [
     '/',
+    '/play',
+    '/characters/shade',
     '/holdfast',
+    '/holdfast/puzzles',
+    '/skirmish',
+    '/expedition',
+    '/siege',
     '/gauntlet',
     '/gauntlet/units',
     '/gauntlet/rules',

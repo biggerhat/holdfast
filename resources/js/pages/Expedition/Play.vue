@@ -108,7 +108,7 @@ const offerText = (o: ExpeditionOffer) =>
                 <div class="mb-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
                     <h1 class="text-2xl font-bold uppercase tracking-wide" data-testid="exp-title">{{ title }}</h1>
                     <span class="text-sm text-slate-300"
-                        >Floor <b class="text-cyan-200" data-testid="exp-floor">{{ expedition.floor }}</b> of {{ expedition.floors }}</span
+                        >Floor <b class="text-emerald-200" data-testid="exp-floor">{{ expedition.floor }}</b> of {{ expedition.floors }}</span
                     >
                     <span class="text-sm text-amber-200" data-testid="exp-gold">{{ expedition.gold }} gold</span>
                 </div>
@@ -125,11 +125,11 @@ const offerText = (o: ExpeditionOffer) =>
                 <template v-else-if="f">
                     <div class="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                         <span
-                            >Round <b class="text-lg text-cyan-200" data-testid="exp-round">{{ f.round }}</b><template v-if="f.round_limit">
+                            >Round <b class="text-lg text-emerald-200" data-testid="exp-round">{{ f.round }}</b><template v-if="f.round_limit">
                                 / {{ f.round_limit }}</template
                             ></span
                         >
-                        <span class="font-semibold" :class="myTurn ? 'text-cyan-200' : 'text-slate-300'" role="status" data-testid="exp-status">{{
+                        <span class="font-semibold" :class="myTurn ? 'text-emerald-200' : 'text-slate-300'" role="status" data-testid="exp-status">{{
                             status
                         }}</span>
                     </div>
@@ -260,7 +260,7 @@ const offerText = (o: ExpeditionOffer) =>
                 <div
                     v-if="expedition.phase === 'over'"
                     class="mt-3 rounded-sm border p-4"
-                    :class="expedition.won ? 'border-cyan-500 bg-cyan-950/40' : 'border-rose-700 bg-rose-950/30'"
+                    :class="expedition.won ? 'border-emerald-500 bg-emerald-950/40' : 'border-rose-700 bg-rose-950/30'"
                     data-testid="exp-result"
                 >
                     <p class="text-lg font-semibold">
@@ -272,7 +272,7 @@ const offerText = (o: ExpeditionOffer) =>
                     </p>
                     <Link
                         :href="route('expedition.index')"
-                        class="mt-2 inline-block text-cyan-300 underline underline-offset-4"
+                        class="mt-2 inline-block text-emerald-300 underline underline-offset-4"
                         data-testid="exp-again"
                         >Another expedition</Link
                     >
@@ -289,7 +289,7 @@ const offerText = (o: ExpeditionOffer) =>
                             <UnitIcon v-else :id="p.id" :size="22" class="mx-[3px]" />
                             <div class="min-w-0 flex-1">
                                 <div class="flex justify-between gap-2">
-                                    <span class="truncate font-medium" :class="p.tier ? TIER_TEXT[p.tier] : 'text-cyan-100'">{{ p.name }}</span>
+                                    <span class="truncate font-medium" :class="p.tier ? TIER_TEXT[p.tier] : 'text-emerald-100'">{{ p.name }}</span>
                                     <span>{{ p.hp }} / {{ p.max }}</span>
                                 </div>
                                 <div class="mt-0.5 h-1.5 rounded bg-slate-800" aria-hidden="true">

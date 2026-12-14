@@ -6,6 +6,7 @@ use App\Game\Cards\CardRegistry;
 use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Rules\RuleSet;
+use App\Game\Skirmish\SkirmishRules;
 use App\Models\Game;
 use App\Services\Lore\Archive;
 use Illuminate\Http\Request;
@@ -17,19 +18,75 @@ class ReferenceController extends Controller
 {
     public function __construct(private readonly CardRegistry $registry) {}
 
-    /** The front door: both games, and the Champions they share. */
-    public function home(Request $request, Picks $picks, UnitRegistry $units): Response
+    /** The front door: the world of Moor, its cast, the games set there and what changed lately. */
+    public function home(Request $request): Response
     {
-        $commanders = collect($picks->all('commanders'))->keyBy('id');
-        $themes = collect($units->units())->groupBy('theme');
+        $lore = $this->loreData();
 
         return Inertia::render('Welcome', [
-            'champions' => collect($this->registry->componentDetails('champions'))->map(fn (array $c) => [
-                'id' => $c['id'], 'name' => $c['name'], 'archetype' => $c['archetype'] ?? null,
-                'commander' => $commanders->get($c['id'])['text'] ?? null, 'units' => count($themes->get($c['id'], [])),
-            ])->values(),
+            'champions' => $this->cast(),
+            'lore' => [
+                'intro' => $lore['intro'],
+                'sections' => collect($lore['sections'])->map(fn (array $s) => ['id' => $s['id'], 'title' => $s['title'], 'lead' => $s['paragraphs'][0] ?? (isset($s['entries'][0]) ? "{$s['entries'][0]['name']}: {$s['entries'][0]['text']}" : null)])->values(),
+            ],
+            'news' => array_map(fn (array $e) => array_intersect_key($e, array_flip(['date', 'title', 'summary'])), array_slice($this->updateEntries(), 0, 3)),
             'lastRun' => Game::playableRun($request->cookie('gauntlet_run')),
         ]);
+    }
+
+    /** Every game set on Moor, side by side. */
+    public function play(Request $request): Response
+    {
+        return Inertia::render('Play', ['champions' => $this->cast(), 'lastRun' => Game::playableRun($request->cookie('gauntlet_run'))]);
+    }
+
+    /** One Champion: who they are, and what they are in each game. */
+    public function character(string $champion, Picks $picks, UnitRegistry $units): Response
+    {
+        $all = collect($this->registry->componentDetails('champions'))->values();
+        $index = $all->search(fn (array $c) => $c['id'] === $champion);
+        abort_if($index === false, 404);
+        $c = $all[$index];
+        $commander = collect($picks->all('commanders'))->firstWhere('id', $champion);
+        $siege = json_decode((string) file_get_contents(resource_path('game/siege.json')), true, flags: JSON_THROW_ON_ERROR)['champions'][$champion] ?? null;
+        $skirmish = SkirmishRules::default()->d['champions'][$champion] ?? null;
+        $neighbour = fn (int $i) => ['id' => $all[($i + $all->count()) % $all->count()]['id'], 'name' => $all[($i + $all->count()) % $all->count()]['name']];
+
+        return Inertia::render('Character', [
+            'champion' => array_intersect_key($c, array_flip(['id', 'name', 'archetype', 'blurb', 'lore', 'quote', 'tips', 'stats', 'signature'])),
+            'commander' => $commander === null ? null : [
+                'text' => $commander['text'],
+                'units' => collect($units->units())->where('theme', $champion)->sortBy('tier')->map(fn (array $u) => ['id' => $u['id'], 'name' => $u['name'], 'tier' => $u['tier']])->values(),
+            ],
+            'skirmish' => $skirmish === null ? null : array_intersect_key($skirmish, array_flip(['hp', 'speed', 'range', 'attack', 'ability', 'passive'])),
+            'siege' => $siege === null ? null : ['text' => $siege['text'], 'range' => $siege['range']],
+            'cards' => $this->cardMap(),
+            'previous' => $neighbour($index - 1),
+            'next' => $neighbour($index + 1),
+        ]);
+    }
+
+    /** @return list<array{id: string, name: string, archetype: ?string, quote: ?string, blurb: ?string}> */
+    private function cast(): array
+    {
+        return collect($this->registry->componentDetails('champions'))->map(fn (array $c) => [
+            'id' => $c['id'], 'name' => $c['name'], 'archetype' => $c['archetype'] ?? null, 'quote' => $c['quote'] ?? null, 'blurb' => $c['blurb'] ?? null,
+        ])->values()->all();
+    }
+
+    /** @return array{intro: string, sections: list<array<string, mixed>>} */
+    private function loreData(): array
+    {
+        return json_decode((string) file_get_contents(resource_path('game/lore.json')), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    /** @return list<array<string, mixed>> newest first */
+    private function updateEntries(): array
+    {
+        $entries = json_decode((string) file_get_contents(resource_path('game/updates.json')), true);
+        usort($entries, fn ($a, $b) => strcmp($b['date'], $a['date']));
+
+        return $entries;
     }
 
     /** The card duel's own landing page. */
@@ -95,10 +152,7 @@ class ReferenceController extends Controller
     /** What changed lately, newest first (edit resources/game/updates.json). */
     public function updates(): Response
     {
-        $entries = json_decode((string) file_get_contents(resource_path('game/updates.json')), true);
-        usort($entries, fn ($a, $b) => strcmp($b['date'], $a['date']));
-
-        return Inertia::render('Updates', ['entries' => $entries]);
+        return Inertia::render('Updates', ['entries' => $this->updateEntries()]);
     }
 
     /** The Archive: story documents that unlock as the signed-in player plays (resources/game/archive.json). */
@@ -110,7 +164,7 @@ class ReferenceController extends Controller
     /** The world and its story (resources/game/lore.json; the long version is docs/LORE.md). */
     public function lore(): Response
     {
-        return Inertia::render('Lore', ['lore' => json_decode((string) file_get_contents(resource_path('game/lore.json')), true, flags: JSON_THROW_ON_ERROR)]);
+        return Inertia::render('Lore', ['lore' => $this->loreData(), 'champions' => $this->cast()]);
     }
 
     /** Who made the art and under what licence (the card icons from game-icons.net need a credit). */

@@ -26,6 +26,8 @@ Route::get('/holdfast', [ReferenceController::class, 'holdfast'])->name('holdfas
 // Public reference pages
 Route::get('/rules', [ReferenceController::class, 'rules'])->name('rules');
 Route::get('/characters', [ReferenceController::class, 'characters'])->name('characters');
+Route::get('/characters/{champion}', [ReferenceController::class, 'character'])->name('characters.show')->where('champion', '[a-z-]+');
+Route::get('/play', [ReferenceController::class, 'play'])->name('play');
 Route::get('/cards', [ReferenceController::class, 'cards'])->name('cards');
 Route::get('/players/{user}', [PlayerController::class, 'show'])->whereNumber('user')->name('players.show');
 Route::get('/health', function () {

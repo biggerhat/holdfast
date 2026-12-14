@@ -1,6 +1,25 @@
 [
     {
         "date": "2026-12-15",
+        "title": "A home for the world of Moor",
+        "summary": "The site now leads with the world and its cast, with a page for every game and a profile for every Champion.",
+        "items": [
+            {
+                "tag": "Screen",
+                "text": "A new front door: the story of Moor, the eight Champions, the five games and what changed lately."
+            },
+            {
+                "tag": "Screen",
+                "text": "Every Champion has a profile: their story, and what they are in Holdfast, the Gauntlet, Skirmish, Expedition and Siege."
+            },
+            {
+                "tag": "Screen",
+                "text": "The header has Story, Characters, Games, Archive and Updates on every page; inside a game, a strip in that game's colour holds its own pages. Skirmish (violet) and Expedition (emerald) are games of their own."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-15",
         "title": "Daily run, scouting and sound",
         "summary": "One run a day that everyone plays, a look at your rivals' boards, the shop's odds and sound.",
         "items": [

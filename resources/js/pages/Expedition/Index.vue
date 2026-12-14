@@ -26,7 +26,7 @@ const unfinished = computed(() => props.mine.filter((r) => r.status === 'active'
     <Head title="Expedition" />
     <SiteLayout>
         <div class="mx-auto max-w-6xl px-4 py-10">
-            <p class="text-sm uppercase tracking-[0.3em] text-cyan-300">Holdfast · a run</p>
+            <p class="text-sm uppercase tracking-[0.3em] text-emerald-300">Tactics roguelike · solo</p>
             <h1 class="mt-2 text-4xl font-bold uppercase tracking-wide">Expedition</h1>
             <p class="mt-3 max-w-2xl text-slate-300">
                 Take one Champion and two hired units up a branching road to a beast at the top. Choose your way: fights, elite fights, rests, shops
@@ -61,7 +61,7 @@ const unfinished = computed(() => props.mine.filter((r) => r.status === 'active'
                     role="radio"
                     :aria-checked="picked === c.id"
                     class="flex min-h-11 flex-col items-center gap-1 rounded-sm border p-3 text-center"
-                    :class="picked === c.id ? 'border-cyan-400 bg-cyan-400/10' : 'border-slate-700 hover:border-slate-500'"
+                    :class="picked === c.id ? 'border-emerald-400 bg-emerald-400/10' : 'border-slate-700 hover:border-slate-500'"
                     :data-testid="`exp-pick-${c.id}`"
                     @click="picked = c.id"
                 >
@@ -73,7 +73,7 @@ const unfinished = computed(() => props.mine.filter((r) => r.status === 'active'
             </div>
             <button
                 type="button"
-                class="mt-6 min-h-11 rounded-sm border border-cyan-400 bg-cyan-400/15 px-6 py-2 text-lg font-semibold uppercase tracking-wide text-cyan-100 hover:bg-cyan-400/25 disabled:opacity-50"
+                class="mt-6 min-h-11 rounded-sm border border-emerald-400 bg-emerald-400/15 px-6 py-2 text-lg font-semibold uppercase tracking-wide text-emerald-100 hover:bg-emerald-400/25 disabled:opacity-50"
                 :disabled="!picked || busy"
                 data-testid="exp-start"
                 @click="start"

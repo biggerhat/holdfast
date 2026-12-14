@@ -28,7 +28,7 @@ const OPPONENTS = [
     <Head title="Skirmish" />
     <SiteLayout>
         <div class="mx-auto max-w-6xl px-4 py-10">
-            <p class="text-sm uppercase tracking-[0.3em] text-cyan-300">Holdfast · no cards</p>
+            <p class="text-sm uppercase tracking-[0.3em] text-violet-300">Tactics · no cards</p>
             <h1 class="mt-2 text-4xl font-bold uppercase tracking-wide">Skirmish</h1>
             <p class="mt-3 max-w-2xl text-slate-300">
                 Three Champions a side on a small board, and nothing left to luck. Each turn you use one of your Champions (never the same one twice
@@ -47,7 +47,7 @@ const OPPONENTS = [
                     role="radio"
                     :aria-checked="opponent === o.key"
                     class="min-h-11 rounded-sm border px-4 py-2 text-left"
-                    :class="opponent === o.key ? 'border-cyan-400 bg-cyan-400/10 text-cyan-100' : 'border-slate-700 text-slate-300'"
+                    :class="opponent === o.key ? 'border-violet-400 bg-violet-400/10 text-violet-100' : 'border-slate-700 text-slate-300'"
                     :data-testid="`skirmish-vs-${o.key}`"
                     @click="opponent = o.key"
                 >
@@ -57,7 +57,7 @@ const OPPONENTS = [
             </div>
             <button
                 type="button"
-                class="mt-6 min-h-11 rounded-sm border border-cyan-400 bg-cyan-400/15 px-6 py-2 text-lg font-semibold uppercase tracking-wide text-cyan-100 hover:bg-cyan-400/25 disabled:opacity-50"
+                class="mt-6 min-h-11 rounded-sm border border-violet-400 bg-violet-400/15 px-6 py-2 text-lg font-semibold uppercase tracking-wide text-violet-100 hover:bg-violet-400/25 disabled:opacity-50"
                 :disabled="busy || team.length !== 3"
                 data-testid="skirmish-start"
                 @click="start"
@@ -69,7 +69,7 @@ const OPPONENTS = [
                 <h2 class="text-lg font-semibold uppercase tracking-wide">Your skirmishes</h2>
                 <ul class="mt-3 space-y-1 text-sm">
                     <li v-for="m in mine" :key="m.uuid">
-                        <Link :href="route('skirmish.show', m.uuid)" class="text-cyan-300 hover:underline">{{ m.when }}</Link>
+                        <Link :href="route('skirmish.show', m.uuid)" class="text-violet-300 hover:underline">{{ m.when }}</Link>
                         <span class="text-slate-300">
                             ·
                             {{
