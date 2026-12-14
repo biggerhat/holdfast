@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { portraitArt, terrainArt } from '@/lib/art';
+import { portraitArt, terrainArt, unitIcon } from '@/lib/art';
 import { boardBounds, hexCenter, hexPoints, parseKey } from '@/lib/hex';
 import { SEAT_COLOURS } from '@/types/game';
-import type { SkirmishPiece, SkirmishState } from '@/types/skirmish';
+import type { BoardPiece, SkirmishBoardLayout } from '@/types/skirmish';
 import { computed } from 'vue';
 
 const props = defineProps<{
-    skirmish: SkirmishState;
-    pieces: SkirmishPiece[];
+    board: SkirmishBoardLayout;
+    pieces: BoardPiece[];
     selected: number | null;
     /** tiles to light up: where the selected Champion can walk, hit or aim its ability */
     reach: string[];
@@ -23,12 +23,12 @@ const at = (key: string) => {
     const { q, r } = parseKey(key);
     return hexCenter(q, r, SIZE);
 };
-const cells = computed(() => props.skirmish.board.tiles.map((t) => ({ ...t, ...parseKey(t.hex), c: at(t.hex) })));
+const cells = computed(() => props.board.tiles.map((t) => ({ ...t, ...parseKey(t.hex), c: at(t.hex) })));
 const box = computed(() => boardBounds(cells.value, SIZE));
 const reachSet = computed(() => new Set(props.reach));
 const targetSet = computed(() => new Set(props.targets));
 const walls = computed(() =>
-    props.skirmish.board.walls.map((w) => {
+    props.board.walls.map((w) => {
         const [a, b] = w.split('|').map(at);
         const mx = (a.x + b.x) / 2;
         const my = (a.y + b.y) / 2;
@@ -41,7 +41,13 @@ const walls = computed(() =>
 const tokens = computed(() =>
     props.pieces
         .filter((p) => p.hex !== null)
-        .map((p) => ({ ...p, c: at(p.hex!), art: portraitArt(p.id), colour: SEAT_COLOURS[p.seat - 1] ?? '#94a3b8' })),
+        .map((p) => ({
+            ...p,
+            c: at(p.hex!),
+            art: p.kind === 'unit' ? undefined : portraitArt(p.id),
+            icon: p.kind === 'unit' ? unitIcon(p.id) : undefined,
+            colour: SEAT_COLOURS[p.seat - 1] ?? '#94a3b8',
+        })),
 );
 const arrow = computed(() => (props.lastMove ? { a: at(props.lastMove.from), b: at(props.lastMove.to) } : null));
 </script>
@@ -115,6 +121,7 @@ const arrow = computed(() => (props.lastMove ? { a: at(props.lastMove.from), b: 
         >
             <circle r="23" fill="#0f172a" :stroke="t.i === selected ? '#fde047' : t.colour" :stroke-width="t.i === selected ? 4 : 3" />
             <image v-if="t.art" :href="t.art" x="-21" y="-25" width="42" height="49" clip-path="url(#sk-token)" :opacity="t.used_last ? 0.6 : 1" />
+            <image v-else-if="t.icon" :href="t.icon" x="-14" y="-14" width="28" height="28" :opacity="t.used_last ? 0.6 : 1" />
             <text v-else text-anchor="middle" dy="6" font-size="16" fill="#e2e8f0">{{ t.name[0] }}</text>
             <rect x="-20" y="24" width="40" height="5" rx="1" fill="#1e293b" />
             <rect x="-20" y="24" :width="(40 * t.hp) / t.max" height="5" rx="1" :fill="t.hp * 3 <= t.max ? '#f87171' : '#4ade80'" />

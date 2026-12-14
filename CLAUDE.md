@@ -101,6 +101,13 @@
 - Against a bot the game starts at once (`GameService::startSkirmish`); a friend game waits in the lobby with the host's team in `state.lobby` until someone joins by the link (`joinSkirmish`). Non-Holdfast bots answer at once (`runBots` paces only Holdfast); the page polls with `router.reload({ only: ['skirmish'] })` while it waits.
 - Tune with `php artisan holdfast:skirmish` (bot against bot over random teams: first-seat rate, draws, length, % reaching the limit, each Champion's win rate).
 
+## Expedition (a run)
+
+- A solo game type (`games.game_type = 'expedition'`, `Types\ExpeditionType`, `App\Game\Expedition`), under Holdfast (`/expedition`). One Champion and two tier-1 Gauntlet units climb a branching map (`ExpeditionMap::generate`, from the seed: the first row all fights, the last a rest, the boss above). Numbers, relics and events live in `resources/game/expedition.json`.
+- Fights are `SkirmishEngine::withPieces` (any number a side, pieces may carry their own `stats`; units are scaled down by `ExpeditionEngine::unitPiece`). In them the overload and the core heal are off, and an enemy still standing at `round_limit` withdraws (`timeWinner`). The enemy is `SkirmishBot`, played inside the same request. `useSkirmishControls` and `SkirmishBoard` are shared by both pages.
+- Health carries over; a fallen recruit is gone, and the Champion gets up on 1. After a win everyone heals `patch_up_pct`, gold is paid, and a recruit, relic or mending is offered (`pick`, or `leave` for nothing). Relic bonuses are read in `withRelics`/`bonus` (`hp` is applied at once).
+- Tune with `php artisan holdfast:expedition --runs=N` (how far `ExpeditionBot` gets with each Champion; at the first tuning it wins about 1 run in 10).
+
 ## Review and checks
 
 - **PR review**: `.claude/skills/pr-review/SKILL.md` is the checklist (Laravel, Inertia, Reverb, visual design, game rules); ask for "a PR review" and it is used. It starts by running the gates below.

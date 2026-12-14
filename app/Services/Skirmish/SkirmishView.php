@@ -61,7 +61,7 @@ final class SkirmishView
     }
 
     /** @return array<string, mixed> */
-    private function board(SkirmishRules $rules): array
+    public function board(SkirmishRules $rules): array
     {
         $tiles = [];
         foreach ((new Hex(0, 0))->within((int) $rules->d['radius']) as $h) {

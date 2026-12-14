@@ -24,6 +24,25 @@
     },
     {
         "date": "2026-12-14",
+        "title": "Expedition: a run with one Champion",
+        "summary": "Take a Champion and two hired units up a branching road to a beast, fighting Skirmish-style on the way.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Expedition (Holdfast, Expedition in the menu): choose your road up ten floors of fights, elite fights, rests, shops and strangers. Fights play like a Skirmish, with your Champion and its recruits against Gauntlet units; Health carries on, and a recruit who falls is gone."
+            },
+            {
+                "tag": "Rules",
+                "text": "After a win, take a recruit, a relic or some mending. Eight relics (more attack, more Health, a longer reach, a quicker ability and others) and six events along the way."
+            },
+            {
+                "tag": "Screen",
+                "text": "The Expedition map shows each place with its own mark (fight, elite, rest, shop, event, boss) and lights up where you can go next."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-14",
         "title": "Skirmish: three Champions, no cards",
         "summary": "A short tactics game on a small board: your three Champions against three others, with nothing left to luck.",
         "items": [

@@ -12,6 +12,7 @@ use App\Game\Engine\Deployment;
 use App\Game\Engine\Event;
 use App\Game\Engine\GameMatch;
 use App\Game\Engine\RuleViolation;
+use App\Game\Expedition\ExpeditionEngine;
 use App\Game\Gauntlet\Run\Daily;
 use App\Game\Gauntlet\Run\RunEngine;
 use App\Game\Gauntlet\UnitRegistry;
@@ -144,6 +145,23 @@ class GameService
         $game->status = Game::ACTIVE;
         $events = [];
         $this->save($game, $engine, $events);
+    }
+
+    /**
+     * Set out on an Expedition with one Champion. The map, the first recruits and every draw come from a random seed.
+     *
+     * @return array{0: Game, 1: Seat}
+     */
+    public function startExpedition(string $name, ?User $user, string $champion): array
+    {
+        return DB::transaction(function () use ($name, $user, $champion) {
+            $engine = new ExpeditionEngine(random_int(1, 2_000_000_000), $champion, app(UnitRegistry::class));
+            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => 1, 'game_type' => Game::TYPE_EXPEDITION, 'state' => $engine->toArray(), 'version' => 1, 'map' => 'classic', 'mode' => 'standard']);
+            $seat = $this->addSeat($game, 1, $name, $user);
+            $seat->update(['champion' => $champion]);
+
+            return [$game, $seat];
+        });
     }
 
     /** Take the next free seat. Null when the game is full or already started. */

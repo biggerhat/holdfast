@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import SkirmishBoard from '@/components/skirmish/SkirmishBoard.vue';
+import { useSkirmishControls } from '@/composables/useSkirmishControls';
 import TeamPicker from '@/components/skirmish/TeamPicker.vue';
 import { seatColour } from '@/types/game';
 import type { SkirmishChampion, SkirmishLog, SkirmishPiece, SkirmishState } from '@/types/skirmish';
@@ -16,51 +17,31 @@ const pieces = computed<SkirmishPiece[]>(() => m.value?.pieces ?? []);
 const myTurn = computed(() => !!m.value && !m.value.finished && m.value.active === props.skirmish.you);
 const name = (seat: number) => props.skirmish.names[seat] ?? `Player ${seat}`;
 
-// choosing: the Champion already acting this turn is chosen for you
-const selected = ref<number | null>(null);
-const aiming = ref(false);
-watch(
-    () => [m.value?.activation?.piece, m.value?.active, props.skirmish.version],
-    () => {
-        selected.value = myTurn.value ? (m.value?.activation?.piece ?? null) : null;
-        aiming.value = false;
-    },
-    { immediate: true },
-);
-const chosen = computed(() => (selected.value === null ? null : (pieces.value[selected.value] ?? null)));
-const opts = computed(() => chosen.value?.options ?? null);
-const reach = computed(() => (opts.value && !aiming.value ? opts.value.reach : []));
-const targets = computed(() => (!opts.value ? [] : aiming.value ? (opts.value.ability ?? []) : opts.value.attack));
-
 const busy = ref(false);
 const send = (action: Record<string, string | number | null>) => {
     if (busy.value) return;
     busy.value = true;
     router.post(route('skirmish.actions', props.skirmish.uuid), action, { preserveScroll: true, onFinish: () => (busy.value = false) });
 };
-const onTile = (hex: string) => {
-    if (!myTurn.value) return;
-    const here = pieces.value.find((p) => p.hex === hex);
-    if (chosen.value && targets.value.includes(hex)) {
-        send({ type: aiming.value ? 'ability' : 'attack', piece: chosen.value.i, target: hex });
-        return;
-    }
-    if (chosen.value && reach.value.includes(hex)) {
-        send({ type: 'move', piece: chosen.value.i, to: hex });
-        return;
-    }
-    if (here && here.seat === props.skirmish.you && here.options && !here.options.cannot) {
-        selected.value = here.i;
-        aiming.value = false;
-        return;
-    }
-    if (!m.value?.activation) selected.value = null;
-};
-const useAbility = () => {
-    if (!chosen.value || !opts.value?.ability) return;
-    if (chosen.value.ability.target === 'self') send({ type: 'ability', piece: chosen.value.i });
-    else aiming.value = !aiming.value;
-};
+// choosing: the Champion already acting this turn is chosen for you
+const {
+    selected,
+    aiming,
+    chosen,
+    options: opts,
+    reach,
+    targets,
+    onTile,
+    useAbility,
+    cancel,
+} = useSkirmishControls({
+    pieces,
+    you: computed(() => props.skirmish.you),
+    myTurn,
+    acting: computed(() => m.value?.activation?.piece ?? null),
+    version: computed(() => props.skirmish.version),
+    send,
+});
 const endTurn = () => send({ type: 'end_turn' });
 
 // waiting on someone else: look again every few seconds
@@ -75,10 +56,7 @@ watch(
     { immediate: true },
 );
 const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
-        aiming.value = false;
-        if (!m.value?.activation) selected.value = null;
-    }
+    if (e.key === 'Escape') cancel();
     if (e.key.toLowerCase() === 'e' && myTurn.value && !busy.value) endTurn();
 };
 onMounted(() => window.addEventListener('keydown', onKey));
@@ -194,7 +172,7 @@ const status = computed(() => {
                 </div>
                 <div class="rounded-sm border border-slate-800 bg-slate-950 p-1">
                     <SkirmishBoard
-                        :skirmish="skirmish"
+                        :board="skirmish.board"
                         :pieces="pieces"
                         :selected="selected"
                         :reach="reach"
@@ -205,7 +183,7 @@ const status = computed(() => {
                 </div>
                 <div v-if="myTurn" class="mt-2 flex flex-wrap items-center gap-2 text-sm">
                     <button
-                        v-if="chosen && opts"
+                        v-if="chosen && opts && chosen.ability"
                         type="button"
                         class="min-h-10 rounded-sm border px-3 disabled:opacity-50"
                         :class="aiming ? 'border-amber-400 bg-amber-400/15 text-amber-100' : 'border-slate-600 text-slate-100'"

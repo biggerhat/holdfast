@@ -1,6 +1,7 @@
 <?php
 
 use App\Game\Cards\CardRegistry;
+use App\Http\Controllers\Expedition\ExpeditionController;
 use App\Http\Controllers\Games\GameActionController;
 use App\Http\Controllers\Games\GameController;
 use App\Http\Controllers\Gauntlet\RunController as GauntletRunController;
@@ -63,6 +64,10 @@ Route::post('/skirmish', [SkirmishController::class, 'start'])->name('skirmish.s
 Route::get('/skirmish/{game:uuid}', [SkirmishController::class, 'show'])->name('skirmish.show');
 Route::post('/skirmish/{game:uuid}/join', [SkirmishController::class, 'join'])->name('skirmish.join')->middleware('throttle:30,1,skirmish-join');
 Route::post('/skirmish/{game:uuid}/actions', [SkirmishController::class, 'act'])->name('skirmish.actions')->middleware('throttle:240,1,skirmish-actions');
+Route::get('/expedition', [ExpeditionController::class, 'index'])->name('expedition.index');
+Route::post('/expedition', [ExpeditionController::class, 'start'])->name('expedition.start')->middleware('throttle:20,1,expedition-start');
+Route::get('/expedition/{game:uuid}', [ExpeditionController::class, 'show'])->name('expedition.show');
+Route::post('/expedition/{game:uuid}/actions', [ExpeditionController::class, 'act'])->name('expedition.actions')->middleware('throttle:300,1,expedition-actions');
 Route::post('/games/practice', [GameController::class, 'practice'])->name('games.practice')->middleware('throttle:20,1,games-practice');
 Route::get('/games/new', [GameController::class, 'create'])->name('games.create');
 Route::post('/games', [GameController::class, 'store'])->name('games.store')->middleware('throttle:20,1,games-create');

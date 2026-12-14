@@ -19,6 +19,33 @@ export interface SkirmishChampion {
     passive: string | null;
 }
 
+/** What the board needs to draw a piece (a Skirmish Champion, or an Expedition Champion, recruit or enemy). */
+export interface BoardPiece {
+    i: number;
+    seat: number;
+    id: string;
+    name: string;
+    kind?: 'champion' | 'unit';
+    hp: number;
+    max: number;
+    hex: string | null;
+    rooted: boolean;
+    used_last: boolean;
+}
+
+export interface PieceOptions {
+    cannot: string | null;
+    reach: string[];
+    attack: string[];
+    ability: string[] | null;
+}
+
+export interface SkirmishBoardLayout {
+    tiles: { hex: string; terrain: string }[];
+    walls: string[];
+    core: string;
+}
+
 export interface SkirmishPiece extends Omit<SkirmishChampion, 'hp'> {
     i: number;
     seat: number;
@@ -57,7 +84,7 @@ export interface SkirmishState {
     overload_from: number;
     overload_radius: number;
     core_heal: number;
-    board: { tiles: { hex: string; terrain: string }[]; walls: string[]; core: string };
+    board: SkirmishBoardLayout;
     match: {
         round: number;
         active: number;

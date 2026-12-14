@@ -18,7 +18,7 @@ use App\Game\Hex\HexGrid;
  */
 final class SkirmishEngine implements GameEngine
 {
-    /** @var list<array{seat: int, id: string, hp: int, max: int, hex: ?string, cd: int, rooted: bool}> */
+    /** @var list<array{seat: int, id: string, hp: int, max: int, hex: ?string, cd: int, rooted: bool, name?: string, stats?: array<string, mixed>, member?: int}> */
     public array $pieces = [];
 
     public int $active = 1;
@@ -34,6 +34,15 @@ final class SkirmishEngine implements GameEngine
     public ?int $winner = null;
 
     public bool $over = false;
+
+    /** Overrides the rules' round limit (an Expedition fight has none: null keeps the rules'). */
+    public ?int $roundLimit = null;
+
+    /** Whether the core overloads late on, and heals whoever ends a turn on it (an Expedition fight turns both off: with bigger parties moving one at a time, the overload wore everyone down and a ranged enemy on the core could not be shifted). */
+    public bool $overload = true;
+
+    /** The seat that wins when the round limit comes and it still stands (an Expedition: the enemy withdraws); null to count. */
+    public ?int $timeWinner = null;
 
     /** @var list<array<string, mixed>> what happened lately, newest last */
     public array $log = [];
@@ -67,6 +76,34 @@ final class SkirmishEngine implements GameEngine
                 $e->pieces[] = ['seat' => $seat, 'id' => $id, 'hp' => $c['hp'], 'max' => $c['hp'], 'hex' => $rules->d['starts'][(string) $seat][$i], 'cd' => 0, 'rooted' => false];
             }
         }
+
+        return $e;
+    }
+
+    /**
+     * A piece's numbers: its own when it carries them (a recruit in an Expedition), else its Champion's.
+     *
+     * @param  array<string, mixed>  $piece
+     * @return array{speed: int, range: int, attack: int, ability: ?array<string, mixed>}
+     */
+    public function stats(array $piece): array
+    {
+        return $piece['stats'] ?? $this->rules->champion($piece['id']);
+    }
+
+    /**
+     * A fight set up by its caller (an Expedition): any number of pieces a side, already placed, Health as it stands.
+     *
+     * @param  list<array<string, mixed>>  $pieces  each {seat, id, hp, max, hex, stats?}
+     */
+    public static function withPieces(array $pieces, ?SkirmishRules $rules = null, ?int $roundLimit = null, bool $overload = true): self
+    {
+        $e = new self($rules ?? SkirmishRules::default());
+        foreach ($pieces as $p) {
+            $e->pieces[] = ['cd' => 0, 'rooted' => false, ...$p];
+        }
+        $e->roundLimit = $roundLimit;
+        $e->overload = $overload;
 
         return $e;
     }
@@ -168,7 +205,7 @@ final class SkirmishEngine implements GameEngine
 
         return $this->map->grid->reachable(
             Hex::fromKey((string) $piece['hex']),
-            $this->rules->champion($piece['id'])['speed'],
+            $this->stats($piece)['speed'],
             fn (Hex $h) => $this->map->isPassable($h) && ! isset($taken[$h->key()]),
             fn (Hex $h) => (! $flies && ! $roots && $this->map->terrainAt($h) === Terrain::Forest) ? 2 : 1,
             fn (Hex $a, Hex $b) => $flies || ! $this->map->hasWall($a, $b),
@@ -183,7 +220,7 @@ final class SkirmishEngine implements GameEngine
         }
         $piece = $this->pieces[$p];
 
-        return $this->enemiesInSight($piece, $this->rules->champion($piece['id'])['range']);
+        return $this->enemiesInSight($piece, $this->stats($piece)['range']);
     }
 
     /** @return ?list<string> what this piece's ability can be aimed at (an empty list for one that needs no target), or null when it cannot be used */
@@ -193,7 +230,10 @@ final class SkirmishEngine implements GameEngine
             return null;
         }
         $piece = $this->pieces[$p];
-        $ab = $this->rules->champion($piece['id'])['ability'];
+        $ab = $this->stats($piece)['ability'];
+        if ($ab === null) {
+            return null;
+        }
         if ($ab['kind'] === 'aimed' && ($this->activation['moved'] ?? false)) {
             return null;
         }
@@ -238,7 +278,7 @@ final class SkirmishEngine implements GameEngine
         if (! in_array($target->key(), $this->attackTargets($p), true)) {
             throw new RuleViolation('No enemy there in range and in sight.');
         }
-        $amount = $this->rules->champion($this->pieces[$p]['id'])['attack'];
+        $amount = $this->stats($this->pieces[$p])['attack'];
         $this->activation ??= ['piece' => $p, 'moved' => false];
         $this->hit($p, $this->pieceAt($target->key()), $amount, 'attack');
 
@@ -254,7 +294,7 @@ final class SkirmishEngine implements GameEngine
             throw new RuleViolation($this->pieces[$p]['cd'] > 0 ? 'Its ability is resting.' : 'It cannot use that now.');
         }
         $piece = $this->pieces[$p];
-        $ab = $this->rules->champion($piece['id'])['ability'];
+        $ab = (array) $this->stats($piece)['ability'];
         if ($ab['target'] !== 'self' && ($target === null || ! in_array($target->key(), $targets, true))) {
             throw new RuleViolation('Pick a target it can reach.');
         }
@@ -316,7 +356,7 @@ final class SkirmishEngine implements GameEngine
             $this->lastUsed[$this->active] = $p;
             $this->pieces[$p]['rooted'] = false;
             $hex = $this->pieces[$p]['hex'];
-            if ($hex !== null && $this->map->terrainAt(Hex::fromKey($hex)) === Terrain::ReactorCore && $this->pieces[$p]['hp'] < $this->pieces[$p]['max']) {
+            if ($this->overload && $hex !== null && $this->map->terrainAt(Hex::fromKey($hex)) === Terrain::ReactorCore && $this->pieces[$p]['hp'] < $this->pieces[$p]['max']) {
                 $this->pieces[$p]['hp'] = min($this->pieces[$p]['max'], $this->pieces[$p]['hp'] + (int) $this->rules->d['core_heal']);
                 $this->note(['kind' => 'heal', 'piece' => $p, 'amount' => (int) $this->rules->d['core_heal']]);
             }
@@ -330,7 +370,7 @@ final class SkirmishEngine implements GameEngine
         $this->active = $this->active === 1 ? 2 : 1;
         if ($this->active === 1) {
             $this->round++;
-            if ($this->round > (int) $this->rules->d['round_limit']) {
+            if ($this->round > ($this->roundLimit ?? (int) $this->rules->d['round_limit'])) {
                 $this->finishOnTime();
 
                 return [...$events, new Event('skirmish_over', ['winner' => $this->winner])];
@@ -342,7 +382,7 @@ final class SkirmishEngine implements GameEngine
             }
         }
         // the core overloads late on: Champions of the side whose turn it is take 1 damage when far from it
-        if ($this->round >= (int) $this->rules->d['overload_from']) {
+        if ($this->overload && $this->round >= (int) $this->rules->d['overload_from']) {
             foreach ($this->living($this->active) as $i) {
                 if (Hex::fromKey((string) $this->pieces[$i]['hex'])->distanceTo(new Hex(0, 0)) > (int) $this->rules->d['overload_radius']) {
                     $this->hit($i, $i, 1, 'overload');
@@ -391,7 +431,7 @@ final class SkirmishEngine implements GameEngine
     }
 
     /**
-     * @param  array{seat: int, id: string, hp: int, max: int, hex: ?string, cd: int, rooted: bool}  $piece
+     * @param  array{seat: int, id: string, hp: int, max: int, hex: ?string, cd: int, rooted: bool, name?: string, stats?: array<string, mixed>, member?: int}  $piece
      * @return list<string>
      */
     private function enemiesInSight(array $piece, int $range): array
@@ -467,6 +507,11 @@ final class SkirmishEngine implements GameEngine
     private function finishOnTime(): void
     {
         $this->over = true;
+        if ($this->timeWinner !== null && $this->living($this->timeWinner) !== []) {
+            $this->winner = $this->timeWinner;
+
+            return;
+        }
         $score = fn (int $seat) => [count($this->living($seat)), array_sum(array_map(fn (int $i) => $this->pieces[$i]['hp'], $this->living($seat)))];
         $cmp = $score(1) <=> $score(2);
         $this->winner = $cmp === 0 ? null : ($cmp > 0 ? 1 : 2);
@@ -509,7 +554,7 @@ final class SkirmishEngine implements GameEngine
 
     public function toArray(): array
     {
-        return ['pieces' => $this->pieces, 'active' => $this->active, 'round' => $this->round, 'activation' => $this->activation, 'last_used' => $this->lastUsed, 'winner' => $this->winner, 'over' => $this->over, 'log' => $this->log];
+        return ['pieces' => $this->pieces, 'active' => $this->active, 'round' => $this->round, 'activation' => $this->activation, 'last_used' => $this->lastUsed, 'winner' => $this->winner, 'over' => $this->over, 'log' => $this->log, 'round_limit' => $this->roundLimit, 'overload' => $this->overload, 'time_winner' => $this->timeWinner];
     }
 
     /** @param  array<string, mixed>  $d */
@@ -524,6 +569,9 @@ final class SkirmishEngine implements GameEngine
         $e->winner = $d['winner'] ?? null;
         $e->over = (bool) ($d['over'] ?? false);
         $e->log = $d['log'] ?? [];
+        $e->roundLimit = $d['round_limit'] ?? null;
+        $e->overload = (bool) ($d['overload'] ?? true);
+        $e->timeWinner = $d['time_winner'] ?? null;
 
         return $e;
     }

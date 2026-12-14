@@ -47,6 +47,20 @@ final class SkirmishBot implements BotDriver
         return true;
     }
 
+    /**
+     * The actions of the plan it would play for a seat, one at a time (an Expedition's stand-in plays them one by one).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function planFor(SkirmishEngine $engine, int $seat): array
+    {
+        $plans = $this->plans($engine, $seat);
+        usort($plans, fn (array $a, array $b) => $b[0] <=> $a[0]);
+        $line = $plans[0][1] ?? [];
+
+        return $line === [] || end($line)['type'] === 'move' ? [...$line, ['type' => 'end_turn']] : $line;
+    }
+
     public function step(GameEngine $engine): bool
     {
         return $this->act($engine);
@@ -138,23 +152,23 @@ final class SkirmishBot implements BotDriver
             if ($piece['seat'] === $seat || $piece['hex'] === null) {
                 continue;
             }
-            $c = $after->rules()->champion($piece['id']);
+            $c = $after->stats($piece);
             $d = Hex::fromKey($piece['hex'])->distanceTo($at);
             $nearest = min($nearest, $d);
-            $reach = $c['speed'] + max($c['range'], $piece['cd'] === 0 ? (int) $c['ability']['range'] : 0);
+            $reach = $c['speed'] + max($c['range'], $piece['cd'] === 0 ? (int) ($c['ability']['range'] ?? 0) : 0);
             if ($d <= $reach) {
-                $threat += max($c['attack'], $piece['cd'] <= 1 ? (int) $c['ability']['amount'] : 0);
+                $threat += max($c['attack'], $piece['cd'] <= 1 ? (int) ($c['ability']['amount'] ?? 0) : 0);
             }
         }
         $score -= $threat * 0.35 + ($threat >= $me['hp'] ? 3 : 0);
         $score -= 0.4 * $nearest;
-        if ($me['hex'] === '0,0' && $me['hp'] < $me['max']) {
+        if ($after->overload && $me['hex'] === '0,0' && $me['hp'] < $me['max']) {
             $score += 0.8;
         }
         // stay inside the overload ring once it is near, and do not sit still for nothing
         $rules = $after->rules()->d;
         foreach ($after->living($seat) as $i) {
-            if ($after->round >= (int) $rules['overload_from'] - 1 && Hex::fromKey((string) $after->pieces[$i]['hex'])->distanceTo(new Hex(0, 0)) > (int) $rules['overload_radius']) {
+            if ($after->overload && $after->round >= (int) $rules['overload_from'] - 1 && Hex::fromKey((string) $after->pieces[$i]['hex'])->distanceTo(new Hex(0, 0)) > (int) $rules['overload_radius']) {
                 $score -= $i === $p ? 1.5 : 0.5;
             }
         }
