@@ -22,6 +22,15 @@ const port = Number(process.env.E2E_PORT || 8000);
 const base = `http://127.0.0.1:${port}`;
 const env = fs.existsSync('.env') ? fs.readFileSync('.env', 'utf8') : '';
 const reverbPort = Number(process.env.REVERB_PORT || /^REVERB_PORT=(\d+)/m.exec(env)?.[1] || 8080);
+// the built front end has the Reverb port from .env baked in (VITE_REVERB_PORT): run Reverb anywhere else and the browsers
+// never hear about each other's moves, so every two-player scenario fails on its first live update
+const builtPort = Number(/^REVERB_PORT=(\d+)/m.exec(env)?.[1] || 8080);
+if (reverbPort !== builtPort) {
+    console.warn(
+        `REVERB_PORT ${reverbPort} differs from the ${builtPort} the build connects to: live updates will not arrive. ` +
+            `Leave REVERB_PORT unset, or rebuild with VITE_REVERB_PORT=${reverbPort}.`,
+    );
+}
 const filter = process.argv[2] ?? '';
 const results = path.join(root, 'e2e', 'results');
 

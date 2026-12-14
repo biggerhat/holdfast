@@ -1,0 +1,76 @@
+{
+    "icons": {
+        "plasma-blade": {
+            "icon": "energy-sword",
+            "author": "lorc"
+        },
+        "rapid-coil": {
+            "icon": "spring",
+            "author": "delapouite"
+        },
+        "sniper-optic": {
+            "icon": "binoculars",
+            "author": "delapouite"
+        },
+        "long-barrel": {
+            "icon": "ray-gun",
+            "author": "lorc"
+        },
+        "venom-edge": {
+            "icon": "dripping-blade",
+            "author": "lorc"
+        },
+        "breaker-ram": {
+            "icon": "hammer-drop",
+            "author": "lorc"
+        },
+        "plate-vest": {
+            "icon": "breastplate",
+            "author": "lorc"
+        },
+        "bulwark-shield": {
+            "icon": "bordered-shield",
+            "author": "lorc"
+        },
+        "reactive-mesh": {
+            "icon": "mail-shirt",
+            "author": "lorc"
+        },
+        "regen-weave": {
+            "icon": "cycle",
+            "author": "lorc"
+        },
+        "phase-cloak": {
+            "icon": "teleport",
+            "author": "lorc"
+        },
+        "vanguard-harness": {
+            "icon": "shoulder-armor",
+            "author": "delapouite"
+        },
+        "energy-cell": {
+            "icon": "battery-pack",
+            "author": "sbed"
+        },
+        "haste-charm": {
+            "icon": "sands-of-time",
+            "author": "lorc"
+        },
+        "field-generator": {
+            "icon": "energy-shield",
+            "author": "lorc"
+        },
+        "vamp-fang": {
+            "icon": "fanged-skull",
+            "author": "lorc"
+        },
+        "targeting-chip": {
+            "icon": "processor",
+            "author": "lorc"
+        },
+        "overclocker": {
+            "icon": "speedometer",
+            "author": "delapouite"
+        }
+    }
+}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ItemIcon from '@/components/gauntlet/ItemIcon.vue';
 import type { Held, ItemSlot, RunState } from '@/types/gauntlet';
 
 /**
@@ -36,15 +37,18 @@ const SLOT_LABEL: Record<ItemSlot, string> = { weapon: 'Weapon', armor: 'Armor',
             <li v-for="(id, i) in run.stash" :key="`${id}-${i}`">
                 <button
                     type="button"
-                    class="rounded-md border px-2 py-1 text-left text-xs hover:bg-slate-800 disabled:opacity-40"
+                    class="flex items-center gap-2 rounded-md border px-2 py-1 text-left text-xs hover:bg-slate-800 disabled:opacity-40"
                     :class="selectedItem === i ? 'border-white bg-slate-800' : 'border-slate-600 bg-slate-900'"
                     :disabled="disabled"
                     :aria-pressed="selectedItem === i"
                     :data-stash="i"
                     @click="emit('pick', i)"
                 >
-                    <span class="block font-bold text-slate-100">{{ info(id).name }}</span>
-                    <span class="block text-[11px] text-slate-300">{{ SLOT_LABEL[info(id).slot] }}</span>
+                    <ItemIcon :id="id" :size="22" class="text-amber-200" />
+                    <span>
+                        <span class="block font-bold text-slate-100">{{ info(id).name }}</span>
+                        <span class="block text-[11px] text-slate-300">{{ SLOT_LABEL[info(id).slot] }}</span>
+                    </span>
                 </button>
             </li>
         </ul>
@@ -68,7 +72,9 @@ const SLOT_LABEL: Record<ItemSlot, string> = { weapon: 'Weapon', armor: 'Armor',
                         @click="emit('unequip', slot)"
                     >
                         <span class="block text-[11px] uppercase text-slate-300">{{ SLOT_LABEL[slot] }}</span>
-                        <span class="block font-bold text-slate-100">{{ info(unit.items[slot]!).name }}</span>
+                        <span class="flex items-center gap-1.5 font-bold text-slate-100"
+                            ><ItemIcon :id="unit.items[slot]!" :size="16" class="text-amber-200" />{{ info(unit.items[slot]!).name }}</span
+                        >
                     </button>
                     <span v-else class="block rounded-sm border border-dashed border-slate-700 px-2 py-1 text-slate-300">
                         <span class="block text-[11px] uppercase">{{ SLOT_LABEL[slot] }}</span>

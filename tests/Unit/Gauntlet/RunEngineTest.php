@@ -1163,7 +1163,7 @@ it('drops nothing for losing to a boss, and the shop sells no items', function (
 
 it('leads every boss board with its beast, which is never in the pool, a shop or a made-up board', function () {
     $registry = UnitRegistry::default();
-    expect($registry->beasts())->toHaveCount(6)
+    expect($registry->beasts())->toHaveCount(9)
         ->and(array_intersect_key($registry->beasts(), $registry->units()))->toBe([])
         ->and($registry->unit('wellmaw')['name'])->toBe('The Wellmaw');
     foreach ([5, 10, 15, 20, 25, 30] as $round) {

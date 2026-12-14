@@ -1,6 +1,7 @@
 <?php
 
 use App\Game\Cards\CardRegistry;
+use App\Game\Gauntlet\Run\Items;
 use App\Game\Gauntlet\UnitRegistry;
 
 it('shows who made the card icons', function () {
@@ -37,6 +38,16 @@ it('gives every Gauntlet trait an icon, with its author credited', function () {
     expect(array_unique(array_column($credits, 'icon')))->toHaveCount(count($credits));
 });
 
+it('gives every Gauntlet item an icon, with its author credited', function () {
+    $authors = array_column(json_decode(file_get_contents(resource_path('game/card_icon_credits.json')), true)['authors'], 'id');
+    $credits = json_decode(file_get_contents(resource_path('game/item_icon_credits.json')), true)['icons'];
+    foreach (array_column(Items::default()->all(), 'id') as $id) {
+        expect(is_file(resource_path("art/item-icons/{$id}.svg")))->toBeTrue("no icon for item {$id}");
+        expect($authors)->toContain($credits[$id]['author'] ?? '');
+    }
+    expect(array_unique(array_column($credits, 'icon')))->toHaveCount(count($credits));
+});
+
 it('counts the unit icons in each author\'s total on the credits page', function () {
-    $this->get(route('credits'))->assertInertia(fn ($page) => $page->where('unitCount', 41)->where('traitCount', 17));
+    $this->get(route('credits'))->assertInertia(fn ($page) => $page->where('unitCount', 41)->where('traitCount', 17)->where('itemCount', 18));
 });

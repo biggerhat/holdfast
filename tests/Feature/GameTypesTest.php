@@ -47,7 +47,7 @@ describe('the two games on one site', function () {
         $this->get('/gauntlet/rules')->assertInertia(fn ($page) => $page->component('Gauntlet/Rules')->where('rules.startHp', Rules::START_HP)->where('rules.rounds', Rules::MAX_ROUNDS)
             ->where('rules.augmentRounds', Rules::AUGMENT_ROUNDS)->where('rules.bossDrops', Rules::BOSS_DROPS)->where('rules.players', 8)
             ->has('lists.coaches', 6)->has('lists.sponsors', 6)->has('lists.modifiers', 10)->has('lists.augments', 14)->has('lists.items', 3)->has('lists.items.0.list', 6));
-        $this->get('/gauntlet/units')->assertInertia(fn ($page) => $page->component('Gauntlet/Units')->has('units', 44)->has('traits', 17)->has('commanders', 8));
+        $this->get('/gauntlet/units')->assertInertia(fn ($page) => $page->component('Gauntlet/Units')->has('units', 47)->has('traits', 17)->has('commanders', 8));
     });
 
     it('shows each Champion as a Commander on the characters page', function () {

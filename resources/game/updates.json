@@ -1,6 +1,37 @@
 [
     {
         "date": "2026-12-13",
+        "title": "Three new beasts, item icons and a phone-sized HUD",
+        "summary": "More bosses to meet, gear you can recognise at a glance, and fights that read better.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Three new beasts lead bosses: Hollowhorn bellows every enemy onto itself behind a shield, the Ashwing breathes burning embers that crack armor, and the Coilback reels units into its coils. A run meets six of the nine bosses, in its own order."
+            },
+            {
+                "tag": "Balance",
+                "text": "Traits evened out: Roots (less health and regeneration) and Caster (less attack and opening Energy) come down; Shade and Skirmisher attack faster, Swarm grows faster with its allies, Machine gets more armor, and Shade heals a little more."
+            },
+            {
+                "tag": "Art",
+                "text": "Every item has its own icon, in your stash, on the unit wearing it and in the shop's spoils."
+            },
+            {
+                "tag": "Screen",
+                "text": "Units that fall sink and fade where they stood instead of vanishing, and summoned units pop in."
+            },
+            {
+                "tag": "Screen",
+                "text": "On a phone the Gauntlet's round, health, gold and level sit on one line, so the board starts near the top of the screen."
+            },
+            {
+                "tag": "Screen",
+                "text": "Champions on the card duel's board stay in the right order as they pass each other, without jumping."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-13",
         "title": "Beasts, spoils and portraits",
         "summary": "Gauntlet bosses are alien beasts now, items drop instead of being sold, and every unit has a picture.",
         "items": [

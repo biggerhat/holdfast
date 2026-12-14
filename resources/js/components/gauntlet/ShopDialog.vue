@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ItemIcon from '@/components/gauntlet/ItemIcon.vue';
 import ShopPanel from '@/components/gauntlet/ShopPanel.vue';
 import type { RunState, TraitInfo, UnitInfo } from '@/types/gauntlet';
 import { onMounted, ref } from 'vue';
@@ -45,6 +46,7 @@ const onClick = (e: MouseEvent) => {
                         class="max-w-xs rounded-sm border border-amber-300/40 bg-slate-900 px-2 py-1 text-xs"
                         :data-spoil="id"
                     >
+                        <ItemIcon :id="id" :size="16" class="mr-1 text-amber-200" />
                         <span class="font-bold text-slate-100">{{ run.itemInfo[id].name }}</span>
                         <span class="ml-1 text-slate-300">{{ SLOT_LABEL[run.itemInfo[id].slot] }}</span>
                         <span class="block text-slate-300">{{ run.itemInfo[id].text }}</span>

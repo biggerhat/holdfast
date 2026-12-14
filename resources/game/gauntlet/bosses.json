@@ -78,6 +78,45 @@
                 "attack_pct": 10
             },
             "adds": ["drone-carrier"]
+        },
+        {
+            "id": "hollowhorn",
+            "name": "Hollowhorn",
+            "beast": "hollowhorn",
+            "text": "A horned grazer whose bellow turns every enemy onto it while it shields itself, with more health, harder blows and a thorny hide, and a grove guard beside it.",
+            "flavor": "The Rootwardens say the moor hums before a storm. Since GEN caught Hollowhorn, the storms have been on a schedule.",
+            "bonus": {
+                "hp_pct": 35,
+                "attack_pct": 5,
+                "thorns_pct": 10
+            },
+            "adds": ["grove-guard"],
+            "walls": 1
+        },
+        {
+            "id": "ashwing",
+            "name": "The Ashwing",
+            "beast": "ashwing",
+            "text": "A gliding ray that breathes burning embers and cracks armor, hitting harder and faster, with a glider on its wing.",
+            "flavor": "It has never once landed in the arena. GEN put that on the posters.",
+            "bonus": {
+                "attack_pct": 25,
+                "attack_speed_pct": 10
+            },
+            "adds": ["glider"]
+        },
+        {
+            "id": "coilback",
+            "name": "The Coilback",
+            "beast": "coilback",
+            "text": "A serpent that reels units into its coils and stuns them, healing as it fights, with a gravity tech to drag in more.",
+            "flavor": "Its handlers work in pairs: one to feed it, one to pull the first one back.",
+            "bonus": {
+                "hp_pct": 25,
+                "regen_pm": 5,
+                "attack_pct": 10
+            },
+            "adds": ["gravity-tech"]
         }
     ]
 }

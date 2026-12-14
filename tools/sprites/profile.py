@@ -28,6 +28,8 @@ FRAMING = {'warden': (1.3, 0.04, 16), 'graviton': (0.95, 0.06, 20), 'revenant': 
 DEFAULT = (0.8, 0.06, 20)
 # slim figures framed from the top, as a bust: the share of their height kept in the picture
 UNIT_CROP = {'wraith': 0.6}
+# wide models that may spill out of the sides of the picture (wingtips cropped) so the body is not a sliver
+SPILL = {'ashwing': 1.35}
 # weapons held across the face are left out of the picture (the joint they hang from)
 HIDE = {'marksman': 'gun', 'revenant': 'weapon', 'rootwarden': 'staff'}
 
@@ -94,7 +96,9 @@ def fit(cam, s, cid, margin=0.9):
     w_px, h_px = cols.max() - cols.min() + 1, rows.max() - rows.min() + 1
     cx, cy = (cols.min() + cols.max() + 1) / 2, (rows.min() + rows.max() + 1) / 2
     old = cam.data.ortho_scale
-    new = old * max(h_px / (H * margin), w_px / (W * margin))
+    new = old * max(h_px / (H * margin), w_px / (W * margin * SPILL.get(cid, 1.0)))
+    if cid in SPILL:
+        cx = cols.mean() + 0.5          # centred on its mass (the body), not on the span of its wings and tail
     per_px = old / max(W, H)                     # world units a pixel covers before the zoom
     crop = UNIT_CROP.get(cid)
     if crop:
