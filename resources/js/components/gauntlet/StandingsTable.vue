@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Standing } from '@/types/gauntlet';
-defineProps<{ standings: Standing[]; maxHp: number; facing?: string | null; round: number }>();
+/** `scoutable`: the rivals whose last board can be looked at; their names are buttons */
+defineProps<{ standings: Standing[]; maxHp: number; facing?: string | null; round: number; scoutable?: number[] }>();
+const emit = defineEmits<{ scout: [id: number] }>();
 </script>
 
 <template>
@@ -14,7 +16,17 @@ defineProps<{ standings: Standing[]; maxHp: number; facing?: string | null; roun
         >
             <span class="hud-num text-xs text-slate-300">{{ i + 1 }}</span>
             <span class="min-w-0">
-                <span class="block truncate font-bold text-slate-100">
+                <button
+                    v-if="scoutable?.includes(s.id)"
+                    type="button"
+                    class="block w-full truncate text-left font-bold text-slate-100 underline decoration-slate-500 underline-offset-2 hover:text-fuchsia-200 hover:decoration-fuchsia-300"
+                    :title="`See ${s.name}'s board`"
+                    :data-scout="s.id"
+                    @click="emit('scout', s.id)"
+                >
+                    {{ s.name }}<span v-if="facing && s.name === facing" class="ml-1 text-xs font-normal text-amber-300">(facing)</span>
+                </button>
+                <span v-else class="block truncate font-bold text-slate-100">
                     {{ s.name }}<span v-if="facing && s.name === facing" class="ml-1 text-xs font-normal text-amber-300">(facing)</span>
                 </span>
                 <span class="mt-0.5 block h-1 bg-slate-800"

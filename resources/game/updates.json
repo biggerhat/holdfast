@@ -1,5 +1,28 @@
 [
     {
+        "date": "2026-12-15",
+        "title": "Daily run, scouting and sound",
+        "summary": "One run a day that everyone plays, a look at your rivals' boards, the shop's odds and sound.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "The daily run: every day one team, one modifier and one table, the same shops for everyone. Signed-in players get one try and a place on the day's board (Best runs, Today)."
+            },
+            {
+                "tag": "Screen",
+                "text": "Scouting: tap a rival's name in the standings to see the board they fought with last round, their traits and what their units wear. (The Ghost Operator still alone sees this round's opponent.)"
+            },
+            {
+                "tag": "Screen",
+                "text": "The shop shows the chance of each tier at your level beside the experience bar; hover it for the next level's."
+            },
+            {
+                "tag": "Screen",
+                "text": "Sound: buying, merging, rerolling, levelling up, hits, crits, falls and the result of each fight. The speaker button (or M) switches it off."
+            }
+        ]
+    },
+    {
         "date": "2026-12-14",
         "title": "Faces for the Coaches, logos for the Sponsors",
         "summary": "Every Coach now has a portrait and every Sponsor a logo, in both games.",

@@ -92,6 +92,7 @@
 - Run reports: `GET /gauntlet/runs/{uuid}/report` (`RunReport`) returns a finished run as JSON (seed, picks, every round's two boards and unit ledger, end state; never rival names, never a run still going), and `GET /gauntlet/runs/recent` lists the latest finished runs with their report links. Use them to look into a reported run from the hosted site.
 - **Difficulty**: a run picks its table (`Rules::DIFFICULTIES`: rival income penalty and share playing for merges; default normal), shown in the standings, kept on results and ranked on the leaderboard. Tune with `gauntlet:simulate --difficulty` or `--table`, using `--bot=stars` as the player. The run-over panel has "Copy run report".
 - Seeded shuffles sort by `Rand::key` (xxh3), never `crc32` (linear: it kept the same order across rounds and seeds). The table is seven pool-sharing bots; saved runs no longer take seats.
+- **Daily run, scouting, odds, sound** (Gauntlet): `Run/Daily.php` (one seed, team and Normal table per UTC day, no rating; one try a day for a signed-in player, `Game::dailyRunOf`; the day's board is `leaderboard?board=today`, signed-in only). Scouting shows each rival's board from the **last** round only (`rivals[i].seen`, `RunView` `scout`, `ScoutDialog.vue`): this round's is the Ghost Operator's. Sounds are synthesised in `lib/sound.ts` (no audio files), one switch, M. Details: `docs/AUTOBATTLER.md`.
 - The Gauntlet table: eight players (you, saved-run rivals, bots), health and placement, `Run/Lobby.php`; see `docs/AUTOBATTLER.md` ("The table").
 
 ## Review and checks

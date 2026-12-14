@@ -12,6 +12,7 @@ use App\Game\Engine\Deployment;
 use App\Game\Engine\Event;
 use App\Game\Engine\GameMatch;
 use App\Game\Engine\RuleViolation;
+use App\Game\Gauntlet\Run\Daily;
 use App\Game\Gauntlet\Run\RunEngine;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Hex\Hex;
@@ -59,10 +60,15 @@ class GameService
      * @param  int  $turnHours  0 for a run played live; 24 or 72 gives every round that many hours before the game plays it for you
      * @return array{0: Game, 1: Seat}
      */
-    public function startRun(string $name, ?User $user = null, ?int $seed = null, ?array $picks = null, int $turnHours = 0, ?string $difficulty = null): array
+    public function startRun(string $name, ?User $user = null, ?int $seed = null, ?array $picks = null, int $turnHours = 0, ?string $difficulty = null, ?string $daily = null): array
     {
-        return DB::transaction(function () use ($name, $user, $seed, $picks, $turnHours, $difficulty) {
-            $run = RunEngine::start($seed ?? random_int(1, PHP_INT_MAX >> 16), app(UnitRegistry::class), $picks, app(GhostBook::class), lobby: true, rating: GauntletResult::rating($user?->id), difficulty: $difficulty);
+        return DB::transaction(function () use ($name, $user, $seed, $picks, $turnHours, $difficulty, $daily) {
+            if ($daily !== null) {
+                // the day's seed, team and table, and no rating: the table is the same for everyone who plays the day
+                [$seed, $picks, $difficulty] = [Daily::seed($daily), Daily::picks($daily), Daily::DIFFICULTY];
+            }
+            $run = RunEngine::start($seed ?? random_int(1, PHP_INT_MAX >> 16), app(UnitRegistry::class), $picks, app(GhostBook::class), lobby: true, rating: $daily === null ? GauntletResult::rating($user?->id) : null, difficulty: $difficulty);
+            $run->daily = $daily;
             $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => 1, 'game_type' => Game::TYPE_GAUNTLET, 'state' => $run->toArray(), 'version' => 1,
                 'turn_hours' => $turnHours, 'turn_deadline' => $turnHours > 0 ? now()->addHours($turnHours) : null, 'deadline_actor' => $turnHours > 0 ? $run->turnNumber() * 4 + $run->awaitedSeat() * 2 : null]);
 

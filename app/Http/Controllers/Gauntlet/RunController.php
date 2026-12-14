@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Gauntlet;
 
 use App\Game\Engine\RuleViolation;
 use App\Game\Gauntlet\Battle\Arena;
+use App\Game\Gauntlet\Run\Daily;
 use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\Run\Rules;
 use App\Game\Gauntlet\Run\RunEngine;
@@ -39,6 +40,21 @@ class RunController extends Controller
             'difficulty' => ['nullable', Rule::in(array_keys(Rules::DIFFICULTIES))],
         ]);
         [$game, $seat] = $this->games->startRun($request->user()?->name ?? 'You', $request->user(), picks: Arr::only($chosen, ['commander', 'coach', 'sponsor']), turnHours: (int) ($chosen['turn_hours'] ?? 0), difficulty: $chosen['difficulty'] ?? null);
+        $this->seats->remember($game, $seat);
+        Cookie::queue('gauntlet_run', $game->uuid, SeatResolver::COOKIE_DAYS * 24 * 60);
+
+        return redirect()->route('gauntlet.runs.show', $game);
+    }
+
+    /** Play the day's run: everyone gets the same seed, team and table. A signed-in player has one try a day and goes back to it. */
+    public function daily(Request $request): RedirectResponse
+    {
+        $date = Daily::today();
+        $user = $request->user();
+        if ($user !== null && ($existing = Game::dailyRunOf($user->id, $date)) !== null) {
+            return redirect()->route('gauntlet.runs.show', $existing);
+        }
+        [$game, $seat] = $this->games->startRun($user->name ?? 'You', $user, daily: $date);
         $this->seats->remember($game, $seat);
         Cookie::queue('gauntlet_run', $game->uuid, SeatResolver::COOKIE_DAYS * 24 * 60);
 

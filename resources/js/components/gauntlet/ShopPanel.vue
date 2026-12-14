@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import UnitCard from '@/components/gauntlet/UnitCard.vue';
+import { TIER_TEXT } from '@/lib/gauntlet';
 import type { Held, RunState, TraitInfo, UnitInfo } from '@/types/gauntlet';
 import { computed } from 'vue';
 const props = defineProps<{
@@ -26,6 +27,14 @@ const traitHints = (unit: string): string[] => {
         return props.traitInfo[t]?.tiers.some((tier) => tier.count === have + 1) ? [`${props.traitInfo[t].name} ${have + 1}`] : [];
     });
 };
+/** What a shop slot may hold at this level (tiers it cannot hold are left out), and at the next level, for the tooltip. */
+const odds = computed(() => props.run.rules.odds.map((chance, i) => ({ tier: i + 1, chance })).filter((o) => o.chance > 0));
+const oddsTitle = computed(() => {
+    const next = props.run.rules.nextOdds;
+    if (!next) return 'The chance of each tier in a shop slot';
+    const text = next.flatMap((c, i) => (c > 0 ? [`tier ${i + 1} ${c}%`] : [])).join(', ');
+    return `The chance of each tier in a shop slot. At level ${props.run.level + 1}: ${text}.`;
+});
 const freeBench = computed(() => props.run.bench.filter((b) => b === null).length);
 </script>
 
@@ -78,6 +87,10 @@ const freeBench = computed(() => props.run.bench.filter((b) => b === null).lengt
                     <span v-if="run.xpToNext" class="h-1.5 bg-slate-800" aria-hidden="true"
                         ><span class="block h-full bg-cyan-400" :style="{ width: `${Math.min(100, (100 * run.xp) / run.xpToNext)}%` }"
                     /></span>
+                </span>
+                <span class="hud-num flex flex-wrap items-baseline gap-x-2 text-xs" data-testid="shop-odds" :title="oddsTitle">
+                    <span class="text-slate-400">Odds</span>
+                    <span v-for="o in odds" :key="o.tier" :class="TIER_TEXT[o.tier]">T{{ o.tier }} {{ o.chance }}%</span>
                 </span>
             </div>
         </div>

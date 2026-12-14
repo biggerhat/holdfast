@@ -115,6 +115,10 @@ export interface RunState {
     playersLeft: number | null;
     /** the table's strength, or null for a run from before there was a choice */
     difficulty: Difficulty | null;
+    /** the day (Y-m-d, UTC) of the daily run this is, or null */
+    daily: string | null;
+    /** each rival's board as it fought last round, by rival id (shown on the far side) */
+    scout: Record<number, Scouted>;
     /** this round's opponent is a boss: a fixed strong board that pays a relic */
     boss: { id: string; name: string; text: string; flavor?: string | null } | null;
     bossEvery: number;
@@ -153,12 +157,21 @@ export interface RunState {
         rerollCost: number;
         xpCost: number;
         xpBought: number;
+        /** percent chance of tiers 1 to 5 in a shop slot, at this level and the next (null at the top) */
+        odds: number[];
+        nextOdds: number[] | null;
         interest: number;
         maxInterest: number;
         income: number;
         winBonus: number;
         benchSize: number;
     };
+}
+export interface Scouted {
+    round: number;
+    units: { unit: string; star: number; hex: string; items: Record<string, string> | [] }[];
+    walls: string[];
+    traits: { id: string; count: number; reached: number }[];
 }
 export interface PickInfo {
     id: string;

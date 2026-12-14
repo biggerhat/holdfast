@@ -5,8 +5,9 @@ import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { DIFFICULTY_LABEL, DIFFICULTY_SHORT, TIER_TEXT } from '@/lib/gauntlet';
 import { SEAT_COLOURS } from '@/types/game';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import type { Difficulty } from '@/types/gauntlet';
+import type { SharedData } from '@/types';
 import { computed, reactive, ref, watch } from 'vue';
 
 interface Pick {
@@ -20,7 +21,21 @@ const props = defineProps<{
     /** each Commander's unit ids, cheapest first */
     themeUnits: Record<string, string[]>;
     units: Record<string, { id: string; name: string; tier: number }>;
+    /** the day's run: one team, modifier and table for everyone; `played` is the signed-in player's try at it */
+    daily: {
+        date: string;
+        picks: { commander: string; coach: string; sponsor: string };
+        modifier: { name: string; text: string };
+        players: number;
+        played: { uuid: string; finished: boolean; rounds: number | null; won: boolean | null } | null;
+    };
 }>();
+const page = usePage<SharedData>();
+const signedIn = computed(() => !!page.props.auth?.user);
+const dailyDate = computed(() =>
+    new Date(`${props.daily.date}T12:00:00Z`).toLocaleDateString(undefined, { month: 'long', day: 'numeric', timeZone: 'UTC' }),
+);
+const playDaily = () => router.post(route('gauntlet.daily'));
 
 const random = (list: Pick[]) => list[Math.floor(Math.random() * list.length)].id;
 const turnHours = ref(0);
@@ -80,6 +95,53 @@ const start = () => router.post(route('gauntlet.runs.start'), { ...chosen, turn_
                     >Best runs</Link
                 >
             </div>
+
+            <section class="rounded-lg border border-fuchsia-400/60 bg-fuchsia-950/20 p-4" aria-labelledby="daily-title" data-testid="daily">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <h2 id="daily-title" class="text-sm font-bold uppercase tracking-wider text-fuchsia-300">
+                            Daily run <span class="font-normal normal-case tracking-normal text-slate-300">· {{ dailyDate }}</span>
+                        </h2>
+                        <p class="mt-1 text-slate-100">
+                            <span class="font-bold">{{ nameOf('commanders', daily.picks.commander) }}</span> ·
+                            {{ nameOf('coaches', daily.picks.coach) }} · {{ nameOf('sponsors', daily.picks.sponsor) }}
+                        </p>
+                        <p class="mt-1 text-sm text-slate-300">
+                            <span class="font-bold text-fuchsia-200">{{ daily.modifier.name }}</span> · {{ daily.modifier.text }}
+                        </p>
+                        <p class="mt-1 text-xs text-slate-400">
+                            Everyone plays the same team, shops and table today (Normal).
+                            {{ signedIn ? 'You get one try.' : "Sign in to get a place on the day's board." }}
+                            <Link
+                                :href="route('gauntlet.leaderboard', { board: 'today' })"
+                                class="underline hover:text-fuchsia-300"
+                                data-testid="daily-board"
+                                >Today's board<template v-if="daily.players"> ({{ daily.players }})</template></Link
+                            >
+                        </p>
+                    </div>
+                    <p v-if="daily.played?.finished" class="text-sm text-slate-200" data-testid="daily-done">
+                        {{ daily.played.won ? 'Won' : `Fell in round ${daily.played.rounds}` }} today.
+                        <Link :href="route('gauntlet.runs.show', daily.played.uuid)" class="underline hover:text-fuchsia-300">See it</Link>
+                    </p>
+                    <Link
+                        v-else-if="daily.played"
+                        :href="route('gauntlet.runs.show', daily.played.uuid)"
+                        class="rounded-sm bg-fuchsia-400 px-4 py-2 text-sm font-bold uppercase tracking-wide text-slate-950 hover:bg-fuchsia-300"
+                        data-testid="daily-continue"
+                        >Continue today's run</Link
+                    >
+                    <button
+                        v-else
+                        type="button"
+                        class="rounded-sm bg-fuchsia-400 px-4 py-2 text-sm font-bold uppercase tracking-wide text-slate-950 hover:bg-fuchsia-300"
+                        data-testid="daily-start"
+                        @click="playDaily"
+                    >
+                        Play today's run
+                    </button>
+                </div>
+            </section>
 
             <section class="space-y-5" aria-label="Choose your team">
                 <fieldset v-for="g in groups" :key="g.key" class="space-y-2">

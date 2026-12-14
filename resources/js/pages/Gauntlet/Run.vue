@@ -10,11 +10,13 @@ import RunOver from '@/components/gauntlet/RunOver.vue';
 import RunSidebar from '@/components/gauntlet/RunSidebar.vue';
 import RelicDialog from '@/components/gauntlet/RelicDialog.vue';
 import ShopDialog from '@/components/gauntlet/ShopDialog.vue';
+import ScoutDialog from '@/components/gauntlet/ScoutDialog.vue';
 import UnitStatsDialog from '@/components/gauntlet/UnitStatsDialog.vue';
 import UnitDialog from '@/components/gauntlet/UnitDialog.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { useReplay } from '@/composables/useReplay';
 import { starText } from '@/lib/gauntlet';
+import { play, soundOn } from '@/lib/sound';
 import { parseKey } from '@/lib/hex';
 import type { UnitState } from '@/lib/replay';
 import type { Fight, Held, PickInfo, RunState, Spot, TraitInfo, UnitInfo } from '@/types/gauntlet';
@@ -64,15 +66,35 @@ type Payload = NonNullable<Parameters<typeof router.post>[1]>;
 function send(action: Payload, options: { only?: string[]; after?: () => void } = {}) {
     if (busy.value) return;
     busy.value = true;
+    const before = { level: props.run.level, stars: starCount(), relics: props.run.relics.length };
     router.post(route('gauntlet.runs.actions', props.uuid), action, {
         preserveScroll: true,
         preserveState: true,
         only: options.only ?? ['run'],
-        onSuccess: () => options.after?.(),
+        onSuccess: () => {
+            soundAfter(String((action as { type?: string }).type ?? ''), before);
+            options.after?.();
+        },
         // Inertia 3 skips onFinish for a cancelled visit, so both clear the flag
         onFinish: () => (busy.value = false),
         onCancel: () => (busy.value = false),
     });
+}
+
+// --- sound --------------------------------------------------------------------------------------------------------
+/** Stars held, all told: a buy that raises it more than by one copy merged. */
+function starCount(): number {
+    return [...props.run.bench, ...Object.values(props.run.board)].reduce((n, h) => n + (h && h.star > 1 ? h.star : 0), 0);
+}
+function soundAfter(type: string, before: { level: number; stars: number; relics: number }) {
+    if (starCount() > before.stars && (type === 'buy' || type === 'move' || type === 'event')) play('merge');
+    else if (props.run.level > before.level) play('level');
+    else if (props.run.relics.length > before.relics) play('relic');
+    else if (type === 'buy') play('buy');
+    else if (type === 'sell' || type === 'sell_item') play('sell');
+    else if (type === 'reroll') play('reroll');
+    else if (type === 'move' || type === 'equip') play('place');
+    else if (type === 'fight') play('fight');
 }
 
 // --- picking things up and putting them down -------------------------------------------------------------------
@@ -228,12 +250,32 @@ const boardWidth = computed(() =>
     wide.value ? `min(48rem, max(17rem, calc((100vh - ${shopOpen.value ? 600 : 440}px) * 0.89)), 100%)` : 'min(48rem, 100%)',
 );
 const statsOpen = ref(false);
+/** the rival whose last board is being looked at */
+const scouting = ref<number | null>(null);
+const itemNames = computed(() => Object.fromEntries(Object.values(props.run.itemInfo).map((i) => [i.id, i.name])));
 const fightSetup = computed(() => props.lastFight?.setup ?? []);
 const fightEvents = computed(() => props.lastFight?.events ?? []);
 const replay = useReplay(fightSetup, fightEvents);
+// the fight's hits and falls, as the replay plays them (not while scrubbing or skipping)
+watch(
+    () => replay.tick.value,
+    (now, before) => {
+        if (!replay.playing.value || now <= before || now - before > 5) return;
+        for (const e of fightEvents.value) {
+            if (e.t <= before) continue;
+            if (e.t > now) break;
+            if (e.type === 'death') play('death');
+            else if (e.type === 'damage' && (e.amount ?? 0) > 0) play(e.crit ? 'crit' : 'hit');
+        }
+    },
+);
 /** The replay has ended (and, for a real fight, been paid out): only now does the screen say who won. */
 const revealed = computed(() => stage.value !== 'off' && !!props.lastFight && replay.finished.value && (stage.value !== 'real' || paid.value));
 const fighting = computed(() => stage.value !== 'off' || props.run.phase === 'fighting');
+watch(revealed, (now) => {
+    if (now && stage.value === 'real' && props.lastFight)
+        play(props.lastFight.winner === 'a' ? 'win' : props.lastFight.winner === 'b' ? 'lose' : 'draw');
+});
 const startReal = () => {
     stage.value = 'real';
     paid.value = false;
@@ -361,6 +403,7 @@ function onKey(e: KeyboardEvent) {
     }
     const k = e.key.toLowerCase();
     if (k === 't' && !shopOpen.value && !e.ctrlKey && !e.metaKey) return void (statsOpen.value = true);
+    if (k === 'm' && !e.ctrlKey && !e.metaKey) return void (soundOn.value = !soundOn.value);
     if (over.value || fighting.value) return;
     if (k === 'b') shopOpen.value = !shopOpen.value;
     // a fight cannot be taken back, so it takes Shift as well
@@ -564,6 +607,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                     :team="team"
                     :over="over"
                     :hidden-result="fighting && !revealed"
+                    @scout="scouting = $event"
                 />
             </div>
         </div>
@@ -585,6 +629,18 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
             @choose="(index) => send({ type: 'event', index })"
         />
 
+        <ScoutDialog
+            v-if="scouting !== null && run.scout[scouting]"
+            :name="run.standings.find((s) => s.id === scouting)?.name ?? ''"
+            :seen="run.scout[scouting]"
+            :round="run.round"
+            :cells="cells"
+            :units="units"
+            :trait-info="traitInfo"
+            :themes="themes"
+            :item-names="itemNames"
+            @close="scouting = null"
+        />
         <UnitStatsDialog v-if="statsOpen" :stats="run.unitStats" :units="units" @close="statsOpen = false" />
 
         <UnitDialog
@@ -674,6 +730,24 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                         @click="statsOpen = true"
                     >
                         Stats
+                    </button>
+                    <button
+                        type="button"
+                        class="rounded-sm border border-slate-600 px-2.5 py-2 text-slate-200 hover:bg-slate-800"
+                        :aria-pressed="soundOn"
+                        :title="soundOn ? 'Sound on (M)' : 'Sound off (M)'"
+                        data-testid="sound"
+                        @click="soundOn = !soundOn"
+                    >
+                        <span class="sr-only">Sound</span>
+                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none" />
+                            <template v-if="soundOn">
+                                <path d="M16 9a4 4 0 0 1 0 6" />
+                                <path d="M18.5 6.5a8 8 0 0 1 0 11" />
+                            </template>
+                            <path v-else d="M16 9l5 6M21 9l-5 6" />
+                        </svg>
                     </button>
                     <button
                         type="button"

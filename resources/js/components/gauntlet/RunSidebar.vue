@@ -16,6 +16,8 @@ const props = defineProps<{
     /** a fight is on screen and has not shown its winner yet: the table must not give it away */
     hiddenResult?: boolean;
 }>();
+const emit = defineEmits<{ scout: [id: number] }>();
+const scoutable = computed(() => Object.keys(props.run.scout ?? {}).map(Number));
 /** team and relics stay open beside the board on a wide screen, and fold on a phone (the page is long there) */
 const wide = useMediaQuery('(min-width: 1024px)');
 const traitNames = computed(() => Object.fromEntries(Object.entries(props.traitInfo).map(([id, t]) => [id, t.name])));
@@ -37,7 +39,16 @@ const commanderName = (theme: string) => props.picks.commanders.find((c) => c.id
                     >· {{ run.difficulty[0].toUpperCase() + run.difficulty.slice(1) }} table</span
                 >
             </h2>
-            <StandingsTable class="mt-1" :standings="run.standings" :max-hp="run.maxHp" :facing="run.opponent" :round="run.round" />
+            <StandingsTable
+                class="mt-1"
+                :standings="run.standings"
+                :max-hp="run.maxHp"
+                :facing="run.opponent"
+                :round="run.round"
+                :scoutable="scoutable"
+                @scout="emit('scout', $event)"
+            />
+            <p v-if="scoutable.length && !over" class="mt-1 text-xs text-slate-400">Tap a name to see the board they fought with last round.</p>
             <ul v-if="run.recent.length" class="mt-2 space-y-0.5 text-xs text-slate-300" data-testid="recent">
                 <li v-for="(r, i) in run.recent" :key="i">
                     {{ r.winner === 'a' ? r.a : r.winner === 'b' ? r.b : 'Draw' }} beat {{ r.winner === 'a' ? r.b : r.a }}
