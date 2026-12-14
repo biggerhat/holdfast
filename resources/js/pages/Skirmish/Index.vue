@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PageMeta from '@/components/site/PageMeta.vue';
+import { gameByKey } from '@/lib/games';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import TeamPicker from '@/components/skirmish/TeamPicker.vue';
 import type { SkirmishChampion } from '@/types/skirmish';
@@ -26,6 +28,7 @@ const OPPONENTS = [
 
 <template>
     <Head title="Skirmish" />
+    <PageMeta :description="gameByKey('skirmish')!.tagline + ' Tactics on a small hex board, against a bot or a friend.'" />
     <SiteLayout>
         <div class="mx-auto max-w-6xl px-4 py-10">
             <p class="text-sm uppercase tracking-[0.3em] text-violet-300">Tactics · no cards</p>

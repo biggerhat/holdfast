@@ -20,6 +20,7 @@ useGameSync(props.game.uuid, () => props.game.version);
 <template>
     <Head :title="game.status === 'lobby' ? 'Lobby' : game.status === 'deploying' ? 'Deployment' : 'Match'" />
     <div class="min-h-screen bg-slate-950 text-slate-100">
+        <h1 class="sr-only">Holdfast {{ game.status === 'lobby' ? 'lobby' : 'match' }}</h1>
         <div v-if="game.status === 'lobby' || game.status === 'deploying' || !game.match" class="border-b border-slate-800 px-4 py-2">
             <SiteLinks />
         </div>

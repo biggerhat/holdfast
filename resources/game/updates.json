@@ -1,6 +1,29 @@
 [
     {
         "date": "2026-12-15",
+        "title": "Tidying the whole site",
+        "summary": "Log in, register, your dashboard and settings now look like the rest of the site, and a sweep of every page fixed the rough edges.",
+        "items": [
+            {
+                "tag": "Screen",
+                "text": "The account pages wear the site's own header and footer; the buttons that had lost their labels (Log in, Save, New game) read again."
+            },
+            {
+                "tag": "Screen",
+                "text": "Your dashboard lists every game you play, Skirmishes, Expeditions and Sieges included, with Champions by name."
+            },
+            {
+                "tag": "Screen",
+                "text": "A missing page now says so in the site's own style, with a way back to every game."
+            },
+            {
+                "tag": "Screen",
+                "text": "On phones the cast shows two to a row, the Play button stays short, and the Expedition map has a key. Text shows straight away while the fonts load."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-15",
         "title": "A home for the world of Moor",
         "summary": "The site now leads with the world and its cast, with a page for every game and a profile for every Champion.",
         "items": [

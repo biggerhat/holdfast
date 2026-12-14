@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
+import PageMeta from '@/components/site/PageMeta.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 
@@ -14,6 +15,7 @@ defineProps<{ lore: { intro: string; sections: Section[] }; champions: { id: str
 
 <template>
     <Head title="The story of Moor" />
+    <PageMeta :description="lore.intro" />
     <SiteLayout>
         <div class="mx-auto max-w-3xl space-y-12 px-4 py-10">
             <header class="space-y-4">

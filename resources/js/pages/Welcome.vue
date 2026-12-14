@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
+import PageMeta from '@/components/site/PageMeta.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { GAMES } from '@/lib/games';
 import { SEAT_COLOURS } from '@/types/game';
@@ -16,7 +17,8 @@ const when = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefin
 </script>
 
 <template>
-    <Head title="Holdfast · the games of Moor" />
+    <Head title="The games of Moor" />
+    <PageMeta :description="lore.intro" />
     <SiteLayout>
         <!-- the world -->
         <section class="relative overflow-hidden border-b border-slate-800" data-testid="hero">
@@ -74,19 +76,19 @@ const when = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefin
                         >All characters</Link
                     >
                 </div>
-                <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <ul class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                     <li v-for="(c, i) in champions" :key="c.id">
                         <Link
                             :href="route('characters.show', c.id)"
-                            class="group flex h-full flex-col gap-3 rounded-sm border border-slate-800 bg-slate-900 p-5 hover:border-slate-500"
+                            class="group flex h-full flex-col gap-3 rounded-sm border border-slate-800 bg-slate-900 p-3 hover:border-slate-500 sm:p-5"
                             :data-testid="`cast-${c.id}`"
                         >
-                            <ChampionPortrait :id="c.id" :colour="colour(i)" :size="96" class="rounded-sm" />
+                            <ChampionPortrait :id="c.id" :colour="colour(i)" :size="80" class="rounded-sm" />
                             <div>
                                 <h3 class="text-xl font-bold group-hover:underline">{{ c.name }}</h3>
                                 <p class="text-xs uppercase tracking-widest text-slate-400">{{ c.archetype }}</p>
                             </div>
-                            <p v-if="c.quote" class="text-sm italic text-slate-300">{{ c.quote }}</p>
+                            <p v-if="c.quote" class="hidden text-sm italic text-slate-300 sm:block">{{ c.quote }}</p>
                         </Link>
                     </li>
                 </ul>

@@ -76,6 +76,7 @@ const chip = 'rounded-sm border px-3 py-1 text-sm uppercase tracking-wide';
             </div>
             <p class="mt-3 text-sm text-slate-400" aria-live="polite">{{ shown.length }} of {{ cards.length }} cards</p>
 
+            <h2 class="sr-only">The cards</h2>
             <div class="mt-4 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
                 <div v-for="c in shown" :key="c.id" class="flex flex-col gap-1" :data-card="c.id">
                     <CardFace :card="c" />

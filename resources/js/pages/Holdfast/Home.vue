@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
+import PageMeta from '@/components/site/PageMeta.vue';
+import { gameByKey } from '@/lib/games';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { hexCenter, hexPoints } from '@/lib/hex';
 import { SEAT_COLOURS } from '@/types/game';
@@ -59,6 +61,7 @@ const steps = [
 
 <template>
     <Head title="Holdfast" />
+    <PageMeta :description="gameByKey('holdfast')!.tagline + ' A card duel on a hex board for 2 to 6 players, with bots for empty seats.'" />
     <SiteLayout>
         <section class="relative overflow-hidden border-b border-slate-800">
             <svg
@@ -133,19 +136,19 @@ const steps = [
                     <h2 class="text-3xl font-bold uppercase tracking-wide">Choose your Champion</h2>
                     <Link :href="route('characters')" class="text-sm uppercase tracking-wide text-cyan-300 hover:underline">All characters</Link>
                 </div>
-                <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <ul class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                     <li v-for="(c, i) in champions" :key="c.id">
                         <Link
-                            :href="`${route('characters')}#${c.id}`"
-                            class="flex h-full flex-col gap-3 rounded-sm border border-slate-800 bg-slate-900 p-5 hover:border-cyan-400/60"
+                            :href="route('characters.show', c.id)"
+                            class="flex h-full flex-col gap-3 rounded-sm border border-slate-800 bg-slate-900 p-3 hover:border-cyan-400/60 sm:p-5"
                         >
-                            <ChampionPortrait :id="c.id" :colour="SEAT_COLOURS[i % SEAT_COLOURS.length]" :size="96" class="rounded-sm" />
+                            <ChampionPortrait :id="c.id" :colour="SEAT_COLOURS[i % SEAT_COLOURS.length]" :size="80" class="rounded-sm" />
                             <div>
                                 <p class="text-xs uppercase tracking-widest text-slate-400">{{ c.archetype }}</p>
                                 <h3 class="text-xl font-bold">{{ c.name }}</h3>
                             </div>
-                            <p class="text-sm text-slate-300">{{ c.blurb }}</p>
-                            <p v-if="c.quote" class="text-sm italic text-cyan-200/80">{{ c.quote }}</p>
+                            <p class="hidden text-sm text-slate-300 sm:block">{{ c.blurb }}</p>
+                            <p v-if="c.quote" class="hidden text-sm italic text-cyan-200/80 sm:block">{{ c.quote }}</p>
                             <p v-if="c.stats" class="hud-num mt-auto text-sm text-slate-400">
                                 HP {{ c.stats.health }} · SPD {{ c.stats.speed }} · RNG {{ c.stats.range }}
                             </p>

@@ -2,6 +2,7 @@
 import CardFace from '@/components/game/CardFace.vue';
 import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
 import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
+import PageMeta from '@/components/site/PageMeta.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { gameByKey } from '@/lib/games';
 import { TIER_TEXT } from '@/lib/gauntlet';
@@ -36,14 +37,21 @@ const g = (key: string) => gameByKey(key)!;
 
 <template>
     <Head :title="`${champion.name} · Characters`" />
+    <PageMeta :description="champion.blurb ?? `${champion.name}, one of the eight Champions of Moor.`" />
     <SiteLayout>
         <article class="mx-auto max-w-6xl px-4 py-10" data-testid="character">
             <nav class="flex justify-between gap-4 text-sm" aria-label="Other Champions">
-                <Link :href="route('characters.show', previous.id)" class="text-slate-300 hover:text-white" data-testid="character-previous"
+                <Link
+                    :href="route('characters.show', previous.id)"
+                    class="inline-flex min-h-10 items-center text-slate-300 hover:text-white"
+                    data-testid="character-previous"
                     >← {{ previous.name }}</Link
                 >
-                <Link :href="route('characters')" class="text-slate-400 hover:text-white">All characters</Link>
-                <Link :href="route('characters.show', next.id)" class="text-slate-300 hover:text-white" data-testid="character-next"
+                <Link :href="route('characters')" class="inline-flex min-h-10 items-center text-slate-300 hover:text-white">All characters</Link>
+                <Link
+                    :href="route('characters.show', next.id)"
+                    class="inline-flex min-h-10 items-center text-slate-300 hover:text-white"
+                    data-testid="character-next"
                     >{{ next.name }} →</Link
                 >
             </nav>

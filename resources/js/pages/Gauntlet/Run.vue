@@ -448,6 +448,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
 <template>
     <Head title="Gauntlet run" />
     <SiteLayout>
+        <h1 class="sr-only">Your Gauntlet run</h1>
         <div
             class="mx-auto max-w-[90rem] space-y-3 px-3 py-3 sm:px-4"
             :class="[
@@ -466,7 +467,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                     <h2 class="font-bold text-fuchsia-200">Your first round</h2>
                     <button
                         type="button"
-                        class="text-xs uppercase text-slate-300 underline hover:text-white"
+                        class="min-h-8 px-2 text-xs uppercase text-slate-300 underline hover:text-white"
                         data-testid="hide-guide"
                         @click="hideGuide"
                     >

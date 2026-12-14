@@ -114,6 +114,7 @@ const pick = (hex: string) => {
 <template>
     <Head :title="`Siege · wave ${shown.wave + 1}`" />
     <SiteLayout>
+        <h1 class="sr-only">Siege</h1>
         <div class="mx-auto grid max-w-6xl gap-4 px-3 py-4 lg:grid-cols-[1fr_20rem]">
             <section class="min-w-0">
                 <div class="mb-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm" data-testid="siege-hud">

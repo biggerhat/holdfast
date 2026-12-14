@@ -44,13 +44,25 @@ const worldClass = (name: string) => (inWorld(name) ? 'bg-slate-800 text-white' 
                 <div class="flex-1 md:hidden" />
                 <div class="hidden items-center gap-3 text-sm md:flex">
                     <template v-if="user">
-                        <Link :href="route('dashboard')" class="text-slate-300 hover:underline" data-testid="nav-dashboard">{{ user.name }}</Link>
-                        <Link :href="route('profile.edit')" class="text-slate-400 hover:underline">Settings</Link>
-                        <button type="button" class="text-slate-400 hover:underline" data-testid="nav-logout" @click="logout">Log out</button>
+                        <Link
+                            :href="route('dashboard')"
+                            class="inline-flex min-h-8 items-center text-slate-300 hover:underline"
+                            data-testid="nav-dashboard"
+                            >{{ user.name }}</Link
+                        >
+                        <Link :href="route('profile.edit')" class="inline-flex min-h-8 items-center text-slate-400 hover:underline">Settings</Link>
+                        <button type="button" class="min-h-8 text-slate-400 hover:underline" data-testid="nav-logout" @click="logout">Log out</button>
                     </template>
                     <template v-else>
-                        <Link :href="route('login')" class="text-slate-300 hover:underline" data-testid="nav-login">Log in</Link>
-                        <Link :href="route('register')" class="text-slate-300 hover:underline" data-testid="nav-register">Register</Link>
+                        <Link :href="route('login')" class="inline-flex min-h-8 items-center text-slate-300 hover:underline" data-testid="nav-login"
+                            >Log in</Link
+                        >
+                        <Link
+                            :href="route('register')"
+                            class="inline-flex min-h-8 items-center text-slate-300 hover:underline"
+                            data-testid="nav-register"
+                            >Register</Link
+                        >
                     </template>
                 </div>
                 <Link
@@ -58,7 +70,7 @@ const worldClass = (name: string) => (inWorld(name) ? 'bg-slate-800 text-white' 
                     class="whitespace-nowrap rounded-sm border px-3 py-1 text-sm font-semibold uppercase tracking-wide"
                     :class="game ? game.accent.button : 'border-slate-300 bg-slate-100/10 text-slate-50 hover:bg-slate-100/20'"
                     data-testid="nav-play"
-                    >{{ play.label }}</Link
+                    ><span class="sm:hidden">Play</span><span class="hidden sm:inline">{{ play.label }}</span></Link
                 >
                 <button
                     type="button"
@@ -81,7 +93,7 @@ const worldClass = (name: string) => (inWorld(name) ? 'bg-slate-800 text-white' 
                 <nav class="mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-3 py-1.5 sm:px-4" :aria-label="`${game.name} pages`">
                     <Link
                         :href="route(game.landing)"
-                        class="mr-2 flex shrink-0 items-center gap-2 text-sm font-bold uppercase tracking-widest"
+                        class="mr-2 flex min-h-8 shrink-0 items-center gap-2 text-sm font-bold uppercase tracking-widest"
                         :class="game.accent.text"
                         :data-testid="`game-bar-${game.key}`"
                     >
@@ -92,7 +104,7 @@ const worldClass = (name: string) => (inWorld(name) ? 'bg-slate-800 text-white' 
                         v-for="l in game.links"
                         :key="l.name"
                         :href="route(l.name)"
-                        class="shrink-0 rounded-sm px-3 py-1 text-xs uppercase tracking-wide hover:bg-slate-800"
+                        class="inline-flex min-h-8 shrink-0 items-center rounded-sm px-3 text-xs uppercase tracking-wide hover:bg-slate-800"
                         :class="here(l.name) ? 'bg-slate-900 text-white' : 'text-slate-300'"
                         :aria-current="here(l.name) ? 'page' : undefined"
                         >{{ l.label }}</Link
@@ -177,7 +189,6 @@ const worldClass = (name: string) => (inWorld(name) ? 'bg-slate-800 text-white' 
                     <p class="text-xs uppercase tracking-widest text-slate-400">The site</p>
                     <ul class="mt-2 space-y-1">
                         <li><Link :href="route('updates')" class="text-slate-300 hover:text-white">Updates</Link></li>
-                        <li><Link :href="route('stats')" class="text-slate-300 hover:text-white">Stats</Link></li>
                         <li><Link :href="route('credits')" class="text-slate-300 hover:text-white">Credits</Link></li>
                     </ul>
                 </nav>

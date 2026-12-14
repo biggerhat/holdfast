@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageMeta from '@/components/site/PageMeta.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { Head } from '@inertiajs/vue3';
 
@@ -17,6 +18,7 @@ const pretty = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undef
 
 <template>
     <Head title="Updates" />
+    <PageMeta :description="'What changed lately in the games of Moor.'" />
     <SiteLayout>
         <div class="mx-auto max-w-3xl space-y-10 px-4 py-10">
             <header>

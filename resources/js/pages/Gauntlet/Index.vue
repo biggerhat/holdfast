@@ -2,6 +2,8 @@
 import ChampionEmblem from '@/components/game/ChampionEmblem.vue';
 import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
 import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
+import PageMeta from '@/components/site/PageMeta.vue';
+import { gameByKey } from '@/lib/games';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { DIFFICULTY_LABEL, DIFFICULTY_SHORT, TIER_TEXT } from '@/lib/gauntlet';
 import { SEAT_COLOURS } from '@/types/game';
@@ -65,6 +67,7 @@ const start = () => router.post(route('gauntlet.runs.start'), { ...chosen, turn_
 
 <template>
     <Head title="Gauntlet" />
+    <PageMeta :description="gameByKey('gauntlet')!.tagline + ' A solo auto-battler set on Moor.'" />
     <SiteLayout>
         <div class="mx-auto max-w-4xl space-y-8 px-4 py-10 pb-44 sm:pb-28">
             <header>
