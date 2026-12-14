@@ -152,7 +152,9 @@ final class RunEngine implements GameEngine
         }
         if ($lobby) {
             $commanders = array_map(fn (array $c) => ['id' => $c['id'], 'name' => $c['name']], $run->catalogue()->all('commanders'));
-            $run->rivals = Lobby::create($seed, $source, $commanders, $rating);
+            // the table is seven made-up players shopping from the run's own pool; saved runs no longer take seats (they
+            // did not share the pool, and a player's own old runs came back at them). Lobby still plays a run saved with them.
+            $run->rivals = Lobby::create($seed, null, $commanders, $rating);
             // every made-up rival plays a run of its own, from the same pool of copies as the player
             foreach ($run->rivals as $i => $r) {
                 if ($r['kind'] === 'bot') {
@@ -1126,7 +1128,7 @@ final class RunEngine implements GameEngine
                     $this->rivals[$i]['hp'] = 0;
                 }
             }
-            $this->pairs = Lobby::pairs($this->rivals, $this->seed, $this->round, ! Rules::isBoss($this->round));
+            $this->pairs = Lobby::pairs($this->rivals, $this->seed, $this->round, ! Rules::isBoss($this->round), avoid: $this->opponent['rival'] ?? null);
         }
         if (Rules::isBoss($this->round)) {
             // a boss is a beast headlining the round's made-up board, with the boss's own strengths on every unit; a ghost never

@@ -1,5 +1,24 @@
 [
     {
+        "date": "2026-12-14",
+        "title": "A real table",
+        "summary": "You now meet different players round to round, and everyone at the table shops from the same pool you do.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "The Gauntlet's pairings were stuck: you fought the same player every round up to round 10. Now the table is reshuffled every round, and you never meet the same opponent twice in a row while anyone else is left."
+            },
+            {
+                "tag": "Rules",
+                "text": "The seven players at your table are all rivals with names of their own, who buy from the same pool of units you do. Saved runs of other players no longer take seats."
+            },
+            {
+                "tag": "Rules",
+                "text": "Bosses, relic offers and visitors now come in a different order for every run (most runs had been getting the same order)."
+            }
+        ]
+    },
+    {
         "date": "2026-12-13",
         "title": "Three new beasts, item icons and a phone-sized HUD",
         "summary": "More bosses to meet, gear you can recognise at a glance, and fights that read better.",

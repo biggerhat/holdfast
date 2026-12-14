@@ -12,6 +12,16 @@ use Random\Randomizer;
 final class Rand
 {
     /**
+     * A well-mixed sort key for a string, for putting things in a seeded order. Not crc32: a CRC is linear, so two keys
+     * that differ only at the end (`seed|3|a` and `seed|3|b`) keep the same order whatever comes before them, and every
+     * round or every seed got the same shuffle.
+     */
+    public static function key(string $of): string
+    {
+        return hash('xxh3', $of);
+    }
+
+    /**
      * A whole number from 0 up to but not including $max.
      *
      * The seed is cut to 31 bits before the multiplication: the result is the same for every seed (the product is only ever used mod 2^31),

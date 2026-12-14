@@ -91,9 +91,28 @@ it('gives the same result whether a fight is played and collected in two steps o
     expect($two->toArray())->toBe($one->toArray());
 });
 
-it('keeps saved runs as rivals, and puts one out when its run never got as far as the round', function () {
-    $run = lobbyRun(5, savedRuns([101 => 2, 102 => 30, 103 => 30]));
-    expect(collect($run->rivals)->where('kind', 'ghost')->count())->toBe(3)->and(collect($run->rivals)->where('kind', 'bot')->count())->toBe(4);
+it('seats only made-up players who shop from the run\'s pool, even when saved runs exist', function () {
+    $run = lobbyRun(5, savedRuns([101 => 30, 102 => 30, 103 => 30]));
+    expect(collect($run->rivals)->pluck('kind')->unique()->all())->toBe(['bot'])
+        ->and(collect($run->rivals)->every(fn (array $r) => isset($r['engine'])))->toBeTrue();
+});
+
+/** A run saved when saved runs still sat at the table: the first $count rivals are those runs (reaching the given rounds). */
+function withSavedRivals(int $seed, array $reached): RunEngine
+{
+    $state = lobbyRun($seed)->toArray();
+    foreach (array_keys($reached) as $i => $game) {
+        $r = $state['rivals'][$i];
+        unset($r['engine'], $r['skill']);
+        $state['rivals'][$i] = [...$r, 'kind' => 'ghost', 'game' => $game, 'name' => "Saved {$game}"];
+    }
+
+    return RunEngine::fromArray($state, null, savedRuns($reached));
+}
+
+it('still plays a run saved with saved runs as rivals, and puts one out when its run never got as far as the round', function () {
+    $run = withSavedRivals(5, [101 => 2, 102 => 30, 103 => 30]);
+    expect(collect($run->rivals)->where('kind', 'ghost')->count())->toBe(3);
 
     $bot = new RunBotDriver(UnitRegistry::default());
     while ($run->round < 4 && ! $run->isFinished()) {
@@ -102,6 +121,30 @@ it('keeps saved runs as rivals, and puts one out when its run never got as far a
     $short = collect($run->rivals)->firstWhere('game', 101);
     expect($short['out'])->toBe(3)->and($short['hp'])->toBe(0);
     expect(collect($run->rivals)->firstWhere('game', 102)['out'])->not->toBe(3);
+});
+
+it('meets a different rival from one round to the next, and never the same one twice running while others are left', function () {
+    $run = lobbyRun(3);
+    $bot = new RunBotDriver(UnitRegistry::default());
+    for ($i = 0; $i < 12 && ! $run->isFinished(); $i++) {
+        $bot->act($run);
+    }
+    $met = array_values(array_filter(array_column($run->history, 'opponent'), fn (string $o) => ! str_starts_with($o, 'Boss')));
+    expect(count(array_unique($met)))->toBeGreaterThanOrEqual(4);
+    foreach (range(1, count($run->history) - 1) as $i) {
+        if (! str_starts_with($run->history[$i]['opponent'], 'Boss')) {
+            expect($run->history[$i]['opponent'])->not->toBe($run->history[$i - 1]['opponent']);
+        }
+    }
+});
+
+it('shuffles the pairs anew every round and differently for every seed', function () {
+    $rivals = array_map(fn (int $i) => ['id' => $i, 'out' => null], range(1, 7));
+    $partner = fn (int $seed, int $round) => collect(Lobby::pairs($rivals, $seed, $round, true))->map(fn ($p) => $p[0] === 0 ? $p[1] : ($p[1] === 0 ? $p[0] : null))->filter()->first();
+    expect(count(array_unique(array_map(fn ($r) => $partner(2, $r), range(1, 9)))))->toBeGreaterThanOrEqual(4)
+        ->and(count(array_unique(array_map(fn ($s) => $partner($s, 1), range(100, 120)))))->toBeGreaterThanOrEqual(5)
+        // last round's opponent is swapped out
+        ->and(Lobby::pairs($rivals, 2, 1, true, avoid: $partner(2, 1)))->not->toContain([0, $partner(2, 1)], [$partner(2, 1), 0]);
 });
 
 it('ends a run won when the player is the last one left, and says where it finished', function () {
@@ -155,7 +198,7 @@ it('still plays a run saved before lobbies one opponent at a time', function () 
 });
 
 it('ends a run won as soon as the saved runs it faces have all ended, not one fight later', function () {
-    $run = lobbyRun(5, savedRuns(array_fill_keys(range(101, 107), 2)));
+    $run = withSavedRivals(5, array_fill_keys(range(101, 107), 2));
     expect(collect($run->rivals)->where('kind', 'ghost')->count())->toBe(7);
 
     $bot = new RunBotDriver(UnitRegistry::default());

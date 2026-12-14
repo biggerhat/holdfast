@@ -920,7 +920,9 @@ it('remembers the player\'s rating through a saved run, and asks the source for 
     };
 
     $run = RunEngine::start(5, null, null, $source, lobby: true, rating: 135);
-    expect($run->rating)->toBe(135)->and(RunEngine::fromArray($run->toArray())->rating)->toBe(135)->and($asked)->toContain(['rivals', 135]);
+    expect($run->rating)->toBe(135)->and(RunEngine::fromArray($run->toArray())->rating)->toBe(135)
+        // the table is made-up players only: saved runs are not asked for
+        ->and($asked)->not->toContain(['rivals', 135]);
     $solo = RunEngine::start(5, null, null, $source, rating: 90);
     expect($asked)->toContain(['ghost', 90]);
 });
