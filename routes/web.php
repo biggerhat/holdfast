@@ -3,6 +3,7 @@
 use App\Game\Cards\CardRegistry;
 use App\Http\Controllers\Games\GameActionController;
 use App\Http\Controllers\Games\GameController;
+use App\Http\Controllers\Games\PuzzleController;
 use App\Http\Controllers\Gauntlet\RunController as GauntletRunController;
 use App\Http\Controllers\GauntletController;
 use App\Http\Controllers\PlayerController;
@@ -57,6 +58,8 @@ Route::get('/cards/{card}/print', [ReferenceController::class, 'printCard'])->na
 
 // Each throttle has its own bucket name: unnamed throttles share one counter per client across every route that uses them.
 // Games are playable by guests: a seat is held by a secret in a cookie (or the rejoin link), an account is optional.
+Route::get('/holdfast/puzzles', [PuzzleController::class, 'index'])->name('puzzles.index');
+Route::post('/holdfast/puzzles/{puzzle}', [PuzzleController::class, 'start'])->name('puzzles.start')->middleware('throttle:30,1,puzzles-start');
 Route::post('/games/practice', [GameController::class, 'practice'])->name('games.practice')->middleware('throttle:20,1,games-practice');
 Route::get('/games/new', [GameController::class, 'create'])->name('games.create');
 Route::post('/games', [GameController::class, 'store'])->name('games.store')->middleware('throttle:20,1,games-create');
@@ -80,7 +83,8 @@ Route::prefix('/games/{game:uuid}')->name('games.')->group(function () {
 });
 
 Route::get('dashboard', function (Request $request) {
-    $matches = Seat::query()->where('user_id', $request->user()->id)->whereHas('game', fn ($q) => $q->where('game_type', Game::TYPE_HOLDFAST))->with('game')->latest('id')->limit(30)->get()
+    // puzzles have their own page (with what you have solved): they would bury the real matches here
+    $matches = Seat::query()->where('user_id', $request->user()->id)->whereHas('game', fn ($q) => $q->where('game_type', Game::TYPE_HOLDFAST)->whereNull('puzzle'))->with('game')->latest('id')->limit(30)->get()
         ->map(fn (Seat $s) => [
             'uuid' => $s->game->uuid,
             'status' => $s->game->status,

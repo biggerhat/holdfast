@@ -6,6 +6,7 @@ const page = usePage();
 const user = computed(() => (page.props.auth as { user?: { name: string } | null } | undefined)?.user ?? null);
 const holdfastLinks = [
     { name: 'rules', label: 'Rules' },
+    { name: 'puzzles.index', label: 'Puzzles' },
     { name: 'characters', label: 'Characters' },
     { name: 'lore', label: 'Lore' },
     { name: 'cards', label: 'Cards' },
@@ -24,7 +25,7 @@ const here = (name: string) => route().current(name);
 // which game the visitor is in: the Gauntlet pages, the Holdfast pages, or neither (the front door, the dashboard, shared pages)
 const game = computed<'holdfast' | 'gauntlet' | null>(() => {
     if (here('gauntlet.*')) return 'gauntlet';
-    if (['holdfast.index', 'rules', 'cards', 'stats', 'games.*'].some(here)) return 'holdfast';
+    if (['holdfast.index', 'puzzles.*', 'rules', 'cards', 'stats', 'games.*'].some(here)) return 'holdfast';
     return null;
 });
 const links = computed(() =>

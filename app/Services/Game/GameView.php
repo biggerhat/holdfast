@@ -11,6 +11,8 @@ use App\Game\Engine\GameMatch;
 use App\Game\Engine\Phase;
 use App\Game\Engine\PlayerState;
 use App\Game\Hex\Hex;
+use App\Game\Puzzles\Puzzle;
+use App\Game\Puzzles\PuzzleBook;
 use App\Models\Game;
 use App\Models\Seat;
 
@@ -33,6 +35,7 @@ class GameView
             'max_players' => $game->max_players,
             'mode' => $game->mode,
             'practice' => (bool) $game->practice,
+            'puzzle' => $this->puzzle($game),
             'draft' => $game->draft === null ? null : $this->draft($game->draft),
             'deploy_choice' => (bool) $game->deploy_choice,
             'team_mode' => (bool) $game->team_mode,
@@ -48,7 +51,7 @@ class GameView
             'bot_delay_ms' => $this->games->botDelayMs(),
             'you' => $viewer?->number,
             // a finished game a guest played: signing in lets them keep it in their history
-            'claimable' => $game->status === Game::FINISHED && $viewer !== null && $viewer->user_id === null && ! $viewer->is_bot,
+            'claimable' => $game->status === Game::FINISHED && $game->puzzle === null && $viewer !== null && $viewer->user_id === null && ! $viewer->is_bot,
             'seats' => $seats->map(fn (Seat $s) => [
                 'number' => $s->number, 'name' => $s->name, 'champion' => $s->champion, 'coach' => $s->coach, 'sponsor' => $s->sponsor,
                 'champion_name' => $this->componentName('champions', $s->champion), 'coach_name' => $this->componentName('coaches', $s->coach), 'sponsor_name' => $this->componentName('sponsors', $s->sponsor),
@@ -228,6 +231,23 @@ class GameView
         }
 
         return $match;
+    }
+
+    /** @return ?array<string, mixed> what the match panel shows for a puzzle: the goal and hint, and where to go next */
+    private function puzzle(Game $game): ?array
+    {
+        $book = PuzzleBook::default();
+        $p = $game->puzzle === null ? null : $book->find($game->puzzle);
+        if ($p === null) {
+            return null;
+        }
+
+        return [
+            'id' => $p->id(), 'title' => $p->def['title'], 'text' => $p->def['text'], 'hint' => $p->def['hint'], 'goal' => $p->goalText(),
+            'difficulty' => (int) $p->def['difficulty'],
+            'solved' => $game->status === Game::FINISHED ? $game->winner_seat === Puzzle::YOU : null,
+            'next' => $book->next($p->id())?->id(),
+        ];
     }
 
     private function componentName(string $kind, string $id): string

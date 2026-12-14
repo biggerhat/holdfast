@@ -94,6 +94,12 @@
 - **Daily run, scouting, odds, sound** (Gauntlet): `Run/Daily.php` (one seed, team and Normal table per UTC day, no rating; one try a day for a signed-in player, `Game::dailyRunOf`; the day's board is `leaderboard?board=today`, signed-in only). Scouting shows each rival's board from the **last** round only (`rivals[i].seen`, `RunView` `scout`, `ScoutDialog.vue`): this round's is the Ghost Operator's. Sounds are synthesised in `lib/sound.ts` (no audio files), one switch, M. Details: `docs/AUTOBATTLER.md`.
 - The Gauntlet table: eight players (you, saved-run rivals, bots), health and placement, `Run/Lobby.php`; see `docs/AUTOBATTLER.md` ("The table").
 
+## Puzzles
+
+- **Holdfast puzzles** (`resources/game/puzzles.json`, `App\Game\Puzzles`): one turn from a set position (`Puzzle::build` lays a small board over a normal match start), with a goal (`defeat` or `tiles`) checked after each action by `Puzzle::status`. The other seat is nobody's: it has no cards and no Energy, and `Puzzle::settle` passes every window for it, so a puzzle plays the same every time. A puzzle is a `games` row with `practice` and `puzzle` set (`GameService::startPuzzle`; `act` settles and finishes it instead of running bots), so ratings, stats and the player page already skip it, and the dashboard filters `puzzle`.
+- Writing one: `php artisan holdfast:puzzles` searches every puzzle (`Solver`, iterative deepening over cloned matches): the shortest way, how many ways and how many different ideas (aim for one or two), and whether the ordinary bot stumbles on it (too easy). `--record` writes the shortest way into an empty `solution`; `PuzzlesTest` plays every recorded solution and fails if one stops working after a card or rule change.
+- `/holdfast/puzzles` lists them with a puzzle of the day (`PuzzleBook::daily`); the match panel shows the goal, a hint, Try again and Next. `e2e/scenarios/puzzles.mjs` solves and fails one.
+
 ## Review and checks
 
 - **PR review**: `.claude/skills/pr-review/SKILL.md` is the checklist (Laravel, Inertia, Reverb, visual design, game rules); ask for "a PR review" and it is used. It starts by running the gates below.
