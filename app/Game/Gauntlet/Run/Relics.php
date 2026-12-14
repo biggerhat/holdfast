@@ -88,7 +88,7 @@ final class Relics
     public function bossFor(int $seed, int $round): array
     {
         $order = $this->bosses;
-        usort($order, fn (array $a, array $b) => [crc32($seed.'|'.$a['id']), $a['id']] <=> [crc32($seed.'|'.$b['id']), $b['id']]);
+        usort($order, fn (array $a, array $b) => [Rand::key($seed.'|'.$a['id']), $a['id']] <=> [Rand::key($seed.'|'.$b['id']), $b['id']]);
 
         return $order[(intdiv($round, Rules::BOSS_EVERY) - 1) % count($order)];
     }

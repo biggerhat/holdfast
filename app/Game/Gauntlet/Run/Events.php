@@ -71,7 +71,7 @@ final class Events
     public function pick(int $seed, int $round): array
     {
         $order = $this->events;
-        usort($order, fn (array $a, array $b) => [crc32($seed.'|event|'.$a['id']), $a['id']] <=> [crc32($seed.'|event|'.$b['id']), $b['id']]);
+        usort($order, fn (array $a, array $b) => [Rand::key($seed.'|event|'.$a['id']), $a['id']] <=> [Rand::key($seed.'|event|'.$b['id']), $b['id']]);
 
         return $order[intdiv($round, Rules::EVENT_EVERY) % count($order)];
     }

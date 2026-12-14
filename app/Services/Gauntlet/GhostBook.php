@@ -71,7 +71,7 @@ final class GhostBook implements OpponentSource
         $games = GauntletGhost::query()->where('seed', '!=', $seed)->whereNotNull('game_id')->selectRaw('game_id, max(round) as rounds')->groupBy('game_id')
             ->when($rating !== null, fn ($q) => $q->orderByRaw('abs(coalesce(max(rating), ?) - ?)', [self::AVERAGE_RATING, $rating]))
             ->orderByDesc('rounds')->orderBy('game_id')->limit(self::CANDIDATES * 8)->pluck('game_id')->all();
-        usort($games, fn (int $a, int $b) => [crc32($seed.'|rival|'.$a), $a] <=> [crc32($seed.'|rival|'.$b), $b]);
+        usort($games, fn (int $a, int $b) => [Rand::key($seed.'|rival|'.$a), $a] <=> [Rand::key($seed.'|rival|'.$b), $b]);
         $out = [];
         foreach ($games as $game) {
             $row = GauntletGhost::query()->where('game_id', $game)->orderByDesc('round')->first();

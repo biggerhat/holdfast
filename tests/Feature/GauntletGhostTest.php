@@ -58,13 +58,13 @@ it('does not save an empty board', function () {
     expect(GauntletGhost::query()->count())->toBe(0);
 });
 
-it('seats a saved run as a rival for the whole run, and gives its board for each round, mirrored', function () {
+it('seats no saved run at the table, but still gives a saved run\'s board for each round, mirrored (runs saved with them)', function () {
     $ghost = ghostRow();
     GauntletGhost::query()->whereKey($ghost->id)->update(['round' => 2]);
     [$game] = app(GameService::class)->startRun('Bo', null, 9, TEAM);
 
     $rivals = collect($game->fresh()->state['rivals']);
-    expect($rivals)->toHaveCount(7)->and($rivals->where('kind', 'ghost')->pluck('game')->all())->toBe([$ghost->game_id])->and($rivals->firstWhere('kind', 'ghost')['name'])->toBe('Ada');
+    expect($rivals)->toHaveCount(7)->and($rivals->pluck('kind')->unique()->all())->toBe(['bot']);
 
     $board = app(GhostBook::class)->rival($ghost->game_id, 2);
     expect($board['ghost'])->toBe($ghost->id)->and($board['label'])->toBe('Ada (Juggernaut)')
@@ -143,7 +143,7 @@ it('shows an empty leaderboard before any run is done', function () {
     $this->get(route('gauntlet.leaderboard'))->assertInertia(fn (Assert $p) => $p->has('rows', 0));
 });
 
-it('plays a whole run against ghosts without losing a copy of any unit', function () {
+it('plays a run with saved runs about without losing a copy of any unit', function () {
     foreach (range(1, 8) as $i) {
         playedRound(300 + $i);
     }
@@ -153,9 +153,18 @@ it('plays a whole run against ghosts without losing a copy of any unit', functio
     (new RunBotDriver($registry))->act($engine);
 
     $state = $engine->toArray();
-    $copies = array_sum($state['pool']) + count(array_filter($state['shop'])) + array_sum($state['opponent']['taken']);
-    foreach ([...$state['bench'], ...array_values($state['board'])] as $held) {
-        $copies += $held === null ? 0 : Rules::copies($held['star']);
+    $held = function (array $s) {
+        $n = count(array_filter($s['shop']));
+        foreach ([...$s['bench'], ...array_values($s['board'])] as $u) {
+            $n += $u === null ? 0 : Rules::copies($u['star']);
+        }
+
+        return $n;
+    };
+    // the rivals shop from the same pool, so what they hold counts too
+    $copies = array_sum($state['pool']) + $held($state) + array_sum($state['opponent']['taken'] ?? []);
+    foreach ($state['rivals'] as $r) {
+        $copies += isset($r['engine']) ? $held($r['engine']) : 0;
     }
 
     expect($copies)->toBe(array_sum(array_map(fn ($u) => Rules::POOL_COPIES[$u['tier']], $registry->units())));

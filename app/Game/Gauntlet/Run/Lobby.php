@@ -60,19 +60,31 @@ final class Lobby
 
     /**
      * Who fights whom this round: pairs of ids, 0 being the player. With an odd number left, one has no one to fight (a null).
-     * In a boss round the player fights the boss, so only the rivals are paired.
+     * In a boss round the player fights the boss, so only the rivals are paired. The player does not meet $avoid (last
+     * round's opponent) again while there is someone else to fight.
      *
      * @param  list<array<string, mixed>>  $rivals
      * @return list<array{0: int, 1: ?int}>
      */
-    public static function pairs(array $rivals, int $seed, int $round, bool $playerIn): array
+    public static function pairs(array $rivals, int $seed, int $round, bool $playerIn, ?int $avoid = null): array
     {
         $ids = array_column(array_filter($rivals, fn (array $r) => $r['out'] === null), 'id');
         if ($playerIn) {
             $ids[] = 0;
         }
         sort($ids);
-        usort($ids, fn (int $a, int $b) => [crc32($seed.'|'.$round.'|'.$a), $a] <=> [crc32($seed.'|'.$round.'|'.$b), $b]);
+        usort($ids, fn (int $a, int $b) => [Rand::key($seed.'|'.$round.'|'.$a), $a] <=> [Rand::key($seed.'|'.$round.'|'.$b), $b]);
+        $me = array_search(0, $ids, true);
+        if ($me !== false && $avoid !== null && ($ids[$me ^ 1] ?? null) === $avoid) {
+            // swap the rematch with someone from another full pair (an odd one out would leave the player with no one)
+            $full = count($ids) - count($ids) % 2;
+            for ($j = 0; $j < $full; $j++) {
+                if (intdiv($j, 2) !== intdiv($me, 2)) {
+                    [$ids[$me ^ 1], $ids[$j]] = [$ids[$j], $ids[$me ^ 1]];
+                    break;
+                }
+            }
+        }
         $pairs = [];
         for ($i = 0; $i < count($ids); $i += 2) {
             $pairs[] = [$ids[$i], $ids[$i + 1] ?? null];
