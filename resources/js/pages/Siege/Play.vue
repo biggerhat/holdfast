@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import QuitButton from '@/components/game/QuitButton.vue';
 import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
 import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
 import SiegeBoard from '@/components/siege/SiegeBoard.vue';
@@ -129,6 +130,12 @@ const pick = (hex: string) => {
                         >Gold <b class="text-lg text-amber-300" data-testid="siege-gold">{{ shown.gold }}</b></span
                     >
                     <span class="text-slate-400">Enemies defeated {{ shown.kills }}</span>
+                    <QuitButton
+                        v-if="!siege.finished"
+                        :uuid="siege.uuid"
+                        what="The keep falls here. The waves you have held so far are your score."
+                        class="ml-auto"
+                    />
                 </div>
                 <div class="rounded-sm border border-slate-800 bg-slate-950 p-1">
                     <SiegeBoard :siege="siege" :selected="selected" :replay="replaying ? siege.last : null" :tick="tick" @pick="pick" />

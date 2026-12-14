@@ -325,6 +325,45 @@ final class TableEngine implements GameEngine
     }
 
     /**
+     * A person leaves the table: their run is over (they finish where the table stands), their units go back to the pool, and
+     * the round they were holding up goes ahead without them.
+     *
+     * @return list<Event>
+     */
+    public function quit(int $seat): array
+    {
+        $e = $this->person($seat);
+        $id = $e['id'];
+        if ($this->over || $e['out'] !== null) {
+            throw new RuleViolation('You are out of this game.');
+        }
+        $this->engine($id)->quit(RunEngine::SEAT);
+        $this->entrants[$id - 1]['out'] = $this->round;
+        $this->entrants[$id - 1]['ready'] = false;
+        $this->placeTheOut();
+        $this->finish($id);
+        $events = [new Event('table_quit', ['seat' => $seat, 'name' => $e['name'], 'round' => $this->round])];
+        if ($this->peopleIn() === [] || count(array_filter($this->entrants, fn (array $x) => $x['out'] === null)) <= 1) {
+            $this->over = true;
+            foreach ($this->rows() as $i => $row) {
+                $this->entrants[$row['id'] - 1]['placement'] ??= $i + 1;
+            }
+            foreach ($this->watching() as $w) {
+                $this->engine($w)->closing = true;
+            }
+            foreach ($this->entrants as $x) {
+                if ($x['kind'] === 'human' && $this->engine($x['id'])->pending === null) {
+                    $this->finish($x['id']);
+                }
+            }
+
+            return $events;
+        }
+
+        return [...$events, ...$this->resolveIfReady()];
+    }
+
+    /**
      * @param  array<string, mixed>  $action
      * @return list<Event>
      */

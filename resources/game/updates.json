@@ -1,6 +1,17 @@
 [
     {
         "date": "2026-12-15",
+        "title": "Quitting a game",
+        "summary": "You can now leave any game that is under way, without waiting for a timer or losing the others their game.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Every game can be quit: a Quit button (with a question first) is on every game screen. In Holdfast your Champion, drones and tiles leave the board and the others play on; in a Skirmish the other side wins; a Gauntlet run, Expedition or Siege ends where it stands; at a Gauntlet table you are out and finish where the table stands."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-15",
         "title": "Gauntlet tables: play with friends",
         "summary": "Open a table, share the link and start whenever you like: everyone who joined plays the same Gauntlet and meets on the board, and made-up players fill the rest of the eight.",
         "items": [

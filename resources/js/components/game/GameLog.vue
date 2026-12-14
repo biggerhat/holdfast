@@ -160,6 +160,8 @@ function describe(e: LogEntry): string | null {
             return `${name(d.player)}'s ${cardName(d.card)} was ${d.why}.`;
         case 'champion_respawned':
             return `${name(d.player)}'s Champion returned${d.tiles_lost ? `, giving up ${d.tiles_lost} tile${d.tiles_lost > 1 ? 's' : ''}` : ''}.`;
+        case 'player_quit':
+            return `${name(d.player)} quit: their Champion and tiles are gone.`;
         case 'player_eliminated':
             return `${name(d.player)} is out of the match.`;
         case 'match_won':

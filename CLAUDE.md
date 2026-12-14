@@ -148,3 +148,9 @@
 - Time moves without a socket: `gauntlet:table-tick` (every minute) and `GameService::advanceTable` on every page view call `tick`; the engine reads the clock through `Carbon::now()`, so tests `travel`. `Game.turn_deadline` mirrors `TableEngine::dueAt()`.
 - Tables are unrated; a visitor without a seat at a started table gets 403. The game ends when no person is left in, one entrant is left, or after round 30. `TableView` builds the per-seat payload on top of `RunView`.
 - Tests: `tests/Unit/Gauntlet/TableEngineTest.php`, `tests/Feature/GauntletTableTest.php`, e2e `gauntlet-table`.
+
+## Quitting a game
+
+- Every game type can be quit mid-game through one door: `POST /games/{uuid}/quit` (`GameActionController::quit`, `GameService::quit`), which calls `GameEngine::quit(int $seat)`, so a new engine must implement it. The UI is `components/game/QuitButton.vue` (a confirm dialog; `what` says what happens in that game).
+- Holdfast (`GameMatch::quit`): any time, on or off your turn, even mid card or Power Struggle: the Champion, drones, traps and territory come off the board, the player is `eliminated`, and the last one standing wins (a pending card they were part of is dropped; if they were only one of several responders it carries on). If only bots are left, `GameMatch::endAtLeader` ends the match as at the time limit. Skirmish: the other side wins. Gauntlet run, Expedition, Siege: the game ends where it stands as a loss (a Siege keeps its waves held as the score). Gauntlet table (`TableEngine::quit`): the person is out and takes the placement the table then gives them, their units go back to the pool, and the round they were holding up is fought. Puzzles cannot be quit. A game that has not started is left through its lobby, not this.
+- A quit counts as a loss everywhere results are counted (ratings included).
