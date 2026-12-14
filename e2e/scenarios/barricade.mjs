@@ -4,7 +4,8 @@ import { expect, ok } from '../lib.mjs';
 export default async function ({ a, b, OUT }) {
     await a.reload(); // the first page the browser loaded was the create form: reload for this game's data
     await a.waitForSelector('svg[aria-label="Game board"]');
-    const page = JSON.parse(await a.getAttribute('#app', 'data-page'));
+    // Inertia 3 sends the first page as JSON in a <script data-page> tag (Inertia 2 put it in #app's data-page attribute)
+    const page = await a.evaluate(() => JSON.parse(document.querySelector('script[data-page]').textContent));
     const owned = page.props.game.match.mine.owned;
     expect(owned.length > 0, 'the server tells Ada which tiles she holds');
     ok('the board knows which tiles Ada holds during a normal turn');
