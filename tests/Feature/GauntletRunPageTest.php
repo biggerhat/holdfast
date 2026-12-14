@@ -253,3 +253,27 @@ it('offers a way back only to a run that can still be played', function () {
     // a cookie that names nothing, or a game of the other kind, offers nothing
     test()->withCookie('gauntlet_run', 'not-a-run')->get(route('gauntlet.index'))->assertInertia(fn (Assert $p) => $p->where('last', null));
 });
+
+it('reports a finished run as data to anyone with its link, and lists it among the recent ones', function () {
+    [$game, $seat] = newRun();
+    // a run still going is not reported (it would show what is still to come)
+    $this->getJson(route('gauntlet.runs.report', $game))->assertNotFound();
+
+    $state = $game->state;
+    $state['hp'] = 1;
+    $game->update(['state' => $state]);
+    holding($game, $seat->token)->post(route('gauntlet.runs.actions', $game), ['type' => 'ready'])->assertSessionHasNoErrors();
+
+    $report = $this->getJson(route('gauntlet.runs.report', $game))->assertOk();
+    $report->assertJsonPath('status', 'lost')->assertJsonPath('picks.coach', 'commander')->assertJsonPath('pick_names.coach', 'Commander')
+        ->assertJsonPath('rounds.0.round', 1)->assertJsonStructure(['seed', 'board', 'table', 'rounds' => [['winner', 'mine', 'theirs', 'ledger']]]);
+    expect($report->json('table.0'))->not->toHaveKey('name')->not->toHaveKey('game');
+
+    $this->getJson(route('gauntlet.runs.recent'))->assertOk()->assertJsonPath('runs.0.uuid', $game->uuid)->assertJsonPath('runs.0.report', route('gauntlet.runs.report', $game));
+});
+
+it('does not report a Holdfast game', function () {
+    [$game] = app(GameService::class)->create('Ada', 2);
+    $game->update(['status' => Game::FINISHED]);
+    $this->getJson(route('gauntlet.runs.report', $game))->assertNotFound();
+});

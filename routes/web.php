@@ -41,6 +41,9 @@ Route::get('/gauntlet/units', [GauntletController::class, 'units'])->name('gaunt
 Route::get('/gauntlet/leaderboard', [GauntletController::class, 'leaderboard'])->name('gauntlet.leaderboard');
 Route::get('/gauntlet/replay', [GauntletController::class, 'replay'])->name('gauntlet.replay');
 Route::post('/gauntlet/runs', [GauntletRunController::class, 'start'])->name('gauntlet.runs.start')->middleware('throttle:20,1,gauntlet-start');
+// finished runs as data, for balance questions after the fact (read only; nothing about who played)
+Route::get('/gauntlet/runs/recent', [GauntletRunController::class, 'recent'])->name('gauntlet.runs.recent')->middleware('throttle:60,1');
+Route::get('/gauntlet/runs/{game:uuid}/report', [GauntletRunController::class, 'report'])->name('gauntlet.runs.report')->middleware('throttle:60,1');
 Route::prefix('/gauntlet/runs/{game:uuid}')->name('gauntlet.runs.')->group(function () {
     Route::get('/', [GauntletRunController::class, 'show'])->name('show');
     Route::post('/actions', [GauntletRunController::class, 'act'])->name('actions')->middleware('throttle:240,1,gauntlet-actions');

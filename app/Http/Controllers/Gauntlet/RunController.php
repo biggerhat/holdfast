@@ -13,7 +13,9 @@ use App\Models\Seat;
 use App\Services\Game\GameService;
 use App\Services\Game\SeatResolver;
 use App\Services\Gauntlet\GhostBook;
+use App\Services\Gauntlet\RunReport;
 use App\Services\Gauntlet\RunView;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -76,6 +78,20 @@ class RunController extends Controller
         }
 
         return back();
+    }
+
+    /** A finished run as JSON (`RunReport`): anyone with its link may read it, a run still going is not shown. */
+    public function report(Game $game, RunReport $report): JsonResponse
+    {
+        abort_unless($game->game_type === Game::TYPE_GAUNTLET && $game->status === Game::FINISHED, 404);
+
+        return response()->json($report->for($game));
+    }
+
+    /** The latest finished runs, to find one to report on. */
+    public function recent(RunReport $report): JsonResponse
+    {
+        return response()->json(['runs' => $report->recent()]);
     }
 
     private function seatOf(Request $request, Game $game): Seat
