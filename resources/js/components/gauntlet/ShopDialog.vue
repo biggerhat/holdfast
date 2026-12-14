@@ -4,14 +4,26 @@ import ShopPanel from '@/components/gauntlet/ShopPanel.vue';
 import type { RunState, TraitInfo, UnitInfo } from '@/types/gauntlet';
 import { onMounted, ref } from 'vue';
 
-/** The shop, in a dialog that opens after every round and from the Shop button. Esc, the backdrop and Done close it. */
-const props = defineProps<{ run: RunState; units: Record<string, UnitInfo>; traitInfo: Record<string, TraitInfo>; over: boolean }>();
+/**
+ * The shop. On a wide screen it docks at the bottom of the screen above the action bar (as autobattlers keep theirs), with
+ * the board still in view and in reach: buy, place, buy again. On a phone it is a dialog sheet. It opens after every round
+ * and from the Shop button; Done, Esc and (as a dialog) the backdrop close it.
+ */
+const props = defineProps<{
+    run: RunState;
+    units: Record<string, UnitInfo>;
+    traitInfo: Record<string, TraitInfo>;
+    over: boolean;
+    docked?: boolean;
+}>();
 const SLOT_LABEL = { weapon: 'Weapon', armor: 'Armor', accessory: 'Accessory' } as const;
 /** what the last fight dropped (a boss beaten, a rival knocked out), shown first: it is the round's reward */
 const spoils = () => props.run.loot.filter((l) => l.items.length || l.sold.length);
 const emit = defineEmits<{ close: []; buy: [slot: number]; reroll: []; lock: []; xp: []; inspect: [unit: string] }>();
 const dialog = ref<HTMLDialogElement | null>(null);
-onMounted(() => dialog.value?.showModal());
+onMounted(() => {
+    if (!props.docked) dialog.value?.showModal();
+});
 /** a click on the backdrop (the dialog element itself, outside its box) closes it */
 const onClick = (e: MouseEvent) => {
     if (e.target === dialog.value) emit('close');
@@ -19,15 +31,21 @@ const onClick = (e: MouseEvent) => {
 </script>
 
 <template>
-    <dialog
+    <component
+        :is="docked ? 'section' : 'dialog'"
         ref="dialog"
-        class="m-auto w-[min(70rem,calc(100vw-1rem))] max-w-none rounded-lg border border-fuchsia-400/50 bg-slate-950 p-3 text-slate-100 backdrop:bg-black/70 sm:p-4"
+        :class="
+            docked
+                ? 'border-b border-slate-700 pb-2 text-slate-100'
+                : 'mb-0 mt-auto max-h-[88vh] w-full max-w-none overflow-y-auto rounded-t-xl border border-fuchsia-400/50 bg-slate-950 p-3 text-slate-100 backdrop:bg-black/70 sm:m-auto sm:w-[min(70rem,calc(100vw-1rem))] sm:rounded-lg sm:p-4'
+        "
         aria-label="Shop"
         data-testid="shop-dialog"
+        :data-sell-zone="docked ? '' : undefined"
         @close="emit('close')"
         @click="onClick"
     >
-        <div class="flex items-center justify-between gap-3">
+        <div v-if="!docked" class="flex items-center justify-between gap-3">
             <h2 class="text-lg font-bold uppercase tracking-wide text-fuchsia-300">Round {{ run.round }} shop</h2>
             <span class="hud-num text-xl text-amber-300" aria-label="Gold" data-testid="shop-gold">{{ run.gold }}g</span>
         </div>
@@ -59,7 +77,8 @@ const onClick = (e: MouseEvent) => {
             </div>
         </section>
         <ShopPanel
-            class="mt-2"
+            compact
+            :class="docked ? '' : 'mt-2'"
             :run="run"
             :units="units"
             :trait-info="traitInfo"
@@ -69,16 +88,29 @@ const onClick = (e: MouseEvent) => {
             @lock="emit('lock')"
             @xp="emit('xp')"
             @inspect="(unit) => emit('inspect', unit)"
-        />
-        <form method="dialog" class="mt-2 flex items-center justify-between gap-3 border-t border-slate-700 pt-2">
-            <span class="text-xs text-slate-300">1-5 buy · R reroll · K lock the shop · L level up · B reopens this</span>
+        >
+            <template v-if="docked" #actions>
+                <button
+                    type="button"
+                    class="rounded-sm border border-slate-600 px-3 py-1 text-xs uppercase hover:bg-slate-800"
+                    data-testid="shop-done"
+                    @click="emit('close')"
+                >
+                    Hide shop
+                </button>
+            </template>
+        </ShopPanel>
+        <div v-if="!docked" class="mt-2 flex items-center justify-between gap-3 border-t border-slate-700 pt-2">
+            <span class="hidden text-xs text-slate-300 sm:inline">1-5 buy · R reroll · K lock the shop · L level up · B reopens this</span>
             <button
-                class="rounded-sm bg-fuchsia-400 px-5 py-1.5 text-sm font-bold uppercase text-slate-950 hover:bg-fuchsia-300"
+                type="button"
+                class="ml-auto rounded-sm bg-fuchsia-400 px-5 py-2 text-sm font-bold uppercase text-slate-950 hover:bg-fuchsia-300"
                 data-testid="shop-done"
                 autofocus
+                @click="emit('close')"
             >
                 Done
             </button>
-        </form>
-    </dialog>
+        </div>
+    </component>
 </template>

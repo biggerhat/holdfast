@@ -9,7 +9,7 @@ import { computed, ref } from 'vue';
  * its icon on a badge coloured by the step reached (bronze, silver, gold), the count against the next step, and pips:
  * filled for units on the board, outlined for what the bench would add. Tap a chip for what it gives.
  */
-const props = defineProps<{ run: RunState; traitInfo: Record<string, TraitInfo> }>();
+const props = defineProps<{ run: RunState; traitInfo: Record<string, TraitInfo>; vertical?: boolean }>();
 const open = ref<string | null>(null);
 const chips = computed(() =>
     props.run.traits.map((t) => {
@@ -34,11 +34,12 @@ const detail = computed(() => chips.value.find((c) => c.id === open.value) ?? nu
 <template>
     <section aria-label="Traits" data-testid="trait-strip">
         <p v-if="!chips.length" class="text-xs text-slate-300">Place units to see their traits.</p>
-        <ul class="flex flex-wrap gap-1">
+        <ul :class="vertical ? 'flex flex-col gap-1' : 'flex flex-wrap gap-1'">
             <li v-for="c in chips" :key="c.id">
                 <button
                     type="button"
                     class="flex items-center gap-1.5 rounded-md border px-1.5 py-1 text-xs"
+                    :style="vertical ? { width: '100%' } : undefined"
                     :class="[
                         c.count > 0 ? TRAIT_LEVEL_CLASS[c.level] : 'border-dashed border-slate-600 bg-slate-950 text-slate-300',
                         open === c.id ? 'ring-2 ring-white' : '',
@@ -50,6 +51,7 @@ const detail = computed(() => chips.value.find((c) => c.id === open.value) ?? nu
                     @click="open = open === c.id ? null : c.id"
                 >
                     <TraitIcon :id="c.id" :size="16" />
+                    <span v-if="vertical" class="min-w-0 flex-1 truncate text-left font-bold">{{ c.name }}</span>
                     <span class="hud-num font-bold">{{ c.count }}/{{ c.goal }}</span>
                     <span class="flex gap-0.5" aria-hidden="true">
                         <span

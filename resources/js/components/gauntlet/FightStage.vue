@@ -45,7 +45,12 @@ const sides = computed(() => {
                 >{{ verdict }}</span
             >
         </div>
-        <div class="mx-auto aspect-[8/9] w-full max-w-[min(46rem,64vh)] rounded-lg border border-slate-800 bg-slate-950" data-testid="arena-fight">
+        <!-- sized to the screen's height, so the fight and the line under it are in view together -->
+        <div
+            class="mx-auto aspect-[8/9] w-full rounded-lg border border-slate-800 bg-slate-950"
+            :style="{ maxWidth: 'min(48rem, max(17rem, calc((100vh - 20rem) * 0.89)))' }"
+            data-testid="arena-fight"
+        >
             <ReplayBoard
                 :cells="cells"
                 :walls="fight.walls"

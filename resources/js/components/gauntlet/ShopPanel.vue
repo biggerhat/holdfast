@@ -2,7 +2,13 @@
 import UnitCard from '@/components/gauntlet/UnitCard.vue';
 import type { Held, RunState, TraitInfo, UnitInfo } from '@/types/gauntlet';
 import { computed } from 'vue';
-const props = defineProps<{ run: RunState; units: Record<string, UnitInfo>; traitInfo: Record<string, TraitInfo>; over: boolean }>();
+const props = defineProps<{
+    run: RunState;
+    units: Record<string, UnitInfo>;
+    traitInfo: Record<string, TraitInfo>;
+    over: boolean;
+    compact?: boolean;
+}>();
 const emit = defineEmits<{ buy: [slot: number]; reroll: []; lock: []; xp: []; inspect: [unit: string] }>();
 
 const name = (id: string) => props.units[id]?.name ?? id;
@@ -32,10 +38,10 @@ const freeBench = computed(() => props.run.bench.filter((b) => b === null).lengt
                     >{{ freeBench }} bench {{ freeBench === 1 ? 'slot' : 'slots' }} free</span
                 >
             </h2>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <button
                     type="button"
-                    class="rounded-sm border border-slate-600 px-3 py-1 text-xs uppercase hover:bg-slate-800 disabled:opacity-40"
+                    class="whitespace-nowrap rounded-sm border border-slate-600 px-3 py-1.5 text-xs uppercase hover:bg-slate-800 disabled:opacity-40"
                     :disabled="over || run.gold < run.rules.rerollCost"
                     data-testid="reroll"
                     @click="emit('reroll')"
@@ -44,7 +50,7 @@ const freeBench = computed(() => props.run.bench.filter((b) => b === null).lengt
                 </button>
                 <button
                     type="button"
-                    class="rounded-sm border px-3 py-1 text-xs uppercase hover:bg-slate-800 disabled:opacity-40"
+                    class="whitespace-nowrap rounded-sm border px-3 py-1.5 text-xs uppercase hover:bg-slate-800 disabled:opacity-40"
                     :class="run.shopLocked ? 'border-amber-300 text-amber-300' : 'border-slate-600'"
                     :disabled="over"
                     :aria-pressed="run.shopLocked"
@@ -55,14 +61,15 @@ const freeBench = computed(() => props.run.bench.filter((b) => b === null).lengt
                 </button>
                 <button
                     type="button"
-                    class="rounded-sm border border-slate-600 px-3 py-1 text-xs uppercase hover:bg-slate-800 disabled:opacity-40"
+                    class="whitespace-nowrap rounded-sm border border-slate-600 px-3 py-1.5 text-xs uppercase hover:bg-slate-800 disabled:opacity-40"
                     :disabled="over || !run.xpToNext || run.gold < run.rules.xpCost"
                     data-testid="buy-xp"
                     @click="emit('xp')"
                 >
                     Experience · {{ run.rules.xpCost }}
                 </button>
-                <span class="flex min-w-28 flex-col gap-0.5 text-xs text-slate-300" data-testid="xp-progress">
+                <slot name="actions" />
+                <span class="flex min-w-36 flex-1 flex-col gap-0.5 text-xs text-slate-300 sm:flex-none" data-testid="xp-progress">
                     <span v-if="run.xpToNext"
                         >Level {{ run.level }} · {{ run.xp }} / {{ run.xpToNext }} XP
                         <span class="text-cyan-300">(+{{ run.rules.xpBought }} per buy)</span></span
@@ -77,7 +84,7 @@ const freeBench = computed(() => props.run.bench.filter((b) => b === null).lengt
         <!-- one row that scrolls sideways on a phone, instead of the cards stacking -->
         <div class="mt-2 flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2" data-testid="shop" tabindex="-1">
             <template v-for="(id, slot) in run.shop" :key="slot">
-                <div v-if="id" class="relative w-44 shrink-0 snap-start sm:min-w-40 sm:flex-1">
+                <div v-if="id" class="relative w-48 shrink-0 snap-start sm:min-w-40 sm:flex-1">
                     <button
                         type="button"
                         class="block h-full w-full rounded-md text-left hover:brightness-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-300 disabled:opacity-40"
@@ -92,12 +99,14 @@ const freeBench = computed(() => props.run.bench.filter((b) => b === null).lengt
                             :badge="`${run.costs[slot] ?? units[id].tier}g`"
                             :ring="singles(id) === 2"
                             brief
+                            :compact="compact"
                         >
-                            <div class="min-h-8 space-y-0.5 pr-8 text-xs">
+                            <div class="space-y-0.5 pr-8 text-xs" :class="compact ? 'min-h-6' : 'min-h-8'">
                                 <div v-if="singles(id) === 2" class="font-bold text-amber-300" data-testid="merge-hint">Completes a merge!</div>
                                 <div v-else-if="ownedAny(id)" class="text-amber-200" data-testid="owned-hint">You hold {{ singles(id) }} of 3</div>
                                 <div v-if="traitHints(id).length" class="text-cyan-300" data-testid="trait-hint">
-                                    On your board it reaches {{ traitHints(id).join(', ') }}
+                                    <template v-if="compact">Reaches </template><template v-else>On your board it reaches </template
+                                    >{{ traitHints(id).join(', ') }}
                                 </div>
                             </div>
                         </UnitCard>
@@ -114,7 +123,7 @@ const freeBench = computed(() => props.run.bench.filter((b) => b === null).lengt
                 </div>
                 <div
                     v-else
-                    class="flex min-h-24 w-44 shrink-0 snap-start items-center justify-center rounded-md border border-dashed border-slate-700 p-2 text-center text-xs text-slate-300 sm:min-w-40 sm:flex-1"
+                    class="flex min-h-24 w-48 shrink-0 snap-start items-center justify-center rounded-md border border-dashed border-slate-700 p-2 text-center text-xs text-slate-300 sm:min-w-40 sm:flex-1"
                 >
                     Sold
                 </div>
