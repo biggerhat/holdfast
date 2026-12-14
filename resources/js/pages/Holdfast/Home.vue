@@ -101,6 +101,12 @@ const steps = [
                         Practice vs a bot
                     </button>
                     <Link
+                        :href="route('skirmish.index')"
+                        class="rounded-sm border border-slate-700 px-6 py-3 text-lg uppercase tracking-wide text-slate-200 hover:bg-slate-800"
+                        data-testid="home-skirmish"
+                        >Skirmish (no cards)</Link
+                    >
+                    <Link
                         :href="route('rules')"
                         class="rounded-sm border border-slate-700 px-6 py-3 text-lg uppercase tracking-wide text-slate-200 hover:bg-slate-800"
                         >How to play</Link

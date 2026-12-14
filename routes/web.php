@@ -7,6 +7,7 @@ use App\Http\Controllers\Gauntlet\RunController as GauntletRunController;
 use App\Http\Controllers\GauntletController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\ReferenceController;
+use App\Http\Controllers\Skirmish\SkirmishController;
 use App\Http\Controllers\StatsController;
 use App\Models\Game;
 use App\Models\GauntletResult;
@@ -57,6 +58,11 @@ Route::get('/cards/{card}/print', [ReferenceController::class, 'printCard'])->na
 
 // Each throttle has its own bucket name: unnamed throttles share one counter per client across every route that uses them.
 // Games are playable by guests: a seat is held by a secret in a cookie (or the rejoin link), an account is optional.
+Route::get('/skirmish', [SkirmishController::class, 'index'])->name('skirmish.index');
+Route::post('/skirmish', [SkirmishController::class, 'start'])->name('skirmish.start')->middleware('throttle:20,1,skirmish-start');
+Route::get('/skirmish/{game:uuid}', [SkirmishController::class, 'show'])->name('skirmish.show');
+Route::post('/skirmish/{game:uuid}/join', [SkirmishController::class, 'join'])->name('skirmish.join')->middleware('throttle:30,1,skirmish-join');
+Route::post('/skirmish/{game:uuid}/actions', [SkirmishController::class, 'act'])->name('skirmish.actions')->middleware('throttle:240,1,skirmish-actions');
 Route::post('/games/practice', [GameController::class, 'practice'])->name('games.practice')->middleware('throttle:20,1,games-practice');
 Route::get('/games/new', [GameController::class, 'create'])->name('games.create');
 Route::post('/games', [GameController::class, 'store'])->name('games.store')->middleware('throttle:20,1,games-create');

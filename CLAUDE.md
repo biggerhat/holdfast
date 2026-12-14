@@ -94,6 +94,13 @@
 - **Daily run, scouting, odds, sound** (Gauntlet): `Run/Daily.php` (one seed, team and Normal table per UTC day, no rating; one try a day for a signed-in player, `Game::dailyRunOf`; the day's board is `leaderboard?board=today`, signed-in only). Scouting shows each rival's board from the **last** round only (`rivals[i].seen`, `RunView` `scout`, `ScoutDialog.vue`): this round's is the Ghost Operator's. Sounds are synthesised in `lib/sound.ts` (no audio files), one switch, M. Details: `docs/AUTOBATTLER.md`.
 - The Gauntlet table: eight players (you, saved-run rivals, bots), health and placement, `Run/Lobby.php`; see `docs/AUTOBATTLER.md` ("The table").
 
+## Skirmish (no cards)
+
+- A game type of its own (`games.game_type = 'skirmish'`, `Types\SkirmishType`, `App\Game\Skirmish`), shown as part of Holdfast (cyan, `/skirmish`, in the Holdfast nav). Three Champions a side on a radius-4 board, no randomness at all. Board, stats and abilities live in `resources/game/skirmish.json` (`SkirmishRules`); `SkirmishTest` checks that each ability's text names its damage and reach.
+- A turn uses one Champion (`SkirmishEngine::cannotAct`: never the one used last turn unless it is the last): `move` once, then `attack` or `ability` (which ends the turn and rests for `cooldown` of the owner's turns), or `end_turn`. Sight is blocked by walls and Mountains. The core heals the Champion that ends its turn there; from `overload_from` the side to move takes 1 damage on each Champion more than `overload_radius` from the core (it is what stops two careful sides from waiting out the clock). After `round_limit`: more Champions standing, then more Health.
+- Against a bot the game starts at once (`GameService::startSkirmish`); a friend game waits in the lobby with the host's team in `state.lobby` until someone joins by the link (`joinSkirmish`). Non-Holdfast bots answer at once (`runBots` paces only Holdfast); the page polls with `router.reload({ only: ['skirmish'] })` while it waits.
+- Tune with `php artisan holdfast:skirmish` (bot against bot over random teams: first-seat rate, draws, length, % reaching the limit, each Champion's win rate).
+
 ## Review and checks
 
 - **PR review**: `.claude/skills/pr-review/SKILL.md` is the checklist (Laravel, Inertia, Reverb, visual design, game rules); ask for "a PR review" and it is used. It starts by running the gates below.

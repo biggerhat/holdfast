@@ -18,6 +18,8 @@ use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Hex\Hex;
 use App\Game\Rules\RuleSet;
 use App\Game\Sim\Bot;
+use App\Game\Skirmish\SkirmishEngine;
+use App\Game\Skirmish\SkirmishRules;
 use App\Game\Types\GameTypes;
 use App\Models\Game;
 use App\Models\GameEvent;
@@ -87,6 +89,61 @@ class GameService
         $this->start($game->fresh());
 
         return [$game->fresh(), $seat];
+    }
+
+    /**
+     * Start a Skirmish. Against a bot ('normal' or 'easy') it begins at once, the bot taking three other Champions; for
+     * 'friend' it waits in the lobby, holding your team in its state, until someone joins by the link.
+     *
+     * @param  list<string>  $team
+     * @return array{0: Game, 1: Seat}
+     */
+    public function startSkirmish(string $name, ?User $user, array $team, string $opponent): array
+    {
+        return DB::transaction(function () use ($name, $user, $team, $opponent) {
+            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::LOBBY, 'max_players' => 2, 'game_type' => Game::TYPE_SKIRMISH, 'state' => ['lobby' => [1 => $team]], 'version' => 1, 'map' => 'classic', 'mode' => 'standard']);
+            $seat = $this->addSeat($game, 1, $name, $user);
+            if ($opponent !== 'friend') {
+                $others = array_values(array_diff(SkirmishRules::default()->championIds(), $team));
+                shuffle($others);
+                $botTeam = array_slice(count($others) >= 3 ? $others : SkirmishRules::default()->championIds(), 0, SkirmishRules::default()->teamSize());
+                Seat::create(['game_id' => $game->id, 'number' => 2, 'name' => 'Bot', 'token' => Str::random(48), 'is_bot' => true, 'bot_level' => $opponent, 'champion' => $botTeam[0], 'coach' => '', 'sponsor' => '']);
+                $this->beginSkirmish($game, [1 => $team, 2 => $botTeam]);
+            }
+
+            return [$game, $seat];
+        });
+    }
+
+    /**
+     * Take the second seat of a Skirmish waiting for a friend, and begin. Null when it is no longer waiting.
+     *
+     * @param  list<string>  $team
+     */
+    public function joinSkirmish(Game $game, string $name, ?User $user, array $team): ?Seat
+    {
+        $seat = DB::transaction(function () use ($game, $name, $user, $team) {
+            $locked = Game::query()->lockForUpdate()->find($game->id);
+            if (! $locked || $locked->status !== Game::LOBBY || $locked->game_type !== Game::TYPE_SKIRMISH || $locked->seats()->count() >= 2) {
+                return null;
+            }
+            $seat = $this->addSeat($locked, 2, $name, $user);
+            $this->beginSkirmish($locked, [1 => array_values($locked->state['lobby'][1] ?? $locked->state['lobby']['1'] ?? []), 2 => $team]);
+
+            return $seat;
+        });
+        $this->announce($game->fresh());
+
+        return $seat;
+    }
+
+    /** @param  array<int, list<string>>  $teams */
+    private function beginSkirmish(Game $game, array $teams): void
+    {
+        $engine = SkirmishEngine::start($teams);
+        $game->status = Game::ACTIVE;
+        $events = [];
+        $this->save($game, $engine, $events);
     }
 
     /** Take the next free seat. Null when the game is full or already started. */
@@ -197,8 +254,8 @@ class GameService
      */
     private function runBots(Game $game, GameEngine $match, array &$events): void
     {
-        if ($this->botDelayMs() > 0 && $game->turn_hours === 0) {
-            return; // bots are paced instead: see stepBot()
+        if ($game->game_type === Game::TYPE_HOLDFAST && $this->botDelayMs() > 0 && $game->turn_hours === 0) {
+            return; // Holdfast bots are paced instead: see stepBot(). The other games' bots answer at once and the page replays them.
         }
         $bots = $game->seats()->where('is_bot', true)->get()->keyBy('number');
         if ($bots->isEmpty()) {
@@ -520,7 +577,7 @@ class GameService
         // every step of a window gets a fresh clock; none when nothing is waiting
         $game->pending_until = ! $match->isAnswering() ? null : now()->addSeconds(self::RESPONSE_SECONDS);
         // when a bot is up, it may move again after its pause; nobody is paced otherwise
-        $game->bot_ready_at = $game->turn_hours === 0 && $this->botDelayMs() > 0 && $this->waitingOnBot($game, $match) ? now()->addMilliseconds($this->botDelayMs()) : null;
+        $game->bot_ready_at = $game->game_type === Game::TYPE_HOLDFAST && $game->turn_hours === 0 && $this->botDelayMs() > 0 && $this->waitingOnBot($game, $match) ? now()->addMilliseconds($this->botDelayMs()) : null;
         if ($match->isFinished()) {
             $game->status = Game::FINISHED;
             $game->winner_seat = $match->winnerSeat();

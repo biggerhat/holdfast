@@ -36,6 +36,8 @@ class Game extends Model
 
     public const TYPE_GAUNTLET = 'gauntlet';
 
+    public const TYPE_SKIRMISH = 'skirmish';
+
     public const LOBBY = 'lobby';
 
     public const ACTIVE = 'active';

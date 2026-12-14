@@ -24,6 +24,25 @@
     },
     {
         "date": "2026-12-14",
+        "title": "Skirmish: three Champions, no cards",
+        "summary": "A short tactics game on a small board: your three Champions against three others, with nothing left to luck.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Skirmish (Holdfast, Skirmish in the menu): each turn use one Champion, never the same one twice running, to walk up to its Speed and then attack or use its ability. The Reactor Core heals, and from round 8 the core overloads and hurts Champions far from it. Defeat all three of theirs."
+            },
+            {
+                "tag": "Champions",
+                "text": "Every Champion has a Skirmish ability: Seismic Slam, Aimed Shot, Shadowstep, Gravity Well, Haunt, Entangle, Swarm and Dive."
+            },
+            {
+                "tag": "Screen",
+                "text": "Play the bot (normal or easy) or send a friend a link: they pick their own three and the skirmish begins. The page checks for their move every few seconds."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-14",
         "title": "A cleaner Gauntlet screen",
         "summary": "Board, bench, shop and the buttons you need, all on one screen.",
         "items": [

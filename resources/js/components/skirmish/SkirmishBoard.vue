@@ -1,0 +1,127 @@
+<script setup lang="ts">
+import { portraitArt, terrainArt } from '@/lib/art';
+import { boardBounds, hexCenter, hexPoints, parseKey } from '@/lib/hex';
+import { SEAT_COLOURS } from '@/types/game';
+import type { SkirmishPiece, SkirmishState } from '@/types/skirmish';
+import { computed } from 'vue';
+
+const props = defineProps<{
+    skirmish: SkirmishState;
+    pieces: SkirmishPiece[];
+    selected: number | null;
+    /** tiles to light up: where the selected Champion can walk, hit or aim its ability */
+    reach: string[];
+    targets: string[];
+    /** the last move, drawn as an arrow */
+    lastMove: { from: string; to: string } | null;
+}>();
+const emit = defineEmits<{ tile: [hex: string] }>();
+
+const SIZE = 30;
+const FILL: Record<string, string> = { plain: '#1e293b', forest: '#14532d', reactor_core: '#854d0e', mountain: '#44403c' };
+const at = (key: string) => {
+    const { q, r } = parseKey(key);
+    return hexCenter(q, r, SIZE);
+};
+const cells = computed(() => props.skirmish.board.tiles.map((t) => ({ ...t, ...parseKey(t.hex), c: at(t.hex) })));
+const box = computed(() => boardBounds(cells.value, SIZE));
+const reachSet = computed(() => new Set(props.reach));
+const targetSet = computed(() => new Set(props.targets));
+const walls = computed(() =>
+    props.skirmish.board.walls.map((w) => {
+        const [a, b] = w.split('|').map(at);
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        const px = (-(b.y - a.y) / len) * (SIZE / 2);
+        const py = ((b.x - a.x) / len) * (SIZE / 2);
+        return { x1: mx - px, y1: my - py, x2: mx + px, y2: my + py };
+    }),
+);
+const tokens = computed(() =>
+    props.pieces
+        .filter((p) => p.hex !== null)
+        .map((p) => ({ ...p, c: at(p.hex!), art: portraitArt(p.id), colour: SEAT_COLOURS[p.seat - 1] ?? '#94a3b8' })),
+);
+const arrow = computed(() => (props.lastMove ? { a: at(props.lastMove.from), b: at(props.lastMove.to) } : null));
+</script>
+
+<template>
+    <svg
+        :viewBox="`${box.x} ${box.y} ${box.w} ${box.h}`"
+        class="mx-auto h-auto w-full select-none"
+        :style="{ maxHeight: 'calc(100vh - 9rem)' }"
+        role="group"
+        aria-label="The Skirmish board"
+        data-testid="skirmish-board"
+    >
+        <defs>
+            <clipPath id="sk-hex"><polygon :points="hexPoints(SIZE)" /></clipPath>
+            <clipPath id="sk-token"><circle r="21" /></clipPath>
+            <marker id="sk-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8" />
+            </marker>
+        </defs>
+        <g
+            v-for="c in cells"
+            :key="c.hex"
+            :transform="`translate(${c.c.x},${c.c.y})`"
+            :data-hex="c.hex"
+            class="cursor-pointer"
+            @click="emit('tile', c.hex)"
+        >
+            <polygon :points="hexPoints(SIZE - 0.6)" :fill="FILL[c.terrain] ?? '#1e293b'" />
+            <image
+                v-if="terrainArt(c.terrain)"
+                :href="terrainArt(c.terrain)"
+                :x="-SIZE"
+                :y="-SIZE"
+                :width="SIZE * 2"
+                :height="SIZE * 2"
+                clip-path="url(#sk-hex)"
+                opacity="0.55"
+                preserveAspectRatio="xMidYMid slice"
+            />
+            <polygon
+                :points="hexPoints(SIZE - 2)"
+                :fill="reachSet.has(c.hex) ? 'rgba(34,211,238,0.18)' : 'none'"
+                :stroke="targetSet.has(c.hex) ? '#f43f5e' : reachSet.has(c.hex) ? '#22d3ee' : '#334155'"
+                :stroke-width="targetSet.has(c.hex) ? 3 : reachSet.has(c.hex) ? 1.6 : 0.8"
+                :data-reach="reachSet.has(c.hex) ? '1' : undefined"
+                :data-target="targetSet.has(c.hex) ? '1' : undefined"
+            />
+        </g>
+        <line v-for="(w, i) in walls" :key="`w${i}`" v-bind="w" stroke="#cbd5e1" stroke-width="3.5" stroke-linecap="round" pointer-events="none" />
+        <line
+            v-if="arrow"
+            :x1="arrow.a.x"
+            :y1="arrow.a.y"
+            :x2="arrow.b.x"
+            :y2="arrow.b.y"
+            stroke="#94a3b8"
+            stroke-width="2"
+            stroke-dasharray="5 4"
+            marker-end="url(#sk-arrow)"
+            pointer-events="none"
+        />
+        <g
+            v-for="t in tokens"
+            :key="t.i"
+            :transform="`translate(${t.c.x},${t.c.y})`"
+            class="cursor-pointer transition-transform duration-300"
+            :data-piece="t.i"
+            :data-seat="t.seat"
+            @click="emit('tile', t.hex!)"
+        >
+            <circle r="23" fill="#0f172a" :stroke="t.i === selected ? '#fde047' : t.colour" :stroke-width="t.i === selected ? 4 : 3" />
+            <image v-if="t.art" :href="t.art" x="-21" y="-25" width="42" height="49" clip-path="url(#sk-token)" :opacity="t.used_last ? 0.6 : 1" />
+            <text v-else text-anchor="middle" dy="6" font-size="16" fill="#e2e8f0">{{ t.name[0] }}</text>
+            <rect x="-20" y="24" width="40" height="5" rx="1" fill="#1e293b" />
+            <rect x="-20" y="24" :width="(40 * t.hp) / t.max" height="5" rx="1" :fill="t.hp * 3 <= t.max ? '#f87171' : '#4ade80'" />
+            <text x="22" y="-14" font-size="11" font-weight="700" fill="#f8fafc" stroke="#0f172a" stroke-width="3" paint-order="stroke">
+                {{ t.hp }}
+            </text>
+            <text v-if="t.rooted" x="-26" y="-14" font-size="12" fill="#86efac">⌘</text>
+        </g>
+    </svg>
+</template>
