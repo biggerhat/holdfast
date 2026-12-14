@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
+import PageMeta from '@/components/site/PageMeta.vue';
+import { gameByKey } from '@/lib/games';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import type { SiegeChampion, SiegeLevel } from '@/types/siege';
 import type { SharedData } from '@/types';
@@ -25,6 +27,7 @@ const start = () => {
 
 <template>
     <Head title="Siege" />
+    <PageMeta :description="gameByKey('siege')!.tagline + ' A tower defence on the classic Holdfast map.'" />
     <SiteLayout>
         <div class="mx-auto max-w-6xl px-4 py-10">
             <p class="text-sm uppercase tracking-[0.3em] text-amber-300">Tower defence · solo</p>

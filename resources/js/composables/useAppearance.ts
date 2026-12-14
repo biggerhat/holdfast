@@ -1,53 +1,8 @@
-import { onMounted, ref } from 'vue';
-
-type Appearance = 'light' | 'dark' | 'system';
-
-export function updateTheme(value: Appearance) {
-    if (value === 'system') {
-        const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        document.documentElement.classList.toggle('dark', systemTheme === 'dark');
-    } else {
-        document.documentElement.classList.toggle('dark', value === 'dark');
-    }
-}
-
-const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-
-const handleSystemThemeChange = () => {
-    const currentAppearance = localStorage.getItem('appearance') as Appearance | null;
-    updateTheme(currentAppearance || 'system');
-};
-
+/**
+ * Holdfast has one look, dark: the pages and the shared button styles are drawn for it (a light theme left the account
+ * pages with white-on-white buttons). The class is set in app.blade.php too, so nothing flashes before this runs.
+ */
 export function initializeTheme() {
-    // Initialize theme from saved preference or default to system...
-    const savedAppearance = localStorage.getItem('appearance') as Appearance | null;
-    updateTheme(savedAppearance || 'system');
-
-    // Set up system theme change listener...
-    mediaQuery.addEventListener('change', handleSystemThemeChange);
-}
-
-export function useAppearance() {
-    const appearance = ref<Appearance>('system');
-
-    onMounted(() => {
-        initializeTheme();
-
-        const savedAppearance = localStorage.getItem('appearance') as Appearance | null;
-
-        if (savedAppearance) {
-            appearance.value = savedAppearance;
-        }
-    });
-
-    function updateAppearance(value: Appearance) {
-        appearance.value = value;
-        localStorage.setItem('appearance', value);
-        updateTheme(value);
-    }
-
-    return {
-        appearance,
-        updateAppearance,
-    };
+    document.documentElement.classList.add('dark');
+    localStorage.removeItem('appearance');
 }

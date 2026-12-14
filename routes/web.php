@@ -129,7 +129,20 @@ Route::get('dashboard', function (Request $request) {
     usort($record, fn ($a, $b) => $b['games'] <=> $a['games']);
     $u = $request->user();
 
-    return Inertia::render('Dashboard', ['matches' => $matches, 'record' => array_values($record), 'names' => collect(CardRegistry::default()->componentSummaries('champions'))->pluck('name', 'id'), 'rating' => ['value' => $u->rating, 'games' => $u->rated_games, 'wins' => $u->rated_wins], 'gauntlet' => GauntletResult::summary($u->id, 5, true)]);
+    // the other games: Skirmish, Expedition and Siege, newest first
+    $routes = [Game::TYPE_SKIRMISH => 'skirmish.show', Game::TYPE_EXPEDITION => 'expedition.show', Game::TYPE_SIEGE => 'siege.show'];
+    $others = Seat::query()->where('user_id', $request->user()->id)->whereHas('game', fn ($q) => $q->whereIn('game_type', array_keys($routes)))->with('game')->latest('id')->limit(12)->get()
+        ->map(fn (Seat $s) => [
+            'type' => $s->game->game_type,
+            'href' => route($routes[$s->game->game_type], $s->game),
+            'status' => $s->game->status,
+            'result' => $s->game->status === Game::FINISHED ? ($s->game->winner_seat === $s->number ? 'won' : ($s->game->winner_seat === null && $s->game->game_type === Game::TYPE_SKIRMISH ? 'draw' : 'lost')) : null,
+            'score' => $s->game->game_type === Game::TYPE_SIEGE ? $s->game->score : null,
+            'champion' => $s->game->game_type === Game::TYPE_SKIRMISH ? null : $s->champion,
+            'when' => $s->game->updated_at?->diffForHumans(),
+        ])->all();
+
+    return Inertia::render('Dashboard', ['others' => $others, 'matches' => $matches, 'record' => array_values($record), 'names' => collect(CardRegistry::default()->componentSummaries('champions'))->pluck('name', 'id'), 'rating' => ['value' => $u->rating, 'games' => $u->rated_games, 'wins' => $u->rated_wins], 'gauntlet' => GauntletResult::summary($u->id, 5, true)]);
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 require __DIR__.'/settings.php';

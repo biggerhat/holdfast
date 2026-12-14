@@ -156,6 +156,7 @@ const status = computed(() => {
         </div>
 
         <div v-else-if="m" class="mx-auto grid max-w-6xl gap-4 px-3 py-4 lg:grid-cols-[1fr_20rem]">
+            <h1 class="sr-only">Skirmish: {{ name(1) }} against {{ name(2) }}</h1>
             <section class="min-w-0">
                 <div class="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                     <span
@@ -222,7 +223,7 @@ const status = computed(() => {
                 >
                     <h2 class="flex items-center gap-2 font-semibold">
                         <span class="inline-block size-3 rounded-full" :style="{ background: seatColour(seat) }" aria-hidden="true" />
-                        {{ name(seat) }}<span v-if="seat === skirmish.you" class="text-slate-400">(you)</span>
+                        {{ name(seat) }}<span v-if="seat === skirmish.you && name(seat) !== 'You'" class="text-slate-400">(you)</span>
                     </h2>
                     <ul class="mt-2 space-y-2">
                         <li

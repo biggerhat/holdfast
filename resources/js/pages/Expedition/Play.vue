@@ -108,7 +108,9 @@ const offerText = (o: ExpeditionOffer) =>
                 <div class="mb-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
                     <h1 class="text-2xl font-bold uppercase tracking-wide" data-testid="exp-title">{{ title }}</h1>
                     <span class="text-sm text-slate-300"
-                        >Floor <b class="text-emerald-200" data-testid="exp-floor">{{ expedition.floor }}</b> of {{ expedition.floors }}</span
+                        ><template v-if="expedition.floor">Floor </template
+                        ><b class="text-emerald-200" data-testid="exp-floor">{{ expedition.floor || 'At the foot of the road' }}</b
+                        ><template v-if="expedition.floor"> of {{ expedition.floors }}</template></span
                     >
                     <span class="text-sm text-amber-200" data-testid="exp-gold">{{ expedition.gold }} gold</span>
                 </div>
@@ -119,6 +121,11 @@ const offerText = (o: ExpeditionOffer) =>
                         {{ expedition.mine ? 'Choose one of the glowing places. You can only go up.' : `${expedition.name} is choosing a road.` }}
                     </p>
                     <ExpeditionMap :map="expedition.map" @go="(node) => send({ type: 'go', node })" />
+                    <ul class="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-slate-300" aria-label="Key" data-testid="exp-key">
+                        <li v-for="(k, key) in KIND" :key="key">
+                            <span :style="{ color: k.colour }" aria-hidden="true">{{ k.mark }}</span> {{ k.label }}
+                        </li>
+                    </ul>
                 </div>
 
                 <!-- a fight -->

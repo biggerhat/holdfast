@@ -60,7 +60,8 @@ class ReferenceController extends Controller
             ],
             'skirmish' => $skirmish === null ? null : array_intersect_key($skirmish, array_flip(['hp', 'speed', 'range', 'attack', 'ability', 'passive'])),
             'siege' => $siege === null ? null : ['text' => $siege['text'], 'range' => $siege['range']],
-            'cards' => $this->cardMap(),
+            // only the two signature cards it shows (the whole map is over 100 KB)
+            'cards' => array_intersect_key($this->cardMap(), array_flip(array_filter([$c['signature']['action'] ?? null, $c['signature']['reaction'] ?? null]))),
             'previous' => $neighbour($index - 1),
             'next' => $neighbour($index + 1),
         ]);

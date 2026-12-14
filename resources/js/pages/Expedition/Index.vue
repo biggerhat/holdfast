@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
+import PageMeta from '@/components/site/PageMeta.vue';
+import { gameByKey } from '@/lib/games';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { KIND } from '@/lib/expedition';
 import type { SkirmishAbility } from '@/types/skirmish';
@@ -24,6 +26,7 @@ const unfinished = computed(() => props.mine.filter((r) => r.status === 'active'
 
 <template>
     <Head title="Expedition" />
+    <PageMeta :description="gameByKey('expedition')!.tagline + ' A tactics roguelike set on Moor.'" />
     <SiteLayout>
         <div class="mx-auto max-w-6xl px-4 py-10">
             <p class="text-sm uppercase tracking-[0.3em] text-emerald-300">Tactics roguelike · solo</p>

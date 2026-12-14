@@ -1,18 +1,15 @@
 <script setup lang="ts">
-import AppLayout from '@/layouts/app/AppSidebarLayout.vue';
+import SiteLayout from '@/components/site/SiteLayout.vue';
 import type { BreadcrumbItemType } from '@/types';
 
-interface Props {
-    breadcrumbs?: BreadcrumbItemType[];
-}
-
-withDefaults(defineProps<Props>(), {
-    breadcrumbs: () => [],
-});
+// the signed-in pages (dashboard, settings) wear the site's own header and footer, like every other page
+withDefaults(defineProps<{ breadcrumbs?: BreadcrumbItemType[] }>(), { breadcrumbs: () => [] });
 </script>
 
 <template>
-    <AppLayout :breadcrumbs="breadcrumbs">
-        <slot />
-    </AppLayout>
+    <SiteLayout>
+        <div class="mx-auto max-w-6xl px-4 py-8">
+            <slot />
+        </div>
+    </SiteLayout>
 </template>

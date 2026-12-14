@@ -2,6 +2,7 @@
 import CardFace from '@/components/game/CardFace.vue';
 import ChampionEmblem from '@/components/game/ChampionEmblem.vue';
 import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
+import PageMeta from '@/components/site/PageMeta.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import type { CardDef } from '@/types/game';
 import { Head, Link } from '@inertiajs/vue3';
@@ -64,6 +65,7 @@ const bar = (n: number, max: number) => `${Math.min(100, (n / max) * 100)}%`;
 
 <template>
     <Head title="Characters" />
+    <PageMeta :description="'The eight Champions of Moor, and the Coaches and Sponsors who back them in the card duel.'" />
     <SiteLayout>
         <div class="mx-auto max-w-6xl px-4 py-10">
             <p class="text-sm uppercase tracking-[0.3em] text-slate-400">The people of Moor</p>

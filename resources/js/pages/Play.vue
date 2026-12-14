@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
+import PageMeta from '@/components/site/PageMeta.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { GAMES } from '@/lib/games';
 import { SEAT_COLOURS } from '@/types/game';
@@ -10,6 +11,9 @@ defineProps<{ champions: { id: string; name: string }[]; lastRun: string | null 
 
 <template>
     <Head title="Games" />
+    <PageMeta
+        :description="'Five games set on Moor with one cast of eight Champions: a card duel, an auto-battler, tactics, a roguelike and a tower defence.'"
+    />
     <SiteLayout>
         <div class="mx-auto max-w-6xl px-4 py-10">
             <p class="text-sm uppercase tracking-[0.3em] text-slate-400">Set on Moor</p>

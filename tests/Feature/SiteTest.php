@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('opens the front door on the world, the cast, the story and the news', function () {
@@ -37,4 +38,35 @@ it('refuses a Champion who does not exist', function () {
 
 it('puts the cast on the story page', function () {
     $this->get(route('lore'))->assertInertia(fn (Assert $p) => $p->component('Lore')->has('champions', 8));
+});
+
+it('shows the site’s own page for a missing page, with the right status', function () {
+    $this->get('/no-such-page')->assertNotFound()->assertInertia(fn (Assert $p) => $p->component('Error')->where('status', 404));
+    $this->get('/characters/nobody')->assertNotFound()->assertInertia(fn (Assert $p) => $p->component('Error'));
+    // a missing game behind a valid route too
+    $this->get('/skirmish/00000000-0000-0000-0000-000000000000')->assertNotFound()->assertInertia(fn (Assert $p) => $p->component('Error'));
+});
+
+it('lists Skirmishes, Expeditions and Sieges on the dashboard, with names, never ids', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user)->post(route('skirmish.start'), ['team' => ['warden', 'marksman', 'shade'], 'opponent' => 'normal']);
+    $this->actingAs($user)->post(route('expedition.start'), ['champion' => 'graviton']);
+    $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn (Assert $p) => $p
+        ->component('Dashboard')
+        ->has('others', 2)
+        ->where('others.0.type', 'expedition')
+        ->where('others.0.champion', 'graviton')
+        ->where('others.1.type', 'skirmish')
+        ->where('others.1.href', fn ($h) => str_contains($h, '/skirmish/'))
+        ->where('names.graviton', 'Graviton'));
+});
+
+it('has one look: the old appearance page sends you to your profile', function () {
+    $this->actingAs(User::factory()->create())->get('/settings/appearance')->assertRedirect('/settings/profile');
+    // the Location must be absolute: a relative one resolves against /settings/ in the browser
+    expect($this->actingAs(User::factory()->create())->get('/settings/appearance')->headers->get('Location'))->toMatch('#^(https?://[^/]+)?/settings/profile$#');
+});
+
+it('sends a profile only the cards it shows', function () {
+    $this->get(route('characters.show', 'warden'))->assertInertia(fn (Assert $p) => $p->where('cards', fn ($cards) => count($cards) === 2));
 });

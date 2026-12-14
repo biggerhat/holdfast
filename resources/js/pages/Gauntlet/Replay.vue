@@ -222,7 +222,7 @@ const verdict = computed(() => {
                             <td class="space-x-1 text-right">
                                 <button
                                     type="button"
-                                    class="rounded-sm border border-slate-600 px-2 text-xs hover:bg-slate-800"
+                                    class="min-h-7 min-w-8 rounded-sm border border-slate-600 px-2 text-xs hover:bg-slate-800"
                                     :aria-label="`Add ${u.id} to side A`"
                                     @click="add('a', u.id)"
                                 >
@@ -230,7 +230,7 @@ const verdict = computed(() => {
                                 </button>
                                 <button
                                     type="button"
-                                    class="rounded-sm border border-slate-600 px-2 text-xs hover:bg-slate-800"
+                                    class="min-h-7 min-w-8 rounded-sm border border-slate-600 px-2 text-xs hover:bg-slate-800"
                                     :aria-label="`Add ${u.id} to side B`"
                                     @click="add('b', u.id)"
                                 >
