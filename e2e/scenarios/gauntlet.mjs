@@ -58,7 +58,12 @@ export default async function ({ a, base, OUT }) {
     });
     await a.reload();
     await a.waitForSelector('[data-stash="0"]');
-    if (await a.locator('[data-testid="shop-dialog"]').count()) await a.click('[data-testid="shop-done"]');
+    if (!(await a.locator('[data-testid="shop-dialog"]').count())) await a.keyboard.press('b');
+    await a.waitForSelector('[data-testid="shop-spoils"] [data-spoil]');
+    expect(/ironhide/i.test(await a.locator('[data-testid="shop-spoils"]').innerText()), 'the shop names what dropped the spoils');
+    ok('the shop shows the items a fight dropped');
+    await a.click('[data-testid="shop-done"]');
+    await a.waitForFunction(() => !document.querySelector('[data-testid="shop-dialog"]'));
     await a.click('[data-stash="0"]');
     await a.click('[data-bench="0"]');
     await idle();
@@ -98,6 +103,12 @@ export default async function ({ a, base, OUT }) {
         'a unit on the board stands turned towards the enemy',
     );
     ok('units stand on the board as rendered sprites, turned towards the enemy');
+    // a trait tracker under the board: a chip per trait with its count, and a tap shows what it gives
+    await a.click('[data-trait-chip]');
+    await a.waitForSelector('[data-testid="trait-detail"]');
+    expect(/\d\/\d/.test(await a.locator('[data-trait-chip]').first().innerText()), 'a trait chip shows its count against the next step');
+    expect((await a.locator('[data-testid="arena"] [data-testid="unit-stars"]').count()) >= 1, 'a unit on the board shows its stars');
+    ok('the traits are tracked under the board and units show their stars');
 
     // and a double-click does it in one go
     // (a Gravimetrist merges two copies of the same unit into one, so there may be nothing left on the bench)

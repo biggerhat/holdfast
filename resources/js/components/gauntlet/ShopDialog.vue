@@ -4,7 +4,10 @@ import type { RunState, TraitInfo, UnitInfo } from '@/types/gauntlet';
 import { onMounted, ref } from 'vue';
 
 /** The shop, in a dialog that opens after every round and from the Shop button. Esc, the backdrop and Done close it. */
-defineProps<{ run: RunState; units: Record<string, UnitInfo>; traitInfo: Record<string, TraitInfo>; over: boolean }>();
+const props = defineProps<{ run: RunState; units: Record<string, UnitInfo>; traitInfo: Record<string, TraitInfo>; over: boolean }>();
+const SLOT_LABEL = { weapon: 'Weapon', armor: 'Armor', accessory: 'Accessory' } as const;
+/** what the last fight dropped (a boss beaten, a rival knocked out), shown first: it is the round's reward */
+const spoils = () => props.run.loot.filter((l) => l.items.length || l.sold.length);
 const emit = defineEmits<{ close: []; buy: [slot: number]; reroll: []; lock: []; xp: []; inspect: [unit: string] }>();
 const dialog = ref<HTMLDialogElement | null>(null);
 onMounted(() => dialog.value?.showModal());
@@ -27,6 +30,32 @@ const onClick = (e: MouseEvent) => {
             <h2 class="text-lg font-bold uppercase tracking-wide text-fuchsia-300">Round {{ run.round }} shop</h2>
             <span class="hud-num text-xl text-amber-300" aria-label="Gold" data-testid="shop-gold">{{ run.gold }}g</span>
         </div>
+        <section
+            v-if="spoils().length"
+            class="mt-2 rounded-md border border-amber-300/60 bg-amber-950/30 p-2"
+            aria-label="Spoils"
+            data-testid="shop-spoils"
+        >
+            <div v-for="(l, i) in spoils()" :key="i" :class="{ 'mt-2': i > 0 }">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-amber-300">Spoils from {{ l.from }}</h3>
+                <ul class="mt-1 flex flex-wrap gap-1.5">
+                    <li
+                        v-for="(id, j) in l.items"
+                        :key="`${id}-${j}`"
+                        class="max-w-xs rounded-sm border border-amber-300/40 bg-slate-900 px-2 py-1 text-xs"
+                        :data-spoil="id"
+                    >
+                        <span class="font-bold text-slate-100">{{ run.itemInfo[id].name }}</span>
+                        <span class="ml-1 text-slate-300">{{ SLOT_LABEL[run.itemInfo[id].slot] }}</span>
+                        <span class="block text-slate-300">{{ run.itemInfo[id].text }}</span>
+                    </li>
+                </ul>
+                <p v-if="l.items.length" class="mt-1 text-xs text-amber-100">In your stash: put them on from the Items tray beside the board.</p>
+                <p v-if="l.sold.length" class="mt-1 text-xs text-amber-100">
+                    Your stash was full, so {{ l.sold.map((id) => run.itemInfo[id].name).join(', ') }} sold for {{ run.itemRules.sell }} gold each.
+                </p>
+            </div>
+        </section>
         <ShopPanel
             class="mt-2"
             :run="run"

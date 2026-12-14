@@ -20,6 +20,8 @@ const props = defineProps<{
 const emit = defineEmits<{ watchGhost: [round: number] }>();
 const traitNames = computed(() => Object.fromEntries(Object.entries(props.traitInfo).map(([id, t]) => [id, t.name])));
 const name = (id: string) => props.units[id]?.name ?? id;
+/** the traits units on the board carry (the list also names those only the bench would bring) */
+const fielded = computed(() => props.run.traits.filter((t) => t.count > 0));
 /** A unit's theme is its Commander's id; players see the Commander's name. */
 const commanderName = (theme: string) => props.picks.commanders.find((c) => c.id === theme)?.name ?? theme;
 /** What a trait gives now, and at its next step. */
@@ -109,10 +111,10 @@ const traitBonus = (id: string, reached: number, next: number | null) => {
         </section>
         <section>
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Traits on your board</h2>
-            <p v-if="!run.traits.length" class="mt-1 text-sm text-slate-400">Place units to see their traits.</p>
+            <p v-if="!fielded.length" class="mt-1 text-sm text-slate-400">Place units to see their traits.</p>
             <ul class="mt-1 space-y-1" data-testid="traits">
                 <li
-                    v-for="t in run.traits"
+                    v-for="t in fielded"
                     :key="t.id"
                     class="flex items-center justify-between gap-2 rounded-sm border px-2 py-1 text-sm"
                     :class="t.reached ? 'border-cyan-400/60 text-cyan-200' : 'border-slate-700 text-slate-400'"
@@ -126,7 +128,10 @@ const traitBonus = (id: string, reached: number, next: number | null) => {
                             >Next, at {{ traitBonus(t.id, t.reached, t.next).soon }}</span
                         >
                     </span>
-                    <span class="hud-num shrink-0 text-xs">{{ t.count }}{{ t.next ? ` / ${t.next}` : '' }}</span>
+                    <span class="hud-num shrink-0 text-right text-xs"
+                        >{{ t.count }}{{ t.next ? ` / ${t.next}` : ''
+                        }}<span v-if="t.bench" class="block text-[11px] text-slate-300">+{{ t.bench }} on bench</span></span
+                    >
                 </li>
             </ul>
         </section>

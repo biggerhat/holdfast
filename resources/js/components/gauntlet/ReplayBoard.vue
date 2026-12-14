@@ -12,6 +12,7 @@ import {
     type SpriteSheet,
 } from '@/lib/art';
 import { EMBLEMS, FILLED } from '@/lib/emblems';
+import { STAR_FILL } from '@/lib/gauntlet';
 import { hexCenter, hexPoints, parseKey, type HexCell } from '@/lib/hex';
 import type { Floater, Strike, UnitState } from '@/lib/replay';
 import { seatColour } from '@/types/game';
@@ -47,6 +48,8 @@ const emit = defineEmits<{ hex: [key: string] }>();
 
 const SIZE = 34;
 const outline = hexPoints(SIZE - 1.5);
+// a beast overhangs its neighbours, so the one tile it holds is outlined in its side's colour
+const footprint = hexPoints(SIZE - 4);
 /** Terrain art is clipped to the hex and sized to its bounding box, as on the Holdfast board. */
 const TILE_W = 2 * (SIZE - 1.5);
 const TILE_H = Math.sqrt(3) * (SIZE - 1.5);
@@ -123,6 +126,8 @@ const spriteBox = (unit: string) => {
     return { x: -(SPRITE * k) / 2, y: SPRITE_FOOT_Y - SPRITE * k * SPRITE_FEET, w: SPRITE * k, h: SPRITE * k };
 };
 /** Where a strike lands on a unit: the middle of its sprite (higher on a beast), its token's centre otherwise. */
+/** where the star pill sits: above the figure's head (status badges go just above it) */
+const starY = (unit: string) => (sprite(unit) ? -46 * bigness(unit) : -24);
 const bodyY = (unit: string) => (sprite(unit) ? SPRITE_BODY_Y * bigness(unit) : 0);
 const maskId = `rb-sp-${boardId}`;
 const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -134,6 +139,31 @@ const facing = reactive<Record<number, 1 | -1>>({});
 const heading = reactive<Record<number, number>>({});
 const angleOf = (dx: number, dy: number) => (Math.atan2(dy, Math.abs(dx)) * 180) / Math.PI;
 const lastAt: Record<number, string> = {};
+// Glides are animated here rather than by a CSS transition: the units are re-sorted by depth as they move, and moving an
+// element in the DOM would cancel its transition (it would jump).
+interface Glide {
+    fx: number;
+    fy: number;
+    start: number;
+    ms: number;
+}
+const glides: Record<number, Glide> = {};
+const now = ref(0);
+let frame = 0;
+const run = () => {
+    now.value = performance.now();
+    frame = Object.values(glides).some((g) => now.value < g.start + g.ms) ? requestAnimationFrame(run) : 0;
+};
+/** where a unit is drawn: on its tile, or part of the way there (eased out) */
+function pos(u: UnitState): { x: number; y: number } {
+    const g = glides[u.id];
+    const to = at(u.hex);
+    if (!g || now.value >= g.start + g.ms) return to;
+    const t = Math.max(0, (now.value - g.start) / g.ms);
+    const k = 1 - (1 - t) ** 3;
+    return { x: g.fx + (to.x - g.fx) * k, y: g.fy + (to.y - g.fy) * k };
+}
+const drawOrder = computed(() => [...living.value].sort((a, b) => pos(a).y - pos(b).y || a.id - b.id));
 watch(
     () => props.units.map((u) => `${u.id}:${u.hex}`).join('|'),
     () => {
@@ -149,6 +179,12 @@ watch(
                 if (dx !== 0) facing[u.id] = dx > 0 ? 1 : -1;
                 heading[u.id] = angleOf(dx, dy);
                 if (props.glideMs > 0) movingUntil[u.id] = Date.now() + Math.max(props.glideMs, 200);
+                if (props.glideMs > 0 && !reducedMotion) {
+                    // from wherever it is now: on its last tile, or still on its way there
+                    const from = pos({ ...u, hex: before });
+                    glides[u.id] = { fx: from.x, fy: from.y, start: performance.now(), ms: props.glideMs };
+                    if (!frame) frame = requestAnimationFrame(run);
+                }
             }
             lastAt[u.id] = u.hex;
         }
@@ -234,7 +270,10 @@ onMounted(() => {
     mounted = true;
     runClock();
 });
-onBeforeUnmount(() => clock && clearInterval(clock));
+onBeforeUnmount(() => {
+    if (clock) clearInterval(clock);
+    cancelAnimationFrame(frame);
+});
 </script>
 
 <template>
@@ -328,16 +367,27 @@ onBeforeUnmount(() => clock && clearInterval(clock));
                     :opacity="l.opacity"
                 />
             </g>
+            <!-- units back to front (the one lower on the screen stands in front), each where its glide has got to -->
             <g
-                v-for="u in living"
+                v-for="u in drawOrder"
                 :key="u.id"
                 :data-unit="u.id"
                 :data-side="u.side"
-                class="champion-token pointer-events-none"
-                :style="{ transform: `translate(${at(u.hex).x}px, ${at(u.hex).y}px)`, transitionDuration: `${glideMs}ms` }"
+                class="pointer-events-none"
+                :transform="`translate(${pos(u).x}, ${pos(u).y})`"
             >
                 <title>{{ u.unit }} ★{{ u.star }}: {{ u.hp }}/{{ u.maxHp }} health{{ statusLabel(u) }}</title>
                 <template v-if="sprite(u.unit)">
+                    <polygon
+                        v-if="bigness(u.unit) > 1"
+                        :points="footprint"
+                        :fill="sideColour(u.side)"
+                        fill-opacity="0.16"
+                        :stroke="sideColour(u.side)"
+                        stroke-width="2"
+                        stroke-dasharray="6 4"
+                        data-testid="beast-tile"
+                    />
                     <!-- stars as gold rings at the feet; the figure itself stands where the token was -->
                     <ellipse
                         v-if="u.star >= 2"
@@ -352,8 +402,8 @@ onBeforeUnmount(() => clock && clearInterval(clock));
                     <ellipse v-if="u.star >= 3" :cy="SPRITE_FOOT_Y" rx="23.5" ry="10.5" fill="none" stroke="#fbbf24" stroke-width="1" opacity="0.5" />
                     <ellipse
                         :cy="SPRITE_FOOT_Y"
-                        :rx="15 * bigness(u.unit)"
-                        :ry="6 * bigness(u.unit)"
+                        :rx="15 * Math.min(bigness(u.unit), 1.25)"
+                        :ry="6 * Math.min(bigness(u.unit), 1.25)"
                         fill="#05080f"
                         fill-opacity="0.75"
                         :stroke="sideColour(u.side)"
@@ -395,7 +445,6 @@ onBeforeUnmount(() => clock && clearInterval(clock));
                             />
                         </svg>
                     </g>
-                    <text :y="SPRITE_FOOT_Y + 2" x="21" text-anchor="middle" class="fill-amber-300 text-[9px]">{{ '★'.repeat(u.star) }}</text>
                 </template>
                 <template v-else>
                     <circle
@@ -428,8 +477,31 @@ onBeforeUnmount(() => clock && clearInterval(clock));
                     <text v-else y="5" text-anchor="middle" class="text-[13px] font-bold" :style="{ fill: sideColour(u.side) }">{{
                         u.unit[0].toUpperCase()
                     }}</text>
-                    <text y="-19" text-anchor="middle" class="fill-amber-300 text-[9px]">{{ '★'.repeat(u.star) }}</text>
                 </template>
+            </g>
+            <!-- stars, bars and status badges above every figure, so a unit in front never hides another's -->
+            <g
+                v-for="u in drawOrder"
+                :key="`over-${u.id}`"
+                class="pointer-events-none"
+                :transform="`translate(${pos(u).x}, ${pos(u).y})`"
+                :data-over="u.id"
+            >
+                <!-- the star level above the unit, on a dark pill, bronze / silver / gold as autobattlers show it -->
+                <g :transform="`translate(0, ${starY(u.unit)})`" data-testid="unit-stars" :data-star="u.star">
+                    <rect
+                        :x="-(5 + 5.5 * u.star)"
+                        y="-7"
+                        :width="10 + 11 * u.star"
+                        height="11"
+                        rx="3"
+                        fill="#05080f"
+                        fill-opacity="0.85"
+                        :stroke="STAR_FILL[u.star]"
+                        stroke-width="0.8"
+                    />
+                    <text y="2.6" text-anchor="middle" class="text-[10px] font-bold" :fill="STAR_FILL[u.star]">{{ '★'.repeat(u.star) }}</text>
+                </g>
                 <g v-if="bars" data-testid="unit-bars">
                     <rect x="-18.5" y="19.5" width="37" height="7" rx="1" fill="#05080f" stroke="#334155" stroke-width="0.8" />
                     <rect x="-17.5" y="20.5" :width="35 * Math.max(0, u.hp / u.maxHp)" height="5" :fill="healthColour(u.hp / u.maxHp)" />
@@ -445,12 +517,7 @@ onBeforeUnmount(() => clock && clearInterval(clock));
                             :data-ready="u.energy >= u.maxEnergy"
                         />
                     </template>
-                    <g
-                        v-for="b in badges(u)"
-                        :key="b.k"
-                        :transform="`translate(${b.x}, ${sprite(u.unit) ? -46 * bigness(u.unit) : -29})`"
-                        :data-status="b.k"
-                    >
+                    <g v-for="b in badges(u)" :key="b.k" :transform="`translate(${b.x}, ${starY(u.unit) - 11})`" :data-status="b.k">
                         <circle r="4.6" :fill="b.fill" stroke="#05080f" stroke-width="0.8" />
                         <text y="2.2" text-anchor="middle" class="text-[6.5px] font-bold" fill="#05080f">{{ b.letter }}</text>
                     </g>

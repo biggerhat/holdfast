@@ -143,7 +143,7 @@ export interface RunState {
     /** what each kind of unit did, in the whole run and in the last fight (summons credit their caster) */
     unitStats: { run: Record<string, UnitStat>; last: Record<string, UnitStat> };
     history: { round: number; winner: 'a' | 'b' | 'draw'; damage: number }[];
-    traits: { id: string; count: number; reached: number; next: number | null }[];
+    traits: { id: string; count: number; reached: number; next: number | null; bench: number }[];
     rules: {
         freeRerolls: number;
         rerollCost: number;
