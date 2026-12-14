@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 // slow-paced games: play on for anyone whose time has run out (needs the scheduler: `* * * * * php artisan schedule:run`)
 Schedule::command('holdfast:async-tick')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('gauntlet:table-tick')->everyMinute()->withoutOverlapping();

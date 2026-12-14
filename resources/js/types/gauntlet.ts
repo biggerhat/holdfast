@@ -65,7 +65,20 @@ export interface Standing {
     out: number | null;
     wins: number;
     losses: number;
-    kind: 'you' | 'ghost' | 'bot';
+    kind: 'you' | 'ghost' | 'bot' | 'human';
+    /** at a table, what a person is up to (null for a made-up player) */
+    doing?: 'shopping' | 'ready' | 'watching' | 'out' | null;
+}
+/** what is only true of a table: the page's `table` prop */
+export interface TableInfo {
+    round: number;
+    over: boolean;
+    you: number;
+    ready: boolean;
+    shopSeconds: number;
+    people: { id: number; name: string; doing: Standing['doing']; you: boolean }[];
+    /** the people the others are waiting for */
+    waitingOn: string[];
 }
 export interface RoundResult {
     a: string;
@@ -106,7 +119,8 @@ export interface RunState {
     walls: string[];
     opponent: string | null;
     /** 'fighting' from the moment a fight is played until the screen has shown it and collected it */
-    phase: 'shop' | 'fighting';
+    /** 'waiting' is only at a table: you are ready and the others are not */
+    phase: 'shop' | 'fighting' | 'waiting';
     /** a table of eight players (runs saved before that have none) */
     lobby: boolean;
     standings: Standing[];

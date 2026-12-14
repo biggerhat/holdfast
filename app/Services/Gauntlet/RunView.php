@@ -137,7 +137,7 @@ final class RunView
      *
      * @return array<string, mixed>|null
      */
-    private function bossView(mixed $boss): ?array
+    public function bossView(mixed $boss): ?array
     {
         if (! is_array($boss) || ! is_string($boss['id'] ?? null)) {
             return null;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableBar from '@/components/gauntlet/TableBar.vue';
 import TraitStrip from '@/components/gauntlet/TraitStrip.vue';
 import BenchStrip from '@/components/gauntlet/BenchStrip.vue';
 import ItemTray from '@/components/gauntlet/ItemTray.vue';
@@ -14,12 +15,13 @@ import ScoutDialog from '@/components/gauntlet/ScoutDialog.vue';
 import UnitStatsDialog from '@/components/gauntlet/UnitStatsDialog.vue';
 import UnitDialog from '@/components/gauntlet/UnitDialog.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
+import { useGameSync } from '@/composables/useGameSync';
 import { useReplay } from '@/composables/useReplay';
 import { starText } from '@/lib/gauntlet';
 import { play, soundOn } from '@/lib/sound';
 import { parseKey } from '@/lib/hex';
 import type { UnitState } from '@/lib/replay';
-import type { Fight, Held, PickInfo, RunState, Spot, TraitInfo, UnitInfo } from '@/types/gauntlet';
+import type { Fight, Held, PickInfo, RunState, Spot, TableInfo, TraitInfo, UnitInfo } from '@/types/gauntlet';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { useMediaQuery } from '@vueuse/core';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -35,14 +37,22 @@ const props = defineProps<{
     picks: { commanders: PickInfo[]; coaches: PickInfo[]; sponsors: PickInfo[] };
     cells: { key: string; q: number; r: number; terrain: string }[];
     lastFight?: Fight | null;
+    /** at a Gauntlet table: the table's own state and the version to refresh by (a solo run has neither) */
+    table?: TableInfo | null;
+    version?: number;
     /** a fight another run had against one of your boards, when asked for */
 }>();
 
 const page = usePage();
+// at a table other people change the game under us: Reverb says when, and the page fetches its own view
+if (props.table) useGameSync(props.uuid, () => props.version ?? 0, ['run', 'table', 'deadline', 'version']);
 const error = computed(() => (page.props.errors as Record<string, string> | undefined)?.action ?? null);
 const themes = computed(() => Object.fromEntries(Object.values(props.units).map((u) => [u.id, u.theme])));
 const name = (id: string) => props.units[id]?.name ?? id;
 const over = computed(() => props.run.status !== 'shop');
+/** at a table: you are ready, and your shop waits for the others (take it back to change it) */
+const waiting = computed(() => props.run.phase === 'waiting');
+const frozen = computed(() => over.value || waiting.value);
 const team = computed(() => {
     const p = props.run.picks;
     if (!p) return [];
@@ -67,10 +77,10 @@ function send(action: Payload, options: { only?: string[]; after?: () => void } 
     if (busy.value) return;
     busy.value = true;
     const before = { level: props.run.level, stars: starCount(), relics: props.run.relics.length };
-    router.post(route('gauntlet.runs.actions', props.uuid), action, {
+    router.post(props.table ? route('gauntlet.tables.actions', props.uuid) : route('gauntlet.runs.actions', props.uuid), action, {
         preserveScroll: true,
         preserveState: true,
-        only: options.only ?? ['run'],
+        only: [...(options.only ?? ['run']), ...(props.table ? ['table', 'deadline', 'version'] : [])],
         onSuccess: () => {
             soundAfter(String((action as { type?: string }).type ?? ''), before);
             options.after?.();
@@ -118,7 +128,7 @@ function wear(to: Spot): boolean {
 }
 
 function onBench(i: number) {
-    if (over.value || dragged()) return;
+    if (frozen.value || dragged()) return;
     const here: Spot = { zone: 'bench', ref: i };
     if (wear(here)) return;
     if (!selected.value) {
@@ -131,7 +141,7 @@ function onBench(i: number) {
 }
 
 function onHex(key: string) {
-    if (over.value || dragged() || !ownTiles.value.includes(key)) return;
+    if (frozen.value || dragged() || !ownTiles.value.includes(key)) return;
     if (wear({ zone: 'board', ref: key })) return;
     if (selected.value) {
         const from = selected.value;
@@ -143,7 +153,7 @@ function onHex(key: string) {
 
 /** Double-click a bench unit to put it on the first free tile of yours (not while another move is on its way). */
 function quickPlace(i: number) {
-    if (over.value || busy.value || !props.run.bench[i]) return;
+    if (frozen.value || busy.value || !props.run.bench[i]) return;
     const tile = ownTiles.value.find((k) => !props.run.board[k]);
     if (tile && placed.value < props.run.boardRoom)
         send({ type: 'move', from: { zone: 'bench', ref: i }, to: { zone: 'board', ref: tile } }, { after: clear });
@@ -287,7 +297,17 @@ const ready = () =>
     !props.run.event &&
     !fighting.value &&
     !surplus.value &&
-    send({ type: 'fight' }, { only: ['run', 'lastFight'], after: startReal });
+    (props.table
+        ? // at a table the fight starts when everyone is ready: the refresh that follows says so (the watch below)
+          send({ type: 'ready' }, { after: () => (shopOpen.value = false) })
+        : send({ type: 'fight' }, { only: ['run', 'lastFight'], after: startReal }));
+// a table's round has been fought for everyone: fetch my fight and play it
+watch(
+    () => props.run.phase,
+    (phase) => {
+        if (props.table && phase === 'fighting' && stage.value === 'off') router.reload({ only: ['lastFight'], onSuccess: startReal });
+    },
+);
 const watchAgain = () => router.reload({ only: ['lastFight'], onSuccess: () => ((stage.value = 'again'), (shopOpen.value = false)) });
 /** Ask for the payout, once the replay has ended (a request already on its way finishes first). */
 function collect() {
@@ -404,7 +424,7 @@ function onKey(e: KeyboardEvent) {
     const k = e.key.toLowerCase();
     if (k === 't' && !shopOpen.value && !e.ctrlKey && !e.metaKey) return void (statsOpen.value = true);
     if (k === 'm' && !e.ctrlKey && !e.metaKey) return void (soundOn.value = !soundOn.value);
-    if (over.value || fighting.value) return;
+    if (frozen.value || fighting.value) return;
     if (k === 'b') shopOpen.value = !shopOpen.value;
     // a fight cannot be taken back, so it takes Shift as well
     else if (k === 'f' && e.shiftKey) ready();
@@ -459,8 +479,18 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
             :aria-busy="busy"
             @pointerdown="onPointerDown"
         >
-            <RunHud :run="run" :deadline="deadline" :over="over" />
-            <RunOver v-if="over" :run="run" :uuid="uuid" :units="units" :team="team" @watch-again="watchAgain" @stats="statsOpen = true" />
+            <RunHud :run="run" :deadline="table ? null : deadline" :over="over" />
+            <TableBar v-if="table" :table="table" :deadline="deadline" :phase="run.phase" @unready="send({ type: 'unready' })" />
+            <RunOver
+                v-if="over"
+                :run="run"
+                :uuid="uuid"
+                :units="units"
+                :team="team"
+                :table="!!table"
+                @watch-again="watchAgain"
+                @stats="statsOpen = true"
+            />
 
             <section v-if="showGuide" class="rounded-lg border border-fuchsia-400/50 bg-fuchsia-400/10 p-3 text-sm" data-testid="guide">
                 <div class="flex items-start justify-between gap-3">
@@ -505,7 +535,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                         :selected-item="selectedItem"
                         :unit="selectedUnit"
                         :unit-name="selectedUnit ? name(selectedUnit.unit) : null"
-                        :disabled="over || busy"
+                        :disabled="frozen || busy"
                         @pick="(i) => ((selectedItem = selectedItem === i ? null : i), (selected = null))"
                         @sell="(i) => send({ type: 'sell_item', item: i }, { after: clear })"
                         @unequip="(slot) => selected && send({ type: 'unequip', from: selected, itemSlot: slot })"
@@ -589,7 +619,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                         :selected-item="selectedItem"
                         :unit="selectedUnit"
                         :unit-name="selectedUnit ? name(selectedUnit.unit) : null"
-                        :disabled="over || busy"
+                        :disabled="frozen || busy"
                         @pick="(i) => ((selectedItem = selectedItem === i ? null : i), (selected = null))"
                         @sell="(i) => send({ type: 'sell_item', item: i }, { after: clear })"
                         @unequip="(slot) => selected && send({ type: 'unequip', from: selected, itemSlot: slot })"
@@ -658,7 +688,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
             :run="run"
             :units="units"
             :trait-info="traitInfo"
-            :over="over"
+            :over="frozen"
             @close="shopOpen = false"
             @inspect="(unit) => (inspecting = unit)"
             @buy="(slot) => send({ type: 'buy', slot })"
@@ -692,7 +722,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                     :run="run"
                     :units="units"
                     :trait-info="traitInfo"
-                    :over="over"
+                    :over="frozen"
                     class="mb-2"
                     @close="shopOpen = false"
                     @inspect="(unit) => (inspecting = unit)"
@@ -717,7 +747,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                         :class="
                             shopOpen && wide ? 'border-amber-300 bg-amber-300 text-slate-950' : 'border-amber-300 text-amber-200 hover:bg-slate-800'
                         "
-                        :disabled="busy || !!run.offer || !!run.event"
+                        :disabled="busy || waiting || !!run.offer || !!run.event"
                         :aria-pressed="wide ? shopOpen : undefined"
                         data-testid="open-shop"
                         @click="shopOpen = !shopOpen"
@@ -767,16 +797,16 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                     >
                         Watch last fight
                     </button>
-                    <span class="ml-auto hidden text-xs text-slate-400 xl:inline">Shift+F fights</span>
+                    <span class="ml-auto hidden text-xs text-slate-400 xl:inline">{{ table ? 'Shift+F readies' : 'Shift+F fights' }}</span>
                     <button
                         type="button"
                         class="ml-auto rounded-sm bg-fuchsia-400 px-6 py-2 text-sm font-bold uppercase tracking-wide text-slate-950 hover:bg-fuchsia-300 disabled:opacity-40 xl:ml-0"
-                        :disabled="busy || !!run.offer || !!run.event || surplus > 0"
+                        :disabled="busy || (!waiting && (!!run.offer || !!run.event || surplus > 0))"
                         :title="surplus ? `Bench ${surplus} unit${surplus === 1 ? '' : 's'} first` : undefined"
                         data-testid="ready"
-                        @click="ready"
+                        @click="waiting ? send({ type: 'unready' }) : ready()"
                     >
-                        {{ surplus > 0 ? `Bench ${surplus}` : 'Fight' }}
+                        {{ waiting ? 'Take back' : surplus > 0 ? `Bench ${surplus}` : table ? 'Ready' : 'Fight' }}
                     </button>
                 </div>
             </div>

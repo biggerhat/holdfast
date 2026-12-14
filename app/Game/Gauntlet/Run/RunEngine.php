@@ -103,6 +103,15 @@ final class RunEngine implements GameEngine
     /** A rival's own run: it shops, levels and fields a board like a player but fights only at the table, never an opponent of its own. */
     public bool $headless = false;
 
+    /**
+     * A human's run at a multiplayer table (`Table\TableEngine`): it has no opponent of its own and no rivals inside it; the
+     * table deals the opponent and hands over the fight to be watched (`holdFight`), and `collect` pays it out as it does a solo run.
+     */
+    public bool $seated = false;
+
+    /** Set by the table just before the last `collect`: the table is over, so the run ends there whatever its health. */
+    public bool $closing = false;
+
     /** @var array<int, self> the rivals' runs built from their saved state, by rival id (runtime only: the state lives in the rival) */
     private array $engines = [];
 
@@ -178,7 +187,7 @@ final class RunEngine implements GameEngine
             $merging = array_slice(array_keys($byScale), 0, (int) round(count($byScale) * $table['stars_pct'] / 100));
             foreach ($run->rivals as $i => $r) {
                 if ($r['kind'] === 'bot') {
-                    $run->engines[$r['id']] = self::rival($r['seed'], $registry, $run->pool, $run->picksFor($r), $run->modifier);
+                    $run->engines[$r['id']] = self::rival($r['seed'], $registry, $run->pool, self::picksFor($r, $run->catalogue()), $run->modifier);
                     $run->engines[$r['id']]->incomePenalty = $table['income_penalty'];
                     $run->rivals[$i]['skill'] = in_array($r['id'], $merging, true) ? 'stars' : 'basic';
                     $run->saveEngine($r['id']);
@@ -194,7 +203,7 @@ final class RunEngine implements GameEngine
     private const RIVAL_ACTIONS = 60;
 
     /** A made-up player's run: no Commander, no opponent of its own, dealt from the given (shared) pool. */
-    private static function rival(int $seed, UnitRegistry $registry, Pool $pool, ?array $picks = null, ?string $modifier = null): self
+    public static function rival(int $seed, UnitRegistry $registry, Pool $pool, ?array $picks = null, ?string $modifier = null): self
     {
         $run = new self($seed, $pool, $registry);
         $run->headless = true;
@@ -208,14 +217,30 @@ final class RunEngine implements GameEngine
     }
 
     /**
+     * A human's run at a table: the Commander, Coach and Sponsor they chose, a shop dealt from the table's shared pool, and no opponent
+     * (the table sets one each round).
+     *
+     * @param  array{commander: string, coach: string, sponsor: string}  $picks
+     */
+    public static function seated(int $seed, UnitRegistry $registry, Pool $pool, array $picks, ?string $modifier): self
+    {
+        $run = new self($seed, $pool, $registry);
+        $run->seated = true;
+        $run->modifier = $modifier;
+        $run->choose($picks);
+        $run->beginRound();
+
+        return $run;
+    }
+
+    /**
      * The Commander a made-up rival is shown with, and a Coach and Sponsor drawn from its seed: it plays with their buffs as a player does.
      *
      * @param  array<string, mixed>  $rival
      * @return array{commander: string, coach: string, sponsor: string}
      */
-    private function picksFor(array $rival): array
+    public static function picksFor(array $rival, Picks $catalogue): array
     {
-        $catalogue = $this->catalogue();
         $commanders = $catalogue->all('commanders');
         $named = array_values(array_filter($commanders, fn (array $c) => $c['name'] === $rival['commander']));
         $coaches = $catalogue->all('coaches');
@@ -316,7 +341,7 @@ final class RunEngine implements GameEngine
     }
 
     /** A rival's run moves to the next round: income, experience and a new shop. */
-    private function payRound(?bool $won): void
+    public function payRound(?bool $won): void
     {
         $this->streak = match ($won) {
             true => max(1, $this->streak + 1),
@@ -330,7 +355,7 @@ final class RunEngine implements GameEngine
     }
 
     /** A rival that is out: everything it held goes back in the pool. */
-    private function release(): void
+    public function release(): void
     {
         foreach ($this->shop as $unit) {
             if ($unit !== null) {
@@ -496,6 +521,19 @@ final class RunEngine implements GameEngine
     public function boardRoom(): int
     {
         return $this->boardSize() + Rules::BOARD_OVERFLOW;
+    }
+
+    /** What stands between this run and a fight: a reward or the camp's visitor unanswered, or a board over its limit. */
+    public function assertReady(): void
+    {
+        $this->assertAnswered();
+        $this->assertFightable();
+    }
+
+    /** Gold a made-up player earns less each round than a person (the table's difficulty). */
+    public function setIncomePenalty(int $penalty): void
+    {
+        $this->incomePenalty = $penalty;
     }
 
     /** A fight (a test one too) needs the board at its limit or under it. */
@@ -1008,19 +1046,51 @@ final class RunEngine implements GameEngine
             throw new RuleViolation('The fight is already played: collect it.');
         }
         $this->assertFightable();
+        $result = $this->rehearse();
+
+        return $this->pendFight($opponent, $result, $this->fightOthers());
+    }
+
+    /**
+     * A table's fight for this run: the opponent it was dealt and how it went (from this run's side, `a`), held for the screen to play back
+     * exactly as a solo fight is. Nothing here touches health, gold or the table until `collect`.
+     *
+     * @param  array<string, mixed>  $opponent
+     * @param  list<string>  $knockouts  the players this fight put out (each drops items for the winner)
+     * @return list<Event>
+     */
+    public function holdFight(array $opponent, BattleResult $result, array $knockouts = []): array
+    {
+        if ($this->pending !== null) {
+            throw new RuleViolation('The fight is already played: collect it.');
+        }
+        $this->opponent = [...$opponent, 'taken' => []];
+        $events = $this->pendFight($this->opponent, $result, []);
+        $this->pending['knockouts'] = $knockouts;
+
+        return $events;
+    }
+
+    /**
+     * Keep a played fight as `pending` and say what happened: the snapshot the ghosts are taken from, and the fight to be replayed.
+     *
+     * @param  array<string, mixed>  $opponent
+     * @param  list<array{a: int, b: int, winner: string, damage: int}>  $others
+     * @return list<Event>
+     */
+    private function pendFight(array $opponent, BattleResult $result, array $others): array
+    {
         $snapshot = new Event('snapshot', [
             'round' => $this->round, 'power' => $this->power(), 'seed' => $this->seed, 'picks' => $this->picks, 'walls' => $this->walls,
             'units' => array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'hex' => $hex, 'star' => $u['star']] + (($u['items'] ?? []) === [] ? [] : ['items' => $u['items']]), array_keys($this->board), array_values($this->board)),
         ], only: self::SERVICE);
-        $result = $this->rehearse();
-
         $tiers = array_sum(array_map(fn (array $s) => $this->registry->unit($s['unit'])['tier'], $result->survivors));
         $hit = Rules::fightDamage($this->round, $tiers);
         $damage = $result->winner === 'b' ? $this->hp - Rules::healthAfter($this->hp, $hit) : 0;
         $hpAfter = $this->hp - $damage;
         $this->pending = [
             'winner' => $result->winner, 'damage' => $damage, 'rival_damage' => $result->winner === 'a' && ($opponent['rival'] ?? null) !== null ? $hit : 0,
-            'others' => $this->fightOthers(), 'stats' => UnitLedger::fromFight($result->setup, $result->events),
+            'others' => $others, 'stats' => UnitLedger::fromFight($result->setup, $result->events),
             'history' => ['round' => $this->round, 'winner' => $result->winner, 'damage' => $damage, 'hp' => $hpAfter, 'opponent' => $opponent['label'], 'units' => array_values(array_unique(array_column($this->board, 'unit'))),
                 'power' => $this->power(), 'starred' => count(array_filter($this->board, fn (array $u) => $u['star'] >= 2)), 'enemy_power' => Rules::power($opponent['units'], fn (string $unit) => $this->registry->unit($unit)['tier'])],
         ];
@@ -1049,9 +1119,13 @@ final class RunEngine implements GameEngine
         $this->lastStats = $p['stats'] ?? [];
         $this->stats = UnitLedger::add($this->stats, $this->lastStats);
         $events = $this->settleTable($p, $opponent);
+        // a table's fight that put someone out drops items for the winner
+        foreach ($p['knockouts'] ?? [] as $who) {
+            array_push($events, ...$this->dropItems(Rules::KNOCKOUT_DROPS, $who));
+        }
 
         $this->returnOpponent();
-        if ($this->hp <= 0 || $this->round >= Rules::MAX_ROUNDS || ($this->rivals !== [] && $this->standing() === [])) {
+        if ($this->hp <= 0 || $this->round >= Rules::MAX_ROUNDS || $this->closing || ($this->rivals !== [] && $this->standing() === [])) {
             // the units it fought are back in the pool, so its opponent no longer holds them
             $this->opponent = [...$this->opponent, 'taken' => []];
             $lost = $this->hp <= 0;
@@ -1093,6 +1167,39 @@ final class RunEngine implements GameEngine
     }
 
     /**
+     * The units this run fields, with the buffs its Commander, Coach and Sponsor give each: what goes into a fight.
+     *
+     * @param  ?array<string, array{unit: string, star: int, items?: array<string, string>}>  $board  tile => unit (the board held now unless given)
+     * @return list<array{unit: string, hex: string, star: int, items: array<string, string>, bonus: array<string, int>}>
+     */
+    public function fielded(?array $board = null): array
+    {
+        return array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'hex' => $hex, 'star' => $u['star'], 'items' => $u['items'] ?? [], 'bonus' => $this->commanderBonus($u['unit'])], array_keys($board ?? $this->board), array_values($board ?? $this->board));
+    }
+
+    /**
+     * What this run's Coach, Sponsor and relics take off every unit it fights (health and attack, in percent), more against a boss.
+     *
+     * @return array<string, int>
+     */
+    public function enemyBlock(bool $boss = false): array
+    {
+        // a Coach that weakens the enemy takes that much health and attack off every unit it fights
+        $weaken = $this->effect('enemy_weaken');
+        $debuff = $this->pickBlock('enemy');
+        // and one that hunts bosses weakens a boss further
+        if ($boss) {
+            $weaken += $this->effect('boss_weaken');
+        }
+        if ($weaken > 0) {
+            $debuff['hp_pct'] = ($debuff['hp_pct'] ?? 0) - $weaken;
+            $debuff['attack_pct'] = ($debuff['attack_pct'] ?? 0) - $weaken;
+        }
+
+        return $debuff;
+    }
+
+    /**
      * The fight against this round's opponent, played out for a board and walls (the ones held now unless others are
      * given) without changing anything. It is the very fight `ready` has, so it says what would happen.
      *
@@ -1107,19 +1214,9 @@ final class RunEngine implements GameEngine
             [$a, $b] = $this->hexes($edge);
             $map->addWall($a, $b);
         }
-        $mine = array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'hex' => $hex, 'star' => $u['star'], 'items' => $u['items'] ?? [], 'bonus' => $this->commanderBonus($u['unit'])], array_keys($board ?? $this->board), array_values($board ?? $this->board));
+        $mine = $this->fielded($board);
+        $debuff = $this->enemyBlock(isset($opponent['boss']));
 
-        // a Coach that weakens the enemy takes that much health and attack off every unit it fights
-        $weaken = $this->effect('enemy_weaken');
-        $debuff = $this->pickBlock('enemy');
-        // and one that hunts bosses weakens a boss further
-        if (isset($opponent['boss'])) {
-            $weaken += $this->effect('boss_weaken');
-        }
-        if ($weaken > 0) {
-            $debuff['hp_pct'] = ($debuff['hp_pct'] ?? 0) - $weaken;
-            $debuff['attack_pct'] = ($debuff['attack_pct'] ?? 0) - $weaken;
-        }
         // the run's modifier holds for the other side too (a rival's own units already carry it)
         $shared = ($opponent['owned'] ?? false) || $this->modifier === null ? [] : (Modifiers::default()->find($this->modifier)['bonus'] ?? []);
         $enemy = array_map(function (array $u) use ($debuff, $shared) {
@@ -1153,6 +1250,12 @@ final class RunEngine implements GameEngine
         if (Rules::isAugmentRound($this->round) && $this->offer === null) {
             $this->offer = Relics::default()->augmentOffer($this->seed, $this->round, $this->relics);
         }
+        if ($this->seated) {
+            // the table deals the opponent; what is dealt here is the shop, a reward and the camp's visitor
+            $this->event = Rules::isEventRound($this->round) ? Events::default()->pick($this->seed, $this->round)['id'] : null;
+
+            return;
+        }
         if ($this->headless) {
             return;
         }
@@ -1170,30 +1273,7 @@ final class RunEngine implements GameEngine
             $this->pairs = Lobby::pairs($this->rivals, $this->seed, $this->round, ! Rules::isBoss($this->round), avoid: $this->opponent['rival'] ?? null);
         }
         if (Rules::isBoss($this->round)) {
-            // a boss is a beast headlining the round's made-up board, with the boss's own strengths on every unit; a ghost never
-            // stands in for one
-            $boss = Relics::default()->bossFor($this->seed, $this->round);
-            $board = BotBoard::build($this->seed, $this->round, $this->registry);
-            // the beast and what the boss brings besides take the places of the weakest units of the round's board (so they change
-            // the fight's kind, not its size) and stand where they stood
-            $units = $board['units'];
-            $brought = [];
-            foreach ([$boss['beast'], ...$boss['adds'] ?? []] as $n => $unit) {
-                $placed = ['unit' => $unit, 'star' => $n === 0 ? Rules::beastStar($this->round) : 1];
-                $left = array_diff_key($units, $brought);
-                if ($left === []) {
-                    break;
-                }
-                // the lowest tier, then the lowest star, that is not already one of the boss's own
-                $order = array_keys($left);
-                usort($order, fn (int $x, int $y) => [$this->registry->unit($left[$x]['unit'])['tier'], $left[$x]['star'], $x] <=> [$this->registry->unit($left[$y]['unit'])['tier'], $left[$y]['star'], $y]);
-                $at = $order[0];
-                $units[$at] = [...$placed, 'hex' => $units[$at]['hex']];
-                $brought[$at] = true;
-            }
-            $opponent = [...$board, 'label' => 'Boss: '.$boss['name'], 'boss' => ['id' => $boss['id'], 'name' => $boss['name'], 'text' => $boss['text'], 'beast' => $boss['beast']],
-                'walls' => array_values(array_unique([...$board['walls'], ...BotBoard::bossWalls($this->seed, $this->round, $boss['walls'] ?? 0)])),
-                'units' => array_map(fn (array $u) => [...$u, 'bonus' => Rules::bossBonus($boss['bonus'], $this->round, $u['unit'] === $boss['beast'])], $units)];
+            $opponent = self::bossOpponent($this->seed, $this->round, $this->registry);
         } elseif ($this->rivals !== []) {
             // the rival the table pairs the player with; with no one to fight, a passing squad of the round's strength
             $partner = $this->partnerOf(0);
@@ -1210,6 +1290,42 @@ final class RunEngine implements GameEngine
         }
         $this->opponent = [...$opponent, 'taken' => $taken];
         $this->event = Rules::isEventRound($this->round) ? Events::default()->pick($this->seed, $this->round)['id'] : null;
+    }
+
+    /**
+     * This round's boss and the board it fields: a beast headlining the round's made-up board, with the boss's own strengths on every
+     * unit. A pure function of the seed and the round, so a table deals one boss to everyone.
+     *
+     * @return array<string, mixed>
+     */
+    public static function bossOpponent(int $seed, int $round, UnitRegistry $registry): array
+    {
+        // a boss is a beast headlining the round's made-up board, with the boss's own strengths on every unit; a ghost never
+        // stands in for one
+        $boss = Relics::default()->bossFor($seed, $round);
+        $board = BotBoard::build($seed, $round, $registry);
+        // the beast and what the boss brings besides take the places of the weakest units of the round's board (so they change
+        // the fight's kind, not its size) and stand where they stood
+        $units = $board['units'];
+        $brought = [];
+        foreach ([$boss['beast'], ...$boss['adds'] ?? []] as $n => $unit) {
+            $placed = ['unit' => $unit, 'star' => $n === 0 ? Rules::beastStar($round) : 1];
+            $left = array_diff_key($units, $brought);
+            if ($left === []) {
+                break;
+            }
+            // the lowest tier, then the lowest star, that is not already one of the boss's own
+            $order = array_keys($left);
+            usort($order, fn (int $x, int $y) => [$registry->unit($left[$x]['unit'])['tier'], $left[$x]['star'], $x] <=> [$registry->unit($left[$y]['unit'])['tier'], $left[$y]['star'], $y]);
+            $at = $order[0];
+            $units[$at] = [...$placed, 'hex' => $units[$at]['hex']];
+            $brought[$at] = true;
+        }
+        $opponent = [...$board, 'label' => 'Boss: '.$boss['name'], 'boss' => ['id' => $boss['id'], 'name' => $boss['name'], 'text' => $boss['text'], 'beast' => $boss['beast']],
+            'walls' => array_values(array_unique([...$board['walls'], ...BotBoard::bossWalls($seed, $round, $boss['walls'] ?? 0)])),
+            'units' => array_map(fn (array $u) => [...$u, 'bonus' => Rules::bossBonus($boss['bonus'], $round, $u['unit'] === $boss['beast'])], $units)];
+
+        return $opponent;
     }
 
     // --- the other players -----------------------------------------------------------------------------------------
@@ -1505,7 +1621,7 @@ final class RunEngine implements GameEngine
         return [
             'seed' => $this->seed, 'draws' => $this->draws, 'round' => $this->round, 'hp' => $this->hp, 'gold' => $this->gold, 'level' => $this->level,
             'xp' => $this->xp, 'streak' => $this->streak, 'shop' => $this->shop, 'bench' => $this->bench, 'board' => $this->board, 'walls' => $this->walls,
-            'pool' => $withPool ? $this->pool->toArray() : [], 'headless' => $this->headless, 'opponent' => $this->opponent, 'status' => $this->status, 'history' => $this->history,
+            'pool' => $withPool ? $this->pool->toArray() : [], 'headless' => $this->headless, 'seated' => $this->seated, 'opponent' => $this->opponent, 'status' => $this->status, 'history' => $this->history,
             'picks' => $this->picks, 'free_rerolls' => $this->freeRerolls,
             'relics' => $this->relics, 'offer' => $this->offer, 'event' => $this->event, 'rating' => $this->rating, 'difficulty' => $this->difficulty, 'daily' => $this->daily, 'income_penalty' => $this->incomePenalty,
             'stash' => $this->stash, 'item_draws' => $this->itemDraws, 'loot' => $this->loot, 'salvage' => $this->salvage, 'modifier' => $this->modifier, 'shop_locked' => $this->shopLocked, 'rivals' => $this->rivals, 'pairs' => $this->pairs, 'pending' => $this->pending, 'stats' => $this->stats, 'last_stats' => $this->lastStats, 'recent' => $this->recent, 'wins' => $this->wins, 'losses' => $this->losses, 'placement' => $this->placement,
@@ -1518,6 +1634,7 @@ final class RunEngine implements GameEngine
         $registry ??= UnitRegistry::default();
         $run = new self($d['seed'], $pool ?? Pool::fromArray($d['pool'], $registry), $registry);
         $run->headless = $d['headless'] ?? false;
+        $run->seated = $d['seated'] ?? false;
         $run->source = $source;
         foreach (['draws', 'round', 'hp', 'gold', 'level', 'xp', 'streak', 'shop', 'bench', 'board', 'walls', 'opponent', 'status', 'history'] as $field) {
             $run->{$field} = $d[$field];

@@ -7,6 +7,7 @@ use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Types\ExpeditionType;
 use App\Game\Types\GameTypes;
+use App\Game\Types\GauntletTableType;
 use App\Game\Types\GauntletType;
 use App\Game\Types\HoldfastType;
 use App\Game\Types\SiegeType;
@@ -33,6 +34,7 @@ class AppServiceProvider extends ServiceProvider
             new SkirmishType,
             new ExpeditionType($app->make(UnitRegistry::class)),
             new SiegeType($app->make(UnitRegistry::class)),
+            new GauntletTableType($app->make(UnitRegistry::class)),
         ));
     }
 
