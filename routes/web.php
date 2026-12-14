@@ -6,6 +6,7 @@ use App\Http\Controllers\Games\GameActionController;
 use App\Http\Controllers\Games\GameController;
 use App\Http\Controllers\Games\PuzzleController;
 use App\Http\Controllers\Gauntlet\RunController as GauntletRunController;
+use App\Http\Controllers\Gauntlet\TableController as GauntletTableController;
 use App\Http\Controllers\GauntletController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\ReferenceController;
@@ -54,6 +55,16 @@ Route::get('/gauntlet/runs/{game:uuid}/report', [GauntletRunController::class, '
 Route::prefix('/gauntlet/runs/{game:uuid}')->name('gauntlet.runs.')->group(function () {
     Route::get('/', [GauntletRunController::class, 'show'])->name('show');
     Route::post('/actions', [GauntletRunController::class, 'act'])->name('actions')->middleware('throttle:240,1,gauntlet-actions');
+});
+Route::get('/gauntlet/tables', [GauntletTableController::class, 'index'])->name('gauntlet.tables.index');
+Route::post('/gauntlet/tables', [GauntletTableController::class, 'store'])->name('gauntlet.tables.store')->middleware('throttle:20,1,gauntlet-tables');
+Route::prefix('/gauntlet/tables/{game:uuid}')->name('gauntlet.tables.')->group(function () {
+    Route::get('/', [GauntletTableController::class, 'show'])->name('show');
+    Route::post('/join', [GauntletTableController::class, 'join'])->name('join')->middleware('throttle:30,1,gauntlet-tables-join');
+    Route::patch('/picks', [GauntletTableController::class, 'picks'])->name('picks');
+    Route::post('/leave', [GauntletTableController::class, 'leave'])->name('leave');
+    Route::post('/start', [GauntletTableController::class, 'start'])->name('start');
+    Route::post('/actions', [GauntletTableController::class, 'act'])->name('actions')->middleware('throttle:240,1,gauntlet-actions');
 });
 Route::get('/updates', [ReferenceController::class, 'updates'])->name('updates');
 Route::get('/lore', [ReferenceController::class, 'lore'])->name('lore');
@@ -130,7 +141,7 @@ Route::get('dashboard', function (Request $request) {
     $u = $request->user();
 
     // the other games: Skirmish, Expedition and Siege, newest first
-    $routes = [Game::TYPE_SKIRMISH => 'skirmish.show', Game::TYPE_EXPEDITION => 'expedition.show', Game::TYPE_SIEGE => 'siege.show'];
+    $routes = [Game::TYPE_SKIRMISH => 'skirmish.show', Game::TYPE_EXPEDITION => 'expedition.show', Game::TYPE_SIEGE => 'siege.show', Game::TYPE_TABLE => 'gauntlet.tables.show'];
     $others = Seat::query()->where('user_id', $request->user()->id)->whereHas('game', fn ($q) => $q->whereIn('game_type', array_keys($routes)))->with('game')->latest('id')->limit(12)->get()
         ->map(fn (Seat $s) => [
             'type' => $s->game->game_type,
@@ -138,6 +149,8 @@ Route::get('dashboard', function (Request $request) {
             'status' => $s->game->status,
             'result' => $s->game->status === Game::FINISHED ? ($s->game->winner_seat === $s->number ? 'won' : ($s->game->winner_seat === null && $s->game->game_type === Game::TYPE_SKIRMISH ? 'draw' : 'lost')) : null,
             'score' => $s->game->game_type === Game::TYPE_SIEGE ? $s->game->score : null,
+            // a Gauntlet table: where you finished of the eight
+            'place' => $s->game->game_type === Game::TYPE_TABLE && $s->game->status === Game::FINISHED ? collect($s->game->state['entrants'] ?? [])->firstWhere('seat', $s->number)['placement'] ?? null : null,
             'champion' => $s->game->game_type === Game::TYPE_SKIRMISH ? null : $s->champion,
             'when' => $s->game->updated_at?->diffForHumans(),
         ])->all();

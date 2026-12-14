@@ -68,6 +68,7 @@ export const GAMES: GameInfo[] = [
         landing: 'gauntlet.index',
         routes: ['gauntlet.*'],
         links: [
+            { name: 'gauntlet.tables.index', label: 'Tables' },
             { name: 'gauntlet.rules', label: 'Rules' },
             { name: 'gauntlet.units', label: 'Units' },
             { name: 'gauntlet.leaderboard', label: 'Best runs' },

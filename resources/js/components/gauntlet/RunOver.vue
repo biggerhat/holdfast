@@ -4,7 +4,13 @@ import { starText, TIER_BORDER, TIER_TEXT } from '@/lib/gauntlet';
 import type { PickInfo, RunState, UnitInfo } from '@/types/gauntlet';
 import { Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-const props = defineProps<{ run: RunState; uuid: string; units: Record<string, UnitInfo>; team: { title: string; pick?: PickInfo }[] }>();
+const props = defineProps<{
+    run: RunState;
+    uuid: string;
+    units: Record<string, UnitInfo>;
+    team: { title: string; pick?: PickInfo }[];
+    table?: boolean;
+}>();
 defineEmits<{ watchAgain: []; stats: [] }>();
 const name = (id: string) => props.units[id]?.name ?? id;
 const finalBoard = computed(() => Object.values(props.run.board));
@@ -31,7 +37,9 @@ async function copyReport() {
         :class="run.status === 'won' ? 'border-emerald-400/60 bg-emerald-400/10' : 'border-rose-400/60 bg-rose-400/10'"
         data-testid="run-over"
     >
-        <h2 class="text-2xl font-bold">{{ run.status === 'won' ? 'The Gauntlet is yours' : 'Your run is over' }}</h2>
+        <h2 class="text-2xl font-bold">
+            {{ run.status === 'won' ? (table ? 'You won the table' : 'The Gauntlet is yours') : table ? 'You are out' : 'Your run is over' }}
+        </h2>
         <p v-if="run.placement" class="mt-1 text-lg font-bold text-amber-300" data-testid="placement">
             {{ ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][run.placement] }} of 8
         </p>
@@ -54,6 +62,15 @@ async function copyReport() {
         </ul>
         <div class="mt-3 flex flex-wrap items-center gap-2">
             <Link
+                v-if="table"
+                :href="route('gauntlet.tables.index')"
+                class="rounded-sm bg-fuchsia-400 px-4 py-1.5 font-bold uppercase text-slate-950 hover:bg-fuchsia-300"
+                data-testid="new-table"
+            >
+                Tables
+            </Link>
+            <Link
+                v-else
                 :href="route('gauntlet.index')"
                 class="rounded-sm bg-fuchsia-400 px-4 py-1.5 font-bold uppercase text-slate-950 hover:bg-fuchsia-300"
                 data-testid="new-run"
@@ -61,7 +78,7 @@ async function copyReport() {
                 New run
             </Link>
             <button
-                v-if="run.picks"
+                v-if="run.picks && !table"
                 type="button"
                 class="rounded-sm border border-slate-600 px-4 py-1.5 text-sm uppercase hover:bg-slate-800"
                 data-testid="same-team"
@@ -87,6 +104,7 @@ async function copyReport() {
                 Unit stats
             </button>
             <button
+                v-if="!table"
                 type="button"
                 class="rounded-sm border border-slate-600 px-4 py-1.5 text-sm uppercase hover:bg-slate-800"
                 data-testid="copy-report"
@@ -95,7 +113,7 @@ async function copyReport() {
             >
                 {{ copied ? 'Link copied' : 'Copy run report' }}
             </button>
-            <Link :href="route('gauntlet.leaderboard')" class="text-sm text-slate-300 underline hover:text-fuchsia-300">Best runs</Link>
+            <Link v-if="!table" :href="route('gauntlet.leaderboard')" class="text-sm text-slate-300 underline hover:text-fuchsia-300">Best runs</Link>
         </div>
         <p class="sr-only" aria-live="polite">{{ copied ? 'Run report link copied' : '' }}</p>
     </div>

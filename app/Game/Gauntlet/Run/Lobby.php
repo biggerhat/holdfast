@@ -52,6 +52,26 @@ final class Lobby
         return $rivals;
     }
 
+    /**
+     * Names for $count made-up players (none of them in $taken), drawn from the seed.
+     *
+     * @param  list<string>  $taken
+     * @return list<string>
+     */
+    public static function names(int $seed, int $count, array $taken = []): array
+    {
+        $out = [];
+        for ($i = 0; $i < $count; $i++) {
+            $try = 0;
+            do {
+                $name = self::NAMES[Rand::draw($seed, 700 + $i * 31 + $try++, count(self::NAMES))];
+            } while (in_array($name, $taken, true) || in_array($name, $out, true));
+            $out[] = $name;
+        }
+
+        return $out;
+    }
+
     /** How a rival is shown: its name, and the Commander it plays. */
     public static function label(array $rival): string
     {
@@ -111,10 +131,52 @@ final class Lobby
         return [...$board, 'label' => self::label($rival)];
     }
 
+    /** A tile seen from the other side of the arena. */
+    public static function mirrorKey(string $key): string
+    {
+        $hex = Hex::fromKey($key);
+
+        return (new Hex(-$hex->q, -$hex->r))->key();
+    }
+
+    /**
+     * A played fight as the other side saw it: sides swapped, every tile mirrored, the winner the other way round. The log is a record,
+     * not a new fight, so both players watch the one that was played (unit ids and times are unchanged).
+     *
+     * @param  list<array<string, mixed>>  $setup
+     * @param  list<array<string, mixed>>  $events
+     * @return array{setup: list<array<string, mixed>>, events: list<array<string, mixed>>}
+     */
+    public static function mirrorFight(array $setup, array $events): array
+    {
+        $side = fn (string $s) => $s === 'a' ? 'b' : ($s === 'b' ? 'a' : $s);
+        $tile = fn (array $row, string ...$keys) => array_reduce($keys, fn (array $r, string $k) => isset($r[$k]) ? [...$r, $k => self::mirrorKey($r[$k])] : $r, $row);
+
+        return [
+            'setup' => array_map(fn (array $u) => [...$tile($u, 'hex'), 'side' => $side($u['side'])], $setup),
+            'events' => array_map(function (array $e) use ($side, $tile) {
+                // `from` is a tile only for a move or a displacement (in a hit it is the unit that struck)
+                $e = match ($e['type'] ?? null) {
+                    'move', 'displace' => $tile($e, 'from', 'to'),
+                    'spawn' => $tile($e, 'hex'),
+                    default => $e,
+                };
+                if (isset($e['side'])) {
+                    $e['side'] = $side($e['side']);
+                }
+                if (($e['type'] ?? null) === 'end' && isset($e['winner'])) {
+                    $e['winner'] = $side($e['winner']);
+                }
+
+                return $e;
+            }, $events),
+        ];
+    }
+
     /** A board seen from the other side of the arena (the arena is point-symmetric about its centre). @param  array<string, mixed>  $board @return array<string, mixed> */
     public static function flip(array $board): array
     {
-        $mirror = fn (string $key) => (new Hex(-Hex::fromKey($key)->q, -Hex::fromKey($key)->r))->key();
+        $mirror = fn (string $key) => self::mirrorKey($key);
         $units = array_map(fn (array $u) => [...$u, 'hex' => $mirror($u['hex'])], $board['units']);
         $walls = array_map(function (string $edge) use ($mirror) {
             [$a, $b] = explode('|', $edge);

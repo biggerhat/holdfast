@@ -67,7 +67,7 @@ const start = () => router.post(route('gauntlet.runs.start'), { ...chosen, turn_
 
 <template>
     <Head title="Gauntlet" />
-    <PageMeta :description="gameByKey('gauntlet')!.tagline + ' A solo auto-battler set on Moor.'" />
+    <PageMeta :description="gameByKey('gauntlet')!.tagline + ' An auto-battler set on Moor, solo or at a table with friends.'" />
     <SiteLayout>
         <div class="mx-auto max-w-4xl space-y-8 px-4 py-10 pb-44 sm:pb-28">
             <header>
@@ -90,6 +90,13 @@ const start = () => router.post(route('gauntlet.runs.start'), { ...chosen, turn_
                     data-testid="continue-run"
                 >
                     Continue your last run
+                </Link>
+                <Link
+                    :href="route('gauntlet.tables.index')"
+                    class="rounded-sm border border-slate-600 px-4 py-2 text-sm font-bold uppercase tracking-wide text-slate-200 hover:bg-slate-800"
+                    data-testid="tables-link"
+                >
+                    Play with friends
                 </Link>
                 <Link
                     :href="route('gauntlet.leaderboard')"

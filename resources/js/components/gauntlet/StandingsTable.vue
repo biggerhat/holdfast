@@ -3,6 +3,8 @@ import type { Standing } from '@/types/gauntlet';
 /** `scoutable`: the rivals whose last board can be looked at; their names are buttons */
 defineProps<{ standings: Standing[]; maxHp: number; facing?: string | null; round: number; scoutable?: number[] }>();
 const emit = defineEmits<{ scout: [id: number] }>();
+/** at a table: what a person is doing, in words (a made-up player has none) */
+const DOING: Record<string, string> = { shopping: 'shopping', ready: 'ready', watching: 'watching a fight' };
 </script>
 
 <template>
@@ -29,6 +31,7 @@ const emit = defineEmits<{ scout: [id: number] }>();
                 <span v-else class="block truncate font-bold text-slate-100">
                     {{ s.name }}<span v-if="facing && s.name === facing" class="ml-1 text-xs font-normal text-amber-300">(facing)</span>
                 </span>
+                <span v-if="s.doing && s.doing !== 'out'" class="block text-[11px] text-slate-400" :data-doing="s.doing">{{ DOING[s.doing] }}</span>
                 <span class="mt-0.5 block h-1 bg-slate-800"
                     ><span class="block h-full bg-emerald-400" :style="{ width: `${Math.max(0, (100 * s.hp) / maxHp)}%` }"
                 /></span>

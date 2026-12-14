@@ -1,6 +1,29 @@
 [
     {
         "date": "2026-12-15",
+        "title": "Gauntlet tables: play with friends",
+        "summary": "Open a table, share the link and start whenever you like: everyone who joined plays the same Gauntlet and meets on the board, and made-up players fill the rest of the eight.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Any number of people can join a table (up to eight); the host starts it and the other seats are filled with made-up players of the strength you chose."
+            },
+            {
+                "tag": "Rules",
+                "text": "Each round is fought when everyone has pressed Ready, or when the shop timer you chose (90 seconds, 3 or 5 minutes, or none) runs out; a bot finishes the shop of anyone who is not ready."
+            },
+            {
+                "tag": "Rules",
+                "text": "People at a table meet each other in the ordinary rounds, at full damage; boss rounds are fought by everyone against the boss. All eight players buy from one shared pool of units."
+            },
+            {
+                "tag": "Screen",
+                "text": "A table bar above your run shows the clock and what everyone is doing. Table games are unrated and keep to their own page: your solo record and the leaderboard are unchanged."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-15",
         "title": "Tidying the whole site",
         "summary": "Log in, register, your dashboard and settings now look like the rest of the site, and a sweep of every page fixed the rough edges.",
         "items": [

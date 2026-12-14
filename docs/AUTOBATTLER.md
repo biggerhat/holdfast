@@ -344,3 +344,13 @@ A boss in `bosses.json` may have `adds` (up to `Relics::MAX_ADDS` unit ids) and 
 - **Scouting**: before rivals shop for a round, `RunEngine::noteRivalBoards` keeps the board each fought with (`rivals[i].seen`); `RunView` sends them as `scout` (flipped to the far side, with active traits counted by `UnitRegistry::countKey`). Only last round's boards: this round's board is what the Ghost Operator's `scout` buys. The standings' names open `ScoutDialog.vue`.
 - **Shop odds**: `rules.odds`/`rules.nextOdds` from `Rules::SHOP_ODDS`, shown by the experience bar.
 - **Sound**: `resources/js/lib/sound.ts`, Web Audio tones (no files): buy, sell, merge, reroll, level, place, relic, the fight's hits, crits and falls, and the verdict. One switch (`gauntlet-sound` in localStorage, the speaker button or M).
+
+## Tables: Gauntlet with friends
+
+A table is up to eight entrants in one game: the people who joined (at least one) and bots for the rest. Design choices:
+
+- **Pacing:** ready-up plus an optional shop timer set by the host (none, 90 s, 3 min, 5 min). The round fights when every person in is ready or the timer ends; a bot (`RunBot`) finishes the shop of anyone who is not ready. Fights nobody watches are collected for them after 90 seconds.
+- **Who fights whom:** people meet each other in the ordinary rounds (`Lobby::pairs`), at full damage. Boss rounds are fought by everyone against the boss. Bots fight people and each other by simulation, and damage to a bot is scaled by `RIVAL_DAMAGE_PCT` (55%).
+- **Economy:** one shared pool of unit copies for all eight, as in a solo run's table; income and the shop are per person.
+- **Unrated:** tables do not touch ratings, the leaderboard or the solo record.
+- **Implementation:** `Table/TableEngine.php` wraps one `RunEngine` per entrant (people are `RunEngine::seated`), see `CLAUDE.md` for the flow. The run page is the solo page plus a table bar (clock, who is ready) and a Ready button in place of Fight.

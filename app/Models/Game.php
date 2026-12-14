@@ -44,6 +44,9 @@ class Game extends Model
 
     public const TYPE_SIEGE = 'siege';
 
+    /** Gauntlet for several people at one table (`Gauntlet\Table\TableEngine`), the rest of its eight seats made-up players. */
+    public const TYPE_TABLE = 'gauntlet_table';
+
     public const LOBBY = 'lobby';
 
     public const ACTIVE = 'active';
