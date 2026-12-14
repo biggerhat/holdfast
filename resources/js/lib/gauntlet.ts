@@ -23,6 +23,8 @@ export const DIFFICULTY_TEXT: Record<'easy' | 'normal' | 'hard', string> = {
     hard: 'text-rose-300',
 };
 
+export const DIFFICULTY_SHORT: Record<'easy' | 'normal' | 'hard', string> = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+
 export const DIFFICULTY_LABEL: Record<'easy' | 'normal' | 'hard', string> = {
     easy: 'Easy: the others earn less than you',
     normal: 'Normal: the others earn what you do',

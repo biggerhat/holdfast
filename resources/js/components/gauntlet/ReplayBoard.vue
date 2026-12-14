@@ -73,14 +73,28 @@ const at = (key: string) => {
 const byId = computed(() => Object.fromEntries(props.units.map((u) => [u.id, u])));
 const living = computed(() => props.units.filter((u) => u.alive));
 
-const floaterPoints = computed(() =>
-    props.floaters.flatMap((f) => {
-        const u = byId.value[f.id];
-        if (!u) return [];
-        const p = at(u.hex);
-        return [{ ...f, x: p.x, y: p.y - 16 - f.age * 18 }];
-    }),
-);
+/**
+ * Numbers over the units. Several on one unit at once fan out (left, right, higher) instead of piling into one blot, and
+ * only the newest few show; ordinary hits are small and crits large, so the big moments read.
+ */
+const FLOATERS_PER_UNIT = 3;
+const FAN = [0, -14, 14];
+const floaterPoints = computed(() => {
+    const perUnit: Record<number, Floater[]> = {};
+    for (const f of props.floaters) (perUnit[f.id] ??= []).push(f);
+    return Object.values(perUnit).flatMap((list) =>
+        // newest (least aged) first
+        [...list]
+            .sort((a, b) => a.age - b.age)
+            .slice(0, FLOATERS_PER_UNIT)
+            .flatMap((f, i) => {
+                const u = byId.value[f.id];
+                if (!u) return [];
+                const p = at(u.hex);
+                return [{ ...f, x: p.x + FAN[i], y: p.y - 16 - i * 9 - f.age * 18 }];
+            }),
+    );
+});
 const FLOATER_FILL = { hurt: '#fb7185', heal: '#4ade80', ward: '#7dd3fc' } as const;
 /** A badge for each timed effect: a letter, a colour and what it means. */
 const STATUS: Record<string, { letter: string; fill: string; label: string }> = {
@@ -586,7 +600,7 @@ onBeforeUnmount(() => {
                     :opacity="1 - f.age * f.age"
                     :style="{
                         fill: FLOATER_FILL[f.kind],
-                        fontSize: f.crit ? '21px' : '15px',
+                        fontSize: f.crit ? '20px' : '12px',
                         fontWeight: 700,
                         paintOrder: 'stroke',
                         stroke: '#05080f',

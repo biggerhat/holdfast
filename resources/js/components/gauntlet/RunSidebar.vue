@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import TraitIcon from '@/components/gauntlet/TraitIcon.vue';
 import StandingsTable from '@/components/gauntlet/StandingsTable.vue';
 import UnitCard from '@/components/gauntlet/UnitCard.vue';
-import { DIFFICULTY_TEXT, ROLE_LABEL, starText, tierText } from '@/lib/gauntlet';
+import { DIFFICULTY_TEXT, ROLE_LABEL, starText } from '@/lib/gauntlet';
 import type { Held, PickInfo, RunState, TraitInfo, UnitInfo } from '@/types/gauntlet';
+import { useMediaQuery } from '@vueuse/core';
 import { computed } from 'vue';
 const props = defineProps<{
     selectedUnit: Held | null;
@@ -16,20 +16,12 @@ const props = defineProps<{
     /** a fight is on screen and has not shown its winner yet: the table must not give it away */
     hiddenResult?: boolean;
 }>();
+/** team and relics stay open beside the board on a wide screen, and fold on a phone (the page is long there) */
+const wide = useMediaQuery('(min-width: 1024px)');
 const traitNames = computed(() => Object.fromEntries(Object.entries(props.traitInfo).map(([id, t]) => [id, t.name])));
 const name = (id: string) => props.units[id]?.name ?? id;
-/** the traits units on the board carry (the list also names those only the bench would bring) */
-const fielded = computed(() => props.run.traits.filter((t) => t.count > 0));
 /** A unit's theme is its Commander's id; players see the Commander's name. */
 const commanderName = (theme: string) => props.picks.commanders.find((c) => c.id === theme)?.name ?? theme;
-/** What a trait gives now, and at its next step. */
-const traitBonus = (id: string, reached: number, next: number | null) => {
-    const tiers = props.traitInfo[id]?.tiers ?? [];
-    return {
-        now: reached > 0 ? tierText(tiers[reached - 1]) : null,
-        soon: next !== null ? `${next}: ${tierText(tiers.find((t) => t.count === next) ?? { buffs: {} })}` : null,
-    };
-};
 </script>
 
 <template>
@@ -65,8 +57,13 @@ const traitBonus = (id: string, reached: number, next: number | null) => {
                 <p class="text-xs text-slate-300">Each star multiplies health and attack: ×1.8 at two, ×3.2 at three.</p>
             </UnitCard>
         </section>
-        <section v-if="team.length" aria-label="Your team">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Your team</h2>
+        <details v-if="team.length" :open="wide" class="group" aria-label="Your team">
+            <summary class="cursor-pointer list-none text-xs font-bold uppercase tracking-wider text-slate-400 lg:cursor-default">
+                Your team
+                <span class="ml-1 normal-case tracking-normal text-slate-300 group-open:hidden lg:hidden"
+                    >· {{ team.map((t) => t.pick?.name).join(' · ') }}</span
+                >
+            </summary>
             <ul class="mt-1 space-y-1 text-sm" data-testid="team">
                 <li v-for="t in team" :key="t.title" class="rounded-sm border border-slate-700 px-2 py-1">
                     <span class="text-xs uppercase text-slate-400">{{ t.title }}</span>
@@ -82,46 +79,22 @@ const traitBonus = (id: string, reached: number, next: number | null) => {
                     >
                 </li>
             </ul>
-        </section>
+        </details>
         <section v-if="run.scouted && !over" aria-label="The opponent">
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Scouted: {{ run.opponent }}</h2>
             <p class="mt-1 text-sm text-slate-300" data-testid="scouted">
                 {{ run.scouted.map((u) => `${name(u.unit)} ${starText(u.star)}${u.role ? ` (${ROLE_LABEL[u.role] ?? u.role})` : ''}`).join(', ') }}
             </p>
         </section>
-        <section v-if="run.relics.length" aria-label="Relics">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Relics</h2>
+        <details v-if="run.relics.length" :open="wide" class="group" aria-label="Relics">
+            <summary class="cursor-pointer list-none text-xs font-bold uppercase tracking-wider text-slate-400 lg:cursor-default">
+                Relics <span class="ml-1 normal-case tracking-normal text-slate-300">· {{ run.relics.length }}</span>
+            </summary>
             <ul class="mt-1 space-y-1 text-sm" data-testid="relics">
                 <li v-for="r in run.relics" :key="r.id" class="rounded-sm border border-fuchsia-400/40 px-2 py-1">
                     <span class="font-bold text-slate-100">{{ r.name }}.</span> <span class="text-slate-300">{{ r.text }}</span>
                 </li>
             </ul>
-        </section>
-        <section>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Traits on your board</h2>
-            <p v-if="!fielded.length" class="mt-1 text-sm text-slate-400">Place units to see their traits.</p>
-            <ul class="mt-1 space-y-1" data-testid="traits">
-                <li
-                    v-for="t in fielded"
-                    :key="t.id"
-                    class="flex items-center justify-between gap-2 rounded-sm border px-2 py-1 text-sm"
-                    :class="t.reached ? 'border-cyan-400/60 text-cyan-200' : 'border-slate-700 text-slate-400'"
-                >
-                    <span class="min-w-0">
-                        <span class="flex items-center gap-1.5"><TraitIcon :id="t.id" :size="15" />{{ traitInfo[t.id]?.name ?? t.id }}</span>
-                        <span v-if="traitBonus(t.id, t.reached, t.next).now" class="block text-[11px] text-cyan-200">{{
-                            traitBonus(t.id, t.reached, t.next).now
-                        }}</span>
-                        <span v-if="traitBonus(t.id, t.reached, t.next).soon" class="block text-[11px] text-slate-400"
-                            >Next, at {{ traitBonus(t.id, t.reached, t.next).soon }}</span
-                        >
-                    </span>
-                    <span class="hud-num shrink-0 text-right text-xs"
-                        >{{ t.count }}{{ t.next ? ` / ${t.next}` : ''
-                        }}<span v-if="t.bench" class="block text-[11px] text-slate-300">+{{ t.bench }} on bench</span></span
-                    >
-                </li>
-            </ul>
-        </section>
+        </details>
     </aside>
 </template>

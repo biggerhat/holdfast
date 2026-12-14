@@ -29,8 +29,10 @@ const props = withDefaults(
         brief?: boolean;
         /** a ring around the card (a purchase that completes a merge) */
         ring?: boolean;
+        /** the docked shop's card: the brief card with its stats on one line and without the ability names (the i opens them) */
+        compact?: boolean;
     }>(),
-    { star: 0, commander: undefined, roomy: false, perks: false, ring: false, brief: false },
+    { star: 0, commander: undefined, roomy: false, perks: false, ring: false, brief: false, compact: false },
 );
 
 const s = computed(() => props.unit.stats);
@@ -52,12 +54,12 @@ const perkLines = computed(() => Object.entries(props.unit.star_perks ?? {}).map
 
 <template>
     <article
-        class="flex h-full flex-col gap-2 rounded-md border bg-slate-900"
-        :class="[TIER_BORDER[unit.tier], ring ? 'ring-2 ring-amber-300' : '', roomy ? 'p-3' : 'p-2.5']"
+        class="flex h-full flex-col rounded-md border bg-slate-900"
+        :class="[TIER_BORDER[unit.tier], ring ? 'ring-2 ring-amber-300' : '', roomy ? 'p-3' : 'p-2.5', compact ? 'gap-1.5' : 'gap-2']"
         :data-unit-card="unit.id"
     >
         <header class="flex items-center gap-2">
-            <UnitPortrait :id="unit.id" :width="roomy ? 56 : brief ? 36 : 44" :class="TIER_TEXT[unit.tier]" />
+            <UnitPortrait :id="unit.id" :width="roomy ? 56 : compact ? 48 : brief ? 36 : 44" :class="TIER_TEXT[unit.tier]" />
             <div class="min-w-0 flex-1">
                 <h3 class="truncate font-bold leading-tight text-slate-100" :class="roomy ? 'text-lg' : 'text-sm'">
                     {{ unit.name }}<span v-if="star > 0" class="ml-1 text-amber-300">{{ '★'.repeat(star) }}</span>
@@ -77,14 +79,23 @@ const perkLines = computed(() => Object.entries(props.unit.star_perks ?? {}).map
             >
         </div>
 
-        <dl class="grid grid-cols-3 gap-x-2 gap-y-1 rounded-sm bg-slate-950/60 px-2 py-1.5">
+        <p
+            v-if="compact"
+            class="hud-num flex justify-between gap-1 rounded-sm bg-slate-950/60 px-2 py-1 text-xs text-slate-100"
+            data-testid="unit-stat-line"
+        >
+            <span>{{ s.hp }}<span class="text-slate-400"> hp</span></span
+            ><span>{{ s.attack }}<span class="text-slate-400"> atk</span></span
+            ><span><span class="text-slate-400">range </span>{{ s.range }}</span>
+        </p>
+        <dl v-else class="grid grid-cols-3 gap-x-2 gap-y-1 rounded-sm bg-slate-950/60 px-2 py-1.5">
             <div v-for="c in cells" :key="c.label" :title="c.title">
                 <dt class="text-[10px] uppercase tracking-wider text-slate-400">{{ c.label }}</dt>
                 <dd class="hud-num leading-tight text-slate-100" :class="roomy ? 'text-base' : 'text-sm'">{{ c.value }}</dd>
             </div>
         </dl>
 
-        <dl v-if="brief" class="space-y-1" :class="text">
+        <dl v-if="brief && !compact" class="space-y-1" :class="text">
             <div class="flex gap-2">
                 <dt class="w-16 shrink-0 font-bold uppercase tracking-wider text-sky-300">Attack</dt>
                 <dd class="min-w-0 flex-1 truncate text-slate-100">
@@ -100,7 +111,7 @@ const perkLines = computed(() => Object.entries(props.unit.star_perks ?? {}).map
                 <dd class="min-w-0 flex-1 truncate text-slate-100">{{ unit.ability?.name ?? 'None' }}</dd>
             </div>
         </dl>
-        <dl v-else class="space-y-1.5 leading-snug" :class="text">
+        <dl v-else-if="!brief" class="space-y-1.5 leading-snug" :class="text">
             <div>
                 <dt class="font-bold uppercase tracking-wider text-sky-300">Attack</dt>
                 <dd class="text-slate-200">{{ unit.attack?.text ?? 'A plain hit on the nearest enemy.' }}</dd>
