@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2f38"/><stop offset="1" stop-color="#0c0e12"/></linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2e8f0"/><stop offset="1" stop-color="#64748b"/></linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#bg)"/>
+  <!-- a riveted hex plate with a forge glow through its slot -->
+  <polygon points="128,30 213,79 213,177 128,226 43,177 43,79" fill="url(#steel)" stroke="#0f172a" stroke-width="8"/>
+  <polygon points="128,54 192,91 192,165 128,202 64,165 64,91" fill="#1e2530"/>
+  <rect x="80" y="112" width="96" height="32" rx="4" fill="#f97316"/>
+  <rect x="80" y="112" width="96" height="10" rx="3" fill="#fdba74"/>
+  <path d="M128 70 L150 104 H106 Z" fill="#cbd5e1"/>
+  <path d="M128 186 L150 152 H106 Z" fill="#cbd5e1"/>
+  <g fill="#0f172a"><circle cx="128" cy="44" r="6"/><circle cx="200" cy="86" r="6"/><circle cx="200" cy="170" r="6"/><circle cx="128" cy="212" r="6"/><circle cx="56" cy="170" r="6"/><circle cx="56" cy="86" r="6"/></g>
+</svg>

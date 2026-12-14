@@ -2,6 +2,7 @@
 
     ~/tools/blender -b --factory-startup -P profile.py -- --out DIR [--only warden,shade] [--scale 3] [--samples 96]
     ~/tools/blender -b --factory-startup -P profile.py -- --units --out resources/art/units [--only husk] [--scale 2]
+    ~/tools/blender -b --factory-startup -P profile.py -- --coaches --out resources/art/coaches
 
 Writes DIR/<id>/portrait.webp: 120 x 140 times --scale (360 x 420 by default), on the site's navy with a soft glow
 behind the head. The glowing parts are baked in the site accent colour, since a picture cannot take the seat colour.
@@ -24,7 +25,7 @@ import characters  # noqa: E402
 ACCENT = '#22d3ee'
 BG = '#070d18'
 # per Champion: (ortho scale, extra height above the head joint, facing in degrees)
-FRAMING = {'warden': (1.3, 0.04, 16), 'graviton': (0.95, 0.06, 20), 'revenant': (0.85, 0.06, 20), 'rootwarden': (0.95, 0.12, 20), 'shade': (1.0, 0.1, 20)}
+FRAMING = {'celebrity-general': (1.0, 0.02, 20), 'machine-oracle': (1.05, 0.04, 20), 'gravimetrist': (0.9, 0.08, 20), 'warden': (1.3, 0.04, 16), 'graviton': (0.95, 0.06, 20), 'revenant': (0.85, 0.06, 20), 'rootwarden': (0.95, 0.12, 20), 'shade': (1.0, 0.1, 20)}
 DEFAULT = (0.8, 0.06, 20)
 # slim figures framed from the top, as a bust: the share of their height kept in the picture
 UNIT_CROP = {'wraith': 0.6}
@@ -40,6 +41,7 @@ ap.add_argument('--only', default='')
 ap.add_argument('--scale', type=int, default=3)
 ap.add_argument('--samples', type=int, default=96)
 ap.add_argument('--units', action='store_true', help='the Gauntlet units (units.py) instead of the Champions')
+ap.add_argument('--coaches', action='store_true', help='the Coaches (coaches.py) instead of the Champions')
 args = ap.parse_args(argv)
 W, H = 120 * args.scale, 140 * args.scale
 
@@ -64,6 +66,9 @@ if args.units:
     import beasts  # noqa: E402
     ACCENT = '#e879f9'
     ROSTER = {**units.UNITS, **beasts.BEASTS}
+elif args.coaches:
+    import coaches  # noqa: E402
+    ROSTER = coaches.COACHES
 else:
     ROSTER = characters.CHAMPIONS
 

@@ -114,7 +114,7 @@ const bar = (n: number, max: number) => `${Math.min(100, (n / max) * 100)}%`;
                     :class="open === p.id ? 'md:col-span-2' : ''"
                 >
                     <div class="flex items-start gap-4">
-                        <ChampionPortrait v-if="tab === 'champions'" :id="p.id" :colour="colourFor(i)" :size="104" class="shrink-0 rounded-sm" />
+                        <ChampionPortrait v-if="tab !== 'sponsors'" :id="p.id" :colour="colourFor(i)" :size="104" class="shrink-0 rounded-sm" />
                         <ChampionEmblem v-else :id="p.id" :colour="colourFor(i)" :size="72" class="shrink-0" />
                         <div class="min-w-0 flex-1">
                             <p class="text-xs uppercase tracking-widest text-slate-400">{{ p.archetype }}</p>

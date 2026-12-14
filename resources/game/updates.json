@@ -1,6 +1,21 @@
 [
     {
         "date": "2026-12-14",
+        "title": "Faces for the Coaches, logos for the Sponsors",
+        "summary": "Every Coach now has a portrait and every Sponsor a logo, in both games.",
+        "items": [
+            {
+                "tag": "Art",
+                "text": "Portraits for the six Coaches: the Commander in her Concord greatcoat, the Saboteur with her goggles up, the Vesh Gravimetrist, the Ghost Operator (a hood, a headset and a swarm where a face should be), the Celebrity General and the Machine Oracle."
+            },
+            {
+                "tag": "Art",
+                "text": "Logos for the six Sponsors, on the Characters page, in the draft and on the Gauntlet's start page."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-14",
         "title": "A cleaner Gauntlet screen",
         "summary": "Board, bench, shop and the buttons you need, all on one screen.",
         "items": [
