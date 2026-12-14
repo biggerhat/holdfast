@@ -127,6 +127,9 @@ final class RunEngine implements GameEngine
     /** How strong the table is (`Rules::DIFFICULTIES`), or null for a run saved before there was a choice. */
     public ?string $difficulty = null;
 
+    /** The day (`Y-m-d`, UTC) of the daily run this is, or null for an ordinary run (`Daily`). */
+    public ?string $daily = null;
+
     /** For a rival's own run: the gold it earns less each round than a player would. */
     private int $incomePenalty = Rules::RIVAL_INCOME_PENALTY;
 
@@ -240,6 +243,26 @@ final class RunEngine implements GameEngine
     private function saveEngine(int $id): void
     {
         $this->rivals[$id - 1]['engine'] = $this->engines[$id]->toArray(withPool: false);
+    }
+
+    /**
+     * Before the rivals shop again, keep the board each of them fought with in the round just over: the player may scout
+     * it. Only last round's: the board a rival fields this round stays the Coach who scouts' secret. A rival that is out
+     * keeps the last board it had.
+     */
+    private function noteRivalBoards(): void
+    {
+        foreach ($this->rivals as $i => $r) {
+            $e = $r['out'] === null ? $this->engineOf($r['id']) : null;
+            if ($e === null || $e->board === []) {
+                continue;
+            }
+            $this->rivals[$i]['seen'] = [
+                'round' => $this->round - 1,
+                'units' => array_map(fn (string $hex, array $u) => ['unit' => $u['unit'], 'star' => $u['star'], 'hex' => $hex, 'items' => $u['items'] ?? []], array_keys($e->board), array_values($e->board)),
+                'walls' => $e->walls,
+            ];
+        }
     }
 
     /** Every rival still in shops for the round (it has the gold and shop its own run has dealt it). */
@@ -1135,6 +1158,7 @@ final class RunEngine implements GameEngine
         }
         if ($this->rivals !== []) {
             $this->boards = [];
+            $this->noteRivalBoards();
             $this->shopRivals();
             foreach ($this->rivals as $i => $r) {
                 // a ghost whose run never got this far is out
@@ -1483,7 +1507,7 @@ final class RunEngine implements GameEngine
             'xp' => $this->xp, 'streak' => $this->streak, 'shop' => $this->shop, 'bench' => $this->bench, 'board' => $this->board, 'walls' => $this->walls,
             'pool' => $withPool ? $this->pool->toArray() : [], 'headless' => $this->headless, 'opponent' => $this->opponent, 'status' => $this->status, 'history' => $this->history,
             'picks' => $this->picks, 'free_rerolls' => $this->freeRerolls,
-            'relics' => $this->relics, 'offer' => $this->offer, 'event' => $this->event, 'rating' => $this->rating, 'difficulty' => $this->difficulty, 'income_penalty' => $this->incomePenalty,
+            'relics' => $this->relics, 'offer' => $this->offer, 'event' => $this->event, 'rating' => $this->rating, 'difficulty' => $this->difficulty, 'daily' => $this->daily, 'income_penalty' => $this->incomePenalty,
             'stash' => $this->stash, 'item_draws' => $this->itemDraws, 'loot' => $this->loot, 'salvage' => $this->salvage, 'modifier' => $this->modifier, 'shop_locked' => $this->shopLocked, 'rivals' => $this->rivals, 'pairs' => $this->pairs, 'pending' => $this->pending, 'stats' => $this->stats, 'last_stats' => $this->lastStats, 'recent' => $this->recent, 'wins' => $this->wins, 'losses' => $this->losses, 'placement' => $this->placement,
         ];
     }
@@ -1504,6 +1528,7 @@ final class RunEngine implements GameEngine
         $run->offer = $d['offer'] ?? null;
         $run->rating = $d['rating'] ?? null;
         $run->difficulty = $d['difficulty'] ?? null;
+        $run->daily = $d['daily'] ?? null;
         $run->incomePenalty = $d['income_penalty'] ?? Rules::RIVAL_INCOME_PENALTY;
         $run->event = $d['event'] ?? null;
         $run->stash = $d['stash'] ?? [];

@@ -102,6 +102,19 @@ class Game extends Model
         return self::query()->where('uuid', $uuid)->where('game_type', self::TYPE_GAUNTLET)->where('status', '!=', self::FINISHED)->value('uuid');
     }
 
+    /**
+     * A player's run of a day's daily run, finished or not: one try a day for a signed-in player. Daily runs start on their
+     * own day, so only that day's runs are read (their state, which says which day's run they are).
+     */
+    public static function dailyRunOf(int $userId, string $date): ?self
+    {
+        $from = Carbon::parse($date, 'UTC')->startOfDay();
+
+        return self::query()->where('game_type', self::TYPE_GAUNTLET)->where('created_at', '>=', $from)->where('created_at', '<', $from->copy()->addDay())
+            ->whereHas('seats', fn ($q) => $q->where('user_id', $userId))->orderBy('id')->get()
+            ->first(fn (self $g) => ($g->state['daily'] ?? null) === $date);
+    }
+
     public function isLobby(): bool
     {
         return $this->status === self::LOBBY;
