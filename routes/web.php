@@ -60,6 +60,7 @@ Route::get('/gauntlet/tables', [GauntletTableController::class, 'index'])->name(
 Route::post('/gauntlet/tables', [GauntletTableController::class, 'store'])->name('gauntlet.tables.store')->middleware('throttle:20,1,gauntlet-tables');
 Route::prefix('/gauntlet/tables/{game:uuid}')->name('gauntlet.tables.')->group(function () {
     Route::get('/', [GauntletTableController::class, 'show'])->name('show');
+    Route::post('/rematch', [GauntletTableController::class, 'rematch'])->name('rematch')->middleware('throttle:20,1,gauntlet-tables');
     Route::post('/join', [GauntletTableController::class, 'join'])->name('join')->middleware('throttle:30,1,gauntlet-tables-join');
     Route::patch('/picks', [GauntletTableController::class, 'picks'])->name('picks');
     Route::post('/leave', [GauntletTableController::class, 'leave'])->name('leave');

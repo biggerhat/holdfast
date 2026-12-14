@@ -354,3 +354,17 @@ A table is up to eight entrants in one game: the people who joined (at least one
 - **Economy:** one shared pool of unit copies for all eight, as in a solo run's table; income and the shop are per person.
 - **Unrated:** tables do not touch ratings, the leaderboard or the solo record.
 - **Implementation:** `Table/TableEngine.php` wraps one `RunEngine` per entrant (people are `RunEngine::seated`), see `CLAUDE.md` for the flow. The run page is the solo page plus a table bar (clock, who is ready) and a Ready button in place of Fight.
+
+### Table balance (`gauntlet:table-simulate`)
+
+Whole tables played with the shop bot in every person seat (teams drawn at random from the table's seed), Normal made-up players, fair share 12.5% wins per seat:
+
+| People at the table | Tables | Each person: wins / mean place                                        | Each made-up player: wins / mean place |
+| ------------------- | ------ | --------------------------------------------------------------------- | -------------------------------------- |
+| 1                   | 300    | 27.7% / 4.41                                                          | 10.3% / 4.51                           |
+| 4                   | 300    | 18.0% / 4.68                                                          | 7.0% / 4.32                            |
+| 8                   | 300    | 13.3, 9.7, 10.7, 10.7, 13.0, 14.0, 14.0, 14.7% by seat / 4.29 to 4.62 | none                                   |
+
+- **No seat is favoured:** at eight people every seat sits within noise of 12.5% (about plus or minus 2 points) and of a mean place of 4.5. (A first run that gave each seat a fixed Commander made seats 1 and 7 look about a place worse; that was the Commander, not the seat, and the command now draws teams at random.)
+- **People against made-up players:** the shop bot wins about twice its fair share against Normal made-up players (27.7% alone), so a real player should find Normal easy and may want Hard. With four people the people win more often than the made-up players (18% against 7%) yet place worse on average (4.68 against 4.32): they hit each other at full damage while the made-up players take `RIVAL_DAMAGE_PCT` from them, so people finish first or fall early. That is left as it is; if tables prove lopsided in play, the lever is `RIVAL_DAMAGE_PCT` or a stronger default table.
+- A table runs about 20 to 25 rounds (median), at most round 31 counting the closing round.

@@ -49,6 +49,9 @@ final class TableEngine implements GameEngine
     /** Seconds a round's shop lasts (0: no limit, the table waits for everyone). */
     public int $shopSeconds = 0;
 
+    /** the strength the made-up players were dealt at (kept so a rematch can offer the same table) */
+    public string $difficulty = Rules::DEFAULT_DIFFICULTY;
+
     /** When the shop closes, as a unix time, or null with no limit. */
     public ?int $deadline = null;
 
@@ -85,6 +88,7 @@ final class TableEngine implements GameEngine
         $table = Rules::DIFFICULTIES[$difficulty] ?? throw new \InvalidArgumentException("Unknown difficulty {$difficulty}.");
         $t = new self($seed, Pool::full($registry), $registry);
         $t->shopSeconds = $shopSeconds;
+        $t->difficulty = $difficulty;
         $modifier = Modifiers::default()->idFor($seed);
         $catalogue = $t->catalogue();
         $commanders = array_map(fn (array $c) => ['id' => $c['id'], 'name' => $c['name']], $catalogue->all('commanders'));
@@ -212,6 +216,19 @@ final class TableEngine implements GameEngine
         }, $rows);
     }
 
+    /**
+     * The table as someone with no seat sees it: the standings as they were before the last round while anybody has a fight still to
+     * watch (so a spectator cannot spoil it for them), and what each person is doing.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function standingsForWatcher(): array
+    {
+        $unwatched = $this->watching() !== [] && $this->before !== [];
+
+        return array_map(fn (array $r) => [...$r, 'you' => false, 'doing' => $this->doing($this->entrants[$r['id'] - 1])], $unwatched ? $this->before : $this->rows());
+    }
+
     /** What a person at the table is up to: null for a made-up player. */
     private function doing(array $e): ?string
     {
@@ -269,7 +286,7 @@ final class TableEngine implements GameEngine
     }
 
     /** @return list<int> the people whose fight has been played but not yet paid out */
-    private function watching(): array
+    public function watching(): array
     {
         return array_values(array_map(fn (array $e) => $e['id'], array_filter($this->entrants, fn (array $e) => $e['kind'] === 'human' && $this->engine($e['id'])->pending !== null)));
     }
@@ -723,7 +740,7 @@ final class TableEngine implements GameEngine
             $entrants[] = $e;
         }
 
-        return ['table' => true, 'seed' => $this->seed, 'round' => $this->round, 'over' => $this->over, 'shop_seconds' => $this->shopSeconds, 'deadline' => $this->deadline,
+        return ['table' => true, 'seed' => $this->seed, 'round' => $this->round, 'over' => $this->over, 'shop_seconds' => $this->shopSeconds, 'difficulty' => $this->difficulty, 'deadline' => $this->deadline,
             'pool' => $this->pool->toArray(), 'entrants' => $entrants, 'before' => $this->before, 'recent' => $this->recent];
     }
 
@@ -735,6 +752,7 @@ final class TableEngine implements GameEngine
         $t->round = $d['round'];
         $t->over = $d['over'];
         $t->shopSeconds = $d['shop_seconds'];
+        $t->difficulty = $d['difficulty'] ?? Rules::DEFAULT_DIFFICULTY;
         $t->deadline = $d['deadline'];
         $t->entrants = $d['entrants'];
         $t->before = $d['before'] ?? [];

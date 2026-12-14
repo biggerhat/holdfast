@@ -1,6 +1,21 @@
 [
     {
         "date": "2026-12-15",
+        "title": "Watching and rematching Gauntlet tables",
+        "summary": "Anyone with a table's link can now watch it, and a finished table can be played again with the same settings.",
+        "items": [
+            {
+                "tag": "Screen",
+                "text": "A started table's link now shows its standings and how the last round went to anyone without a seat (no shops, boards or gold), and updates live."
+            },
+            {
+                "tag": "Rules",
+                "text": "When a table is over, Rematch opens a new table with the same shop timer and table strength; everyone else at the old table gets a Join the rematch button that takes them to it."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-15",
         "title": "Gauntlet tables: play with friends",
         "summary": "Open a table, share the link and start whenever you like: everyone who joined plays the same Gauntlet and meets on the board, and made-up players fill the rest of the eight.",
         "items": [

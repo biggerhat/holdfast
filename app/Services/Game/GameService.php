@@ -185,6 +185,33 @@ class GameService
      * Do what has come due at a table (a fight nobody watched, a shop whose time ran out). Cheap to call: nothing happens before then.
      * Returns whether the table moved on.
      */
+    /**
+     * Another table with the same settings, for the people of one that has finished. The first to ask opens it (and is its host); everyone
+     * after is sent to the same lobby to join. Returns that lobby's game, and the asker's seat in it when they just opened it.
+     *
+     * @return array{0: Game, 1: ?Seat}
+     */
+    public function rematchTable(Game $old, Seat $seat, ?User $user): array
+    {
+        return DB::transaction(function () use ($old, $seat, $user) {
+            $locked = Game::query()->lockForUpdate()->find($old->id);
+            if (! $locked || $locked->status !== Game::FINISHED || $locked->game_type !== Game::TYPE_TABLE) {
+                throw new RuleViolation('A rematch can be opened once the table is over.');
+            }
+            $next = isset($locked->state['rematch']) ? Game::query()->where('uuid', $locked->state['rematch'])->first() : null;
+            if ($next !== null) {
+                return [$next, null];
+            }
+            $table = TableEngine::fromArray($locked->state, app(UnitRegistry::class));
+            [$game, $mine] = $this->startTable($seat->name, $user, ['commander' => $seat->champion, 'coach' => $seat->coach, 'sponsor' => $seat->sponsor], $table->shopSeconds, $table->difficulty);
+            $locked->state = [...$locked->state, 'rematch' => $game->uuid];
+            $locked->version++;
+            $locked->save();
+
+            return [$game, $mine];
+        });
+    }
+
     public function advanceTable(Game $game): bool
     {
         if ($game->game_type !== Game::TYPE_TABLE || $game->status !== Game::ACTIVE || $game->turn_deadline === null || $game->turn_deadline->isFuture()) {
