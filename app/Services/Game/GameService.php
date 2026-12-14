@@ -17,6 +17,8 @@ use App\Game\Gauntlet\Run\Daily;
 use App\Game\Gauntlet\Run\RunEngine;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Hex\Hex;
+use App\Game\Puzzles\Puzzle;
+use App\Game\Puzzles\PuzzleBook;
 use App\Game\Rules\RuleSet;
 use App\Game\Sim\Bot;
 use App\Game\Skirmish\SkirmishEngine;
@@ -159,6 +161,24 @@ class GameService
             $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => 1, 'game_type' => Game::TYPE_EXPEDITION, 'state' => $engine->toArray(), 'version' => 1, 'map' => 'classic', 'mode' => 'standard']);
             $seat = $this->addSeat($game, 1, $name, $user);
             $seat->update(['champion' => $champion]);
+
+     * Start a Holdfast puzzle: a practice game already under way at the puzzle's position, with you as seat 1. The
+     * other seat is nobody's (no bot plays it): `Puzzle::settle` answers for it after each of your actions.
+     *
+     * @return array{0: Game, 1: Seat}
+     */
+    public function startPuzzle(Puzzle $puzzle, string $name, ?User $user = null): array
+    {
+        return DB::transaction(function () use ($puzzle, $name, $user) {
+            $match = $puzzle->build($this->registry);
+            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => 2, 'map' => 'classic', 'mode' => 'standard', 'practice' => true, 'puzzle' => $puzzle->id(),
+                'rules' => $match->rules->toArray(), 'state' => $match->toArray(), 'version' => 1]);
+            $seat = $this->addSeat($game, 1, $name, $user);
+            $you = $puzzle->def['you'];
+            $them = $puzzle->def['them'];
+            $seat->update(['champion' => $you['champion'], 'coach' => $you['coach'], 'sponsor' => $you['sponsor']]);
+            $other = $this->addSeat($game, 2, collect($this->registry->componentSummaries('champions'))->firstWhere('id', $them['champion'])['name'] ?? 'Rival', null);
+            $other->update(['champion' => $them['champion'], 'coach' => $them['coach'], 'sponsor' => $them['sponsor']]);
 
             return [$game, $seat];
         });
@@ -567,10 +587,32 @@ class GameService
             $match = $this->engine($locked);
             $action = $this->types->for($locked)->prepareAction($locked, $match, $seat, $action);
             $events = $match->act($seat->number, $action);
-            $this->runBots($locked, $match, $events);
+            if ($locked->puzzle !== null && $match instanceof GameMatch) {
+                $this->settlePuzzle($locked, $match, $events);
+            } else {
+                $this->runBots($locked, $match, $events);
+            }
             $this->save($locked, $match, $events);
         });
         $this->announce($game->fresh());
+    }
+
+    /**
+     * After a move in a puzzle: answer for the other side, then end the game the moment the goal is met (won) or can no
+     * longer be (your turn is over).
+     *
+     * @param  list<Event>  $events
+     */
+    private function settlePuzzle(Game $game, GameMatch $match, array &$events): void
+    {
+        $puzzle = PuzzleBook::default()->find((string) $game->puzzle) ?? throw new \LogicException("Unknown puzzle {$game->puzzle}.");
+        array_push($events, ...Puzzle::settle($match));
+        $status = $puzzle->status($match);
+        if ($status !== 'playing') {
+            $game->status = Game::FINISHED;
+            $game->winner_seat = $status === 'solved' ? Puzzle::YOU : Puzzle::THEM;
+            $events[] = new Event('puzzle', ['puzzle' => $puzzle->id(), 'solved' => $status === 'solved']);
+        }
     }
 
     /** The engine of this game's own type, loaded from its saved state. */

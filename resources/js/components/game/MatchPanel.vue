@@ -394,7 +394,7 @@ const toggleLessons = () => {
     localStorage.setItem('holdfast.lessons', lessonsOff.value ? 'off' : 'on');
 };
 const lesson = computed<{ title: string; body: string } | null>(() => {
-    if (!props.game.practice || props.game.status !== 'active') return null;
+    if (!props.game.practice || props.game.puzzle || props.game.status !== 'active') return null;
     const t = m.value.turn;
     if (inStruggle.value)
         return {
@@ -467,7 +467,9 @@ watch(needsMe, (now, before) => {
         });
     }
 });
-const pageTitle = computed(() => `${needsMe.value ? '● Your move · ' : ''}${props.game.practice ? 'Practice' : 'Match'}`);
+const pageTitle = computed(
+    () => `${needsMe.value ? '● Your move · ' : ''}${props.game.puzzle ? 'Puzzle' : props.game.practice ? 'Practice' : 'Match'}`,
+);
 const { sound, toggleSound } = useTurnAlert(needsMe);
 
 // --- what the others just did -----------------------------------------------------------------------
@@ -647,11 +649,11 @@ const viewCard = ref<CardDef | null>(null);
                     >Respawn</span
                 >
             </span>
-            <span class="text-slate-400">First to {{ m.turn.tiles_to_win }} tiles wins</span>
+            <span v-if="!game.puzzle" class="text-slate-400">First to {{ m.turn.tiles_to_win }} tiles wins</span>
             <span v-if="turnLeft !== null" class="rounded bg-slate-800 px-2 py-0.5 text-xs text-amber-200" data-testid="turn-clock"
                 >{{ name(game.waiting_on ?? m.turn.active) }}: {{ clock(turnLeft) }} left</span
             >
-            <span v-if="winner" class="ml-auto rounded bg-amber-500 px-3 py-1 font-bold text-slate-950">{{ winner }} wins!</span>
+            <span v-if="winner && !game.puzzle" class="ml-auto rounded bg-amber-500 px-3 py-1 font-bold text-slate-950">{{ winner }} wins!</span>
             <button
                 v-if="canNotify && game.status === 'active' && you !== null"
                 type="button"
@@ -663,7 +665,7 @@ const viewCard = ref<CardDef | null>(null);
                 {{ notifyOn ? '🔔 Notifications on' : '🔕 Notify me' }}
             </button>
             <button
-                v-if="game.status === 'finished'"
+                v-if="game.status === 'finished' && !game.puzzle"
                 type="button"
                 class="rounded border border-slate-700 px-2 py-0.5 text-xs text-slate-300 hover:bg-slate-800"
                 data-testid="share-result"
@@ -1116,8 +1118,49 @@ const viewCard = ref<CardDef | null>(null);
             </main>
 
             <aside class="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:overflow-y-auto">
+                <section
+                    v-if="game.puzzle"
+                    class="rounded-md border px-3 py-3 text-sm"
+                    :class="
+                        game.puzzle.solved === true
+                            ? 'border-emerald-600 bg-emerald-950/40'
+                            : game.puzzle.solved === false
+                              ? 'border-rose-700 bg-rose-950/40'
+                              : 'border-cyan-900 bg-cyan-950/40'
+                    "
+                    aria-label="Puzzle"
+                    data-testid="puzzle-panel"
+                >
+                    <p class="text-xs uppercase tracking-[0.2em] text-cyan-300">Puzzle</p>
+                    <h2 class="text-lg font-bold">{{ game.puzzle.title }}</h2>
+                    <p class="mt-1 text-slate-300">{{ game.puzzle.text }}</p>
+                    <p class="mt-2 font-semibold text-slate-100" data-testid="puzzle-goal">{{ game.puzzle.goal }}</p>
+                    <p v-if="game.puzzle.solved === true" class="mt-2 font-semibold text-emerald-300" data-testid="puzzle-result">✓ Solved!</p>
+                    <p v-else-if="game.puzzle.solved === false" class="mt-2 font-semibold text-rose-300" data-testid="puzzle-result">
+                        ✗ Not this time: the turn ended before the goal was met.
+                    </p>
+                    <details v-if="game.puzzle.solved !== true" class="mt-2 text-slate-300">
+                        <summary class="cursor-pointer text-cyan-300 hover:underline" data-testid="puzzle-hint">Hint</summary>
+                        <p class="mt-1">{{ game.puzzle.hint }}</p>
+                    </details>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <Button size="sm" variant="secondary" data-testid="puzzle-retry" @click="router.post(route('puzzles.start', game.puzzle.id))">
+                            {{ game.puzzle.solved === null ? 'Start over' : 'Try again' }}
+                        </Button>
+                        <Button
+                            v-if="game.puzzle.solved === true && game.puzzle.next"
+                            size="sm"
+                            data-testid="puzzle-next"
+                            @click="router.post(route('puzzles.start', game.puzzle.next))"
+                            >Next puzzle</Button
+                        >
+                        <Link :href="route('puzzles.index')" class="self-center text-cyan-300 hover:underline" data-testid="puzzle-list"
+                            >All puzzles</Link
+                        >
+                    </div>
+                </section>
                 <div
-                    v-if="game.practice && game.status === 'active'"
+                    v-if="game.practice && !game.puzzle && game.status === 'active'"
                     class="rounded-md border border-cyan-900 bg-cyan-950/40 px-3 py-2 text-sm"
                     data-testid="lesson"
                 >

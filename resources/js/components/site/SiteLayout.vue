@@ -8,6 +8,8 @@ const holdfastLinks = [
     { name: 'rules', label: 'Rules' },
     { name: 'skirmish.index', label: 'Skirmish' },
     { name: 'expedition.index', label: 'Expedition' },
+
+    { name: 'puzzles.index', label: 'Puzzles' },
     { name: 'characters', label: 'Characters' },
     { name: 'lore', label: 'Lore' },
     { name: 'cards', label: 'Cards' },
@@ -27,6 +29,8 @@ const here = (name: string) => route().current(name);
 const game = computed<'holdfast' | 'gauntlet' | null>(() => {
     if (here('gauntlet.*')) return 'gauntlet';
     if (['holdfast.index', 'skirmish.*', 'expedition.*', 'rules', 'cards', 'stats', 'games.*'].some(here)) return 'holdfast';
+
+    if (['holdfast.index', 'puzzles.*', 'rules', 'cards', 'stats', 'games.*'].some(here)) return 'holdfast';
     return null;
 });
 const links = computed(() =>

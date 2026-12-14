@@ -153,6 +153,21 @@
         ]
     },
     {
+        "date": "2026-12-14",
+        "title": "Holdfast puzzles",
+        "summary": "Ten one-turn puzzles: a set position, the cards in your hand, and a goal to reach before your turn ends.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Puzzles (Holdfast, Puzzles in the menu): defeat a Champion or take ground in a single turn, from easy to hard. The other side never answers back, so every puzzle plays the same way each time."
+            },
+            {
+                "tag": "Screen",
+                "text": "A puzzle of the day, a hint on every puzzle, Try again and Next puzzle buttons, and a tick beside the ones you have solved when signed in. Puzzles never count toward ratings, stats or your match history."
+            }
+        ]
+    },
+    {
         "date": "2026-12-13",
         "title": "Three new beasts, item icons and a phone-sized HUD",
         "summary": "More bosses to meet, gear you can recognise at a glance, and fights that read better.",

@@ -195,6 +195,18 @@ export interface GameView {
     map_label: string;
     mode: 'standard' | 'draft';
     practice?: boolean;
+    /** A Holdfast puzzle: one turn from a set position, and a goal to reach before it ends. */
+    puzzle?: {
+        id: string;
+        title: string;
+        text: string;
+        hint: string;
+        goal: string;
+        difficulty: number;
+        /** null while it is being played */
+        solved: boolean | null;
+        next: string | null;
+    } | null;
     deploy_choice?: boolean;
     team_mode?: boolean;
     /** A guest's finished game: it can be added to a signed-in player's history. */

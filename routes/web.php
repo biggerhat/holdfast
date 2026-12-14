@@ -4,6 +4,7 @@ use App\Game\Cards\CardRegistry;
 use App\Http\Controllers\Expedition\ExpeditionController;
 use App\Http\Controllers\Games\GameActionController;
 use App\Http\Controllers\Games\GameController;
+use App\Http\Controllers\Games\PuzzleController;
 use App\Http\Controllers\Gauntlet\RunController as GauntletRunController;
 use App\Http\Controllers\GauntletController;
 use App\Http\Controllers\PlayerController;
@@ -68,6 +69,9 @@ Route::get('/expedition', [ExpeditionController::class, 'index'])->name('expedit
 Route::post('/expedition', [ExpeditionController::class, 'start'])->name('expedition.start')->middleware('throttle:20,1,expedition-start');
 Route::get('/expedition/{game:uuid}', [ExpeditionController::class, 'show'])->name('expedition.show');
 Route::post('/expedition/{game:uuid}/actions', [ExpeditionController::class, 'act'])->name('expedition.actions')->middleware('throttle:300,1,expedition-actions');
+
+Route::get('/holdfast/puzzles', [PuzzleController::class, 'index'])->name('puzzles.index');
+Route::post('/holdfast/puzzles/{puzzle}', [PuzzleController::class, 'start'])->name('puzzles.start')->middleware('throttle:30,1,puzzles-start');
 Route::post('/games/practice', [GameController::class, 'practice'])->name('games.practice')->middleware('throttle:20,1,games-practice');
 Route::get('/games/new', [GameController::class, 'create'])->name('games.create');
 Route::post('/games', [GameController::class, 'store'])->name('games.store')->middleware('throttle:20,1,games-create');
@@ -91,7 +95,8 @@ Route::prefix('/games/{game:uuid}')->name('games.')->group(function () {
 });
 
 Route::get('dashboard', function (Request $request) {
-    $matches = Seat::query()->where('user_id', $request->user()->id)->whereHas('game', fn ($q) => $q->where('game_type', Game::TYPE_HOLDFAST))->with('game')->latest('id')->limit(30)->get()
+    // puzzles have their own page (with what you have solved): they would bury the real matches here
+    $matches = Seat::query()->where('user_id', $request->user()->id)->whereHas('game', fn ($q) => $q->where('game_type', Game::TYPE_HOLDFAST)->whereNull('puzzle'))->with('game')->latest('id')->limit(30)->get()
         ->map(fn (Seat $s) => [
             'uuid' => $s->game->uuid,
             'status' => $s->game->status,

@@ -109,6 +109,12 @@
 - Health carries over; a fallen recruit is gone, and the Champion gets up on 1. After a win everyone heals `patch_up_pct`, gold is paid, and a recruit, relic or mending is offered (`pick`, or `leave` for nothing). Relic bonuses are read in `withRelics`/`bonus` (`hp` is applied at once).
 - Tune with `php artisan holdfast:expedition --runs=N` (how far `ExpeditionBot` gets with each Champion; at the first tuning it wins about 1 run in 10).
 
+## Puzzles
+
+- **Holdfast puzzles** (`resources/game/puzzles.json`, `App\Game\Puzzles`): one turn from a set position (`Puzzle::build` lays a small board over a normal match start), with a goal (`defeat` or `tiles`) checked after each action by `Puzzle::status`. The other seat is nobody's: it has no cards and no Energy, and `Puzzle::settle` passes every window for it, so a puzzle plays the same every time. A puzzle is a `games` row with `practice` and `puzzle` set (`GameService::startPuzzle`; `act` settles and finishes it instead of running bots), so ratings, stats and the player page already skip it, and the dashboard filters `puzzle`.
+- Writing one: `php artisan holdfast:puzzles` searches every puzzle (`Solver`, iterative deepening over cloned matches): the shortest way, how many ways and how many different ideas (aim for one or two), and whether the ordinary bot stumbles on it (too easy). `--record` writes the shortest way into an empty `solution`; `PuzzlesTest` plays every recorded solution and fails if one stops working after a card or rule change.
+- `/holdfast/puzzles` lists them with a puzzle of the day (`PuzzleBook::daily`); the match panel shows the goal, a hint, Try again and Next. `e2e/scenarios/puzzles.mjs` solves and fails one.
+
 ## Review and checks
 
 - **PR review**: `.claude/skills/pr-review/SKILL.md` is the checklist (Laravel, Inertia, Reverb, visual design, game rules); ask for "a PR review" and it is used. It starts by running the gates below.

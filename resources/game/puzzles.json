@@ -1,0 +1,513 @@
+[
+    {
+        "id": "long-shot",
+        "title": "Long shot",
+        "difficulty": 1,
+        "goal": {
+            "kind": "defeat"
+        },
+        "text": "The Shade is hurt and out in the open. Bring it down before your turn ends.",
+        "hint": "The Mountain is in the way. Find an angle, then pick the shots that add up.",
+        "board": {
+            "radius": 3,
+            "terrain": {
+                "0,0": "mountain",
+                "1,-1": "forest"
+            },
+            "walls": []
+        },
+        "you": {
+            "champion": "marksman",
+            "coach": "commander",
+            "sponsor": "ironclad-industries",
+            "hex": "0,3",
+            "energy": 3,
+            "hand": ["snap-shot", "aimed-shot", "sprint"]
+        },
+        "them": {
+            "champion": "shade",
+            "coach": "saboteur",
+            "sponsor": "helix-dynamics",
+            "hex": "0,-1",
+            "health": 5
+        },
+        "solution": [
+            {
+                "type": "move",
+                "to": "2,0"
+            },
+            {
+                "type": "play_card",
+                "card": "aimed-shot",
+                "target_player": 2
+            },
+            {
+                "type": "play_card",
+                "card": "signature",
+                "target_player": 2
+            }
+        ]
+    },
+    {
+        "id": "into-the-rock",
+        "title": "Into the rock",
+        "difficulty": 1,
+        "goal": {
+            "kind": "defeat"
+        },
+        "text": "The Bounty Hunter has its back to a Mountain. Finish it.",
+        "hint": "A shove into something solid hurts more than the blow.",
+        "board": {
+            "radius": 3,
+            "terrain": {
+                "0,-2": "mountain",
+                "-2,0": "forest"
+            },
+            "walls": []
+        },
+        "you": {
+            "champion": "warden",
+            "coach": "commander",
+            "sponsor": "ironclad-industries",
+            "hex": "0,2",
+            "energy": 4,
+            "hand": ["ram", "shield-bash", "bulwark"]
+        },
+        "them": {
+            "champion": "marksman",
+            "coach": "saboteur",
+            "sponsor": "helix-dynamics",
+            "hex": "0,-1",
+            "health": 10
+        },
+        "solution": [
+            {
+                "type": "play_card",
+                "card": "ram",
+                "target_player": 2
+            },
+            {
+                "type": "play_card",
+                "card": "shield-bash",
+                "target_player": 2
+            }
+        ]
+    },
+    {
+        "id": "land-grab",
+        "title": "Land grab",
+        "difficulty": 1,
+        "goal": {
+            "kind": "tiles",
+            "count": 9
+        },
+        "text": "The Rootwarden is far off and you have open ground ahead. Take as much of it as one turn allows.",
+        "hint": "Ram claims every tile it crosses.",
+        "board": {
+            "radius": 3,
+            "terrain": {
+                "1,0": "mountain"
+            },
+            "walls": []
+        },
+        "you": {
+            "champion": "warden",
+            "coach": "commander",
+            "sponsor": "ironclad-industries",
+            "hex": "0,3",
+            "energy": 4,
+            "hand": ["ram", "hold-the-line", "bulwark"],
+            "owned": ["0,3"]
+        },
+        "them": {
+            "champion": "rootwarden",
+            "coach": "saboteur",
+            "sponsor": "helix-dynamics",
+            "hex": "0,-1",
+            "health": 9,
+            "owned": ["0,-1", "0,-2"]
+        },
+        "solution": [
+            {
+                "type": "move",
+                "to": "0,2"
+            },
+            {
+                "type": "play_card",
+                "card": "ram",
+                "target_player": 2
+            },
+            {
+                "type": "play_card",
+                "card": "hold-the-line"
+            }
+        ]
+    },
+    {
+        "id": "root-network",
+        "title": "Root network",
+        "difficulty": 1,
+        "goal": {
+            "kind": "tiles",
+            "count": 10
+        },
+        "text": "Open ground all around, and only 3 Energy to spread across it.",
+        "hint": "Splice pays for itself.",
+        "board": {
+            "radius": 3,
+            "terrain": [],
+            "walls": []
+        },
+        "you": {
+            "champion": "rootwarden",
+            "coach": "commander",
+            "sponsor": "ironclad-industries",
+            "hex": "0,0",
+            "energy": 3,
+            "hand": ["splice", "substation", "seize-ground", "overgrowth"],
+            "owned": ["0,0", "0,1"]
+        },
+        "them": {
+            "champion": "warden",
+            "coach": "saboteur",
+            "sponsor": "helix-dynamics",
+            "hex": "2,-3",
+            "owned": ["2,-3"]
+        },
+        "solution": [
+            {
+                "type": "play_card",
+                "card": "splice",
+                "target_hex": "-2,0"
+            },
+            {
+                "type": "play_card",
+                "card": "substation"
+            },
+            {
+                "type": "move",
+                "to": "3,0"
+            }
+        ]
+    },
+    {
+        "id": "clipped",
+        "title": "Clipped wings",
+        "difficulty": 2,
+        "goal": {
+            "kind": "defeat"
+        },
+        "text": "Defeat the Shade before it slips away.",
+        "hint": "Push it into something.",
+        "board": {
+            "radius": 3,
+            "terrain": {
+                "2,-2": "mountain"
+            },
+            "walls": ["0,-1|1,-2"]
+        },
+        "you": {
+            "champion": "aeronaut",
+            "coach": "commander",
+            "sponsor": "ironclad-industries",
+            "hex": "-1,3",
+            "energy": 3,
+            "hand": ["wing-clip", "strafing-run", "afterburner"]
+        },
+        "them": {
+            "champion": "shade",
+            "coach": "saboteur",
+            "sponsor": "helix-dynamics",
+            "hex": "1,-1",
+            "health": 7
+        },
+        "solution": [
+            {
+                "type": "move",
+                "to": "-1,1"
+            },
+            {
+                "type": "play_card",
+                "card": "wing-clip",
+                "target_player": 2
+            },
+            {
+                "type": "play_card",
+                "card": "signature",
+                "target_player": 2
+            }
+        ]
+    },
+    {
+        "id": "gravity-well",
+        "title": "Gravity well",
+        "difficulty": 2,
+        "goal": {
+            "kind": "defeat"
+        },
+        "text": "The Aeronaut has 9 Health and you have 4 Energy. Three of your cards would do it, if you could pay for them.",
+        "hint": "One card can pay for the others.",
+        "board": {
+            "radius": 3,
+            "terrain": {
+                "-1,1": "mountain"
+            },
+            "walls": ["0,1|1,1", "1,0|1,1"]
+        },
+        "you": {
+            "champion": "graviton",
+            "coach": "commander",
+            "sponsor": "ironclad-industries",
+            "hex": "0,2",
+            "energy": 4,
+            "hand": ["riptide", "repulsor", "energy-strike"]
+        },
+        "them": {
+            "champion": "aeronaut",
+            "coach": "saboteur",
+            "sponsor": "helix-dynamics",
+            "hex": "0,-2",
+            "health": 9
+        },
+        "solution": [
+            {
+                "type": "pitch",
+                "card": "riptide"
+            },
+            {
+                "type": "move",
+                "to": "0,0"
+            },
+            {
+                "type": "play_card",
+                "card": "repulsor",
+                "target_player": 2
+            },
+            {
+                "type": "play_card",
+                "card": "signature",
+                "target_player": 2
+            },
+            {
+                "type": "play_card",
+                "card": "energy-strike",
+                "target_player": 2
+            }
+        ]
+    },
+    {
+        "id": "behind-the-wall",
+        "title": "Behind the wall",
+        "difficulty": 2,
+        "goal": {
+            "kind": "defeat"
+        },
+        "text": "The Graviton thinks the wall keeps it safe. Defeat it.",
+        "hint": "Walking is not the only way across.",
+        "board": {
+            "radius": 3,
+            "terrain": [],
+            "walls": ["0,-2|1,-2", "0,-2|0,-1", "0,-2|-1,-1", "1,-3|1,-2", "-1,-2|-1,-1", "-1,-2|-2,-1"]
+        },
+        "you": {
+            "champion": "shade",
+            "coach": "commander",
+            "sponsor": "ironclad-industries",
+            "hex": "0,2",
+            "energy": 6,
+            "hand": ["shadowstep", "backstab", "cutthroat", "sprint"]
+        },
+        "them": {
+            "champion": "graviton",
+            "coach": "saboteur",
+            "sponsor": "helix-dynamics",
+            "hex": "0,-2",
+            "health": 5
+        },
+        "solution": [
+            {
+                "type": "play_card",
+                "card": "shadowstep",
+                "target_hex": "-1,1"
+            },
+            {
+                "type": "play_card",
+                "card": "sprint"
+            },
+            {
+                "type": "move",
+                "to": "1,-3"
+            },
+            {
+                "type": "play_card",
+                "card": "backstab",
+                "target_player": 2
+            },
+            {
+                "type": "play_card",
+                "card": "signature",
+                "target_player": 2
+            }
+        ]
+    },
+    {
+        "id": "swarm-strike",
+        "title": "Swarm strike",
+        "difficulty": 2,
+        "goal": {
+            "kind": "defeat"
+        },
+        "text": "The Revenant is walled in, with one way through. Defeat it.",
+        "hint": "A drone can be spent as well as sent.",
+        "board": {
+            "radius": 3,
+            "terrain": [],
+            "walls": ["0,-2|1,-2", "0,-2|0,-1", "0,-2|-1,-1", "1,-3|1,-2", "-1,-2|-1,-1", "-1,-2|-2,-1"]
+        },
+        "you": {
+            "champion": "swarmkeeper",
+            "coach": "commander",
+            "sponsor": "ironclad-industries",
+            "hex": "2,-1",
+            "energy": 4,
+            "hand": ["launch-drone", "kamikaze", "sting", "seize-ground"]
+        },
+        "them": {
+            "champion": "revenant",
+            "coach": "saboteur",
+            "sponsor": "helix-dynamics",
+            "hex": "0,-2",
+            "health": 5
+        },
+        "solution": [
+            {
+                "type": "play_card",
+                "card": "launch-drone",
+                "target_hex": "0,-1"
+            },
+            {
+                "type": "play_card",
+                "card": "kamikaze",
+                "target_hex": "0,-1"
+            },
+            {
+                "type": "move",
+                "to": "1,-3"
+            },
+            {
+                "type": "play_card",
+                "card": "sting",
+                "target_player": 2
+            }
+        ]
+    },
+    {
+        "id": "down-the-roots",
+        "title": "Down the roots",
+        "difficulty": 3,
+        "goal": {
+            "kind": "defeat"
+        },
+        "text": "The Bounty Hunter is far away. Your roots are not. Defeat it.",
+        "hint": "Your attacks travel along connected ground you own; grow the line first.",
+        "board": {
+            "radius": 3,
+            "terrain": [],
+            "walls": []
+        },
+        "you": {
+            "champion": "rootwarden",
+            "coach": "commander",
+            "sponsor": "ironclad-industries",
+            "hex": "0,3",
+            "energy": 4,
+            "hand": ["splice", "seize-ground", "cut-them-off", "feedback"],
+            "owned": ["0,3", "0,2", "0,1"]
+        },
+        "them": {
+            "champion": "marksman",
+            "coach": "saboteur",
+            "sponsor": "helix-dynamics",
+            "hex": "1,-2",
+            "health": 3
+        },
+        "solution": [
+            {
+                "type": "play_card",
+                "card": "splice",
+                "target_hex": "-2,3"
+            },
+            {
+                "type": "move",
+                "to": "1,0"
+            },
+            {
+                "type": "play_card",
+                "card": "seize-ground",
+                "target_hex": "1,-1"
+            },
+            {
+                "type": "play_card",
+                "card": "signature",
+                "target_player": 2
+            }
+        ]
+    },
+    {
+        "id": "last-word",
+        "title": "The last word",
+        "difficulty": 3,
+        "goal": {
+            "kind": "defeat"
+        },
+        "text": "Two Energy, four cards and a Juggernaut on 6 Health. Make them count.",
+        "hint": "Every card you will not play is Energy for one you will.",
+        "board": {
+            "radius": 3,
+            "terrain": {
+                "0,0": "mountain"
+            },
+            "walls": []
+        },
+        "you": {
+            "champion": "revenant",
+            "coach": "commander",
+            "sponsor": "ironclad-industries",
+            "hex": "0,2",
+            "energy": 2,
+            "hand": ["energy-strike", "haunt", "second-wind", "death-rattle"]
+        },
+        "them": {
+            "champion": "warden",
+            "coach": "saboteur",
+            "sponsor": "helix-dynamics",
+            "hex": "1,-1",
+            "health": 6
+        },
+        "solution": [
+            {
+                "type": "play_card",
+                "card": "haunt",
+                "target_player": 2
+            },
+            {
+                "type": "pitch",
+                "card": "death-rattle"
+            },
+            {
+                "type": "move",
+                "to": "1,0"
+            },
+            {
+                "type": "play_card",
+                "card": "energy-strike",
+                "target_player": 2
+            },
+            {
+                "type": "play_card",
+                "card": "signature",
+                "target_player": 2
+            }
+        ]
+    }
+]

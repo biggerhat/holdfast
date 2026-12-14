@@ -111,6 +111,11 @@ const steps = [
                         class="rounded-sm border border-slate-700 px-6 py-3 text-lg uppercase tracking-wide text-slate-200 hover:bg-slate-800"
                         data-testid="home-expedition"
                         >Expedition (a run)</Link
+
+                        :href="route('puzzles.index')"
+                        class="rounded-sm border border-slate-700 px-6 py-3 text-lg uppercase tracking-wide text-slate-200 hover:bg-slate-800"
+                        data-testid="home-puzzles"
+                        >Puzzles</Link
                     >
                     <Link
                         :href="route('rules')"
