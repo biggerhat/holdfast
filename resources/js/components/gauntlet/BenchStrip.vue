@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
-import { starText, TIER_BORDER, TIER_TEXT } from '@/lib/gauntlet';
+import { unitPortrait } from '@/lib/art';
+import { STAR_LABEL, STAR_TEXT, starText, TIER_BORDER, TIER_TEXT } from '@/lib/gauntlet';
 import type { RunState, Spot, UnitInfo } from '@/types/gauntlet';
+/** The bench as a row of portraits, each with its star level on a badge in the corner (bronze, silver, gold). */
 const props = defineProps<{ run: RunState; units: Record<string, UnitInfo>; selected: Spot | null }>();
 const emit = defineEmits<{ bench: [i: number]; quick: [i: number] }>();
 const name = (id: string) => props.units[id]?.name ?? id;
@@ -15,13 +17,14 @@ const name = (id: string) => props.units[id]?.name ?? id;
                 v-for="(held, i) in run.bench"
                 :key="i"
                 type="button"
-                class="flex h-[4.5rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-md border px-1 text-center text-[11px] leading-tight"
+                class="relative aspect-[6/7] min-w-0 overflow-hidden rounded-md border-2 text-center text-[11px] leading-tight"
                 :class="[
                     selected?.zone === 'bench' && selected.ref === i
-                        ? 'border-white bg-slate-800'
+                        ? 'border-white ring-2 ring-white'
                         : held
-                          ? `${TIER_BORDER[units[held.unit].tier]} bg-slate-900 hover:bg-slate-800`
+                          ? `${TIER_BORDER[units[held.unit].tier]} hover:brightness-125`
                           : 'border-dashed border-slate-700 text-slate-300',
+                    held ? 'bg-slate-900' : '',
                 ]"
                 :aria-label="held ? `${name(held.unit)}, ${held.star} star, bench slot ${i + 1}` : `Empty bench slot ${i + 1}`"
                 :data-bench="i"
@@ -29,9 +32,32 @@ const name = (id: string) => props.units[id]?.name ?? id;
                 @dblclick="emit('quick', i)"
             >
                 <template v-if="held">
-                    <UnitIcon :id="held.unit" :size="20" :class="TIER_TEXT[units[held.unit].tier]" />
-                    <span class="w-full truncate text-slate-100" :title="name(held.unit)">{{ name(held.unit) }}</span>
-                    <span class="h-3 text-amber-300">{{ starText(held.star) }}</span>
+                    <img
+                        v-if="unitPortrait(held.unit)"
+                        :src="unitPortrait(held.unit)"
+                        alt=""
+                        draggable="false"
+                        class="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                    />
+                    <UnitIcon
+                        v-else
+                        :id="held.unit"
+                        :size="26"
+                        class="absolute left-1/2 top-1/3 -translate-x-1/2 -translate-y-1/2"
+                        :class="TIER_TEXT[units[held.unit].tier]"
+                    />
+                    <span
+                        class="pointer-events-none absolute left-0.5 top-0.5 rounded-sm bg-slate-950/90 px-1 text-xs font-bold leading-4"
+                        :class="STAR_TEXT[held.star]"
+                        :title="`${held.star} star (${STAR_LABEL[held.star]})`"
+                        data-testid="bench-stars"
+                        >{{ starText(held.star) }}</span
+                    >
+                    <span
+                        class="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-slate-950/85 px-0.5 py-0.5 text-slate-100"
+                        :title="name(held.unit)"
+                        >{{ name(held.unit) }}</span
+                    >
                 </template>
             </button>
         </div>

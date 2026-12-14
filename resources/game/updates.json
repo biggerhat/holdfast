@@ -29,6 +29,34 @@
                 "text": "Units turn on the board: they walk facing the way they go, and stand facing the way they last moved or struck, instead of always showing their side."
             },
             {
+                "tag": "Art",
+                "text": "Champions turn too: on the card duel's board they walk facing the way they go and stand facing the way they last moved or struck."
+            },
+            {
+                "tag": "Screen",
+                "text": "A beast's own tile is outlined in its side's colour, so you can see where it stands when it overhangs its neighbours."
+            },
+            {
+                "tag": "Balance",
+                "text": "Gravimetrist's Fusion now works on units up to tier 2 (was tier 3): it won about 10 points more often than any other Coach."
+            },
+            {
+                "tag": "Screen",
+                "text": "Units on the Gauntlet board stand in the right order: the one lower on the screen is in front, and health bars and stars are drawn over every figure, so a big unit no longer hides the one behind it."
+            },
+            {
+                "tag": "Screen",
+                "text": "A trait tracker sits right under the board: each trait's icon, its count against the next step and marks for what your bench would add, coloured bronze, silver or gold by the step reached. Tap one for what it gives."
+            },
+            {
+                "tag": "Screen",
+                "text": "Stars are easy to read: every unit on the board shows its stars above it, and the bench shows each unit's portrait with its stars in the corner, in bronze, silver or gold."
+            },
+            {
+                "tag": "Screen",
+                "text": "The shop opens with the round's spoils: the items a beaten boss or a knocked-out rival dropped, what each does, and anything sold because your stash was full."
+            },
+            {
                 "tag": "Screen",
                 "text": "The Units page filters by any trait, and lists the bosses' beasts."
             }

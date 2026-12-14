@@ -165,7 +165,9 @@ final class RunView
     /**
      * Each trait on the board: how many distinct units carry it, the tier reached and the count that reaches the next.
      *
-     * @return list<array{id: string, count: int, reached: int, next: ?int}>
+     * `bench` is how many more the bench would add if it were fielded (units the board does not already count).
+     *
+     * @return list<array{id: string, count: int, reached: int, next: ?int, bench: int}>
      */
     private function traits(RunEngine $run): array
     {
@@ -175,6 +177,18 @@ final class RunView
                 $units[$trait][UnitRegistry::countKey($trait, $hex, $held['unit'])] = true;
             }
         }
+        $bench = [];
+        foreach ($run->bench as $slot => $held) {
+            if ($held === null) {
+                continue;
+            }
+            foreach ($this->registry->traitsFor($held['unit'], $held['star']) as $trait) {
+                $key = UnitRegistry::countKey($trait, "bench-{$slot}", $held['unit']);
+                if (! isset($units[$trait][$key])) {
+                    $bench[$trait][$key] = true;
+                }
+            }
+        }
         $extra = [];
         foreach ($run->bonusFor() as $key => $amount) {
             if (str_starts_with($key, UnitRegistry::COUNTS)) {
@@ -182,8 +196,8 @@ final class RunView
             }
         }
         $out = [];
-        foreach ($units as $id => $ids) {
-            $count = count($ids) + ($extra[$id] ?? 0);
+        foreach (array_keys($units + $bench) as $id) {
+            $count = count($units[$id] ?? []) + ($extra[$id] ?? 0);
             $reached = 0;
             $next = null;
             foreach ($this->registry->trait($id)['tiers'] as $i => $tier) {
@@ -193,7 +207,7 @@ final class RunView
                     $next = $tier['count'];
                 }
             }
-            $out[] = ['id' => $id, 'count' => $count, 'reached' => $reached, 'next' => $next];
+            $out[] = ['id' => $id, 'count' => $count, 'reached' => $reached, 'next' => $next, 'bench' => count($bench[$id] ?? [])];
         }
         usort($out, fn (array $a, array $b) => [$b['reached'], $b['count'], $a['id']] <=> [$a['reached'], $a['count'], $b['id']]);
 

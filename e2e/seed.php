@@ -31,6 +31,8 @@ if ($scenario === 'gauntlet-stash') {
     $game = Game::where('uuid', $uuid)->firstOrFail();
     $state = $game->state;
     $state['stash'][] = 'plasma-blade';
+    // as if a boss had just dropped it: the shop shows it as spoils
+    $state['loot'][] = ['from' => 'Ironhide', 'items' => ['plasma-blade'], 'sold' => []];
     $game->update(['state' => $state, 'version' => $game->version + 1]);
     echo "seeded {$scenario}\n";
     exit(0);

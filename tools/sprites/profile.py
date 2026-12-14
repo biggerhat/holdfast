@@ -26,8 +26,8 @@ BG = '#070d18'
 # per Champion: (ortho scale, extra height above the head joint, facing in degrees)
 FRAMING = {'warden': (1.3, 0.04, 16), 'graviton': (0.95, 0.06, 20), 'revenant': (0.85, 0.06, 20), 'rootwarden': (0.95, 0.12, 20), 'shade': (1.0, 0.1, 20)}
 DEFAULT = (0.8, 0.06, 20)
-# per unit, where the default bust does not suit: (ortho scale or None for the default, extra height, facing)
-UNIT_FRAMING = {}
+# slim figures framed from the top, as a bust: the share of their height kept in the picture
+UNIT_CROP = {'wraith': 0.6}
 # weapons held across the face are left out of the picture (the joint they hang from)
 HIDE = {'marksman': 'gun', 'revenant': 'weapon', 'rootwarden': 'staff'}
 
@@ -96,6 +96,13 @@ def fit(cam, s, cid, margin=0.9):
     old = cam.data.ortho_scale
     new = old * max(h_px / (H * margin), w_px / (W * margin))
     per_px = old / max(W, H)                     # world units a pixel covers before the zoom
+    crop = UNIT_CROP.get(cid)
+    if crop:
+        # a slim figure without a bust: frame only the top `crop` of it (head and shoulders), the rest below the frame
+        top = rows.max() + 1
+        keep = h_px * crop
+        new = old * max(keep / (H * margin), w_px / (W * margin))
+        cy = top - (H * new / old) / 2 * 0.88
     # a shift of 1 moves the view by the ortho scale (the larger side of the frame)
     cam.data.shift_x = (cx - W / 2) * per_px / new
     cam.data.shift_y = (cy - H / 2) * per_px / new
@@ -117,7 +124,7 @@ for cid in ids:
     bpy.data.collections['stage'].objects.link(ro)
 
     rig, frame = ROSTER[cid]()
-    scale, above, facing = FRAMING.get(cid, DEFAULT) if not args.units else UNIT_FRAMING.get(cid, (None, 0.06, 20))
+    scale, above, facing = FRAMING.get(cid, DEFAULT) if not args.units else (None, 0.06, 20)
     rig.rest['root'] = (0, 0, math.radians(facing))
     if cid in HIDE:
         rig.ik_default = 0          # no weapon for the support hand to hold

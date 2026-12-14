@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    AIMS,
     droneArt,
     droneGlow,
     nearestAim,
@@ -160,6 +161,7 @@ watch(
                         const dx = at.x - origin.x;
                         if (dx !== 0) facing[striker.seat] = dx > 0 ? 1 : -1;
                         const aim = nearestAim((Math.atan2(at.y - origin.y, Math.abs(dx)) * 180) / Math.PI);
+                        heading[striker.seat] = AIMS[aim];
                         act(striker.seat, 'attack', undefined, `attack-${aim}`);
                     }
                 }
@@ -233,6 +235,13 @@ const FPS = 10;
 const tick = ref(0);
 const motion = reactive<Record<number, { action: SpriteAction; sheet: SpriteSheet; start: number; until: number }>>({});
 const facing = reactive<Record<number, 1 | -1>>({});
+/** The screen angle a Champion looks along (degrees, y down, as if facing right; `facing` mirrors it): the way it last
+ * stepped or struck, at first towards the middle. Idle and walk use the turned sheet nearest it when the sprite has them. */
+const heading = reactive<Record<number, number>>({});
+const angleOf = (dx: number, dy: number) => (Math.atan2(dy, Math.abs(dx)) * 180) / Math.PI;
+function loopSheet(seat: number, action: 'idle' | 'move'): SpriteSheet {
+    return sprite(seat)?.turned.includes(action) ? `${action}-${nearestAim(heading[seat] ?? 0)}` : action;
+}
 function act(
     seat: number,
     action: SpriteAction,
@@ -246,20 +255,25 @@ function act(
 }
 function spriteFrame(seat: number): { sheet: SpriteSheet; frame: number } {
     const m = motion[seat];
-    if (!m || m.until <= Date.now() || reducedMotion) return { sheet: 'idle', frame: reducedMotion ? 0 : tick.value % SPRITE_FRAMES.idle };
+    if (!m || m.until <= Date.now() || reducedMotion)
+        return { sheet: loopSheet(seat, 'idle'), frame: reducedMotion ? 0 : tick.value % SPRITE_FRAMES.idle };
     const n = SPRITE_FRAMES[m.action];
     const t = tick.value - m.start;
-    return { sheet: m.sheet, frame: m.action === 'move' ? t % n : Math.min(t, n - 1) };
+    if (m.action === 'move') return { sheet: loopSheet(seat, 'move'), frame: t % n };
+    return { sheet: m.sheet, frame: Math.min(t, n - 1) };
 }
-// turn towards the way a Champion moves; a new one faces the middle of the board
-const lastX: Record<number, number> = {};
+// turn towards the way a Champion moves (each step of a walk); a new one faces the middle of the board
+const lastAt: Record<number, { x: number; y: number }> = {};
 watch(
-    () => champions.value.map((c) => `${c.seat}:${c.x}`).join('|'),
+    () => champions.value.map((c) => `${c.seat}:${c.x}:${c.y}`).join('|'),
     () => {
         for (const c of champions.value) {
-            const dx = lastX[c.seat] === undefined ? -c.x : c.x - lastX[c.seat];
-            if (dx !== 0 && (lastX[c.seat] !== undefined || facing[c.seat] === undefined)) facing[c.seat] = dx > 0 ? 1 : -1;
-            lastX[c.seat] = c.x;
+            const last = lastAt[c.seat];
+            const dx = last === undefined ? -c.x : c.x - last.x;
+            const dy = last === undefined ? -c.y : c.y - last.y;
+            if (dx !== 0 && (last !== undefined || facing[c.seat] === undefined)) facing[c.seat] = dx > 0 ? 1 : -1;
+            if ((dx !== 0 || dy !== 0) && (last !== undefined || heading[c.seat] === undefined)) heading[c.seat] = angleOf(dx, dy);
+            lastAt[c.seat] = { x: c.x, y: c.y };
         }
     },
     { immediate: true },
@@ -635,7 +649,7 @@ const healthColour = (ratio: number): string => (ratio > 0.5 ? '#4ade80' : ratio
                             overflow="hidden"
                         >
                             <image
-                                :href="sprite(ch.seat)!.sheets[f.sheet]"
+                                :href="sprite(ch.seat)!.sheets[f.sheet]!"
                                 x="0"
                                 y="0"
                                 :width="sheetFrames(f.sheet)"

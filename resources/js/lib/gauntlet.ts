@@ -92,3 +92,19 @@ export const ROLE_LABEL: Record<string, string> = {
 };
 
 export const starText = (n: number): string => '★'.repeat(n);
+
+/** Star levels in the autobattler convention: bronze, silver, gold (SVG fills and text classes). */
+export const STAR_FILL: Record<number, string> = { 1: '#d9a273', 2: '#e2e8f0', 3: '#fbbf24' };
+export const STAR_TEXT: Record<number, string> = { 1: 'text-[#d9a273]', 2: 'text-slate-100', 3: 'text-amber-300' };
+export const STAR_LABEL: Record<number, string> = { 1: 'bronze', 2: 'silver', 3: 'gold' };
+
+export type TraitLevel = 'none' | 'bronze' | 'silver' | 'gold';
+/** How far a trait has come: nothing yet, its first step, a middle one, or its last (gold). */
+export const traitLevel = (reached: number, steps: number): TraitLevel =>
+    reached === 0 ? 'none' : reached >= steps ? 'gold' : reached === 1 ? 'bronze' : 'silver';
+export const TRAIT_LEVEL_CLASS: Record<TraitLevel, string> = {
+    none: 'border-slate-600 bg-slate-900 text-slate-300',
+    bronze: 'border-[#d9a273] bg-[#3a2616] text-[#f0c49c]',
+    silver: 'border-slate-200 bg-slate-700 text-white',
+    gold: 'border-amber-300 bg-amber-900/70 text-amber-100',
+};

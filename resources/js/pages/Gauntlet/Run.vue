@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TraitStrip from '@/components/gauntlet/TraitStrip.vue';
 import BenchStrip from '@/components/gauntlet/BenchStrip.vue';
 import ItemTray from '@/components/gauntlet/ItemTray.vue';
 import EventDialog from '@/components/gauntlet/EventDialog.vue';
@@ -481,6 +482,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                             @hex="onHex"
                         />
                     </div>
+                    <TraitStrip :run="run" :trait-info="traitInfo" />
                     <p v-if="stage === 'off' && !fighting" class="flex flex-wrap items-center gap-x-4 text-xs text-slate-400" aria-hidden="true">
                         <span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-cyan-400/60" />Your side (lower half)</span>
                         <span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-rose-400/60" />Their side (upper half)</span>

@@ -128,9 +128,9 @@
         {
             "id": "gravimetrist",
             "name": "Gravimetrist",
-            "text": "Fusion: two copies of a unit up to tier 3 are enough to make it 2-star (the pool gives the third).",
+            "text": "Fusion: two copies of a unit up to tier 2 are enough to make it 2-star (the pool gives the third).",
             "effects": {
-                "fusion": 3
+                "fusion": 2
             }
         },
         {
