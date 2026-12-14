@@ -203,19 +203,41 @@ onBeforeUnmount(() => {
     clearTimeout(autoPass);
 });
 
+// The action in flight, and the version it was sent from. Its own reply (a redirect, then the page) often lands after
+// the live refresh that already shows its result: once a newer version is on screen the controls are free again, and
+// the late reply must not clear a card picked since.
+let inFlight: { version: number } | null = null;
+watch(
+    () => props.game.version,
+    (v) => {
+        if (inFlight && v > inFlight.version) {
+            inFlight = null;
+            busy.value = false;
+        }
+    },
+);
+
 function send(payload: Record<string, any>) {
     if (busy.value) return;
     busy.value = true;
+    const mine = { version: props.game.version };
+    inFlight = mine;
+    const done = () => {
+        if (inFlight !== mine) return;
+        inFlight = null;
+        busy.value = false;
+    };
     router.post(route('games.actions', { game: props.game.uuid }), payload, {
         preserveScroll: true,
         preserveState: true,
         onSuccess: () => {
+            if (inFlight !== mine) return;
             path.value = [];
             selected.value = null;
         },
         // Inertia 3 skips onFinish for a visit another visit cancelled (a live refresh), so both clear the flag
-        onFinish: () => (busy.value = false),
-        onCancel: () => (busy.value = false),
+        onFinish: done,
+        onCancel: done,
     });
 }
 
