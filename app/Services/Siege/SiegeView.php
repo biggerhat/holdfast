@@ -46,7 +46,7 @@ final class SiegeView
                 'wave' => $e->wave + 1,
                 'lanes' => $next['lanes'],
                 'boss' => collect($next['enemies'])->firstWhere('boss', true)['name'] ?? null,
-                'groups' => collect($next['enemies'])->groupBy('unit')->map(fn ($g) => ['unit' => $g[0]['unit'], 'name' => $g[0]['name'], 'tier' => $g[0]['tier'], 'boss' => $g[0]['boss'], 'count' => count($g)])->values()->all(),
+                'groups' => collect($next['enemies'])->groupBy('unit')->map(fn ($g) => ['unit' => $g[0]['unit'], 'name' => $g[0]['name'], 'tier' => $g[0]['tier'], 'boss' => $g[0]['boss'], 'count' => count($g), 'kind' => $g[0]['kind'] ?? 'walk', 'perk' => $g[0]['perk'] ?? null])->values()->all(),
                 'paths' => array_map(fn (int $lane) => $paths[$lane], $next['lanes']),
             ],
             'last' => $e->last,

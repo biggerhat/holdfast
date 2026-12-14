@@ -34,10 +34,10 @@
         },
         "barricade": {
             "name": "Barricade",
-            "text": "Blocks its tile, so the enemy walks around it. The way to the core must stay open.",
+            "text": "Blocks its tile, so the enemy walks around it. The way to the core must stay open. Fliers go over it and siege units break it down.",
             "levels": [
                 {
-                    "cost": 2
+                    "cost": 3
                 }
             ]
         },
@@ -129,5 +129,37 @@
         }
     },
     "hp_growth_pct": 16,
-    "boss_hp_pct": 150
+    "boss_hp_pct": 150,
+    "break_ticks": 20,
+    "heal_every": 20,
+    "heal_pct": 12,
+    "rally_pct": 30,
+    "extra_every": 4,
+    "extras": {
+        "field-medic": {
+            "name": "Field Medic",
+            "tier": 2,
+            "from_wave": 6,
+            "perk": "heal",
+            "text": "Mends the enemies around it every couple of seconds.",
+            "stats": {
+                "hp": 520,
+                "armor": 0,
+                "move_interval": 8
+            }
+        },
+        "standard-bearer": {
+            "name": "Standard Bearer",
+            "tier": 3,
+            "from_wave": 10,
+            "perk": "rally",
+            "text": "Enemies beside it walk faster.",
+            "stats": {
+                "hp": 820,
+                "armor": 12,
+                "move_interval": 9
+            }
+        }
+    },
+    "special_enemies": true
 }

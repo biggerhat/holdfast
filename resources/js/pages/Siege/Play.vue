@@ -1,4 +1,12 @@
 <script setup lang="ts">
+/** what makes an enemy different, as the next-wave list says it */
+const TRAIT: Record<string, string> = { fly: 'flies', break: 'breaks barricades', heal: 'mends', rally: 'rallies' };
+const TRAIT_TEXT: Record<string, string> = {
+    fly: 'Goes over barricades and towers.',
+    break: 'Stops to hammer a barricade down; it stays wrecked.',
+    heal: 'Mends the enemies near it every couple of seconds.',
+    rally: 'Enemies beside it walk faster.',
+};
 import QuitButton from '@/components/game/QuitButton.vue';
 import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
 import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
@@ -218,6 +226,12 @@ const pick = (hex: string) => {
                             :class="g.boss ? 'border-rose-500 text-rose-200' : 'border-slate-700 text-slate-200'"
                         >
                             <UnitIcon :id="g.unit" :size="16" /> {{ g.count }}× {{ g.name }}
+                            <span
+                                v-if="TRAIT[g.kind] ?? TRAIT[g.perk ?? '']"
+                                class="text-xs text-amber-200"
+                                :title="TRAIT_TEXT[g.kind] ?? TRAIT_TEXT[g.perk ?? '']"
+                                >· {{ TRAIT[g.kind] ?? TRAIT[g.perk ?? ''] }}</span
+                            >
                         </li>
                     </ul>
                 </section>
@@ -314,8 +328,9 @@ const pick = (hex: string) => {
                     <p class="mt-1">
                         The enemy comes in at the red corners and walks the shortest way to the Reactor Core; Forest takes twice as long to cross.
                         Each one that gets through costs lives (more for the strong ones and bosses). Towers and your Champion shoot the enemy nearest
-                        the core. Block tiles to make the way in longer, but never close it. Defeated enemies pay gold, and so does every wave you
-                        hold.
+                        the core. Barricades make the way in longer, but never close it, and not everyone walks round them: fliers go over, siege
+                        units hammer a barricade down (it stays wrecked), Field Medics mend the enemy near them and Standard Bearers hurry it along.
+                        Defeated enemies pay gold, and so does every wave you hold.
                     </p>
                 </details>
             </aside>

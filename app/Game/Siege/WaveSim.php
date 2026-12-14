@@ -20,12 +20,31 @@ final class WaveSim
      * @param  array<string, true>  $blocked  tiles taken by structures and the Champion
      * @param  list<array{hex: string, damage: int, range: int, every: int, perk: ?string, champion: bool}>  $defenders
      * @param  array<string, int>  $mines  tile => damage
-     * @param  list<array{id: int, unit: string, name: string, tier: int, hp: int, armor: int, move: int, lane: int, boss: bool, bounty: int}>  $enemies
-     * @return array{leaked: int, lives_lost: int, bounty: int, kills: int, reaped: int, ticks: int, enemies: list<array<string, mixed>>, shots: list<array{0: int, 1: string, 2: int, 3: int}>, mines: list<array{0: int, 1: string, 2: int}>}
+     * @param  list<array{id: int, unit: string, name: string, tier: int, hp: int, armor: int, move: int, lane: int, boss: bool, bounty: int, kind?: string, perk?: ?string}>  $enemies
+     * @param  array<string, true>  $barricades  the tiles in `$blocked` that are barricades: what a siege unit can break down
+     * @param  array{break_ticks?: int, heal_every?: int, heal_pct?: int, rally_pct?: int}  $tuning
+     * @return array{leaked: int, lives_lost: int, bounty: int, kills: int, reaped: int, ticks: int, enemies: list<array<string, mixed>>, shots: list<array{0: int, 1: string, 2: int, 3: int}>, mines: list<array{0: int, 1: string, 2: int}>, broken: list<array{0: int, 1: string, 2: int}>, heals: list<array{0: int, 1: int, 2: int}>, wrecked: list<string>}
      */
-    public static function run(SiegeMap $map, array $blocked, array $defenders, array $mines, array $enemies, int $spawnEvery, int $reapedBefore = 0): array
+    public static function run(SiegeMap $map, array $blocked, array $defenders, array $mines, array $enemies, int $spawnEvery, int $reapedBefore = 0, array $barricades = [], array $tuning = []): array
     {
-        $dist = $map->distances($blocked);
+        $breakTicks = (int) ($tuning['break_ticks'] ?? 20);
+        $healEvery = (int) ($tuning['heal_every'] ?? 20);
+        $healPct = (int) ($tuning['heal_pct'] ?? 12);
+        $rallyPct = (int) ($tuning['rally_pct'] ?? 30);
+        // three ways in: fliers ignore every structure (walls and Mountains still bound them), siege units go through barricades
+        // (they stop and break one down first), everything else walks the shortest open way
+        $standing = $barricades;
+        $broken = [];
+        $heals = [];
+        $dists = function () use ($map, &$blocked, &$standing): array {
+            return [
+                'walk' => $map->distances($blocked),
+                'fly' => $map->distances([]),
+                'break' => $map->distances(array_diff_key($blocked, $standing)),
+            ];
+        };
+        $paths = $dists();
+        $dist = $paths['walk'];
         $spawns = $map->spawns();
         $core = SiegeMap::core()->key();
         $live = [];   // id => state
@@ -45,19 +64,34 @@ final class WaveSim
             while ($pending !== [] && $pending[0]['id'] * $spawnEvery <= $t) {
                 $e = array_shift($pending);
                 $at = $spawns[$e['lane']];
-                $live[$e['id']] = ['e' => $e, 'hex' => $at, 'hp' => $e['hp'], 'ready' => $t + $e['move']];
-                $out[$e['id']] = ['id' => $e['id'], 'unit' => $e['unit'], 'name' => $e['name'], 'tier' => $e['tier'], 'boss' => $e['boss'], 'hp' => $e['hp'], 'steps' => [[$t, $at->key()]], 'end' => null];
+                $live[$e['id']] = ['e' => $e, 'hex' => $at, 'hp' => $e['hp'], 'ready' => $t + $e['move'], 'smash' => null];
+                $out[$e['id']] = ['id' => $e['id'], 'unit' => $e['unit'], 'name' => $e['name'], 'tier' => $e['tier'], 'boss' => $e['boss'], 'hp' => $e['hp'], 'steps' => [[$t, $at->key()]], 'end' => null, 'kind' => $e['kind'] ?? 'walk', 'perk' => $e['perk'] ?? null];
             }
             // walking
             foreach ($live as $id => &$s) {
                 if ($t < $s['ready']) {
                     continue;
                 }
-                $next = $map->next($s['hex'], $dist);
+                $kind = $s['e']['kind'] ?? 'walk';
+                $next = $map->next($s['hex'], $paths[$kind]);
                 if ($next === null) {
                     $s['ready'] = $t + $s['e']['move'];
 
                     continue;
+                }
+                if ($kind === 'break' && isset($standing[$next->key()])) {
+                    // a barricade in the way: hammer at it, then it is gone for everyone (and the way is shorter)
+                    $s['smash'] ??= $t + $breakTicks;
+                    if ($t < $s['smash']) {
+                        $s['ready'] = $t + 1;
+
+                        continue;
+                    }
+                    unset($standing[$next->key()], $blocked[$next->key()]);
+                    $broken[] = [$t, $next->key(), $id];
+                    $paths = $dists();
+                    $dist = $paths['walk'];
+                    $s['smash'] = null;
                 }
                 $s['hex'] = $next;
                 $out[$id]['steps'][] = [$t, $next->key()];
@@ -75,9 +109,29 @@ final class WaveSim
                     unset($armed[$next->key()]);
                 }
                 $step = $s['e']['move'] * $map->stepCost($next) * (($slowUntil[$id] ?? 0) > $t ? 2 : 1);
+                // a Standard Bearer's neighbours walk faster
+                foreach ($live as $oid => $o) {
+                    if ($oid !== $id && ($o['e']['perk'] ?? null) === 'rally' && $o['hex']->distanceTo($next) <= 2) {
+                        $step = max(1, intdiv($step * (100 - $rallyPct), 100));
+                        break;
+                    }
+                }
                 $s['ready'] = $t + $step;
             }
             unset($s);
+            // mending: a Field Medic heals everyone near it every so often
+            foreach ($live as $id => $m) {
+                if (($m['e']['perk'] ?? null) !== 'heal' || $healEvery <= 0 || ($t + $id) % $healEvery !== 0 || $m['hp'] <= 0) {
+                    continue;
+                }
+                foreach ($live as $oid => &$o) {
+                    if ($oid !== $id && $o['hp'] > 0 && $o['hp'] < $o['e']['hp'] && $o['hex']->distanceTo($m['hex']) <= 2) {
+                        $o['hp'] = min($o['e']['hp'], $o['hp'] + intdiv($o['e']['hp'] * $healPct, 100));
+                        $heals[] = [$t, $oid, $o['hp']];
+                    }
+                }
+                unset($o);
+            }
             // shooting
             foreach ($defenders as $i => $d) {
                 if ($cool[$i] > $t) {
@@ -139,7 +193,7 @@ final class WaveSim
 
         return [
             'leaked' => $leaked, 'lives_lost' => $livesLost, 'bounty' => $bounty, 'kills' => $kills, 'reaped' => $reap ? $reaped : $reapedBefore, 'ticks' => $t,
-            'enemies' => array_values($out), 'shots' => $shots, 'mines' => $blasts,
+            'enemies' => array_values($out), 'shots' => $shots, 'mines' => $blasts, 'broken' => $broken, 'heals' => $heals, 'wrecked' => array_keys(array_diff_key($barricades, $standing)),
         ];
     }
 

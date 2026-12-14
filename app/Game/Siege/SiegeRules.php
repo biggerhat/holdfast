@@ -15,6 +15,12 @@ final class SiegeRules
         return self::$default ??= new self(json_decode((string) file_get_contents(resource_path('game/siege.json')), true, flags: JSON_THROW_ON_ERROR));
     }
 
+    /** The same rules with some numbers changed (for tuning and tests). @param  array<string, mixed>  $changes */
+    public function with(array $changes): self
+    {
+        return new self(array_replace_recursive($this->d, $changes));
+    }
+
     public function radius(): int
     {
         return (int) $this->d['radius'];

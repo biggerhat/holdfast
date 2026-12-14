@@ -50,7 +50,16 @@ const paths = computed(() =>
                   .join(' '),
           ),
 );
-const structures = computed(() => props.siege.structures.map((s) => ({ ...s, c: at(s.hex), art: structureArt(s.kind) })));
+/** barricades broken down so far in the replay: gone from the board from that tick on */
+const brokenNow = computed(() => new Set((props.replay?.broken ?? []).filter((b) => b[0] <= props.tick).map((b) => b[1])));
+const structures = computed(() => {
+    const all = [...props.siege.structures];
+    // the page holds the state after the wave, so the barricades it lost are put back until they break in the replay
+    for (const hex of props.replay?.wrecked ?? []) {
+        if (!all.some((s) => s.hex === hex)) all.push({ hex, kind: 'barricade', level: 1, refund: 1 });
+    }
+    return all.filter((s) => !brokenNow.value.has(s.hex)).map((s) => ({ ...s, c: at(s.hex), art: structureArt(s.kind) }));
+});
 const champ = computed(() => (props.siege.champion_hex ? { c: at(props.siege.champion_hex), art: portraitArt(props.siege.champion.id) } : null));
 
 // the replay: where each walker is at this tick (sliding between tiles), its health, and the shots just fired
@@ -58,10 +67,13 @@ const walkers = computed(() => {
     const w = props.replay;
     if (!w) return [];
     const t = props.tick;
+    // health as of now: every shot and every mending so far, in the order they happened
     const hp = new Map<number, number>();
-    for (const s of w.shots) {
-        if (s[0] > t) break;
-        hp.set(s[2], s[3]);
+    const changes: [number, number, number][] = [...w.shots.map((s) => [s[0], s[2], s[3]] as [number, number, number]), ...(w.heals ?? [])];
+    changes.sort((x, y) => x[0] - y[0]);
+    for (const c of changes) {
+        if (c[0] > t) break;
+        hp.set(c[1], c[2]);
     }
     return w.enemies
         .filter((e) => e.steps[0][0] <= t && (e.end === null || e.end[0] > t))

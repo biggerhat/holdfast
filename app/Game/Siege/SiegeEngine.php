@@ -217,7 +217,17 @@ final class SiegeEngine implements GameEngine
             }
         }
         $before = ['lives' => $this->lives, 'gold' => $this->gold];
-        $r = WaveSim::run($this->map, $this->blocked(), $this->defenders(), $mines, $wave['enemies'], (int) $this->rules->d['spawn_every'], $this->reaped);
+        $barricades = [];
+        foreach ($this->structures as $key => $s) {
+            if ($s['kind'] === 'barricade') {
+                $barricades[$key] = true;
+            }
+        }
+        $r = WaveSim::run($this->map, $this->blocked(), $this->defenders(), $mines, $wave['enemies'], (int) $this->rules->d['spawn_every'], $this->reaped, $barricades, $this->rules->d);
+        // what the siege units broke down stays broken: it has to be built again
+        foreach ($r['wrecked'] as $key) {
+            unset($this->structures[$key]);
+        }
         $income = 0;
         foreach ($this->structures as $s) {
             if ($s['kind'] === 'depot') {
