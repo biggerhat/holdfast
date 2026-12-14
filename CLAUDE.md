@@ -115,6 +115,13 @@
 - Writing one: `php artisan holdfast:puzzles` searches every puzzle (`Solver`, iterative deepening over cloned matches): the shortest way, how many ways and how many different ideas (aim for one or two), and whether the ordinary bot stumbles on it (too easy). `--record` writes the shortest way into an empty `solution`; `PuzzlesTest` plays every recorded solution and fails if one stops working after a card or rule change.
 - `/holdfast/puzzles` lists them with a puzzle of the day (`PuzzleBook::daily`); the match panel shows the goal, a hint, Try again and Next. `e2e/scenarios/puzzles.mjs` solves and fails one.
 
+## Siege (tower defence)
+
+- A third game type (`games.game_type = 'siege'`, `Types\SiegeType`, `App\Game\Siege`): one seat holds the classic map's Reactor Core (`SiegeMap`, `MapGenerator` at radius 6) against `waves` waves from the six corners. Numbers live in `resources/game/siege.json` (`SiegeRules`), never in the page.
+- Between waves the player builds, upgrades, sells (half back) and places the Champion (`SiegeEngine::act`: `build`, `upgrade`, `sell`, `place`, `start_wave`). Everything but a Mine blocks its tile, and a build or move that would cut any corner off from the core is refused (`pathsOpen`).
+- `Waves` draws each wave from the seed (Gauntlet units by tier, a beast every fifth wave), so the page can show it beforehand. `WaveSim` plays it with no randomness (ten ticks a second, shortest walk by `SiegeMap::distances`, Forest twice the time) and returns both the result and the replay; the page shows the old lives and gold until the replay ends.
+- `games.score` holds the waves held (set in `GameService::save`) for the Longest held list. Tune with `php artisan holdfast:siege` (the plain `SiegeBot` never mazes or lays Mines; it reaches about wave 18 to 19 and wins about one in ten). Siege's accent is amber.
+
 ## Review and checks
 
 - **PR review**: `.claude/skills/pr-review/SKILL.md` is the checklist (Laravel, Inertia, Reverb, visual design, game rules); ask for "a PR review" and it is used. It starts by running the gates below.

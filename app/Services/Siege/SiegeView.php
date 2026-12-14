@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Services\Siege;
+
+use App\Game\Cards\CardRegistry;
+use App\Game\Siege\SiegeEngine;
+use App\Game\Siege\SiegeMap;
+use App\Game\Siege\SiegeRules;
+use App\Models\Game;
+
+/** What the Siege page shows: the board, your defences, the coming wave and the last one's replay. */
+final class SiegeView
+{
+    public function __construct(private readonly CardRegistry $registry) {}
+
+    /** @return array<string, mixed> */
+    public function for(Game $game, SiegeEngine $e): array
+    {
+        $rules = $e->rules();
+        $map = $e->map();
+        $next = $e->isFinished() ? null : $e->nextWave();
+        $paths = $e->paths();
+
+        return [
+            'uuid' => $game->uuid,
+            'finished' => $e->isFinished(),
+            'won' => $e->winnerSeat() === 1,
+            'wave' => $e->wave,
+            'waves' => $rules->waves(),
+            'held' => $e->held(),
+            'lives' => $e->lives,
+            'max_lives' => (int) $rules->d['lives'],
+            'gold' => $e->gold,
+            'kills' => $e->kills,
+            'champion' => ['id' => $e->champion, 'name' => $this->championName($e->champion), ...$rules->champion($e->champion)],
+            'champion_hex' => $e->championHex,
+            'structures' => array_map(fn (string $hex, array $s) => ['hex' => $hex, 'kind' => $s['kind'], 'level' => $s['level'], 'refund' => intdiv($s['spent'], 2)], array_keys($e->structures), array_values($e->structures)),
+            'board' => [
+                'tiles' => array_map(fn ($h) => ['hex' => $h->key(), 'terrain' => $map->board->terrainAt($h)->value, 'buildable' => $map->buildable($h)], $map->board->grid->cells()),
+                'walls' => $map->board->walls(),
+                'spawns' => array_map(fn ($h) => $h->key(), $map->spawns()),
+                'core' => SiegeMap::core()->key(),
+            ],
+            'catalogue' => array_map(fn (array $s) => ['name' => $s['name'], 'text' => $s['text'], 'levels' => $s['levels']], $rules->d['structures']),
+            'next' => $next === null ? null : [
+                'wave' => $e->wave + 1,
+                'lanes' => $next['lanes'],
+                'boss' => collect($next['enemies'])->firstWhere('boss', true)['name'] ?? null,
+                'groups' => collect($next['enemies'])->groupBy('unit')->map(fn ($g) => ['unit' => $g[0]['unit'], 'name' => $g[0]['name'], 'tier' => $g[0]['tier'], 'boss' => $g[0]['boss'], 'count' => count($g)])->values()->all(),
+                'paths' => array_map(fn (int $lane) => $paths[$lane], $next['lanes']),
+            ],
+            'last' => $e->last,
+            'tick_ms' => 100,
+        ];
+    }
+
+    public function championName(string $id): string
+    {
+        return collect($this->registry->componentSummaries('champions'))->firstWhere('id', $id)['name'] ?? $id;
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function champions(): array
+    {
+        $rules = SiegeRules::default();
+
+        return array_map(fn (string $id) => ['id' => $id, 'name' => $this->championName($id), ...$rules->champion($id)], $rules->championIds());
+    }
+}

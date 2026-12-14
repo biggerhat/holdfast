@@ -28,6 +28,8 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $turn_deadline
  * @property ?int $deadline_actor
  * @property ?string $puzzle
+
+ * @property ?int $score
  */
 class Game extends Model
 {
@@ -40,6 +42,8 @@ class Game extends Model
     public const TYPE_SKIRMISH = 'skirmish';
 
     public const TYPE_EXPEDITION = 'expedition';
+
+    public const TYPE_SIEGE = 'siege';
 
     public const LOBBY = 'lobby';
 

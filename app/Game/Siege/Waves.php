@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Game\Siege;
+
+use App\Game\Gauntlet\Run\Rand;
+use App\Game\Gauntlet\UnitRegistry;
+
+/**
+ * Who comes in each wave, drawn from the run's seed so a wave is known before it is fought (the page shows it):
+ * Gauntlet units of rising tiers down one to four lanes, and a beast (the Gauntlet's bosses) every fifth wave.
+ */
+final class Waves
+{
+    public function __construct(private readonly UnitRegistry $units, private readonly SiegeRules $rules) {}
+
+    /**
+     * @return array{lanes: list<int>, enemies: list<array{id: int, unit: string, name: string, tier: int, hp: int, armor: int, move: int, lane: int, boss: bool, bounty: int}>}
+     */
+    public function wave(int $seed, int $n): array
+    {
+        $tierMax = min(5, 1 + intdiv($n - 1, 4));
+        $laneCount = min(4, 1 + intdiv($n, 6));
+        $lanes = [];
+        for ($i = 0; count($lanes) < $laneCount; $i++) {
+            $lane = Rand::draw($seed, $n * 1000 + 900 + $i, 6);
+            if (! in_array($lane, $lanes, true)) {
+                $lanes[] = $lane;
+            }
+        }
+        $byTier = [];
+        foreach ($this->units->units() as $u) {
+            $byTier[(int) $u['tier']][] = $u;
+        }
+        // health grows by a share each wave, so it outruns a growing economy late on
+        $hpPct = (int) round((int) $this->rules->d['hp_base_pct'] * (1 + (int) $this->rules->d['hp_growth_pct'] / 100) ** ($n - 1));
+        $enemies = [];
+        $count = 5 + $n;
+        for ($i = 0; $i < $count; $i++) {
+            $low = max(1, $tierMax - 2);
+            $tier = $low + Rand::draw($seed, $n * 1000 + $i * 2, $tierMax - $low + 1);
+            $pool = $byTier[$tier] ?? $byTier[1];
+            $u = $pool[Rand::draw($seed, $n * 1000 + $i * 2 + 1, count($pool))];
+            $enemies[] = $this->enemy(count($enemies), $u, $tier, $hpPct, $lanes[$i % $laneCount], false);
+        }
+        if ($n % 5 === 0) {
+            $beasts = array_values($this->units->beasts());
+            $b = $beasts[Rand::draw($seed, $n * 1000 + 999, count($beasts))];
+            $enemies[] = $this->enemy(count($enemies), $b, 5, intdiv($hpPct * (int) $this->rules->d['boss_hp_pct'], 100), $lanes[0], true);
+        }
+
+        return ['lanes' => $lanes, 'enemies' => $enemies];
+    }
+
+    /**
+     * @param  array<string, mixed>  $u
+     * @return array{id: int, unit: string, name: string, tier: int, hp: int, armor: int, move: int, lane: int, boss: bool, bounty: int}
+     */
+    private function enemy(int $id, array $u, int $tier, int $hpPct, int $lane, bool $boss): array
+    {
+        return [
+            'id' => $id, 'unit' => $u['id'], 'name' => $u['name'], 'tier' => $tier,
+            'hp' => max(1, intdiv((int) $u['stats']['hp'] * $hpPct, 100)),
+            'armor' => (int) ($u['stats']['armor'] ?? 0),
+            'move' => intdiv(max(3, (int) ($u['stats']['move_interval'] ?? 8)) * (int) $this->rules->d['move_pct'], 100),
+            'lane' => $lane, 'boss' => $boss, 'bounty' => $boss ? 15 : $tier,
+        ];
+    }
+}

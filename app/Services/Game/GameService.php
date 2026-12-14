@@ -20,6 +20,8 @@ use App\Game\Hex\Hex;
 use App\Game\Puzzles\Puzzle;
 use App\Game\Puzzles\PuzzleBook;
 use App\Game\Rules\RuleSet;
+use App\Game\Siege\SiegeEngine;
+use App\Game\Siege\SiegeRules;
 use App\Game\Sim\Bot;
 use App\Game\Skirmish\SkirmishEngine;
 use App\Game\Skirmish\SkirmishRules;
@@ -179,6 +181,19 @@ class GameService
             $seat->update(['champion' => $you['champion'], 'coach' => $you['coach'], 'sponsor' => $you['sponsor']]);
             $other = $this->addSeat($game, 2, collect($this->registry->componentSummaries('champions'))->firstWhere('id', $them['champion'])['name'] ?? 'Rival', null);
             $other->update(['champion' => $them['champion'], 'coach' => $them['coach'], 'sponsor' => $them['sponsor']]);
+
+     * Start a Siege: one seat, the board empty and the first wave waiting.
+     *
+     * @return array{0: Game, 1: Seat}
+     */
+    public function startSiege(string $name, ?User $user, string $champion, ?int $seed = null): array
+    {
+        return DB::transaction(function () use ($name, $user, $champion, $seed) {
+            $siege = new SiegeEngine($seed ?? random_int(1, PHP_INT_MAX >> 16), $champion, app(UnitRegistry::class), SiegeRules::default());
+            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => 1, 'game_type' => Game::TYPE_SIEGE, 'state' => $siege->toArray(), 'version' => 1,
+                'map' => 'classic', 'mode' => 'standard']);
+            $seat = $this->addSeat($game, 1, $name, $user);
+            $seat->update(['champion' => $champion]);
 
             return [$game, $seat];
         });
@@ -641,6 +656,9 @@ class GameService
         if ($match->isFinished()) {
             $game->status = Game::FINISHED;
             $game->winner_seat = $match->winnerSeat();
+        }
+        if ($match instanceof SiegeEngine) {
+            $game->score = $match->held();
         }
         $notify = $this->setDeadline($game, $match);
         $game->save();

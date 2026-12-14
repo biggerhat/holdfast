@@ -1,0 +1,316 @@
+<script setup lang="ts">
+import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
+import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
+import SiegeBoard from '@/components/siege/SiegeBoard.vue';
+import SiteLayout from '@/components/site/SiteLayout.vue';
+import type { SiegeState, StructureKind } from '@/types/siege';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+
+const props = defineProps<{ siege: SiegeState }>();
+const page = usePage();
+const error = computed(() => (page.props.errors as Record<string, string> | undefined)?.action ?? null);
+
+const selected = ref<string | null>(null);
+const busy = ref(false);
+const send = (action: Record<string, string | null>, after?: () => void) => {
+    if (busy.value) return;
+    busy.value = true;
+    router.post(route('siege.actions', props.siege.uuid), action, {
+        preserveScroll: true,
+        preserveState: true,
+        onFinish: () => {
+            busy.value = false;
+            after?.();
+        },
+    });
+};
+
+// what stands on the selected tile
+const tile = computed(() => props.siege.board.tiles.find((t) => t.hex === selected.value) ?? null);
+const structure = computed(() => props.siege.structures.find((s) => s.hex === selected.value) ?? null);
+const isChampion = computed(() => selected.value !== null && props.siege.champion_hex === selected.value);
+const KINDS: StructureKind[] = ['tower', 'barricade', 'depot', 'mine'];
+const cost = (kind: StructureKind, level = 1) => props.siege.catalogue[kind].levels[level - 1]?.cost ?? 0;
+const levelText = (kind: StructureKind, level: number) => {
+    const l = props.siege.catalogue[kind].levels[level - 1];
+    if (!l) return '';
+    if (l.damage !== undefined && l.range !== undefined) return `${l.damage} damage, range ${l.range}, every ${(l.every! / 10).toFixed(1)}s`;
+    if (l.damage !== undefined) return `${l.damage} damage`;
+    if (l.income !== undefined) return `+${l.income} gold a wave`;
+    return '';
+};
+
+// the replay of the wave just fought: the numbers at the top stay as they were until it ends
+const replaying = ref(false);
+const tick = ref(0);
+const speed = ref(1);
+let raf = 0;
+let lastFrame = 0;
+const frame = (now: number) => {
+    const w = props.siege.last;
+    if (!replaying.value || !w) return;
+    tick.value += ((now - lastFrame) / props.siege.tick_ms) * speed.value;
+    lastFrame = now;
+    if (tick.value >= w.ticks + 5) {
+        replaying.value = false;
+        return;
+    }
+    raf = requestAnimationFrame(frame);
+};
+const watchWave = () => {
+    if (!props.siege.last) return;
+    selected.value = null;
+    tick.value = 0;
+    replaying.value = true;
+    lastFrame = performance.now();
+    raf = requestAnimationFrame(frame);
+};
+const skip = () => {
+    replaying.value = false;
+    cancelAnimationFrame(raf);
+};
+const startWave = () => send({ type: 'start_wave' }, () => watchWave());
+watch(
+    () => props.siege.uuid,
+    () => skip(),
+);
+const onKey = (e: KeyboardEvent) => {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    if (e.key === 'Escape') {
+        if (replaying.value) skip();
+        else selected.value = null;
+    }
+    if (e.key === ' ' && !replaying.value && !props.siege.finished) {
+        e.preventDefault();
+        startWave();
+    }
+};
+onMounted(() => window.addEventListener('keydown', onKey));
+onBeforeUnmount(() => {
+    window.removeEventListener('keydown', onKey);
+    cancelAnimationFrame(raf);
+});
+
+const shown = computed(() =>
+    replaying.value && props.siege.last
+        ? {
+              lives: props.siege.last.before.lives,
+              gold: props.siege.last.before.gold,
+              wave: props.siege.last.wave - 1,
+              kills: props.siege.kills - props.siege.last.kills,
+          }
+        : { lives: props.siege.lives, gold: props.siege.gold, wave: props.siege.wave, kills: props.siege.kills },
+);
+const report = computed(() => (!replaying.value && props.siege.last ? props.siege.last : null));
+const over = computed(() => props.siege.finished && !replaying.value);
+const LANE_NAMES = ['north-east', 'east', 'south', 'south-west', 'west', 'north'];
+const pick = (hex: string) => {
+    if (replaying.value) return;
+    selected.value = selected.value === hex ? null : hex;
+};
+</script>
+
+<template>
+    <Head :title="`Siege · wave ${shown.wave + 1}`" />
+    <SiteLayout>
+        <div class="mx-auto grid max-w-6xl gap-4 px-3 py-4 lg:grid-cols-[1fr_20rem]">
+            <section class="min-w-0">
+                <div class="mb-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm" data-testid="siege-hud">
+                    <span
+                        >Wave <b class="text-lg text-amber-200" data-testid="siege-wave">{{ Math.min(shown.wave + 1, siege.waves) }}</b> /
+                        {{ siege.waves }}</span
+                    >
+                    <span
+                        >Lives <b class="text-lg text-rose-300" data-testid="siege-lives">{{ shown.lives }}</b></span
+                    >
+                    <span
+                        >Gold <b class="text-lg text-amber-300" data-testid="siege-gold">{{ shown.gold }}</b></span
+                    >
+                    <span class="text-slate-400">Enemies defeated {{ shown.kills }}</span>
+                </div>
+                <div class="rounded-sm border border-slate-800 bg-slate-950 p-1">
+                    <SiegeBoard :siege="siege" :selected="selected" :replay="replaying ? siege.last : null" :tick="tick" @pick="pick" />
+                </div>
+                <div v-if="replaying" class="mt-2 flex flex-wrap items-center gap-2 text-sm" data-testid="siege-replay">
+                    <span class="text-amber-200">Wave {{ siege.last?.wave }} is coming in…</span>
+                    <button
+                        v-for="s in [1, 2, 4]"
+                        :key="s"
+                        type="button"
+                        class="min-h-9 rounded-sm border px-3"
+                        :class="speed === s ? 'border-amber-400 text-amber-200' : 'border-slate-700 text-slate-300'"
+                        @click="speed = s"
+                    >
+                        {{ s }}×
+                    </button>
+                    <button
+                        type="button"
+                        class="min-h-9 rounded-sm border border-slate-700 px-3 text-slate-200"
+                        data-testid="siege-skip"
+                        @click="skip"
+                    >
+                        Skip (Esc)
+                    </button>
+                </div>
+            </section>
+
+            <aside class="flex min-w-0 flex-col gap-3 text-sm">
+                <section
+                    v-if="over"
+                    class="rounded-sm border p-3"
+                    :class="siege.won ? 'border-emerald-600 bg-emerald-950/40' : 'border-rose-700 bg-rose-950/40'"
+                    data-testid="siege-over"
+                >
+                    <h2 class="text-lg font-bold">{{ siege.won ? 'The core held!' : 'The core has fallen' }}</h2>
+                    <p class="mt-1 text-slate-300">You held {{ siege.held }} of {{ siege.waves }} waves and defeated {{ siege.kills }} enemies.</p>
+                    <Link :href="route('siege.index')" class="mt-2 inline-block text-amber-300 underline underline-offset-4">Play again</Link>
+                </section>
+
+                <section v-if="report" class="rounded-sm border border-slate-800 bg-slate-900/60 p-3" data-testid="siege-report">
+                    <h2 class="font-semibold">Wave {{ report.wave }}</h2>
+                    <p class="text-slate-300">
+                        {{ report.kills }} defeated<template v-if="report.leaked"
+                            >, {{ report.leaked }} got through (−{{ report.lives_lost }} lives)</template
+                        >. +{{ report.earned }} gold<template v-if="report.income"> ({{ report.income }} from Depots)</template>.
+                        <template v-if="report.life_back"> The Revenant reaped {{ report.life_back }} back.</template>
+                    </p>
+                    <button type="button" class="mt-1 text-amber-300 hover:underline" data-testid="siege-watch" @click="watchWave">
+                        Watch it again
+                    </button>
+                </section>
+
+                <section
+                    v-if="siege.next && !replaying && !over"
+                    class="rounded-sm border border-amber-800 bg-amber-950/20 p-3"
+                    data-testid="siege-next"
+                >
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="font-semibold text-amber-200">Next: wave {{ siege.next.wave }}</h2>
+                        <button
+                            type="button"
+                            class="min-h-10 rounded-sm border border-amber-400 bg-amber-400/15 px-4 font-semibold uppercase tracking-wide text-amber-100 hover:bg-amber-400/25 disabled:opacity-50"
+                            :disabled="busy"
+                            data-testid="siege-start"
+                            @click="startWave"
+                        >
+                            Send it (Space)
+                        </button>
+                    </div>
+                    <p class="mt-1 text-slate-300">
+                        From the {{ siege.next.lanes.map((l) => LANE_NAMES[l]).join(', ')
+                        }}<template v-if="siege.next.boss">, led by {{ siege.next.boss }}</template
+                        >. The dashed line is the way they will walk.
+                    </p>
+                    <ul class="mt-2 flex flex-wrap gap-2">
+                        <li
+                            v-for="g in siege.next.groups"
+                            :key="g.unit"
+                            class="flex items-center gap-1 rounded-sm border px-2 py-1"
+                            :class="g.boss ? 'border-rose-500 text-rose-200' : 'border-slate-700 text-slate-200'"
+                        >
+                            <UnitIcon :id="g.unit" :size="16" /> {{ g.count }}× {{ g.name }}
+                        </li>
+                    </ul>
+                </section>
+
+                <section v-if="!replaying && !over" class="rounded-sm border border-slate-800 bg-slate-900/60 p-3" data-testid="siege-tile">
+                    <template v-if="!selected">
+                        <div class="flex items-center gap-3">
+                            <ChampionPortrait :id="siege.champion.id" :size="44" colour="#fbbf24" />
+                            <div>
+                                <p class="font-semibold">{{ siege.champion.name }}</p>
+                                <p class="text-slate-300">{{ siege.champion.text }}</p>
+                            </div>
+                        </div>
+                        <p class="mt-2 text-slate-300">
+                            {{
+                                siege.champion_hex
+                                    ? 'Pick a tile to build on it, or to move your Champion there.'
+                                    : 'Pick a tile to set your Champion down.'
+                            }}
+                            Everything that stands on a tile blocks it, except a Mine.
+                        </p>
+                    </template>
+                    <template v-else-if="structure">
+                        <p class="font-semibold">
+                            {{ siege.catalogue[structure.kind].name }}
+                            <span v-if="siege.catalogue[structure.kind].levels.length > 1" class="text-slate-400">level {{ structure.level }}</span>
+                        </p>
+                        <p class="text-slate-300">{{ siege.catalogue[structure.kind].text }}</p>
+                        <p class="mt-1 text-slate-200">{{ levelText(structure.kind, structure.level) }}</p>
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            <button
+                                v-if="structure.level < siege.catalogue[structure.kind].levels.length"
+                                type="button"
+                                class="min-h-10 rounded-sm border border-amber-500 px-3 text-amber-100 disabled:opacity-50"
+                                :disabled="busy || siege.gold < cost(structure.kind, structure.level + 1)"
+                                data-testid="siege-upgrade"
+                                @click="send({ type: 'upgrade', hex: selected })"
+                            >
+                                Upgrade · {{ cost(structure.kind, structure.level + 1) }} gold
+                                <span class="block text-xs text-slate-300">{{ levelText(structure.kind, structure.level + 1) }}</span>
+                            </button>
+                            <button
+                                type="button"
+                                class="min-h-10 rounded-sm border border-slate-600 px-3 text-slate-200"
+                                :disabled="busy"
+                                data-testid="siege-sell"
+                                @click="send({ type: 'sell', hex: selected }, () => (selected = null))"
+                            >
+                                Sell · +{{ structure.refund }}
+                            </button>
+                        </div>
+                    </template>
+                    <template v-else-if="isChampion">
+                        <p class="font-semibold">{{ siege.champion.name }}</p>
+                        <p class="text-slate-300">{{ siege.champion.text }} {{ siege.champion.damage }} damage, range {{ siege.champion.range }}.</p>
+                        <p class="mt-1 text-slate-400">Pick another tile to move there, free, between waves.</p>
+                    </template>
+                    <template v-else-if="tile && tile.buildable">
+                        <p class="font-semibold">
+                            Tile {{ selected
+                            }}<span v-if="tile.terrain !== 'plain'" class="text-slate-400"> · {{ tile.terrain.replace('_', ' ') }}</span>
+                        </p>
+                        <div class="mt-2 grid grid-cols-2 gap-2">
+                            <button
+                                v-for="k in KINDS"
+                                :key="k"
+                                type="button"
+                                class="min-h-12 rounded-sm border border-slate-600 px-2 py-1 text-left hover:border-amber-400 disabled:opacity-50"
+                                :disabled="busy || siege.gold < cost(k)"
+                                :title="siege.catalogue[k].text"
+                                :data-testid="`siege-build-${k}`"
+                                @click="send({ type: 'build', kind: k, hex: selected })"
+                            >
+                                <span class="block font-semibold">{{ siege.catalogue[k].name }}</span>
+                                <span class="block text-xs text-amber-200">{{ cost(k) }} gold</span>
+                            </button>
+                        </div>
+                        <button
+                            type="button"
+                            class="mt-2 min-h-10 w-full rounded-sm border border-amber-500 px-3 text-amber-100"
+                            :disabled="busy"
+                            data-testid="siege-place"
+                            @click="send({ type: 'place', hex: selected })"
+                        >
+                            {{ siege.champion_hex ? 'Move' : 'Set' }} {{ siege.champion.name }} here
+                        </button>
+                    </template>
+                    <p v-else class="text-slate-300">Nothing can stand there.</p>
+                    <p v-if="error" class="mt-2 text-rose-300" role="alert" data-testid="siege-error">{{ error }}</p>
+                </section>
+
+                <details class="rounded-sm border border-slate-800 p-3 text-slate-300">
+                    <summary class="cursor-pointer text-slate-200">How it works</summary>
+                    <p class="mt-1">
+                        The enemy comes in at the red corners and walks the shortest way to the Reactor Core; Forest takes twice as long to cross.
+                        Each one that gets through costs lives (more for the strong ones and bosses). Towers and your Champion shoot the enemy nearest
+                        the core. Block tiles to make the way in longer, but never close it. Defeated enemies pay gold, and so does every wave you
+                        hold.
+                    </p>
+                </details>
+            </aside>
+        </div>
+    </SiteLayout>
+</template>
