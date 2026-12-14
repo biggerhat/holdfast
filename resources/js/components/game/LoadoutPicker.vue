@@ -34,7 +34,7 @@ const cardsLink = (key: string, id: string) => `${route('characters')}?tab=${key
                             :data-testid="`pick-${p.part}-${o.id}`"
                             @click="emit('pick', p.part, o.id)"
                         >
-                            <ChampionPortrait v-if="p.part === 'champion'" :id="o.id" :size="64" class="shrink-0 rounded-sm" />
+                            <ChampionPortrait v-if="p.part !== 'sponsor'" :id="o.id" :size="64" class="shrink-0 rounded-sm" />
                             <ChampionEmblem v-else :id="o.id" :size="48" class="shrink-0" />
                             <span class="min-w-0">
                                 <span class="block font-semibold">{{ o.name }}</span>

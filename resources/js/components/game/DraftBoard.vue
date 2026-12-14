@@ -140,7 +140,7 @@ const detail = (o: ComponentSummary) =>
 
         <section v-if="looked && preview" class="flex flex-col gap-4 rounded-lg border border-sky-500/60 bg-slate-900 p-4" data-testid="preview">
             <div class="flex items-start justify-between gap-3">
-                <ChampionPortrait v-if="looking!.kind === 'champion'" :id="looked.id" :size="88" class="shrink-0 rounded-sm" />
+                <ChampionPortrait v-if="looking!.kind !== 'sponsor'" :id="looked.id" :size="88" class="shrink-0 rounded-sm" />
                 <ChampionEmblem v-else :id="looked.id" :size="64" class="shrink-0" />
                 <div class="flex-1">
                     <p class="text-xs uppercase tracking-widest text-slate-400">{{ LABEL[looking!.kind] }} · {{ looked.archetype }}</p>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChampionEmblem from '@/components/game/ChampionEmblem.vue';
 import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
 import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
@@ -156,12 +157,13 @@ const start = () => router.post(route('gauntlet.runs.start'), { ...chosen, turn_
                         >
                             <input v-model="chosen[g.key]" type="radio" class="sr-only" :name="g.key" :value="p.id" :data-pick="`${g.key}:${p.id}`" />
                             <ChampionPortrait
-                                v-if="g.key === 'commander'"
+                                v-if="g.key !== 'sponsor'"
                                 :id="p.id"
                                 :colour="SEAT_COLOURS[n % SEAT_COLOURS.length]"
                                 :size="56"
                                 class="h-14 w-14 shrink-0 rounded-sm"
                             />
+                            <ChampionEmblem v-else :id="p.id" colour="#475569" :size="56" class="shrink-0" />
                             <span class="min-w-0 flex-1">
                                 <span class="font-bold text-slate-100">{{ p.name }}</span>
                                 <span class="block text-slate-300">{{ p.text }}</span>
