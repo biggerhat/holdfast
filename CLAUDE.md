@@ -146,12 +146,15 @@
 - `Game\Gauntlet\Table\TableEngine` (a `GameEngine`) holds eight entrants: each person is a `RunEngine::seated` run (their own shop, board, gold; shared `Pool`), each bot a headless `RunEngine::rival`. A round resolves for everyone at once when every person still in is `ready` or the shop timer (`shop_seconds`: 0, 90, 180, 300) runs out (`tick`, stand-in = `RunBot` shop). Humans fight each other (`Lobby::pairs`, one `Battle::run`, the second side's `BattleResult` mirrored with `Lobby::mirrorFight`), at full damage; damage to a bot is scaled by `Rules::RIVAL_DAMAGE_PCT`. Boss rounds: everyone fights the boss on their own board (`RunEngine::bossOpponent`). An odd one out gets a bye.
 - A person's fight is held in their run as `pending` and replayed on their page; their health changes only when they `collect` (like solo), and `standingsFor` shows the pre-round table until then, so nothing spoils. A fight nobody watches is collected after `REPLAY_GRACE` (90 s).
 - Time moves without a socket: `gauntlet:table-tick` (every minute) and `GameService::advanceTable` on every page view call `tick`; the engine reads the clock through `Carbon::now()`, so tests `travel`. `Game.turn_deadline` mirrors `TableEngine::dueAt()`.
-- Tables are unrated; a visitor without a seat at a started table gets 403. The game ends when no person is left in, one entrant is left, or after round 30. `TableView` builds the per-seat payload on top of `RunView`.
+- Tables are unrated; a visitor without a seat at a started table sees `Gauntlet/TableWatch` (standings only, `TableView::watch`, masked like a player's until fights are watched; no run, shop or board is sent). The game ends when no person is left in, one entrant is left, or after round 30. `TableView` builds the per-seat payload on top of `RunView`.
 - Tests: `tests/Unit/Gauntlet/TableEngineTest.php`, `tests/Feature/GauntletTableTest.php`, e2e `gauntlet-table`.
 
 ## Siege art
 
 - `components/siege/SiegeBoard.vue` draws enemies with `unitSpriteArt` (the Gauntlet unit and beast sheets) and your Champion with `spriteArt`, through `SiegeSprite.vue` (one frame of a sheet, glow tinted); a unit without sheets falls back to its icon. Walkers use the turned `move`/`idle` loops facing their next tile; the Champion plays its `attack-<dir>` sheet for a few ticks after each of its shots. New Siege enemies therefore need sprites like any unit (`tools/sprites`).
+
+- **Rematch:** once a table is over, `POST /gauntlet/tables/{uuid}/rematch` (`GameService::rematchTable`) opens a new lobby with the same `shop_seconds` and `difficulty` (the engine now keeps `difficulty`) for the first to ask, who is its host, and stores its uuid in the old game's `state['rematch']`; everyone after is redirected to that lobby and joins it with their own picks.
+- **Balance check:** `php artisan gauntlet:table-simulate --tables=N --humans=K` plays whole tables with the shop bot in every person seat and reports placement and win share by seat and by people vs made-up players (a seat or group should sit near 12.5% wins). Results are in `docs/AUTOBATTLER.md`.
 
 ## Quitting a game
 

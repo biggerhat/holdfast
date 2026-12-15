@@ -53,7 +53,7 @@ final class TableView
      *
      * @return array<string, mixed>
      */
-    public function table(TableEngine $t, int $seat): array
+    public function table(TableEngine $t, int $seat, bool $rematch = false): array
     {
         $me = $t->person($seat);
         $rows = $t->standingsFor($seat);
@@ -63,10 +63,33 @@ final class TableView
             'over' => $t->over,
             'you' => $me['id'],
             'ready' => $me['ready'],
+            // once it is over: whether a friend has already opened the next one ('join') or you would be the first ('new')
+            'rematch' => $t->over ? ($rematch ? 'join' : 'new') : null,
             'shopSeconds' => $t->shopSeconds,
             'people' => array_values(array_map(fn (array $r) => ['id' => $r['id'], 'name' => $r['name'], 'doing' => $r['doing'], 'you' => $r['you']], array_filter($rows, fn (array $r) => $r['kind'] === 'human'))),
             // who the others are waiting for
             'waitingOn' => array_values(array_map(fn (array $r) => $r['name'], array_filter($rows, fn (array $r) => in_array($r['doing'], ['shopping', 'watching'], true) && ! $r['you']))),
+        ];
+    }
+
+    /**
+     * The table for someone with no seat: standings, what the people are doing, and how the last round went. No boards, shops or gold.
+     *
+     * @return array<string, mixed>
+     */
+    public function watch(TableEngine $t): array
+    {
+        $rows = $t->standingsForWatcher();
+
+        return [
+            'round' => $t->round,
+            'over' => $t->over,
+            'maxRounds' => Rules::MAX_ROUNDS,
+            'maxHp' => Rules::START_HP,
+            'standings' => $rows,
+            'playersLeft' => count(array_filter($rows, fn (array $r) => $r['out'] === null)),
+            'people' => array_values(array_map(fn (array $r) => ['id' => $r['id'], 'name' => $r['name'], 'doing' => $r['doing']], array_filter($rows, fn (array $r) => $r['kind'] === 'human'))),
+            'recent' => $t->watching() === [] ? $t->recent : [],
         ];
     }
 

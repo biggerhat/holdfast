@@ -75,6 +75,8 @@ export interface TableInfo {
     over: boolean;
     you: number;
     ready: boolean;
+    /** once the table is over: 'new' opens the next table, 'join' goes to the one a friend opened */
+    rematch: 'new' | 'join' | null;
     shopSeconds: number;
     people: { id: number; name: string; doing: Standing['doing']; you: boolean }[];
     /** the people the others are waiting for */

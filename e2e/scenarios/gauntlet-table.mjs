@@ -69,4 +69,15 @@ export default async function ({ a, b, base, OUT }) {
     ok('each person watched their own fight and round 2 opened for both');
     await a.screenshot({ path: `${OUT}/gauntlet-table-round2.png` });
     await fitsPhone(a, 'the table run page');
+
+    // someone with only the link watches: standings, no shop
+    const watcher = await (await a.context().browser().newContext()).newPage();
+    await watcher.goto(link);
+    await watcher.waitForSelector('[data-testid="watch-status"]');
+    expect((await watcher.textContent('[data-testid="watch-status"]')).includes('Round 2'), 'a watcher sees which round it is');
+    expect((await watcher.locator('[data-testid="standings"] li').count()) === 8, 'a watcher sees all eight players');
+    expect((await watcher.locator('[data-testid="shop-dialog"], [data-testid="ready"]').count()) === 0, 'a watcher has no shop and no Ready button');
+    await fitsPhone(watcher, 'the watch page');
+    await watcher.context().close();
+    ok('a visitor with no seat watches the standings only');
 }

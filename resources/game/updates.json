@@ -12,6 +12,21 @@
     },
     {
         "date": "2026-12-15",
+        "title": "Watching and rematching Gauntlet tables",
+        "summary": "Anyone with a table's link can now watch it, and a finished table can be played again with the same settings.",
+        "items": [
+            {
+                "tag": "Screen",
+                "text": "A started table's link now shows its standings and how the last round went to anyone without a seat (no shops, boards or gold), and updates live."
+            },
+            {
+                "tag": "Rules",
+                "text": "When a table is over, Rematch opens a new table with the same shop timer and table strength; everyone else at the old table gets a Join the rematch button that takes them to it."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-15",
         "title": "Siege: no more walling the Reactor in",
         "summary": "Closing every way into the Reactor but one used to win the game. Now the enemy has answers, and two new support units join the waves.",
         "items": [

@@ -89,7 +89,7 @@ it('is started by the host alone, with the rest of the eight made-up players', f
     as_seat($game, $host)->post(route('gauntlet.tables.start', $game))->assertSessionHasErrors('table');
 });
 
-it('shows each person their own run, with the table in place of rivals', function () {
+it('shows each person their own run, and a stranger only the standings', function () {
     [$game, $host] = openTable();
     $this->post(route('gauntlet.tables.join', $game), [...TABLE_PICKS, 'name' => 'Bo'])->assertRedirect();
     as_seat($game, $host)->post(route('gauntlet.tables.start', $game));
@@ -97,8 +97,10 @@ it('shows each person their own run, with the table in place of rivals', functio
         ->component('Gauntlet/Run')->where('run.phase', 'shop')->where('run.lobby', true)->has('run.standings', 8)->where('run.playersLeft', 8)->where('run.opponent', null)
         ->where('table.you', 1)->where('table.ready', false)->has('table.people', 2)->where('table.waitingOn', ['Bo (Juggernaut)'])
         ->where('run.standings.0.you', fn ($you) => is_bool($you)));
-    // a stranger, who has no seat, is told the table is playing
-    stranger()->get(route('gauntlet.tables.show', $game))->assertForbidden();
+    // a stranger, who has no seat, watches the standings and sees nothing of anyone's shop
+    stranger()->get(route('gauntlet.tables.show', $game))->assertInertia(fn (Assert $p) => $p
+        ->component('Gauntlet/TableWatch')->where('watch.round', 1)->has('watch.standings', 8)->has('watch.people', 2)
+        ->missing('run')->missing('table')->missing('units'));
 });
 
 it('plays a round: ready from both, the fight watched and collected, the next round dealt', function () {
@@ -157,4 +159,31 @@ it('keeps its games out of the solo Gauntlet record and the Holdfast lists', fun
     $this->actingAs($user)->post(route('gauntlet.tables.store'), TABLE_PICKS);
     $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn (Assert $p) => $p->has('matches', 0)->where('gauntlet.runs', 0));
     expect(Rules::MAX_ROUNDS)->toBeGreaterThan(0);
+});
+
+it('opens a rematch with the same settings for the first to ask, and sends the rest to it', function () {
+    [$game, $host] = openTable(['shop_seconds' => 90, 'difficulty' => 'hard']);
+    $this->post(route('gauntlet.tables.join', $game), [...TABLE_PICKS, 'commander' => 'shade', 'name' => 'Bo']);
+    $bo = $game->seats()->where('number', 2)->firstOrFail();
+    as_seat($game, $host)->post(route('gauntlet.tables.start', $game));
+    // not before it is over
+    as_seat($game, $host)->post(route('gauntlet.tables.rematch', $game))->assertSessionHasErrors('table');
+    $games = app(GameService::class);
+    $engine = $games->engine($game->fresh());
+    $engine->forceAdvance();
+    for ($i = 0; $i < 200 && ! $engine->isFinished(); $i++) {
+        $engine->forceAdvance();
+    }
+    expect($engine->isFinished())->toBeTrue();
+    $fresh = $game->fresh();
+    $fresh->update(['state' => $engine->toArray(), 'status' => Game::FINISHED]);
+
+    as_seat($game, $host)->get(route('gauntlet.tables.show', $game))->assertInertia(fn (Assert $p) => $p->where('table.rematch', 'new'));
+    as_seat($game, $host)->post(route('gauntlet.tables.rematch', $game))->assertRedirect();
+    $next = Game::query()->where('game_type', Game::TYPE_TABLE)->where('status', Game::LOBBY)->firstOrFail();
+    expect($next->state['lobby'])->toBe(['shop_seconds' => 90, 'difficulty' => 'hard'])->and($next->seats)->toHaveCount(1)->and($next->seats->first()->champion)->toBe('warden');
+    // Bo is sent to the same lobby, and joins it there
+    as_seat($game, $bo)->get(route('gauntlet.tables.show', $game))->assertInertia(fn (Assert $p) => $p->where('table.rematch', 'join'));
+    as_seat($game, $bo)->post(route('gauntlet.tables.rematch', $game))->assertRedirect(route('gauntlet.tables.show', $next));
+    expect(Game::query()->where('game_type', Game::TYPE_TABLE)->where('status', Game::LOBBY)->count())->toBe(1);
 });

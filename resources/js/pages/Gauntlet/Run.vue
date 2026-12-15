@@ -500,6 +500,7 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
                 :units="units"
                 :team="team"
                 :table="!!table"
+                :rematch="table?.rematch"
                 @watch-again="watchAgain"
                 @stats="statsOpen = true"
             />
