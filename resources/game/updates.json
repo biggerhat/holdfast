@@ -19,6 +19,21 @@
         ]
     },
     {
+        "date": "2026-12-16",
+        "title": "Siege: a Barricade button, and steadier Champion attacks",
+        "summary": "Two fixes to the last Siege update.",
+        "items": [
+            {
+                "tag": "Screen",
+                "text": "Barricades have a button: pick a tile, press Barricade, then click one of the bright edges round it. Before, the edges were only faintly marked."
+            },
+            {
+                "tag": "Art",
+                "text": "A Champion that keeps shooting now plays one unbroken swing of its attack and only turns to face a new side when the target is clearly on it, instead of restarting and flipping with every shot (the Revenant looked wrong)."
+            }
+        ]
+    },
+    {
         "date": "2026-12-15",
         "title": "Siege: real sprites on the board",
         "summary": "The Siege board now draws the animated unit and Champion sprites instead of flat icons.",
