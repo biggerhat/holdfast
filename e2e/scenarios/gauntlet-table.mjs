@@ -54,8 +54,13 @@ export default async function ({ a, b, base, OUT }) {
     ok('ready can be taken back, and the others see who is waiting');
 
     await b.click('[data-testid="ready"]');
-    await Promise.all([a.waitForSelector('[data-testid="fight"]'), b.waitForSelector('[data-testid="fight"]')]);
-    expect((await a.locator('[data-testid="fight-result"]').count()) === 0, 'no verdict while the fight plays');
+    // each page is checked the moment its own fight opens: Ada's can open (and, on a slow runner, end) before Bo's does
+    await Promise.all(
+        [a, b].map(async (p) => {
+            await p.waitForSelector('[data-testid="fight"]');
+            expect((await p.locator('[data-testid="fight-result"]').count()) === 0, 'no verdict while the fight plays');
+        }),
+    );
     await a.screenshot({ path: `${OUT}/gauntlet-table-fight.png` });
     for (const p of [a, b]) {
         await p.click('[data-testid="skip-fight"]');
