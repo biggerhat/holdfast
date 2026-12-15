@@ -81,7 +81,9 @@ const line = (l: SkirmishLog): string => {
         case 'ability':
             return `${pieceName(l.piece)} uses ${l.name}.`;
         case 'heal':
-            return `${pieceName(l.piece)} heals ${l.amount} on the core.`;
+            return l.by !== undefined
+                ? `${pieceName(l.by)} heals ${pieceName(l.piece)} for ${l.amount}.`
+                : `${pieceName(l.piece)} heals ${l.amount} on the core.`;
         case 'quit':
             return `${name(l.seat)} quit.`;
         default:
@@ -188,6 +190,7 @@ const status = computed(() => {
                         :reach="reach"
                         :targets="targets"
                         :last-move="lastMove"
+                        :log="m?.log ?? []"
                         @tile="onTile"
                     />
                 </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import SiegeSprite from '@/components/siege/SiegeSprite.vue';
+import SpriteFigure from '@/components/game/SpriteFigure.vue';
 import { nearestAim, SPRITE_FRAMES, spriteArt, structureArt, terrainArt, unitIcon, unitSpriteArt, type SpriteSheet } from '@/lib/art';
 import { boardBounds, hexCenter, hexPoints, parseKey } from '@/lib/hex';
 import type { SiegeState, SiegeWave } from '@/types/siege';
@@ -10,6 +10,8 @@ const props = defineProps<{
     selected: string | null;
     /** the selected barricade edge ('a|b'), if one */
     edge?: string | null;
+    /** show the edges round the selected tile, bold, so one can be picked for a barricade */
+    picking?: boolean;
     /** the wave being replayed, and how far into it (in ticks); null when nobody is walking */
     replay: SiegeWave | null;
     tick: number;
@@ -63,7 +65,7 @@ const barricades = computed(() => {
 });
 /** the edges round the selected tile where a barricade could go: shown so they can be picked */
 const openEdges = computed(() => {
-    if (!props.selected || props.replay) return [];
+    if (!props.selected || props.replay || !(props.picking || props.edge)) return [];
     const { q, r } = parseKey(props.selected);
     const standing = new Set(props.siege.barricades.map((b) => b.edge));
     const mapWalls = new Set(props.siege.board.walls);
@@ -168,19 +170,33 @@ const shots = computed(() => {
         .map((s) => ({ from: at(s[1]), to: where.get(s[2]) }))
         .filter((s) => s.to);
 });
-/** the Champion's own sprite: attacking (turned towards the walker it shot) for a moment after each shot, standing otherwise */
+/**
+ * The Champion's own sprite: attacking while it keeps shooting (one unbroken swing of the attack sheet, however fast the shots come, not a
+ * restart at each shot), turned towards the walker it last shot; standing otherwise. It only turns to face the other way when the target
+ * is clearly on that side, so it does not flip back and forth between targets straight above and below it.
+ */
+let facing: 1 | -1 = 1;
 const championFrame = computed<{ sheet: SpriteSheet; frame: number; flip: 1 | -1 }>(() => {
     const c = champ.value;
     const w = props.replay;
     if (c && w && props.siege.champion_hex) {
-        const shot = [...w.shots].reverse().find((s) => s[1] === props.siege.champion_hex && s[0] <= props.tick && s[0] > props.tick - 8);
-        const target = shot && walkers.value.find((k) => k.id === shot[2]);
-        if (shot && target) {
-            const f = heading(target.x - c.c.x, target.y - c.c.y);
-            return { sheet: `attack-${f.key}`, frame: Math.min(SPRITE_FRAMES.attack - 1, props.tick - shot[0]), flip: f.flip };
+        const mine = w.shots.filter((s) => s[1] === props.siege.champion_hex && s[0] <= props.tick).map((s) => s[0]);
+        const lastAt = mine.length ? mine[mine.length - 1] : -99;
+        if (props.tick - lastAt < 8) {
+            // the burst this shot belongs to: back while each shot follows the one before within the swing
+            let first = mine.length - 1;
+            while (first > 0 && mine[first] - mine[first - 1] < 8) first--;
+            const shot = [...w.shots].reverse().find((s) => s[1] === props.siege.champion_hex && s[0] === lastAt);
+            const target = shot && walkers.value.find((k) => k.id === shot[2]);
+            if (target) {
+                const dx = target.x - c.c.x;
+                if (Math.abs(dx) > SIZE * 0.5) facing = dx < 0 ? -1 : 1;
+                const f = heading(Math.abs(dx) * facing, target.y - c.c.y);
+                return { sheet: `attack-${f.key}`, frame: (props.tick - mine[first]) % SPRITE_FRAMES.attack, flip: facing };
+            }
         }
     }
-    return { sheet: 'idle', frame: beat.value % SPRITE_FRAMES.idle, flip: 1 };
+    return { sheet: 'idle', frame: beat.value % SPRITE_FRAMES.idle, flip: facing };
 });
 /** the ring of the Champion's ability, for a moment after it goes off */
 const abilityRing = computed(() => {
@@ -255,10 +271,10 @@ const blasts = computed(() => (props.replay?.mines ?? []).filter((m) => m[0] <= 
                 :x2="e.x2"
                 :y2="e.y2"
                 :stroke="e.chosen ? '#fde68a' : '#f59e0b'"
-                :stroke-width="e.chosen ? 5 : 4"
-                stroke-dasharray="3 4"
+                :stroke-width="e.chosen ? 6 : 5"
+                stroke-dasharray="4 3"
                 stroke-linecap="round"
-                :opacity="e.chosen ? 1 : 0.55"
+                :opacity="e.chosen ? 1 : 0.9"
             />
         </g>
         <polyline
@@ -291,7 +307,7 @@ const blasts = computed(() => (props.replay?.mines ?? []).filter((m) => m[0] <= 
                     stroke-width="2"
                 />
                 <g :transform="`translate(0 ${SIZE * 0.35})`">
-                    <SiegeSprite
+                    <SpriteFigure
                         :art="champ.art"
                         :sheet="championFrame.sheet"
                         :frame="championFrame.frame"
@@ -344,7 +360,7 @@ const blasts = computed(() => (props.replay?.mines ?? []).filter((m) => m[0] <= 
                         stroke-width="1.6"
                     />
                     <g :transform="`translate(0 ${SIZE * 0.35})`">
-                        <SiegeSprite
+                        <SpriteFigure
                             :art="w.art"
                             :sheet="walkSheet(w)"
                             :frame="(beat + w.id * 3) % 8"

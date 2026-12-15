@@ -57,7 +57,9 @@ const line = (l: SkirmishLog): string => {
         case 'ability':
             return `${pieceName(l.piece)} uses ${l.name}.`;
         case 'heal':
-            return `${pieceName(l.piece)} heals ${l.amount}.`;
+            return l.by !== undefined
+                ? `${pieceName(l.by)} heals ${pieceName(l.piece)} for ${l.amount}.`
+                : `${pieceName(l.piece)} heals ${l.amount}.`;
         default:
             return l.seat === 1 ? 'You pass.' : 'They wait.';
     }
@@ -155,6 +157,7 @@ const offerText = (o: ExpeditionOffer) =>
                             :reach="reach"
                             :targets="targets"
                             :last-move="lastMove"
+                            :log="f?.log ?? []"
                             @tile="onTile"
                         />
                     </div>

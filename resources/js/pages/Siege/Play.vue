@@ -89,6 +89,7 @@ const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
         if (replaying.value) skip();
         else if (edge.value) edge.value = null;
+        else if (picking.value) picking.value = false;
         else selected.value = null;
     }
     if (e.key === ' ' && !replaying.value && !props.siege.finished) {
@@ -118,8 +119,11 @@ const LANE_NAMES = ['north-east', 'east', 'south', 'south-west', 'west', 'north'
 const pick = (hex: string) => {
     if (replaying.value) return;
     edge.value = null;
+    picking.value = false;
     selected.value = selected.value === hex ? null : hex;
 };
+/** the Barricade button was pressed: the edges round the selected tile are lit to pick one */
+const picking = ref(false);
 // a barricade stands on the edge between two tiles: pick one of the edges round the selected tile (or a standing barricade)
 const edge = ref<[string, string] | null>(null);
 const edgeId = computed(() => (edge.value ? (edge.value[0] <= edge.value[1] ? edge.value.join('|') : `${edge.value[1]}|${edge.value[0]}`) : null));
@@ -162,6 +166,7 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         :siege="siege"
                         :selected="selected"
                         :edge="edgeId"
+                        :picking="picking"
                         :replay="replaying ? siege.last : null"
                         :tick="tick"
                         @pick="pick"
@@ -400,9 +405,29 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         </button>
                     </template>
                     <p v-else class="text-slate-300">Nothing can stand there.</p>
-                    <p v-if="selected && !edge" class="mt-2 text-xs text-slate-300">
-                        Barricades go on the dashed edges round this tile ({{ siege.barricades.length }} of {{ siege.max_barricades }} standing).
-                    </p>
+                    <div v-if="selected && !edge && tile && !replaying" class="mt-3 border-t border-slate-800 pt-3">
+                        <button
+                            type="button"
+                            class="min-h-10 w-full rounded-sm border px-3 text-left disabled:opacity-50"
+                            :class="
+                                picking ? 'border-amber-300 bg-amber-400/15 text-amber-100' : 'border-slate-600 text-slate-100 hover:border-amber-400'
+                            "
+                            :disabled="busy || (wallsFull && !picking)"
+                            data-testid="siege-wall-pick"
+                            @click="picking = !picking"
+                        >
+                            <span class="block font-semibold">Barricade · {{ wallCost }} gold</span>
+                            <span class="block text-xs text-slate-300">
+                                {{
+                                    picking
+                                        ? 'Now click one of the bright edges round this tile.'
+                                        : wallsFull
+                                          ? `All ${siege.max_barricades} are standing: sell one first.`
+                                          : `Goes on an edge between tiles (${siege.barricades.length} of ${siege.max_barricades} standing).`
+                                }}
+                            </span>
+                        </button>
+                    </div>
                     <p v-if="error" class="mt-2 text-rose-300" role="alert" data-testid="siege-error">{{ error }}</p>
                 </section>
 
