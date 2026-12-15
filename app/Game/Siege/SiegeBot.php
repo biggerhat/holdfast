@@ -24,6 +24,9 @@ final class SiegeBot implements BotDriver
         if (! $engine instanceof SiegeEngine || $engine->isFinished()) {
             return false;
         }
+        if ($engine->offer !== null) {
+            array_push($this->events, ...$engine->act(1, ['type' => 'pick_boon', 'boon' => $engine->offer[0]]));
+        }
         $this->spend($engine);
         array_push($this->events, ...$engine->act(1, ['type' => 'start_wave']));
 

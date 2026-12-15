@@ -140,8 +140,10 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
             <section class="min-w-0">
                 <div class="mb-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm" data-testid="siege-hud">
                     <span
-                        >Wave <b class="text-lg text-amber-200" data-testid="siege-wave">{{ Math.min(shown.wave + 1, siege.waves) }}</b> /
-                        {{ siege.waves }}</span
+                        >Wave
+                        <b class="text-lg text-amber-200" data-testid="siege-wave">{{
+                            siege.endless ? shown.wave + 1 : Math.min(shown.wave + 1, siege.waves)
+                        }}</b><template v-if="siege.endless"> · endless</template><template v-else> / {{ siege.waves }}</template></span
                     >
                     <span
                         >Lives <b class="text-lg text-rose-300" data-testid="siege-lives">{{ shown.lives }}</b></span
@@ -199,8 +201,43 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                     data-testid="siege-over"
                 >
                     <h2 class="text-lg font-bold">{{ siege.won ? 'The core held!' : 'The core has fallen' }}</h2>
-                    <p class="mt-1 text-slate-300">You held {{ siege.held }} of {{ siege.waves }} waves and defeated {{ siege.kills }} enemies.</p>
+                    <p class="mt-1 text-slate-300">
+                        You held {{ siege.held }}<template v-if="!siege.endless"> of {{ siege.waves }}</template> waves and defeated
+                        {{ siege.kills }} enemies.
+                    </p>
                     <Link :href="route('siege.index')" class="mt-2 inline-block text-amber-300 underline underline-offset-4">Play again</Link>
+                </section>
+
+                <section
+                    v-if="siege.offer && !replaying && !over"
+                    class="rounded-sm border border-fuchsia-500 bg-fuchsia-950/30 p-3"
+                    data-testid="siege-offer"
+                >
+                    <h2 class="font-semibold text-fuchsia-200">Choose a boon</h2>
+                    <p class="text-slate-300">The boss wave is behind you. One of these stays with you for the rest of the siege.</p>
+                    <div class="mt-2 grid gap-2">
+                        <button
+                            v-for="b in siege.offer"
+                            :key="b.id"
+                            type="button"
+                            class="min-h-12 rounded-sm border border-fuchsia-400/70 px-3 py-1 text-left hover:bg-fuchsia-400/10 disabled:opacity-50"
+                            :disabled="busy"
+                            :data-testid="`siege-boon-${b.id}`"
+                            @click="send({ type: 'pick_boon', boon: b.id })"
+                        >
+                            <span class="block font-semibold text-fuchsia-100">{{ b.name }}</span>
+                            <span class="block text-sm text-slate-300">{{ b.text }}</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="min-h-10 rounded-sm border border-slate-600 px-3 text-slate-200"
+                            :disabled="busy"
+                            data-testid="siege-boon-skip"
+                            @click="send({ type: 'skip_boon' })"
+                        >
+                            Take none · +{{ siege.skip_gold }} gold
+                        </button>
+                    </div>
                 </section>
 
                 <section v-if="report" class="rounded-sm border border-slate-800 bg-slate-900/60 p-3" data-testid="siege-report">
@@ -226,7 +263,7 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         <button
                             type="button"
                             class="min-h-10 rounded-sm border border-amber-400 bg-amber-400/15 px-4 font-semibold uppercase tracking-wide text-amber-100 hover:bg-amber-400/25 disabled:opacity-50"
-                            :disabled="busy"
+                            :disabled="busy || !!siege.offer"
                             data-testid="siege-start"
                             @click="startWave"
                         >
@@ -376,6 +413,15 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                     <p v-if="error" class="mt-2 text-rose-300" role="alert" data-testid="siege-error">{{ error }}</p>
                 </section>
 
+                <section v-if="siege.boons.length" class="rounded-sm border border-slate-800 bg-slate-900/60 p-3" data-testid="siege-boons">
+                    <h2 class="font-semibold">Boons</h2>
+                    <ul class="mt-1 space-y-0.5 text-slate-300">
+                        <li v-for="b in siege.boons" :key="b.id">
+                            <span class="text-fuchsia-200">{{ b.name }}</span> · {{ b.text }}
+                        </li>
+                    </ul>
+                </section>
+
                 <details class="rounded-sm border border-slate-800 p-3 text-slate-300">
                     <summary class="cursor-pointer text-slate-200">How it works</summary>
                     <p class="mt-1">
@@ -383,7 +429,8 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         Each one that gets through costs lives (more for the strong ones and bosses). Towers and your Champion shoot the enemy nearest
                         the core. Barricades stand on the edges between tiles (a few at a time) and make the way in longer, but never close it, and
                         not everyone walks round them: fliers go over, siege units hammer a barricade down (it stays wrecked), Field Medics mend the
-                        enemy near them and Standard Bearers hurry it along. Defeated enemies pay gold, and so does every wave you hold.
+                        enemy near them and Standard Bearers hurry it along. Defeated enemies pay gold, and so does every wave you hold. After every
+                        fifth wave you choose one of three boons to keep.
                     </p>
                 </details>
             </aside>

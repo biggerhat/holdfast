@@ -162,5 +162,93 @@
         }
     },
     "special_enemies": true,
-    "max_barricades": 6
+    "max_barricades": 6,
+    "boon_every": 5,
+    "boon_skip_gold": 10,
+    "boons": {
+        "sharpened-bolts": {
+            "name": "Sharpened Bolts",
+            "text": "Towers deal 15% more damage.",
+            "effects": {
+                "tower_damage_pct": 15
+            }
+        },
+        "long-barrels": {
+            "name": "Long Barrels",
+            "text": "Towers reach 1 tile further.",
+            "effects": {
+                "tower_range": 1
+            }
+        },
+        "quick-loaders": {
+            "name": "Quick Loaders",
+            "text": "Towers fire 12% faster.",
+            "effects": {
+                "tower_speed_pct": 12
+            }
+        },
+        "veteran-guard": {
+            "name": "Veteran Guard",
+            "text": "Your Champion deals 20% more damage.",
+            "effects": {
+                "champion_damage_pct": 20
+            }
+        },
+        "keen-eyes": {
+            "name": "Keen Eyes",
+            "text": "Your Champion reaches 1 tile further.",
+            "effects": {
+                "champion_range": 1
+            }
+        },
+        "deep-charges": {
+            "name": "Deep Charges",
+            "text": "Mines deal 40% more damage.",
+            "effects": {
+                "mine_damage_pct": 40
+            }
+        },
+        "salvage-rights": {
+            "name": "Salvage Rights",
+            "text": "Selling gives back 75% of what you spent, not half.",
+            "effects": {
+                "refund_pct": 25
+            }
+        },
+        "tithe": {
+            "name": "Tithe",
+            "text": "+4 gold after every wave you hold.",
+            "effects": {
+                "income": 4
+            }
+        },
+        "war-chest": {
+            "name": "War Chest",
+            "text": "+30 gold now.",
+            "effects": {
+                "gold_now": 30
+            }
+        },
+        "field-hospital": {
+            "name": "Field Hospital",
+            "text": "+4 lives now (up to the most you can have).",
+            "effects": {
+                "lives_now": 4
+            }
+        },
+        "mud-and-slag": {
+            "name": "Mud and Slag",
+            "text": "Every enemy walks 12% slower.",
+            "effects": {
+                "enemy_slow_pct": 12
+            }
+        },
+        "more-timber": {
+            "name": "More Timber",
+            "text": "2 more barricades may stand.",
+            "effects": {
+                "barricade_cap": 2
+            }
+        }
+    }
 }

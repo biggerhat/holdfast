@@ -12,16 +12,18 @@ defineProps<{
     champions: SiegeChampion[];
     catalogue: Record<string, { name: string; text: string; levels: SiegeLevel[] }>;
     rules: { waves: number; lives: number; gold: number; wave_bonus: number };
-    mine: { uuid: string; champion: string; held: number; finished: boolean; won: boolean }[];
+    mine: { uuid: string; champion: string; held: number; finished: boolean; won: boolean; endless: boolean }[];
     best: { name: string; champion: string; held: number; won: boolean }[];
+    best_endless: { name: string; champion: string; held: number; won: boolean }[];
 }>();
 
 const signedIn = computed(() => !!usePage<SharedData>().props.auth?.user);
 const chosen = ref('warden');
 const busy = ref(false);
+const endless = ref(false);
 const start = () => {
     busy.value = true;
-    router.post(route('siege.start'), { champion: chosen.value }, { onFinish: () => (busy.value = false) });
+    router.post(route('siege.start'), { champion: chosen.value, endless: endless.value }, { onFinish: () => (busy.value = false) });
 };
 </script>
 
@@ -60,9 +62,19 @@ const start = () => {
                     </label>
                 </div>
             </fieldset>
+            <label class="mt-6 flex max-w-xl cursor-pointer items-start gap-3 rounded-sm border border-slate-800 bg-slate-900/60 p-3 text-sm">
+                <input v-model="endless" type="checkbox" class="mt-1 size-4" data-testid="siege-endless" />
+                <span
+                    ><span class="block font-semibold">Endless</span
+                    ><span class="block text-slate-300"
+                        >No last wave: the siege goes on, harder every wave, until the core falls. The waves you hold are your score (and have a list
+                        of their own).</span
+                    ></span
+                >
+            </label>
             <button
                 type="button"
-                class="mt-6 min-h-11 rounded-sm border border-amber-400 bg-amber-400/15 px-6 py-2 text-lg font-semibold uppercase tracking-wide text-amber-100 hover:bg-amber-400/25 disabled:opacity-50"
+                class="mt-4 min-h-11 rounded-sm border border-amber-400 bg-amber-400/15 px-6 py-2 text-lg font-semibold uppercase tracking-wide text-amber-100 hover:bg-amber-400/25 disabled:opacity-50"
                 :disabled="busy"
                 data-testid="siege-begin"
                 @click="start"
@@ -90,7 +102,8 @@ const start = () => {
                         <li v-for="m in mine" :key="m.uuid">
                             <Link :href="route('siege.show', m.uuid)" class="text-amber-300 hover:underline">{{ m.champion }}</Link>
                             <span class="text-slate-300">
-                                · {{ m.finished ? (m.won ? 'held them all' : `held ${m.held} waves`) : `wave ${m.held + 1}, still going` }}</span
+                                · {{ m.endless ? 'endless, ' : ''
+                                }}{{ m.finished ? (m.won ? 'held them all' : `held ${m.held} waves`) : `wave ${m.held + 1}, still going` }}</span
                             >
                         </li>
                     </ul>
@@ -104,6 +117,16 @@ const start = () => {
                                 >{{ i + 1 }}. {{ b.name }} <span class="text-slate-400">({{ b.champion }})</span></span
                             >
                             <span class="text-amber-200">{{ b.won ? 'all' : b.held }} waves</span>
+                        </li>
+                    </ol>
+                    <h2 class="mt-6 text-lg font-semibold uppercase tracking-wide">Longest endless</h2>
+                    <p v-if="!best_endless.length" class="mt-3 text-sm text-slate-400">No endless siege has fallen yet.</p>
+                    <ol class="mt-3 space-y-1 text-sm" data-testid="siege-best-endless">
+                        <li v-for="(b, i) in best_endless" :key="i" class="flex justify-between gap-2">
+                            <span class="truncate"
+                                >{{ i + 1 }}. {{ b.name }} <span class="text-slate-400">({{ b.champion }})</span></span
+                            >
+                            <span class="text-amber-200">{{ b.held }} waves</span>
                         </li>
                     </ol>
                 </section>

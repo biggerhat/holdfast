@@ -180,3 +180,20 @@ it('lists finished sieges by waves held, and keeps them out of Holdfast pages', 
     $this->get(route('siege.index'))->assertInertia(fn (Assert $p) => $p->has('best', 1)->where('best.0.name', $user->name)->where('best.0.held', $game->score));
     $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn (Assert $p) => $p->has('matches', 0));
 });
+
+it('starts an endless siege, offers boons through the page, and lists it apart', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user)->post(route('siege.start'), ['champion' => 'warden', 'endless' => true])->assertRedirect();
+    $game = Game::query()->latest('id')->firstOrFail();
+    expect($game->mode)->toBe('endless')->and($game->state['endless'])->toBeTrue();
+    $this->actingAs($user)->get(route('siege.show', $game))->assertInertia(fn (Assert $p) => $p->where('siege.endless', true)->where('siege.offer', null)->where('siege.boons', []));
+    // put a boon on offer and take it through the action route
+    $state = $game->state;
+    $state['offer'] = ['war-chest', 'tithe', 'keen-eyes'];
+    $game->update(['state' => $state]);
+    $this->actingAs($user)->get(route('siege.show', $game))->assertInertia(fn (Assert $p) => $p->has('siege.offer', 3)->where('siege.offer.0.name', 'War Chest'));
+    $this->actingAs($user)->post(route('siege.actions', $game), ['type' => 'start_wave'])->assertSessionHasErrors('action');
+    $this->actingAs($user)->post(route('siege.actions', $game), ['type' => 'pick_boon', 'boon' => 'tithe'])->assertSessionHasNoErrors();
+    expect($game->fresh()->state['boons'])->toBe(['tithe'])->and($game->fresh()->state['offer'])->toBeNull();
+    $this->get(route('siege.index'))->assertInertia(fn (Assert $p) => $p->has('best', 0)->has('best_endless', 0));
+});

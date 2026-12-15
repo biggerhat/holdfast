@@ -351,12 +351,12 @@ class GameService
      *
      * @return array{0: Game, 1: Seat}
      */
-    public function startSiege(string $name, ?User $user, string $champion, ?int $seed = null): array
+    public function startSiege(string $name, ?User $user, string $champion, ?int $seed = null, bool $endless = false): array
     {
-        return DB::transaction(function () use ($name, $user, $champion, $seed) {
-            $siege = new SiegeEngine($seed ?? random_int(1, PHP_INT_MAX >> 16), $champion, app(UnitRegistry::class), SiegeRules::default());
+        return DB::transaction(function () use ($name, $user, $champion, $seed, $endless) {
+            $siege = new SiegeEngine($seed ?? random_int(1, PHP_INT_MAX >> 16), $champion, app(UnitRegistry::class), SiegeRules::default(), $endless);
             $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => 1, 'game_type' => Game::TYPE_SIEGE, 'state' => $siege->toArray(), 'version' => 1,
-                'map' => 'classic', 'mode' => 'standard']);
+                'map' => 'classic', 'mode' => $endless ? 'endless' : 'standard']);
             $seat = $this->addSeat($game, 1, $name, $user);
             $seat->update(['champion' => $champion]);
 

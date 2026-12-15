@@ -28,8 +28,8 @@ class SiegeController extends Controller
         $rules = SiegeRules::default();
         $mine = $request->user() === null ? [] : Seat::query()->where('user_id', $request->user()->id)
             ->whereHas('game', fn ($q) => $q->where('game_type', Game::TYPE_SIEGE))->with('game')->latest('id')->limit(10)->get()
-            ->map(fn (Seat $s) => ['uuid' => $s->game->uuid, 'champion' => $this->views->championName((string) $s->champion), 'held' => (int) $s->game->score, 'finished' => $s->game->status === Game::FINISHED, 'won' => $s->game->winner_seat === 1])->all();
-        $best = Game::query()->where('game_type', Game::TYPE_SIEGE)->where('status', Game::FINISHED)->whereNotNull('score')
+            ->map(fn (Seat $s) => ['uuid' => $s->game->uuid, 'champion' => $this->views->championName((string) $s->champion), 'held' => (int) $s->game->score, 'finished' => $s->game->status === Game::FINISHED, 'won' => $s->game->winner_seat === 1, 'endless' => $s->game->mode === 'endless'])->all();
+        $best = fn (string $mode) => Game::query()->where('game_type', Game::TYPE_SIEGE)->where('mode', $mode)->where('status', Game::FINISHED)->whereNotNull('score')
             ->whereHas('seats', fn ($q) => $q->whereNotNull('user_id'))->with(['seats.user'])
             ->orderByDesc('score')->orderBy('updated_at')->limit(10)->get()
             ->map(fn (Game $g) => ['name' => $g->seats->first()->user->name ?? '', 'champion' => $this->views->championName((string) $g->seats->first()?->champion), 'held' => (int) $g->score, 'won' => $g->winner_seat === 1])->all();
@@ -39,14 +39,15 @@ class SiegeController extends Controller
             'catalogue' => array_map(fn (array $s) => ['name' => $s['name'], 'text' => $s['text'], 'levels' => $s['levels']], $rules->d['structures']),
             'rules' => ['waves' => $rules->waves(), 'lives' => (int) $rules->d['lives'], 'gold' => (int) $rules->d['gold'], 'wave_bonus' => (int) $rules->d['wave_bonus']],
             'mine' => $mine,
-            'best' => $best,
+            'best' => $best('standard'),
+            'best_endless' => $best('endless'),
         ]);
     }
 
     public function start(Request $request): RedirectResponse
     {
-        $chosen = $request->validate(['champion' => ['required', Rule::in(SiegeRules::default()->championIds())]]);
-        [$game, $seat] = $this->games->startSiege($request->user()->name ?? 'You', $request->user(), $chosen['champion']);
+        $chosen = $request->validate(['champion' => ['required', Rule::in(SiegeRules::default()->championIds())], 'endless' => ['sometimes', 'boolean']]);
+        [$game, $seat] = $this->games->startSiege($request->user()->name ?? 'You', $request->user(), $chosen['champion'], endless: (bool) ($chosen['endless'] ?? false));
         $this->seats->remember($game, $seat);
 
         return redirect()->route('siege.show', $game);

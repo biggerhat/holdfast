@@ -1,3 +1,9 @@
+export interface SiegeBoon {
+    id: string;
+    name: string;
+    text: string;
+}
+
 export type StructureKind = 'tower' | 'barricade' | 'depot' | 'mine';
 
 export interface SiegeLevel {
@@ -64,6 +70,12 @@ export interface SiegeState {
     won: boolean;
     wave: number;
     waves: number;
+    /** no last wave: it goes on until the core falls */
+    endless: boolean;
+    /** the boons taken, and the three on offer now (which hold the next wave back) */
+    boons: SiegeBoon[];
+    offer: SiegeBoon[] | null;
+    skip_gold: number;
     held: number;
     lives: number;
     max_lives: number;

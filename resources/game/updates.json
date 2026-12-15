@@ -1,5 +1,24 @@
 [
     {
+        "date": "2026-12-17",
+        "title": "Siege: boons and an endless mode",
+        "summary": "Every fifth wave now rewards you, and a siege can go on past wave 20.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "After every fifth wave you hold (5, 10 and 15) choose one of three boons that stays with you: stronger or faster Towers, a Champion who hits harder or reaches further, deeper Mines, better refunds, more gold or lives, slower enemies or more Barricades. Or take none for 10 gold. The next wave waits until you choose."
+            },
+            {
+                "tag": "Rules",
+                "text": "Endless: tick the box on the start page and there is no last wave. It goes on, harder every wave, until the core falls; the waves you hold are your score, with a list of their own."
+            },
+            {
+                "tag": "Balance",
+                "text": "With boons the plain bot holds all 20 waves about half the time (it was about a quarter)."
+            }
+        ]
+    },
+    {
         "date": "2026-12-15",
         "title": "Siege: real sprites on the board",
         "summary": "The Siege board now draws the animated unit and Champion sprites instead of flat icons.",
