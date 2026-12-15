@@ -425,7 +425,7 @@
     },
     "leap_from_wave": 6,
     "mutator_from": 3,
-    "mutator_chance": 45,
+    "mutator_chance": 30,
     "mutators": {
         "swarm": {
             "name": "Swarm",
@@ -458,22 +458,13 @@
             "bounty_pct": 200
         }
     },
-    "targeting": [
-        "first",
-        "last",
-        "strongest",
-        "weakest",
-        "flyers"
-    ],
+    "targeting": ["first", "last", "strongest", "weakest", "flyers"],
     "challenges": {
         "towers-only": {
             "name": "Towers only",
             "text": "Nothing but plain Towers: no specialists, Posts, Depots or Mines. Make every one count.",
             "rules": {
-                "allowed_kinds": [
-                    "tower",
-                    "barricade"
-                ]
+                "allowed_kinds": ["tower", "barricade"]
             }
         },
         "no-walls": {
@@ -501,14 +492,7 @@
             "name": "Bare hands",
             "text": "No Depots, no Mines and no boons: only what the kills pay for.",
             "rules": {
-                "allowed_kinds": [
-                    "tower",
-                    "frost",
-                    "mortar",
-                    "arc",
-                    "post",
-                    "barricade"
-                ],
+                "allowed_kinds": ["tower", "frost", "mortar", "arc", "post", "barricade"],
                 "boon_every": 0
             }
         }

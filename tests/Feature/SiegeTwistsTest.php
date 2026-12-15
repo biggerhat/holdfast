@@ -106,3 +106,20 @@ it('lets a player set a shooter and the Champion aiming, saves it, and refuses t
     unset($old['targets']);
     expect(SiegeEngine::fromArray($old, UnitRegistry::default())->targets)->toBe([]);
 });
+
+it('credits the damage each kind of shooter dealt, and writes up every wave', function () {
+    $e = new SiegeEngine(5, 'warden', UnitRegistry::default(), SiegeRules::default()->with(['lives' => 100000]));
+    $e->gold = 500;
+    $e->act(1, ['type' => 'place', 'hex' => '3,0']);
+    $e->act(1, ['type' => 'build', 'kind' => 'tower', 'hex' => '2,1']);
+    $e->act(1, ['type' => 'build', 'kind' => 'tower', 'hex' => '4,-1']);
+    $e->act(1, ['type' => 'build', 'kind' => 'frost', 'hex' => '3,-2']);
+    foreach (range(1, 3) as $i) {
+        $e->lives = 100000;
+        $e->act(1, ['type' => 'start_wave']);
+    }
+    expect($e->history)->toHaveCount(3)->and($e->history[0]['wave'])->toBe(1)->and(array_sum($e->credit))->toBeGreaterThan(0);
+    expect(array_keys($e->credit))->each->toBeIn(['champion', 'tower', 'frost']);
+    $again = SiegeEngine::fromArray($e->toArray(), UnitRegistry::default());
+    expect($again->credit)->toBe($e->credit)->and($again->history)->toBe($e->history);
+});
