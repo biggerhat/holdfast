@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import SiegeSprite from '@/components/siege/SiegeSprite.vue';
+import SpriteFigure from '@/components/game/SpriteFigure.vue';
 import { nearestAim, SPRITE_FRAMES, spriteArt, structureArt, terrainArt, unitIcon, unitSpriteArt, type SpriteSheet } from '@/lib/art';
 import { boardBounds, hexCenter, hexPoints, parseKey } from '@/lib/hex';
 import type { SiegeState, SiegeWave } from '@/types/siege';
@@ -299,7 +299,7 @@ const blasts = computed(() => (props.replay?.mines ?? []).filter((m) => m[0] <= 
                     stroke-width="2"
                 />
                 <g :transform="`translate(0 ${SIZE * 0.35})`">
-                    <SiegeSprite
+                    <SpriteFigure
                         :art="champ.art"
                         :sheet="championFrame.sheet"
                         :frame="championFrame.frame"
@@ -339,7 +339,7 @@ const blasts = computed(() => (props.replay?.mines ?? []).filter((m) => m[0] <= 
                         stroke-width="1.6"
                     />
                     <g :transform="`translate(0 ${SIZE * 0.35})`">
-                        <SiegeSprite
+                        <SpriteFigure
                             :art="w.art"
                             :sheet="walkSheet(w)"
                             :frame="(beat + w.id * 3) % 8"

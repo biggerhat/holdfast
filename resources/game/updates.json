@@ -1,6 +1,25 @@
 [
     {
         "date": "2026-12-16",
+        "title": "Expedition and Skirmish: sprites, walks round obstacles, and abilities for recruits",
+        "summary": "Fights look and play more like the Gauntlet's units.",
+        "items": [
+            {
+                "tag": "Screen",
+                "text": "Fight boards (Expedition and Skirmish) now draw the animated sprites of Champions and units instead of icons; they idle, walk and swing at what they hit."
+            },
+            {
+                "tag": "Screen",
+                "text": "A piece that walks goes tile by tile along the way it took, round walls, Mountains and other pieces, instead of sliding in a straight line across the board."
+            },
+            {
+                "tag": "Rules",
+                "text": "Recruits and enemy units in an Expedition now have an ability, read from their Gauntlet ability: a leap that hits everyone it lands beside, a pull, a root, an aimed shot, a slam, a strike with a drain, or a heal for a wounded ally."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-16",
         "title": "Siege: a Barricade button, and steadier Champion attacks",
         "summary": "Two fixes to the last Siege update.",
         "items": [
