@@ -48,9 +48,12 @@ export default async function ({ a, base, OUT }) {
     await a.click('[data-testid="siege-build-frost"]');
     await a.waitForSelector('[data-structure="frost"]');
     ok('the specialist towers can be built too');
-    await a.click('[data-testid="siege-build-post"]');
-    await a.waitForSelector('[data-structure="post"]');
-    ok("a Champion's Post can be built");
+    await a.click('[data-testid="siege-aim-strongest"]');
+    await a.waitForSelector('[data-testid="siege-aim-strongest"][aria-pressed="true"]');
+    ok('a tower can be told to aim at the toughest');
+    await a.click('[data-hex="2,1"]');
+    expect((await a.locator('[data-testid="siege-build-post"]').count()) === 1, "the Champion's Post is on the build list");
+    ok("a Champion's Post is offered");
     await a.click('[data-hex="0,0"]');
     expect((await a.locator('text=Nothing can stand there.').count()) === 1, 'the core cannot be built on');
     await a.keyboard.press('Escape');

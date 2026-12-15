@@ -1,7 +1,16 @@
 <script setup lang="ts">
 /** what makes an enemy different, as the next-wave list says it */
-const TRAIT: Record<string, string> = { fly: 'flies', break: 'breaks barricades', heal: 'mends', rally: 'rallies' };
+const AIM: Record<string, { name: string; text: string }> = {
+    first: { name: 'Nearest the core', text: 'The default: whoever is closest to getting through.' },
+    last: { name: 'Farthest back', text: 'Whoever has only just come in.' },
+    strongest: { name: 'Toughest', text: 'The one with the most health left.' },
+    weakest: { name: 'Frailest', text: 'The one with the least health left: finish them off.' },
+    flyers: { name: 'Fliers first', text: 'Fliers if there are any, then the nearest.' },
+};
+const isShooter = (kind: StructureKind) => kind === 'post' || props.siege.catalogue[kind].levels[0]?.every !== undefined;
+const TRAIT: Record<string, string> = { leap: 'vaults barricades', fly: 'flies', break: 'breaks barricades', heal: 'mends', rally: 'rallies' };
 const TRAIT_TEXT: Record<string, string> = {
+    leap: 'Jumps barricades, but towers and other buildings still block it.',
     fly: 'Goes over barricades and towers.',
     break: 'Stops to hammer a barricade down; it stays wrecked.',
     heal: 'Mends the enemies near it every couple of seconds.',
@@ -308,6 +317,13 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                             reach.</span
                         >
                     </button>
+                    <p
+                        v-if="siege.next.mutator"
+                        class="mt-2 rounded-sm border border-fuchsia-500/60 bg-fuchsia-500/10 px-2 py-1 text-fuchsia-100"
+                        data-testid="siege-mutator"
+                    >
+                        <span class="font-semibold">{{ siege.next.mutator.name }}.</span> {{ siege.next.mutator.text }}
+                    </p>
                     <ul class="mt-2 flex flex-wrap gap-2">
                         <li
                             v-for="g in siege.next.groups"
@@ -335,7 +351,8 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         <template v-if="siege.next.after">
                             Scouts see wave {{ siege.next.after.wave }} coming from the
                             {{ siege.next.after.lanes.map((l) => LANE_NAMES[l]).join(', ')
-                            }}<template v-if="siege.next.after.boss">, led by {{ siege.next.after.boss }}</template
+                            }}<template v-if="siege.next.after.mutator"> ({{ siege.next.after.mutator }})</template
+                            ><template v-if="siege.next.after.boss">, led by {{ siege.next.after.boss }}</template
                             >.
                         </template>
                     </p>
@@ -396,6 +413,29 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         </p>
                         <p class="text-slate-300">{{ siege.catalogue[structure.kind].text }}</p>
                         <p class="mt-1 text-slate-200">{{ levelText(structure.kind, structure.level) }}</p>
+                        <div v-if="isShooter(structure.kind)" class="mt-2" data-testid="siege-aim">
+                            <p class="text-xs text-slate-300">Aims at</p>
+                            <div class="mt-1 flex flex-wrap gap-1" role="group" aria-label="What it aims at first">
+                                <button
+                                    v-for="m in siege.targeting"
+                                    :key="m"
+                                    type="button"
+                                    class="min-h-9 rounded-sm border px-2 text-xs"
+                                    :class="
+                                        structure.target === m
+                                            ? 'border-amber-300 bg-amber-400/15 text-amber-100'
+                                            : 'border-slate-600 text-slate-200 hover:border-amber-400'
+                                    "
+                                    :aria-pressed="structure.target === m"
+                                    :disabled="busy"
+                                    :data-testid="`siege-aim-${m}`"
+                                    :title="AIM[m]?.text"
+                                    @click="send({ type: 'set_target', hex: selected, mode: m })"
+                                >
+                                    {{ AIM[m]?.name ?? m }}
+                                </button>
+                            </div>
+                        </div>
                         <div class="mt-2 flex flex-wrap gap-2">
                             <button
                                 v-if="structure.level < siege.catalogue[structure.kind].levels.length"
@@ -426,6 +466,29 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                             <span class="text-amber-200">{{ siege.champion.ability.name }}:</span> {{ siege.champion.ability.text }}
                         </p>
                         <p class="mt-1 text-slate-400">Pick another tile to move there, free, between waves.</p>
+                        <div class="mt-2" data-testid="siege-aim">
+                            <p class="text-xs text-slate-300">Aims at</p>
+                            <div class="mt-1 flex flex-wrap gap-1" role="group" aria-label="What it aims at first">
+                                <button
+                                    v-for="m in siege.targeting"
+                                    :key="m"
+                                    type="button"
+                                    class="min-h-9 rounded-sm border px-2 text-xs"
+                                    :class="
+                                        siege.champion_target === m
+                                            ? 'border-amber-300 bg-amber-400/15 text-amber-100'
+                                            : 'border-slate-600 text-slate-200 hover:border-amber-400'
+                                    "
+                                    :aria-pressed="siege.champion_target === m"
+                                    :disabled="busy"
+                                    :data-testid="`siege-aim-${m}`"
+                                    :title="AIM[m]?.text"
+                                    @click="send({ type: 'set_target', hex: selected, mode: m })"
+                                >
+                                    {{ AIM[m]?.name ?? m }}
+                                </button>
+                            </div>
+                        </div>
                     </template>
                     <template v-else-if="tile && tile.buildable">
                         <p class="font-semibold">

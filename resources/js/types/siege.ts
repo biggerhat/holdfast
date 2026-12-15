@@ -89,10 +89,13 @@ export interface SiegeState {
     kills: number;
     champion: SiegeChampion;
     champion_hex: string | null;
+    champion_target: string;
+    /** what a shooter can be set to aim at first, in the order to list them */
+    targeting: string[];
     armed: boolean;
     /** waves the ability still rests; 0 when ready */
     ability_cd: number;
-    structures: { hex: string; kind: StructureKind; level: number; refund: number }[];
+    structures: { hex: string; kind: StructureKind; level: number; refund: number; target: string }[];
     /** the barricades, each on the edge between two tiles (`a|b`, the smaller key first) */
     barricades: { edge: string; refund: number }[];
     max_barricades: number;
@@ -113,7 +116,7 @@ export interface SiegeState {
             tier: number;
             boss: boolean;
             count: number;
-            kind: 'walk' | 'fly' | 'break';
+            kind: 'walk' | 'fly' | 'break' | 'leap';
             perk: 'heal' | 'rally' | null;
             hp: number;
             armor: number;
@@ -122,11 +125,13 @@ export interface SiegeState {
             /** lives lost for each one that gets through */
             leak: number;
         }[];
+        /** the wave's twist (a faster, armoured, bigger or richer one), if it has one */
+        mutator: { id: string; name: string; text: string } | null;
         total_hp: number;
         at_stake: number;
         count: number;
         /** a look one wave further on */
-        after: { wave: number; lanes: number[]; boss: string | null; count: number } | null;
+        after: { wave: number; lanes: number[]; boss: string | null; mutator: string | null; count: number } | null;
         paths: string[][];
     } | null;
     last: SiegeWave | null;
