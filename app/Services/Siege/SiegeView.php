@@ -34,6 +34,8 @@ final class SiegeView
             'kills' => $e->kills,
             'champion' => ['id' => $e->champion, 'name' => $this->championName($e->champion), ...$rules->champion($e->champion)],
             'champion_hex' => $e->championHex,
+            'barricades' => array_map(fn (string $edge, array $b) => ['edge' => $edge, 'refund' => intdiv($b['spent'], 2)], array_keys($e->barricades), array_values($e->barricades)),
+            'max_barricades' => $e->maxBarricades(),
             'structures' => array_map(fn (string $hex, array $s) => ['hex' => $hex, 'kind' => $s['kind'], 'level' => $s['level'], 'refund' => intdiv($s['spent'], 2)], array_keys($e->structures), array_values($e->structures)),
             'board' => [
                 'tiles' => array_map(fn ($h) => ['hex' => $h->key(), 'terrain' => $map->board->terrainAt($h)->value, 'buildable' => $map->buildable($h)], $map->board->grid->cells()),
@@ -46,7 +48,7 @@ final class SiegeView
                 'wave' => $e->wave + 1,
                 'lanes' => $next['lanes'],
                 'boss' => collect($next['enemies'])->firstWhere('boss', true)['name'] ?? null,
-                'groups' => collect($next['enemies'])->groupBy('unit')->map(fn ($g) => ['unit' => $g[0]['unit'], 'name' => $g[0]['name'], 'tier' => $g[0]['tier'], 'boss' => $g[0]['boss'], 'count' => count($g)])->values()->all(),
+                'groups' => collect($next['enemies'])->groupBy('unit')->map(fn ($g) => ['unit' => $g[0]['unit'], 'name' => $g[0]['name'], 'tier' => $g[0]['tier'], 'boss' => $g[0]['boss'], 'count' => count($g), 'kind' => $g[0]['kind'] ?? 'walk', 'perk' => $g[0]['perk'] ?? null])->values()->all(),
                 'paths' => array_map(fn (int $lane) => $paths[$lane], $next['lanes']),
             ],
             'last' => $e->last,

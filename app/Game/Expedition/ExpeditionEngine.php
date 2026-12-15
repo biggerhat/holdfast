@@ -99,6 +99,21 @@ final class ExpeditionEngine implements GameEngine
         return $this->won ? 1 : null;
     }
 
+    /** @return list<Event> the expedition ends where it stands, lost */
+    public function quit(int $seat): array
+    {
+        if ($seat !== 1) {
+            throw new RuleViolation('This is not your expedition.');
+        }
+        if ($this->isFinished()) {
+            throw new RuleViolation('The expedition is over.');
+        }
+        $this->phase = 'over';
+        $this->won = false;
+
+        return [new Event('expedition_over', ['won' => false, 'floor' => $this->floor(), 'quit' => true])];
+    }
+
     public function forceAdvance(): array
     {
         return match ($this->phase) {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import QuitButton from '@/components/game/QuitButton.vue';
 import TableBar from '@/components/gauntlet/TableBar.vue';
 import TraitStrip from '@/components/gauntlet/TraitStrip.vue';
 import BenchStrip from '@/components/gauntlet/BenchStrip.vue';
@@ -480,6 +481,17 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
             @pointerdown="onPointerDown"
         >
             <RunHud :run="run" :deadline="table ? null : deadline" :over="over" />
+            <div v-if="!over" class="flex justify-end">
+                <QuitButton
+                    :uuid="uuid"
+                    :what="
+                        table
+                            ? 'You are out of this table and finish where it stands; the others play on. Your units go back to the shared pool.'
+                            : 'Your run ends here, as a loss.'
+                    "
+                    class="self-end"
+                />
+            </div>
             <TableBar v-if="table" :table="table" :deadline="deadline" :phase="run.phase" @unready="send({ type: 'unready' })" />
             <RunOver
                 v-if="over"

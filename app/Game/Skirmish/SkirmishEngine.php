@@ -143,6 +143,23 @@ final class SkirmishEngine implements GameEngine
         return $this->winner;
     }
 
+    /** @return list<Event> the other side wins */
+    public function quit(int $seat): array
+    {
+        if ($this->over) {
+            throw new RuleViolation('The skirmish is over.');
+        }
+        if (! in_array($seat, [1, 2], true)) {
+            throw new RuleViolation('You are not in this skirmish.');
+        }
+        $this->over = true;
+        $this->winner = $seat === 1 ? 2 : 1;
+        $this->activation = null;
+        $this->note(['kind' => 'quit', 'seat' => $seat]);
+
+        return [new Event('skirmish_over', ['winner' => $this->winner, 'quit' => $seat])];
+    }
+
     public function forceAdvance(): array
     {
         return $this->endTurn();

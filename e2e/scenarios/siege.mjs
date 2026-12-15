@@ -25,6 +25,21 @@ export default async function ({ a, base, OUT }) {
     expect((await gold()) === before - 8, 'a Tower costs 8 gold');
     ok('the Champion is set down and a Tower built, for its price');
 
+    // a Barricade stands on an edge between two tiles, not on a tile
+    await a.click('[data-hex="3,0"]');
+    await a.click('[data-edge="3,0|4,-1"]');
+    const wallGold = await gold();
+    await a.click('[data-testid="siege-wall-build"]');
+    await a.waitForSelector('[data-barricade="3,0|4,-1"]');
+    expect((await gold()) === wallGold - 3, 'a Barricade costs 3 gold');
+    expect((await a.locator('[data-structure="barricade"]').count()) === 0, 'a Barricade takes no tile');
+    await a.click('[data-barricade="3,0|4,-1"]');
+    await a.click('[data-testid="siege-wall-sell"]');
+    await a.waitForFunction(() => !document.querySelector('[data-barricade="3,0|4,-1"]'));
+    ok('a Barricade goes on an edge between tiles and can be sold');
+    await a.keyboard.press('Escape');
+    await a.keyboard.press('Escape');
+
     await a.click('[data-hex="0,0"]');
     expect((await a.locator('text=Nothing can stand there.').count()) === 1, 'the core cannot be built on');
     await a.keyboard.press('Escape');

@@ -778,6 +778,35 @@ class GameService
     }
 
     /**
+     * A player gives the game up, whoever's turn it is. Holdfast: their Champion and territory come off the board and the rest play
+     * on; Skirmish: the other side wins; solo games (Gauntlet, Expedition, Siege) end where they stand; a Gauntlet table puts them out.
+     * If only bots are left playing, the game ends at once.
+     */
+    public function quit(Game $game, Seat $seat): void
+    {
+        DB::transaction(function () use ($game, $seat) {
+            $locked = Game::query()->lockForUpdate()->find($game->id);
+            if (! $locked || $locked->status !== Game::ACTIVE) {
+                throw new RuleViolation('This game is not being played.');
+            }
+            if ($locked->puzzle !== null) {
+                throw new RuleViolation('A puzzle has nothing to quit: start it over instead.');
+            }
+            $match = $this->engine($locked);
+            $events = $match->quit($seat->number);
+            if ($match instanceof GameMatch && ! $match->isFinished()) {
+                $humans = $locked->seats()->where('is_bot', false)->pluck('number');
+                if ($humans->every(fn (int $n) => $match->players[$n]->eliminated ?? true)) {
+                    array_push($events, ...$match->endAtLeader());
+                }
+            }
+            $this->runBots($locked, $match, $events);
+            $this->save($locked, $match, $events);
+        });
+        $this->announce($game->fresh());
+    }
+
+    /**
      * After a move in a puzzle: answer for the other side, then end the game the moment the goal is met (won) or can no
      * longer be (your turn is over).
      *

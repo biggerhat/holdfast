@@ -2099,6 +2099,83 @@ final class GameMatch implements GameEngine
         return [...$events, ...$this->beginTurn()];
     }
 
+    /**
+     * A player leaves the match for good: their Champion, drones, traps and territory come off the board, and the others play on
+     * (the last one standing wins). Allowed at any time, on or off their turn, even in the middle of a card or a Power Struggle.
+     *
+     * @return list<Event>
+     */
+    public function quit(int $player): array
+    {
+        if ($this->isFinished()) {
+            throw new RuleViolation('The match is over.');
+        }
+        $p = $this->players[$player] ?? throw new RuleViolation('You are not in this match.');
+        if ($p->eliminated) {
+            throw new RuleViolation('You are already out of this match.');
+        }
+        $events = [new Event('player_quit', ['player' => $player])];
+
+        // a card that was aimed at them, played by them, or a struggle they are in, is dropped; a window they were only one of the
+        // responders in carries on without them
+        if ($this->pending !== null) {
+            $struggle = $this->pending['struggle'] ?? null;
+            $involved = $this->pending['source'] === $player || ($this->pending['target_player'] ?? null) === $player
+                || ($struggle !== null && in_array($player, [$struggle['attacker'], $struggle['defender']], true));
+            if ($involved) {
+                $this->pending = null;
+            } elseif (in_array($player, $this->pending['responders'], true)) {
+                $waitingOnThem = $this->reactionResponder() === $player;
+                $position = array_search($player, $this->pending['responders'], true);
+                array_splice($this->pending['responders'], $position, 1);
+                if ($position < $this->pending['index']) {
+                    $this->pending['index']--;
+                }
+                if ($waitingOnThem) {
+                    // the next responder moves up into their place, or the card resolves if there is none
+                    array_push($events, ...($this->pending['index'] < count($this->pending['responders']) ? [$this->windowEvent()] : $this->resolvePending()));
+                }
+            }
+        }
+
+        foreach ($this->board->ownedBy($player) as $hex) {
+            $this->board->neutralize($hex);
+        }
+        foreach (array_keys($this->board->trapsOf($player)) as $key) {
+            $this->board->removeTrap(Hex::fromKey($key));
+        }
+        $p->hex = null;
+        $p->drones = [];
+        $p->health = 0;
+        $p->eliminated = true;
+        $events[] = new Event('player_eliminated', ['player' => $player, 'quit' => true]);
+
+        if ($this->isFinished()) {
+            return $events;
+        }
+        if ($player === $this->activePlayerId() && $this->pending === null) {
+            return [...$events, ...$this->finishTurn()];
+        }
+        if ($winner = $this->checkVictory()) {
+            $this->winner = $winner;
+            $events[] = new Event('match_won', ['player' => $winner, 'tiles' => $this->teamTiles($winner), 'team' => $this->rules->teams !== [], 'quit' => true]);
+        }
+
+        return $events;
+    }
+
+    /** Nobody who plays the rest is left to play it (everyone human has quit): the match ends as it would at the time limit. @return list<Event> */
+    public function endAtLeader(): array
+    {
+        if ($this->isFinished()) {
+            return [];
+        }
+        $this->pending = null;
+        $this->winner = $this->leaderAtTheLimit();
+
+        return [new Event('match_won', ['player' => $this->winner, 'tiles' => $this->teamTiles($this->winner), 'limit' => true, 'team' => $this->rules->teams !== []])];
+    }
+
     /** Time is up: most tiles, then most Health, then whoever played last. */
     private function leaderAtTheLimit(): int
     {

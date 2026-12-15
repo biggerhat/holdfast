@@ -59,9 +59,10 @@ final class SiegeMap
      * How far each tile is from the core, counting Forest twice, through open tiles only and never across a wall.
      *
      * @param  array<string, true>  $blocked  tiles nobody may walk on
+     * @param  array<string, true>  $edges  barricades: edges (`Board::edgeKey`) nobody may walk across
      * @return array<string, int>
      */
-    public function distances(array $blocked): array
+    public function distances(array $blocked, array $edges = []): array
     {
         $core = self::core();
         $dist = [$core->key() => 0];
@@ -72,7 +73,7 @@ final class SiegeMap
             /** @var Hex $at */
             $at = $queue->extract();
             foreach ($at->neighbors() as $n) {
-                if (! $this->board->grid->contains($n) || isset($blocked[$n->key()]) || $this->board->terrainAt($n) === Terrain::Mountain || $this->board->hasWall($at, $n)) {
+                if (! $this->board->grid->contains($n) || isset($blocked[$n->key()]) || $this->board->terrainAt($n) === Terrain::Mountain || $this->board->hasWall($at, $n) || isset($edges[Board::edgeKey($at, $n)])) {
                     continue;
                 }
                 // walking from n to at costs what entering at costs
@@ -91,14 +92,15 @@ final class SiegeMap
      * The tile a walker on `from` goes to next: the neighbour nearest the core, ties broken the same way every time.
      *
      * @param  array<string, int>  $dist
+     * @param  array<string, true>  $edges  barricades in the way
      */
-    public function next(Hex $from, array $dist): ?Hex
+    public function next(Hex $from, array $dist, array $edges = []): ?Hex
     {
         $best = null;
         $bestD = PHP_INT_MAX;
         foreach ($from->neighbors() as $n) {
             $k = $n->key();
-            if (! isset($dist[$k]) || $this->board->hasWall($from, $n)) {
+            if (! isset($dist[$k]) || $this->board->hasWall($from, $n) || isset($edges[Board::edgeKey($from, $n)])) {
                 continue;
             }
             if ($dist[$k] < $bestD || ($dist[$k] === $bestD && strcmp($k, $best?->key() ?? '') < 0)) {

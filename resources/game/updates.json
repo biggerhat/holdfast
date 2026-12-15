@@ -16,6 +16,44 @@
     },
     {
         "date": "2026-12-15",
+        "title": "Siege: no more walling the Reactor in",
+        "summary": "Closing every way into the Reactor but one used to win the game. Now the enemy has answers, and two new support units join the waves.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Barricades now stand on the edges between tiles, like the map's walls, instead of filling a tile. Only 6 can stand at once; click a tile, then a dashed edge round it, to build one, and click a standing barricade to sell it."
+            },
+            {
+                "tag": "Rules",
+                "text": "Fliers go over barricades and towers instead of walking round them, and Siege-trait units (Ram Frame, Sapper, Siege Crawler and the like) stop and hammer a barricade down; it stays wrecked until you build it again."
+            },
+            {
+                "tag": "Rules",
+                "text": "New Siege-only enemies: the Field Medic (from wave 6) mends the enemies around it, and the Standard Bearer (from wave 10) makes its neighbours walk faster. The next-wave list says which enemies fly, break barricades, mend or rally."
+            },
+            {
+                "tag": "Art",
+                "text": "The Field Medic and Standard Bearer have their own animated sprites."
+            },
+            {
+                "tag": "Balance",
+                "text": "A Barricade costs 3 gold (was 2)."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-15",
+        "title": "Quitting a game",
+        "summary": "You can now leave any game that is under way, without waiting for a timer or losing the others their game.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Every game can be quit: a Quit button (with a question first) is on every game screen. In Holdfast your Champion, drones and tiles leave the board and the others play on; in a Skirmish the other side wins; a Gauntlet run, Expedition or Siege ends where it stands; at a Gauntlet table you are out and finish where the table stands."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-15",
         "title": "Gauntlet tables: play with friends",
         "summary": "Open a table, share the link and start whenever you like: everyone who joined plays the same Gauntlet and meets on the board, and made-up players fill the rest of the eight.",
         "items": [

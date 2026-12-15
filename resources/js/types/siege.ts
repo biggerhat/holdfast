@@ -28,6 +28,9 @@ export interface SiegeEnemy {
     /** [tick, hex] for the corner it came in at and every tile it walked onto */
     steps: [number, string][];
     end: [number, 'killed' | 'leaked'] | null;
+    /** how it meets barricades: 'fly' goes over them, 'break' hammers them down, 'walk' goes round */
+    kind?: 'walk' | 'fly' | 'break';
+    perk?: 'heal' | 'rally' | null;
 }
 
 export interface SiegeWave {
@@ -47,6 +50,12 @@ export interface SiegeWave {
     shots: [number, string, number, number][];
     /** [tick, hex, enemy id] */
     mines: [number, string, number][];
+    /** [tick, barricade edge, the enemy that broke it] */
+    broken?: [number, string, number][];
+    /** [tick, enemy id, its health after being mended] */
+    heals?: [number, number, number][];
+    /** the barricades that were lost in this wave */
+    wrecked?: string[];
 }
 
 export interface SiegeState {
@@ -63,6 +72,9 @@ export interface SiegeState {
     champion: SiegeChampion;
     champion_hex: string | null;
     structures: { hex: string; kind: StructureKind; level: number; refund: number }[];
+    /** the barricades, each on the edge between two tiles (`a|b`, the smaller key first) */
+    barricades: { edge: string; refund: number }[];
+    max_barricades: number;
     board: {
         tiles: { hex: string; terrain: string; buildable: boolean }[];
         walls: string[];
@@ -74,7 +86,15 @@ export interface SiegeState {
         wave: number;
         lanes: number[];
         boss: string | null;
-        groups: { unit: string; name: string; tier: number; boss: boolean; count: number }[];
+        groups: {
+            unit: string;
+            name: string;
+            tier: number;
+            boss: boolean;
+            count: number;
+            kind: 'walk' | 'fly' | 'break';
+            perk: 'heal' | 'rally' | null;
+        }[];
         paths: string[][];
     } | null;
     last: SiegeWave | null;

@@ -15,9 +15,10 @@ class SiegeActionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type' => ['required', 'in:build,upgrade,sell,place,start_wave'],
+            'type' => ['required', 'in:build,build_wall,sell_wall,upgrade,sell,place,start_wave'],
             'kind' => ['required_if:type,build', 'in:tower,barricade,depot,mine'],
-            'hex' => ['required_if:type,build,upgrade,sell,place', 'string', 'regex:/^-?\d{1,2},-?\d{1,2}$/'],
+            'hex' => ['required_if:type,build,build_wall,sell_wall,upgrade,sell,place', 'string', 'regex:/^-?\d{1,2},-?\d{1,2}$/'],
+            'to' => ['required_if:type,build_wall,sell_wall', 'string', 'regex:/^-?\d{1,2},-?\d{1,2}$/'],
         ];
     }
 }

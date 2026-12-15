@@ -51,6 +51,13 @@ interface GameEngine
      */
     public function forceAdvance(): array;
 
+    /**
+     * A player gives the game up, at any time and whoever's turn it is: their part ends and the others play on (or the game does).
+     *
+     * @return list<Event>
+     */
+    public function quit(int $seat): array;
+
     /** The whole state as plain data, to be stored. The game's own `fromArray` reads it back. */
     public function toArray(): array;
 }
