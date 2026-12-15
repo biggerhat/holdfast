@@ -25,6 +25,7 @@ export default async function ({ a, base, OUT }) {
     expect((await a.locator('[data-testid="exp-floor"]').innerText()) === '1', 'floor 1');
     ok('the first road leads into a fight');
 
+    expect((await a.locator('[data-testid="sprite-figure"]').count()) >= 3, 'the party and the enemy are drawn as sprites');
     await a.click('[data-piece="0"]');
     await a.waitForSelector('[data-reach="1"]');
     await a.locator('[data-reach="1"]').first().click({ force: true });

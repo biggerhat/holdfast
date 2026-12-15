@@ -634,7 +634,9 @@ final class SkirmishEngine implements GameEngine
     /** @param  array<string, mixed>  $entry */
     private function note(array $entry): void
     {
-        $this->log[] = ['round' => $this->round, 'seat' => $this->active, ...$entry];
+        // `n` counts the notes ever made, so a page that sees only the last few can tell which are new
+        $n = ($this->log === [] ? 0 : (int) (end($this->log)['n'] ?? count($this->log))) + 1;
+        $this->log[] = ['n' => $n, 'round' => $this->round, 'seat' => $this->active, ...$entry];
         $this->log = array_slice($this->log, -24);
     }
 
