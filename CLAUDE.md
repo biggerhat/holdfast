@@ -179,3 +179,7 @@
 ## Siege towers
 
 - Any structure in `siege.json` whose first level has `every` is a shooter (`SiegeEngine::defenders`): Tower, Frost Tower (`perk` `slow`), Mortar (`blast`: the target and every enemy within 1 of it) and Arc Tower (`chain`: a second enemy beside the first for half). The perks are the Champions' (`WaveSim`), so a Champion perk and a tower perk behave the same. `holdfast:siege --level=mix` builds every kind in turn and `--level=only-<kind>` just that one: with 12 runs per Champion the Tower won 24/96, Arc 27, mix 25, Frost 9 and Mortar 0 (holding about as long, median 18 of 20), so retune with those before changing a number.
+
+## Siege scouting
+
+- `SiegeView` `next` carries a scout report: per kind its `hp`, `armor`, `speed` (tiles a second) and `leak` cost, the wave's `count`, `total_hp` and `at_stake` (lives if all got through), and `after` (the wave after: lanes, boss, count; null when the next is the last, `SiegeEngine::waveAfter`). The board lights the next wave's corners (`coming`) and, fainter and dashed, the ones after (`comingLater`). Only what the waves already deal is shown: there is no hidden information to scout, so it is a read-out, not a rule.

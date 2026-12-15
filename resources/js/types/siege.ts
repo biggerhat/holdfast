@@ -113,7 +113,18 @@ export interface SiegeState {
             count: number;
             kind: 'walk' | 'fly' | 'break';
             perk: 'heal' | 'rally' | null;
+            hp: number;
+            armor: number;
+            /** tiles a second */
+            speed: number;
+            /** lives lost for each one that gets through */
+            leak: number;
         }[];
+        total_hp: number;
+        at_stake: number;
+        count: number;
+        /** a look one wave further on */
+        after: { wave: number; lanes: number[]; boss: string | null; count: number } | null;
         paths: string[][];
     } | null;
     last: SiegeWave | null;

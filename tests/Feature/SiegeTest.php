@@ -8,6 +8,7 @@ use App\Game\Siege\SiegeEngine;
 use App\Game\Siege\SiegeRules;
 use App\Models\Game;
 use App\Models\User;
+use App\Services\Game\GameService;
 use Inertia\Testing\AssertableInertia as Assert;
 
 function siege(int $seed = 7, string $champion = 'marksman'): SiegeEngine
@@ -196,4 +197,22 @@ it('starts an endless siege, offers boons through the page, and lists it apart',
     $this->actingAs($user)->post(route('siege.actions', $game), ['type' => 'pick_boon', 'boon' => 'tithe'])->assertSessionHasNoErrors();
     expect($game->fresh()->state['boons'])->toBe(['tithe'])->and($game->fresh()->state['offer'])->toBeNull();
     $this->get(route('siege.index'))->assertInertia(fn (Assert $p) => $p->has('best', 0)->has('best_endless', 0));
+
+it('scouts the next wave: what each kind has, the total at stake, and a look at the wave after', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user)->post(route('siege.start'), ['champion' => 'warden'])->assertRedirect();
+    $game = Game::query()->latest('id')->firstOrFail();
+    $e = $this->app->make(GameService::class)->engine($game);
+    $next = $e->nextWave();
+    $this->actingAs($user)->get(route('siege.show', $game))->assertInertia(fn (Assert $p) => $p
+        ->where('siege.next.count', count($next['enemies']))
+        ->where('siege.next.total_hp', array_sum(array_column($next['enemies'], 'hp')))
+        ->where('siege.next.after.wave', 2)->has('siege.next.after.lanes')
+        ->has('siege.next.groups.0', fn (Assert $g) => $g->has('hp')->has('armor')->has('speed')->has('leak')->etc()));
+    // nothing to look at beyond the last wave
+    $last = siege();
+    $last->wave = 19;
+    expect($last->waveAfter())->toBeNull();
+    $last->wave = 18;
+    expect($last->waveAfter())->not->toBeNull();
 });

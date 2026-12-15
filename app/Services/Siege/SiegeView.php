@@ -54,7 +54,16 @@ final class SiegeView
                 'wave' => $e->wave + 1,
                 'lanes' => $next['lanes'],
                 'boss' => collect($next['enemies'])->firstWhere('boss', true)['name'] ?? null,
-                'groups' => collect($next['enemies'])->groupBy('unit')->map(fn ($g) => ['unit' => $g[0]['unit'], 'name' => $g[0]['name'], 'tier' => $g[0]['tier'], 'boss' => $g[0]['boss'], 'count' => count($g), 'kind' => $g[0]['kind'] ?? 'walk', 'perk' => $g[0]['perk'] ?? null])->values()->all(),
+                'groups' => collect($next['enemies'])->groupBy('unit')->map(fn ($g) => [
+                    'unit' => $g[0]['unit'], 'name' => $g[0]['name'], 'tier' => $g[0]['tier'], 'boss' => $g[0]['boss'], 'count' => count($g), 'kind' => $g[0]['kind'] ?? 'walk', 'perk' => $g[0]['perk'] ?? null,
+                    // what the scout reports on each kind: its health and armour, how fast it walks (tiles a second) and what it costs if it gets through
+                    'hp' => $g[0]['hp'], 'armor' => $g[0]['armor'], 'speed' => round(10 / max(1, $g[0]['move']), 1), 'leak' => SiegeRules::leakCost($g[0]['tier'], $g[0]['boss']),
+                ])->values()->all(),
+                'total_hp' => array_sum(array_column($next['enemies'], 'hp')),
+                'at_stake' => array_sum(array_map(fn (array $en) => SiegeRules::leakCost($en['tier'], $en['boss']), $next['enemies'])),
+                'count' => count($next['enemies']),
+                // a look one wave further on: where they come from and whether a boss leads them
+                'after' => ($ahead = $e->waveAfter()) === null ? null : ['wave' => $e->wave + 2, 'lanes' => $ahead['lanes'], 'boss' => collect($ahead['enemies'])->firstWhere('boss', true)['name'] ?? null, 'count' => count($ahead['enemies'])],
                 'paths' => array_map(fn (int $lane) => $paths[$lane], $next['lanes']),
             ],
             'last' => $e->last,

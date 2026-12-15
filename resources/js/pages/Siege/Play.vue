@@ -316,6 +316,11 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         >
                             <UnitIcon :id="g.unit" :size="16" /> {{ g.count }}× {{ g.name }}
                             <span
+                                class="text-xs text-slate-300"
+                                :title="`Each: ${g.hp} health, ${g.armor} armour, ${g.speed} tiles a second; ${g.leak} ${g.leak > 1 ? 'lives' : 'life'} if it gets through.`"
+                                >· {{ g.hp }} hp<template v-if="g.armor"> · {{ g.armor }} armour</template> · {{ g.speed }}/s</span
+                            >
+                            <span
                                 v-if="TRAIT[g.kind] ?? TRAIT[g.perk ?? '']"
                                 class="text-xs text-amber-200"
                                 :title="TRAIT_TEXT[g.kind] ?? TRAIT_TEXT[g.perk ?? '']"
@@ -323,6 +328,16 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                             >
                         </li>
                     </ul>
+                    <p class="mt-2 text-slate-300" data-testid="siege-scout">
+                        {{ siege.next.count }} enemies, {{ siege.next.total_hp.toLocaleString() }} health in all; {{ siege.next.at_stake }}
+                        {{ siege.next.at_stake > 1 ? 'lives' : 'life' }} if every one got through.
+                        <template v-if="siege.next.after">
+                            Scouts see wave {{ siege.next.after.wave }} coming from the
+                            {{ siege.next.after.lanes.map((l) => LANE_NAMES[l]).join(', ')
+                            }}<template v-if="siege.next.after.boss">, led by {{ siege.next.after.boss }}</template
+                            >.
+                        </template>
+                    </p>
                 </section>
 
                 <section v-if="!replaying && !over" class="rounded-sm border border-slate-800 bg-slate-900/60 p-3" data-testid="siege-tile">

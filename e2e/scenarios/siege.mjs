@@ -13,6 +13,7 @@ export default async function ({ a, base, OUT }) {
     await a.click('[data-testid="siege-begin"]');
     await a.waitForSelector('[data-testid="siege-board"]');
     expect((await a.locator('[data-testid="siege-path"]').count()) >= 1, 'the way the next wave will walk is drawn');
+    expect((await a.locator('[data-testid="siege-scout"]').count()) === 1, 'the scout report is on the next-wave panel');
     ok('a siege starts from the front door, with the next wave and its way in shown');
 
     const gold = async () => Number(await a.locator('[data-testid="siege-gold"]').innerText());

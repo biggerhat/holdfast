@@ -108,6 +108,12 @@ final class SiegeEngine implements GameEngine
         return (new Waves($this->units, $this->rules))->wave($this->seed, $this->wave + 1);
     }
 
+    /** @return ?array{lanes: list<int>, enemies: list<array<string, mixed>>} the wave after the next, for a look ahead; null when the next is the last */
+    public function waveAfter(): ?array
+    {
+        return $this->wave + 2 > $this->rules->waves() ? null : (new Waves($this->units, $this->rules))->wave($this->seed, $this->wave + 2);
+    }
+
     public function act(int $seat, array $action): array
     {
         if ($seat !== 1) {

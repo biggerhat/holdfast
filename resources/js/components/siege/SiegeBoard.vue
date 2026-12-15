@@ -37,6 +37,9 @@ const at = (key: string) => {
 const cells = computed(() => props.siege.board.tiles.map((t) => ({ ...t, ...parseKey(t.hex), c: at(t.hex) })));
 const box = computed(() => boardBounds(cells.value, SIZE));
 const spawns = computed(() => new Set(props.siege.board.spawns));
+/** the corners the next wave comes in at, lit up (and the ones the wave after will use, fainter) */
+const coming = computed(() => new Set((props.replay ? [] : (props.siege.next?.lanes ?? [])).map((l) => props.siege.board.spawns[l])));
+const comingLater = computed(() => new Set((props.replay ? [] : (props.siege.next?.after?.lanes ?? [])).map((l) => props.siege.board.spawns[l])));
 /** the line along the edge between two neighbouring tiles ("a|b") */
 const segment = (edge: string) => {
     const [a, b] = edge.split('|').map(at);
@@ -247,8 +250,19 @@ const blasts = computed(() => (props.replay?.mines ?? []).filter((m) => m[0] <= 
             <polygon
                 :points="hexPoints(SIZE - 1.5)"
                 fill="none"
-                :stroke="c.hex === selected ? '#fbbf24' : spawns.has(c.hex) ? '#fb7185' : '#334155'"
-                :stroke-width="c.hex === selected ? 2.5 : spawns.has(c.hex) ? 2 : 0.8"
+                :stroke="
+                    c.hex === selected
+                        ? '#fbbf24'
+                        : coming.has(c.hex)
+                          ? '#fb7185'
+                          : comingLater.has(c.hex)
+                            ? '#fda4af'
+                            : spawns.has(c.hex)
+                              ? '#9f1239'
+                              : '#334155'
+                "
+                :stroke-width="c.hex === selected ? 2.5 : coming.has(c.hex) ? 4 : comingLater.has(c.hex) ? 2.5 : spawns.has(c.hex) ? 1.5 : 0.8"
+                :stroke-dasharray="comingLater.has(c.hex) && !coming.has(c.hex) ? '4 3' : undefined"
             />
         </g>
         <line v-for="(w, i) in walls" :key="`w${i}`" v-bind="w" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" pointer-events="none" />
