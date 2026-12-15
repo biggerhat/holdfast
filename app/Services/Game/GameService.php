@@ -22,6 +22,7 @@ use App\Game\Hex\Hex;
 use App\Game\Puzzles\Puzzle;
 use App\Game\Puzzles\PuzzleBook;
 use App\Game\Rules\RuleSet;
+use App\Game\Siege\Daily as SiegeDaily;
 use App\Game\Siege\SiegeEngine;
 use App\Game\Siege\SiegeRules;
 use App\Game\Sim\Bot;
@@ -351,12 +352,16 @@ class GameService
      *
      * @return array{0: Game, 1: Seat}
      */
-    public function startSiege(string $name, ?User $user, string $champion, ?int $seed = null, bool $endless = false): array
+    public function startSiege(string $name, ?User $user, string $champion, ?int $seed = null, bool $endless = false, ?string $daily = null): array
     {
-        return DB::transaction(function () use ($name, $user, $champion, $seed, $endless) {
+        return DB::transaction(function () use ($name, $user, $champion, $seed, $endless, $daily) {
+            if ($daily !== null) {
+                [$seed, $champion, $endless] = [SiegeDaily::seed($daily), SiegeDaily::champion($daily), true];
+            }
             $siege = new SiegeEngine($seed ?? random_int(1, PHP_INT_MAX >> 16), $champion, app(UnitRegistry::class), SiegeRules::default(), $endless);
+            $siege->daily = $daily;
             $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => 1, 'game_type' => Game::TYPE_SIEGE, 'state' => $siege->toArray(), 'version' => 1,
-                'map' => 'classic', 'mode' => $endless ? 'endless' : 'standard']);
+                'map' => 'classic', 'mode' => $daily !== null ? 'daily' : ($endless ? 'endless' : 'standard')]);
             $seat = $this->addSeat($game, 1, $name, $user);
             $seat->update(['champion' => $champion]);
 

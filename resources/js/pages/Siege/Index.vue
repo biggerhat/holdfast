@@ -15,12 +15,22 @@ defineProps<{
     mine: { uuid: string; champion: string; held: number; finished: boolean; won: boolean; endless: boolean }[];
     best: { name: string; champion: string; held: number; won: boolean }[];
     best_endless: { name: string; champion: string; held: number; won: boolean }[];
+    daily: {
+        date: string;
+        champion: string;
+        board: { name: string; held: number; kills: number; won: boolean }[];
+        mine: { uuid: string; finished: boolean; held: number } | null;
+    };
 }>();
 
 const signedIn = computed(() => !!usePage<SharedData>().props.auth?.user);
 const chosen = ref('warden');
 const busy = ref(false);
 const endless = ref(false);
+const playDaily = () => {
+    busy.value = true;
+    router.post(route('siege.daily'), {}, { onFinish: () => (busy.value = false) });
+};
 const start = () => {
     busy.value = true;
     router.post(route('siege.start'), { champion: chosen.value, endless: endless.value }, { onFinish: () => (busy.value = false) });
@@ -82,6 +92,42 @@ const start = () => {
             >
                 Begin the siege
             </button>
+
+            <section class="mt-10 rounded-sm border border-amber-400/40 bg-amber-400/5 p-4" data-testid="siege-daily" aria-label="The daily siege">
+                <h2 class="text-lg font-semibold uppercase tracking-wide">The daily siege · {{ daily.date }}</h2>
+                <p class="mt-1 text-sm text-slate-300">
+                    Everyone gets the same waves and the same Champion today ({{ daily.champion }}), and one try. It never ends until the core falls:
+                    waves held count, then enemies slain.
+                </p>
+                <div class="mt-3">
+                    <Link
+                        v-if="daily.mine"
+                        :href="route('siege.show', daily.mine.uuid)"
+                        class="inline-flex min-h-11 items-center rounded-sm border border-amber-400 px-4 py-2 font-semibold text-amber-100 hover:bg-amber-400/25"
+                        data-testid="siege-daily-resume"
+                    >
+                        {{ daily.mine.finished ? `Your try: held ${daily.mine.held} waves` : 'Back to your try' }}
+                    </Link>
+                    <button
+                        v-else-if="signedIn"
+                        type="button"
+                        class="min-h-11 rounded-sm border border-amber-400 bg-amber-400/15 px-4 py-2 font-semibold uppercase tracking-wide text-amber-100 hover:bg-amber-400/25 disabled:opacity-50"
+                        :disabled="busy"
+                        data-testid="siege-daily-begin"
+                        @click="playDaily"
+                    >
+                        Play today's siege
+                    </button>
+                    <p v-else class="text-sm text-slate-300">Sign in to play the daily siege.</p>
+                </div>
+                <ol class="mt-3 space-y-1 text-sm" data-testid="siege-daily-board">
+                    <li v-for="(b, i) in daily.board" :key="i" class="flex justify-between gap-2">
+                        <span class="truncate">{{ i + 1 }}. {{ b.name }}</span>
+                        <span class="text-amber-200">{{ b.held }} waves, {{ b.kills }} slain</span>
+                    </li>
+                </ol>
+                <p v-if="!daily.board.length" class="mt-2 text-sm text-slate-400">Nobody has finished today's siege yet.</p>
+            </section>
 
             <div class="mt-12 grid gap-8 lg:grid-cols-3">
                 <section class="lg:col-span-1">

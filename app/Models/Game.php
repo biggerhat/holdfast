@@ -138,6 +138,16 @@ class Game extends Model
             ->first(fn (self $g) => ($g->state['daily'] ?? null) === $date);
     }
 
+    /** A player's siege of the given day, if they have begun it (one try a day). */
+    public static function dailySiegeOf(int $userId, string $date): ?self
+    {
+        $from = Carbon::parse($date, 'UTC')->startOfDay();
+
+        return self::query()->where('game_type', self::TYPE_SIEGE)->where('mode', 'daily')->where('created_at', '>=', $from)->where('created_at', '<', $from->copy()->addDay())
+            ->whereHas('seats', fn ($q) => $q->where('user_id', $userId))->orderBy('id')->get()
+            ->first(fn (self $g) => ($g->state['daily'] ?? null) === $date);
+    }
+
     public function isLobby(): bool
     {
         return $this->status === self::LOBBY;

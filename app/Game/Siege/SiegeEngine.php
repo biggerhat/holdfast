@@ -52,6 +52,9 @@ final class SiegeEngine implements GameEngine
 
     private readonly SiegeMap $map;
 
+    /** The day (`Y-m-d`, UTC) of the daily siege this is, or null for an ordinary one (`Daily`). */
+    public ?string $daily = null;
+
     /** @param  bool  $endless  no last wave: it goes on until the core falls, and the waves held are the score */
     public function __construct(public readonly int $seed, public readonly string $champion, private readonly UnitRegistry $units, private readonly SiegeRules $rules, public bool $endless = false)
     {
@@ -522,7 +525,7 @@ final class SiegeEngine implements GameEngine
     {
         return [
             'seed' => $this->seed, 'champion' => $this->champion, 'wave' => $this->wave, 'lives' => $this->lives, 'gold' => $this->gold,
-            'endless' => $this->endless, 'armed' => $this->armed, 'ability_cd' => $this->abilityCd, 'boons' => $this->boons, 'offer' => $this->offer, 'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->championHex, 'last' => $this->last,
+            'endless' => $this->endless, 'armed' => $this->armed, 'ability_cd' => $this->abilityCd, 'boons' => $this->boons, 'offer' => $this->offer, 'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->championHex, 'last' => $this->last, 'daily' => $this->daily,
         ];
     }
 
@@ -539,6 +542,7 @@ final class SiegeEngine implements GameEngine
         $e->abilityCd = (int) ($d['ability_cd'] ?? 0);
         $e->reaped = (int) ($d['reaped'] ?? 0);
         $e->kills = (int) ($d['kills'] ?? 0);
+        $e->daily = $d['daily'] ?? null;
         // saved before barricades stood on edges: a barricade on a tile is given back as its full price
         foreach ($d['structures'] ?? [] as $key => $s) {
             if ($s['kind'] === 'barricade') {

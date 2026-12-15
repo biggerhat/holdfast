@@ -187,3 +187,7 @@
 ## Siege Champion Posts
 
 - `post` in `siege.json` `structures` (`max` 2, levels give `pct` of the Champion's damage): `SiegeEngine::defenders` gives it the Champion's `range`, `every` and `perk` (the Champion's own `champion` flag stays false; `reap` counts for Posts too). A structure's `max` is enforced in `build`. The page names it after the Champion (`SiegeView` catalogue). `holdfast:siege --level=posts` builds two first: 24/96 -> 34/96 over 12 runs per Champion.
+
+## The daily siege
+
+- `Siege\Daily` (`seed`, `champion`, UTC `Y-m-d`) mirrors the Gauntlet's: `POST /siege/daily` (`startDaily`, signed in, one try a day: it returns the day's game if there is one, `Game::dailySiegeOf`) starts `startSiege(..., daily: $date)` with `games.mode='daily'` and `SiegeEngine::$daily` (saved in state, so older games load as not daily). The index page's `daily` prop holds the Champion, the player's try and today's board (finished tries by waves held, then lives left); daily tries are left out of the all-time `best` board. It plays the ordinary twenty waves.
