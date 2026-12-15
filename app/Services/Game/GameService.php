@@ -22,8 +22,10 @@ use App\Game\Hex\Hex;
 use App\Game\Puzzles\Puzzle;
 use App\Game\Puzzles\PuzzleBook;
 use App\Game\Rules\RuleSet;
+use App\Game\Siege\Daily as SiegeDaily;
 use App\Game\Siege\SiegeEngine;
 use App\Game\Siege\SiegeRules;
+use App\Game\Siege\Weekly as SiegeWeekly;
 use App\Game\Sim\Bot;
 use App\Game\Skirmish\SkirmishEngine;
 use App\Game\Skirmish\SkirmishRules;
@@ -351,16 +353,45 @@ class GameService
      *
      * @return array{0: Game, 1: Seat}
      */
-    public function startSiege(string $name, ?User $user, string $champion, ?int $seed = null): array
+    public function startSiege(string $name, ?User $user, string $champion, ?int $seed = null, bool $endless = false, ?string $daily = null, ?string $weekly = null, bool $coop = false): array
     {
-        return DB::transaction(function () use ($name, $user, $champion, $seed) {
-            $siege = new SiegeEngine($seed ?? random_int(1, PHP_INT_MAX >> 16), $champion, app(UnitRegistry::class), SiegeRules::default());
-            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => 1, 'game_type' => Game::TYPE_SIEGE, 'state' => $siege->toArray(), 'version' => 1,
-                'map' => 'classic', 'mode' => 'standard']);
+        return DB::transaction(function () use ($name, $user, $champion, $seed, $endless, $daily, $weekly, $coop) {
+            if ($weekly !== null) {
+                $seed = SiegeWeekly::seed($weekly);
+            }
+            if ($daily !== null) {
+                [$seed, $champion, $endless] = [SiegeDaily::seed($daily), SiegeDaily::champion($daily), true];
+            }
+            $siege = new SiegeEngine($seed ?? random_int(1, PHP_INT_MAX >> 16), $champion, app(UnitRegistry::class), $weekly === null ? SiegeRules::default() : SiegeWeekly::rules($weekly), $endless);
+            $siege->daily = $daily;
+            $siege->weekly = $weekly;
+            $siege->coop = $coop;
+            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => $coop ? 2 : 1, 'game_type' => Game::TYPE_SIEGE, 'state' => $siege->toArray(), 'version' => 1,
+                'map' => 'classic', 'mode' => $coop ? 'coop' : ($daily !== null ? 'daily' : ($weekly !== null ? 'weekly' : ($endless ? 'endless' : 'standard')))]);
             $seat = $this->addSeat($game, 1, $name, $user);
             $seat->update(['champion' => $champion]);
 
             return [$game, $seat];
+        });
+    }
+
+    /** A partner takes the second seat of a co-op siege. Null when it is not one, or is full or over. */
+    public function joinSiege(Game $game, string $name, ?User $user = null, string $champion = ''): ?Seat
+    {
+        return DB::transaction(function () use ($game, $name, $user, $champion) {
+            $locked = Game::query()->lockForUpdate()->find($game->id);
+            if (! $locked || $locked->game_type !== Game::TYPE_SIEGE || $locked->mode !== 'coop' || $locked->status !== Game::ACTIVE || $locked->seats()->count() >= 2) {
+                return null;
+            }
+            $engine = $this->engine($locked);
+            assert($engine instanceof SiegeEngine);
+            $seat = $this->addSeat($locked, 2, $name, $user);
+            $engine->join($champion);
+            $seat->update(['champion' => $engine->seats()[2]['champion']]);
+            $this->save($locked, $engine, []);
+            $this->announce($locked->fresh());
+
+            return $seat;
         });
     }
 

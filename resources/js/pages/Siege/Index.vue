@@ -12,16 +12,45 @@ defineProps<{
     champions: SiegeChampion[];
     catalogue: Record<string, { name: string; text: string; levels: SiegeLevel[] }>;
     rules: { waves: number; lives: number; gold: number; wave_bonus: number };
-    mine: { uuid: string; champion: string; held: number; finished: boolean; won: boolean }[];
+    mine: { uuid: string; champion: string; held: number; finished: boolean; won: boolean; endless: boolean }[];
     best: { name: string; champion: string; held: number; won: boolean }[];
+    best_endless: { name: string; champion: string; held: number; won: boolean }[];
+    daily: {
+        date: string;
+        champion: string;
+        board: { name: string; held: number; kills: number; won: boolean }[];
+        mine: { uuid: string; finished: boolean; held: number } | null;
+        streak: number;
+    };
+    weekly: {
+        week: string;
+        name: string;
+        text: string;
+        tries_left: number;
+        tries: { uuid: string; finished: boolean; held: number }[];
+        board: { name: string; champion: string; held: number; kills: number; won: boolean }[];
+    };
 }>();
 
 const signedIn = computed(() => !!usePage<SharedData>().props.auth?.user);
 const chosen = ref('warden');
 const busy = ref(false);
+const endless = ref(false);
+const playCoop = () => {
+    busy.value = true;
+    router.post(route('siege.coop'), { champion: chosen.value }, { onFinish: () => (busy.value = false) });
+};
+const playWeekly = () => {
+    busy.value = true;
+    router.post(route('siege.weekly'), { champion: chosen.value }, { onFinish: () => (busy.value = false) });
+};
+const playDaily = () => {
+    busy.value = true;
+    router.post(route('siege.daily'), {}, { onFinish: () => (busy.value = false) });
+};
 const start = () => {
     busy.value = true;
-    router.post(route('siege.start'), { champion: chosen.value }, { onFinish: () => (busy.value = false) });
+    router.post(route('siege.start'), { champion: chosen.value, endless: endless.value }, { onFinish: () => (busy.value = false) });
 };
 </script>
 
@@ -53,6 +82,7 @@ const start = () => {
                         <span class="min-w-0">
                             <span class="block font-semibold">{{ c.name }}</span>
                             <span class="block text-sm text-slate-300">{{ c.text }}</span>
+                            <span class="block text-xs text-amber-200">{{ c.ability.name }}: {{ c.ability.text }}</span>
                             <span class="block text-xs text-slate-400"
                                 >{{ c.damage }} damage · range {{ c.range }} · every {{ (c.every / 10).toFixed(1) }}s</span
                             >
@@ -60,15 +90,123 @@ const start = () => {
                     </label>
                 </div>
             </fieldset>
+            <label class="mt-6 flex max-w-xl cursor-pointer items-start gap-3 rounded-sm border border-slate-800 bg-slate-900/60 p-3 text-sm">
+                <input v-model="endless" type="checkbox" class="mt-1 size-4" data-testid="siege-endless" />
+                <span
+                    ><span class="block font-semibold">Endless</span
+                    ><span class="block text-slate-300"
+                        >No last wave: the siege goes on, harder every wave, until the core falls. The waves you hold are your score (and have a list
+                        of their own).</span
+                    ></span
+                >
+            </label>
             <button
                 type="button"
-                class="mt-6 min-h-11 rounded-sm border border-amber-400 bg-amber-400/15 px-6 py-2 text-lg font-semibold uppercase tracking-wide text-amber-100 hover:bg-amber-400/25 disabled:opacity-50"
+                class="mt-4 min-h-11 rounded-sm border border-amber-400 bg-amber-400/15 px-6 py-2 text-lg font-semibold uppercase tracking-wide text-amber-100 hover:bg-amber-400/25 disabled:opacity-50"
                 :disabled="busy"
                 data-testid="siege-begin"
                 @click="start"
             >
                 Begin the siege
             </button>
+
+            <section class="mt-6 rounded-sm border border-slate-700 bg-slate-900/60 p-4" data-testid="siege-coop" aria-label="Co-op siege">
+                <h2 class="text-lg font-semibold uppercase tracking-wide">Co-op siege</h2>
+                <p class="mt-1 text-sm text-slate-300">
+                    Two defenders on one board with the same lives, each with their own Champion and their own gold. Either can build; only you move
+                    your Champion. A wave goes when you are both ready. You start at once and send the link to a friend.
+                </p>
+                <button
+                    type="button"
+                    class="mt-3 min-h-11 rounded-sm border border-amber-400 px-4 py-2 font-semibold uppercase tracking-wide text-amber-100 hover:bg-amber-400/15 disabled:opacity-50"
+                    :disabled="busy"
+                    data-testid="siege-coop-begin"
+                    @click="playCoop"
+                >
+                    Start a co-op siege
+                </button>
+            </section>
+
+            <section class="mt-10 rounded-sm border border-amber-400/40 bg-amber-400/5 p-4" data-testid="siege-daily" aria-label="The daily siege">
+                <h2 class="text-lg font-semibold uppercase tracking-wide">The daily siege · {{ daily.date }}</h2>
+                <p class="mt-1 text-sm text-slate-300">
+                    Everyone gets the same waves and the same Champion today ({{ daily.champion }}), and one try. It never ends until the core falls:
+                    waves held count, then enemies slain.
+                </p>
+                <div class="mt-3">
+                    <Link
+                        v-if="daily.mine"
+                        :href="route('siege.show', daily.mine.uuid)"
+                        class="inline-flex min-h-11 items-center rounded-sm border border-amber-400 px-4 py-2 font-semibold text-amber-100 hover:bg-amber-400/25"
+                        data-testid="siege-daily-resume"
+                    >
+                        {{ daily.mine.finished ? `Your try: held ${daily.mine.held} waves` : 'Back to your try' }}
+                    </Link>
+                    <button
+                        v-else-if="signedIn"
+                        type="button"
+                        class="min-h-11 rounded-sm border border-amber-400 bg-amber-400/15 px-4 py-2 font-semibold uppercase tracking-wide text-amber-100 hover:bg-amber-400/25 disabled:opacity-50"
+                        :disabled="busy"
+                        data-testid="siege-daily-begin"
+                        @click="playDaily"
+                    >
+                        Play today's siege
+                    </button>
+                    <p v-else class="text-sm text-slate-300">Sign in to play the daily siege.</p>
+                </div>
+                <p v-if="daily.streak" class="mt-2 text-sm text-amber-200" data-testid="siege-streak">
+                    {{ daily.streak }} day{{ daily.streak === 1 ? '' : 's' }} in a row
+                </p>
+                <ol class="mt-3 space-y-1 text-sm" data-testid="siege-daily-board">
+                    <li v-for="(b, i) in daily.board" :key="i" class="flex justify-between gap-2">
+                        <span class="truncate">{{ i + 1 }}. {{ b.name }}</span>
+                        <span class="text-amber-200">{{ b.held }} waves, {{ b.kills }} slain</span>
+                    </li>
+                </ol>
+                <p v-if="!daily.board.length" class="mt-2 text-sm text-slate-400">Nobody has finished today's siege yet.</p>
+            </section>
+
+            <section
+                class="mt-6 rounded-sm border border-fuchsia-400/40 bg-fuchsia-400/5 p-4"
+                data-testid="siege-weekly"
+                aria-label="The weekly siege"
+            >
+                <h2 class="text-lg font-semibold uppercase tracking-wide">The weekly siege · {{ weekly.week }}: {{ weekly.name }}</h2>
+                <p class="mt-1 text-sm text-slate-300">
+                    {{ weekly.text }} The same waves for everyone all week, with the Champion you picked above. {{ weekly.tries_left }} of 3 tries
+                    left.
+                </p>
+                <div class="mt-3 flex flex-wrap items-center gap-3">
+                    <button
+                        v-if="signedIn && weekly.tries_left > 0"
+                        type="button"
+                        class="min-h-11 rounded-sm border border-fuchsia-400 bg-fuchsia-400/15 px-4 py-2 font-semibold uppercase tracking-wide text-fuchsia-100 hover:bg-fuchsia-400/25 disabled:opacity-50"
+                        :disabled="busy"
+                        data-testid="siege-weekly-begin"
+                        @click="playWeekly"
+                    >
+                        Try this week's siege
+                    </button>
+                    <p v-else-if="!signedIn" class="text-sm text-slate-300">Sign in to play the weekly siege.</p>
+                    <Link
+                        v-for="(t, i) in weekly.tries"
+                        :key="t.uuid"
+                        :href="route('siege.show', t.uuid)"
+                        class="text-sm text-fuchsia-200 hover:underline"
+                    >
+                        Try {{ i + 1 }}: {{ t.finished ? `held ${t.held}` : 'still going' }}
+                    </Link>
+                </div>
+                <ol class="mt-3 space-y-1 text-sm" data-testid="siege-weekly-board">
+                    <li v-for="(b, i) in weekly.board" :key="i" class="flex justify-between gap-2">
+                        <span class="truncate"
+                            >{{ i + 1 }}. {{ b.name }} <span class="text-slate-400">({{ b.champion }})</span></span
+                        >
+                        <span class="text-fuchsia-200">{{ b.held }} waves, {{ b.kills }} slain</span>
+                    </li>
+                </ol>
+                <p v-if="!weekly.board.length" class="mt-2 text-sm text-slate-400">Nobody has finished this week's siege yet.</p>
+            </section>
 
             <div class="mt-12 grid gap-8 lg:grid-cols-3">
                 <section class="lg:col-span-1">
@@ -90,7 +228,8 @@ const start = () => {
                         <li v-for="m in mine" :key="m.uuid">
                             <Link :href="route('siege.show', m.uuid)" class="text-amber-300 hover:underline">{{ m.champion }}</Link>
                             <span class="text-slate-300">
-                                · {{ m.finished ? (m.won ? 'held them all' : `held ${m.held} waves`) : `wave ${m.held + 1}, still going` }}</span
+                                · {{ m.endless ? 'endless, ' : ''
+                                }}{{ m.finished ? (m.won ? 'held them all' : `held ${m.held} waves`) : `wave ${m.held + 1}, still going` }}</span
                             >
                         </li>
                     </ul>
@@ -104,6 +243,16 @@ const start = () => {
                                 >{{ i + 1 }}. {{ b.name }} <span class="text-slate-400">({{ b.champion }})</span></span
                             >
                             <span class="text-amber-200">{{ b.won ? 'all' : b.held }} waves</span>
+                        </li>
+                    </ol>
+                    <h2 class="mt-6 text-lg font-semibold uppercase tracking-wide">Longest endless</h2>
+                    <p v-if="!best_endless.length" class="mt-3 text-sm text-slate-400">No endless siege has fallen yet.</p>
+                    <ol class="mt-3 space-y-1 text-sm" data-testid="siege-best-endless">
+                        <li v-for="(b, i) in best_endless" :key="i" class="flex justify-between gap-2">
+                            <span class="truncate"
+                                >{{ i + 1 }}. {{ b.name }} <span class="text-slate-400">({{ b.champion }})</span></span
+                            >
+                            <span class="text-amber-200">{{ b.held }} waves</span>
                         </li>
                     </ol>
                 </section>

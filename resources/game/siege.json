@@ -32,6 +32,102 @@
                 }
             ]
         },
+        "post": {
+            "name": "Champion's Post",
+            "text": "A post that fights the way your Champion does: the same reach, rate and perk, at a share of its damage. Only two may stand.",
+            "max": 2,
+            "levels": [
+                {
+                    "cost": 14,
+                    "pct": 60
+                },
+                {
+                    "cost": 18,
+                    "pct": 85
+                }
+            ]
+        },
+        "frost": {
+            "name": "Frost Tower",
+            "text": "Its hits slow the enemy to half speed for two seconds. Weak, but it holds a crowd where your other shooters can reach it.",
+            "levels": [
+                {
+                    "cost": 10,
+                    "damage": 48,
+                    "range": 2,
+                    "every": 10,
+                    "perk": "slow"
+                },
+                {
+                    "cost": 11,
+                    "damage": 82,
+                    "range": 2,
+                    "every": 9,
+                    "perk": "slow"
+                },
+                {
+                    "cost": 15,
+                    "damage": 128,
+                    "range": 3,
+                    "every": 9,
+                    "perk": "slow"
+                }
+            ]
+        },
+        "mortar": {
+            "name": "Mortar",
+            "text": "Slow, long range shells that hit the enemy nearest the core and everyone beside it.",
+            "levels": [
+                {
+                    "cost": 12,
+                    "damage": 66,
+                    "range": 3,
+                    "every": 20,
+                    "perk": "blast"
+                },
+                {
+                    "cost": 12,
+                    "damage": 112,
+                    "range": 3,
+                    "every": 18,
+                    "perk": "blast"
+                },
+                {
+                    "cost": 18,
+                    "damage": 178,
+                    "range": 4,
+                    "every": 16,
+                    "perk": "blast"
+                }
+            ]
+        },
+        "arc": {
+            "name": "Arc Tower",
+            "text": "Its bolt jumps to a second enemy beside the first for half damage.",
+            "levels": [
+                {
+                    "cost": 10,
+                    "damage": 53,
+                    "range": 2,
+                    "every": 10,
+                    "perk": "chain"
+                },
+                {
+                    "cost": 10,
+                    "damage": 86,
+                    "range": 2,
+                    "every": 9,
+                    "perk": "chain"
+                },
+                {
+                    "cost": 16,
+                    "damage": 136,
+                    "range": 3,
+                    "every": 9,
+                    "perk": "chain"
+                }
+            ]
+        },
         "barricade": {
             "name": "Barricade",
             "text": "Stands on the edge between two tiles, like a wall: the enemy walks round it, and the way to the core must stay open. Only a few can stand at once. Fliers go over it and siege units break it down.",
@@ -76,56 +172,132 @@
             "range": 1,
             "every": 10,
             "perk": "splash",
-            "text": "Slams every enemy beside it."
+            "text": "Slams every enemy beside it.",
+            "ability": {
+                "name": "Seismic Slam",
+                "kind": "burst",
+                "radius": 2,
+                "amount": 350,
+                "min": 3,
+                "cooldown": 2,
+                "text": "Deals 350 damage to every enemy within 2 tiles."
+            }
         },
         "marksman": {
             "damage": 110,
             "range": 3,
             "every": 14,
             "perk": null,
-            "text": "Long range, heavy shots."
+            "text": "Long range, heavy shots.",
+            "ability": {
+                "name": "Dead Eye",
+                "kind": "snipe",
+                "radius": 4,
+                "amount": 900,
+                "min": 2,
+                "cooldown": 2,
+                "text": "One shot for 900 at the toughest enemy within 4 tiles."
+            }
         },
         "shade": {
             "damage": 90,
             "range": 1,
             "every": 5,
             "perk": null,
-            "text": "Strikes twice as often as anyone else."
+            "text": "Strikes twice as often as anyone else.",
+            "ability": {
+                "name": "Blitz",
+                "kind": "frenzy",
+                "radius": 2,
+                "factor": 3,
+                "ticks": 50,
+                "min": 2,
+                "cooldown": 2,
+                "text": "Strikes three times as fast for five seconds."
+            }
         },
         "graviton": {
             "damage": 55,
             "range": 2,
             "every": 10,
             "perk": "slow",
-            "text": "Its hits slow the enemy to half speed for two seconds."
+            "text": "Its hits slow the enemy to half speed for two seconds.",
+            "ability": {
+                "name": "Singularity",
+                "kind": "freeze",
+                "radius": 3,
+                "ticks": 40,
+                "amount": 0,
+                "min": 3,
+                "cooldown": 2,
+                "text": "Freezes every enemy within 3 tiles for four seconds."
+            }
         },
         "revenant": {
             "damage": 60,
             "range": 2,
             "every": 10,
             "perk": "reap",
-            "text": "Every 10 enemies it finishes give back a life."
+            "text": "Every 10 enemies it finishes give back a life.",
+            "ability": {
+                "name": "Harvest",
+                "kind": "burst",
+                "radius": 2,
+                "amount": 250,
+                "reap_x": 3,
+                "min": 3,
+                "cooldown": 2,
+                "text": "250 damage to every enemy within 2 tiles; kills it makes count three times towards reaping."
+            }
         },
         "rootwarden": {
             "damage": 50,
             "range": 2,
             "every": 10,
             "perk": "roots",
-            "text": "Hits for triple on enemies in Forest."
+            "text": "Hits for triple on enemies in Forest.",
+            "ability": {
+                "name": "Overgrowth",
+                "kind": "freeze",
+                "radius": 4,
+                "ticks": 30,
+                "amount": 120,
+                "min": 3,
+                "cooldown": 2,
+                "text": "Roots every enemy within 4 tiles for three seconds and hurts them for 120."
+            }
         },
         "swarmkeeper": {
             "damage": 35,
             "range": 2,
             "every": 8,
             "perk": "volley",
-            "text": "Its drones hit up to three enemies at once."
+            "text": "Its drones hit up to three enemies at once.",
+            "ability": {
+                "name": "Swarm Storm",
+                "kind": "burst",
+                "radius": 3,
+                "amount": 200,
+                "min": 4,
+                "cooldown": 2,
+                "text": "200 damage to every enemy within 3 tiles."
+            }
         },
         "aeronaut": {
             "damage": 55,
             "range": 3,
             "every": 9,
             "perk": "chain",
-            "text": "Its shots jump to a second enemy beside the first for half."
+            "text": "Its shots jump to a second enemy beside the first for half.",
+            "ability": {
+                "name": "Strafing Run",
+                "kind": "burst",
+                "radius": 3,
+                "amount": 300,
+                "min": 3,
+                "cooldown": 2,
+                "text": "300 damage to every enemy within 3 tiles."
+            }
         }
     },
     "hp_growth_pct": 16,
@@ -162,5 +334,167 @@
         }
     },
     "special_enemies": true,
-    "max_barricades": 6
+    "max_barricades": 6,
+    "boon_every": 5,
+    "boon_skip_gold": 10,
+    "boons": {
+        "sharpened-bolts": {
+            "name": "Sharpened Bolts",
+            "text": "Towers deal 15% more damage.",
+            "effects": {
+                "tower_damage_pct": 15
+            }
+        },
+        "long-barrels": {
+            "name": "Long Barrels",
+            "text": "Towers reach 1 tile further.",
+            "effects": {
+                "tower_range": 1
+            }
+        },
+        "quick-loaders": {
+            "name": "Quick Loaders",
+            "text": "Towers fire 12% faster.",
+            "effects": {
+                "tower_speed_pct": 12
+            }
+        },
+        "veteran-guard": {
+            "name": "Veteran Guard",
+            "text": "Your Champion deals 20% more damage.",
+            "effects": {
+                "champion_damage_pct": 20
+            }
+        },
+        "keen-eyes": {
+            "name": "Keen Eyes",
+            "text": "Your Champion reaches 1 tile further.",
+            "effects": {
+                "champion_range": 1
+            }
+        },
+        "deep-charges": {
+            "name": "Deep Charges",
+            "text": "Mines deal 40% more damage.",
+            "effects": {
+                "mine_damage_pct": 40
+            }
+        },
+        "salvage-rights": {
+            "name": "Salvage Rights",
+            "text": "Selling gives back 75% of what you spent, not half.",
+            "effects": {
+                "refund_pct": 25
+            }
+        },
+        "tithe": {
+            "name": "Tithe",
+            "text": "+4 gold after every wave you hold.",
+            "effects": {
+                "income": 4
+            }
+        },
+        "war-chest": {
+            "name": "War Chest",
+            "text": "+30 gold now.",
+            "effects": {
+                "gold_now": 30
+            }
+        },
+        "field-hospital": {
+            "name": "Field Hospital",
+            "text": "+4 lives now (up to the most you can have).",
+            "effects": {
+                "lives_now": 4
+            }
+        },
+        "mud-and-slag": {
+            "name": "Mud and Slag",
+            "text": "Every enemy walks 12% slower.",
+            "effects": {
+                "enemy_slow_pct": 12
+            }
+        },
+        "more-timber": {
+            "name": "More Timber",
+            "text": "2 more barricades may stand.",
+            "effects": {
+                "barricade_cap": 2
+            }
+        }
+    },
+    "leap_from_wave": 6,
+    "mutator_from": 3,
+    "mutator_chance": 30,
+    "mutators": {
+        "swarm": {
+            "name": "Swarm",
+            "text": "Many more enemies, each frailer. Splash and chain towers shine.",
+            "count_pct": 170,
+            "hp_pct": 55
+        },
+        "ironclad": {
+            "name": "Ironclad",
+            "text": "Heavily armoured: single weak hits barely scratch them. Mortars and stronger shooters win.",
+            "armor": 45,
+            "hp_pct": 90
+        },
+        "forced-march": {
+            "name": "Forced march",
+            "text": "They come at a run. Slows and walls matter.",
+            "move_pct": 65
+        },
+        "siege-train": {
+            "name": "Siege train",
+            "text": "Fewer, huge and slow, and they carry plenty of gold.",
+            "count_pct": 60,
+            "hp_pct": 190,
+            "move_pct": 130,
+            "bounty_pct": 150
+        },
+        "plunder": {
+            "name": "Plunder",
+            "text": "They carry twice the gold, so every kill pays double.",
+            "bounty_pct": 200
+        }
+    },
+    "targeting": ["first", "last", "strongest", "weakest", "flyers"],
+    "challenges": {
+        "towers-only": {
+            "name": "Towers only",
+            "text": "Nothing but plain Towers: no specialists, Posts, Depots or Mines. Make every one count.",
+            "rules": {
+                "allowed_kinds": ["tower", "barricade"]
+            }
+        },
+        "no-walls": {
+            "name": "Open ground",
+            "text": "No barricades at all: they have to be stopped, not steered.",
+            "rules": {
+                "max_barricades": 0
+            }
+        },
+        "lean-times": {
+            "name": "Lean times",
+            "text": "Half the starting gold, so the first waves are held on a shoestring.",
+            "rules": {
+                "gold": 15
+            }
+        },
+        "thin-core": {
+            "name": "Thin core",
+            "text": "Only 8 lives. Nothing can be let through.",
+            "rules": {
+                "lives": 8
+            }
+        },
+        "bare-hands": {
+            "name": "Bare hands",
+            "text": "No Depots, no Mines and no boons: only what the kills pay for.",
+            "rules": {
+                "allowed_kinds": ["tower", "frost", "mortar", "arc", "post", "barricade"],
+                "boon_every": 0
+            }
+        }
+    }
 }

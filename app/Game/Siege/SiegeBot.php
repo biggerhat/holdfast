@@ -17,14 +17,34 @@ final class SiegeBot implements BotDriver
     /** @var list<Event> */
     private array $events = [];
 
+    /** The structures that shoot. */
+    public const SHOOTERS = ['tower', 'frost', 'mortar', 'arc'];
+
+    /** @param  string  $level  'normal', 'maze', 'none', 'mix' (every kind of shooter in turn) or 'only-<kind>' (just that shooter) */
     public function __construct(public readonly string $level = 'normal') {}
+
+    /** Which shooter to build as the `$n`th. */
+    private function shooter(int $n): string
+    {
+        if (str_starts_with($this->level, 'only-')) {
+            return substr($this->level, 5);
+        }
+
+        return $this->level === 'mix' ? self::SHOOTERS[$n % count(self::SHOOTERS)] : 'tower';
+    }
 
     public function act(GameEngine $engine): bool
     {
         if (! $engine instanceof SiegeEngine || $engine->isFinished()) {
             return false;
         }
+        if ($engine->offer !== null) {
+            array_push($this->events, ...$engine->act(1, ['type' => 'pick_boon', 'boon' => $engine->offer[0]]));
+        }
         $this->spend($engine);
+        if (! $engine->armed && $engine->abilityCd === 0 && $engine->championHex !== null && $this->level !== 'none') {
+            array_push($this->events, ...$engine->act(1, ['type' => 'arm_ability']));
+        }
         array_push($this->events, ...$engine->act(1, ['type' => 'start_wave']));
 
         return true;
@@ -55,22 +75,28 @@ final class SiegeBot implements BotDriver
         if ($this->level === 'maze') {
             $this->maze($e);
         }
+        if ($this->level === 'posts') {
+            // for measuring: two Champion's Posts first, where the Champion would stand
+            for ($i = 0; $i < 2; $i++) {
+                $this->try($e, ['type' => 'build', 'kind' => 'post', 'hex' => $this->best($e, $paths, (int) $e->rules()->champion($e->champion)['range'])]);
+            }
+        }
         $depots = count(array_filter($e->structures, fn (array $s) => $s['kind'] === 'depot'));
         if ($e->wave >= 1 && $e->wave <= 6 && $depots < 2 && $e->gold >= 20) {
             $this->try($e, ['type' => 'build', 'kind' => 'depot', 'hex' => $this->quiet($e, $paths)]);
         }
         for ($guard = 0; $guard < 30; $guard++) {
-            $towers = array_filter($e->structures, fn (array $s) => $s['kind'] === 'tower');
+            $towers = array_filter($e->structures, fn (array $s) => in_array($s['kind'], self::SHOOTERS, true));
             $low = null;
             foreach ($towers as $key => $s) {
-                if ($s['level'] < 3 && ($low === null || $s['level'] < $towers[$low]['level'])) {
+                if ($s['level'] < $e->rules()->maxLevel($s['kind']) && ($low === null || $s['level'] < $towers[$low]['level'])) {
                     $low = $key;
                 }
             }
-            $upgradeCost = $low === null ? PHP_INT_MAX : (int) $e->rules()->level('tower', $towers[$low]['level'] + 1)['cost'];
+            $upgradeCost = $low === null ? PHP_INT_MAX : (int) $e->rules()->level($towers[$low]['kind'], $towers[$low]['level'] + 1)['cost'];
             if (count($towers) < 6 + $e->wave / 2 && $e->gold >= 8) {
                 $hex = $this->best($e, $paths, 2);
-                if ($hex === null || ! $this->try($e, ['type' => 'build', 'kind' => 'tower', 'hex' => $hex])) {
+                if ($hex === null || ! $this->try($e, ['type' => 'build', 'kind' => $this->shooter(count($towers)), 'hex' => $hex])) {
                     break;
                 }
             } elseif ($low !== null && $e->gold >= $upgradeCost) {

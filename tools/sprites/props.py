@@ -3,7 +3,7 @@
     blender -b --factory-startup -P tools/sprites/props.py -- --out resources/art [--only tower,wall] [--samples 64]
 
 Writes, under OUT:
-  structures/<tower|depot>.webp and <kind>-glow.webp   built by a player; the glow mask takes the owner's colour
+  structures/<tower|depot|frost|mortar|arc|post>.webp and <kind>-glow.webp   built by a player; the glow mask takes the owner's colour
   drone.webp and drone-glow.webp                        the Swarmkeeper's drones; the glow takes the owner's colour
   wall.webp                                             a wall on a tile edge (map walls and Barricades), seen from
                                                         straight above so the board can turn it to any edge
@@ -70,6 +70,58 @@ def depot(r):
     rod(r, (-0.18, -0.22, 0.4), (0.18, -0.22, 0.4), 0.02, m=DARK, verts=5)
 
 
+def frost(r):
+    """Slows what it hits: a cluster of ice crystals on a chilled base."""
+    ICE = '#8fd3f4/glow'
+    part('cyl', r, (0, 0, 0.06), (0.8, 0.8, 0.12), m=MET2, verts=6)
+    part('cyl', r, (0, 0, 0.13), (0.62, 0.62, 0.05), m='accent', verts=6, bevel=0)
+    part('frustum', r, (0, 0, 0.3), (0.34, 0.34, 0.3), m=PLATE, verts=6)
+    for dx, dy, h, tilt in ((0, 0, 1.1, (0, 0)), (0.2, 0.08, 0.7, (0, 14)), (-0.2, 0.05, 0.62, (0, -16)), (0.04, -0.2, 0.55, (14, 0))):
+        part('cone', r, (dx, dy, 0.38), (0.14, 0.14, h), rot=(tilt[0], tilt[1], 0), m=ICE, verts=5, base=True, outline=0.006)
+    part('ball', r, (0, 0, 0.36), (0.2, 0.2, 0.14), m='accent', outline=0)
+
+
+def mortar(r):
+    """Hits the target and its neighbours: a squat barrel angled up on a heavy plate."""
+    part('cyl', r, (0, 0, 0.06), (0.95, 0.95, 0.12), m=MET2, verts=8)
+    part('cyl', r, (0, 0, 0.16), (0.7, 0.7, 0.08), m=PLATE, verts=8)
+    part('box', r, (0, 0.14, 0.3), (0.5, 0.3, 0.2), m=MET)
+    tube = part('cyl', r, (0, -0.02, 0.62), (0.34, 0.34, 0.8), rot=(-28, 0, 0), m=PLATE, verts=12)
+    part('cyl', tube, (0, 0, 0.42), (0.42, 0.42, 0.05), m='accent', verts=12, bevel=0)
+    part('cyl', tube, (0, 0, 0.5), (0.24, 0.24, 0.04), m=DARK, verts=12)
+    for z in (-0.2, 0.05):
+        part('cyl', tube, (0, 0, z), (0.37, 0.37, 0.05), m=MET, verts=12)
+    for x in (-0.3, 0.3):
+        part('box', r, (x, 0.0, 0.3), (0.06, 0.4, 0.28), m=MET2)
+    part('ball', r, (0.3, 0.28, 0.2), (0.14, 0.14, 0.14), m=DARK, outline=0)
+
+
+def arc(r):
+    """Its bolt jumps to a second enemy: a coil on a post, a charged ball between two prongs."""
+    part('cyl', r, (0, 0, 0.06), (0.75, 0.75, 0.12), m=MET2, verts=6)
+    part('cyl', r, (0, 0, 0.13), (0.58, 0.58, 0.05), m='accent', verts=6, bevel=0)
+    part('frustum', r, (0, 0, 0.5), (0.3, 0.3, 0.7), m=PLATE, verts=8)
+    for z in (0.3, 0.46, 0.62):
+        part('cyl', r, (0, 0, z), (0.4, 0.4, 0.05), m='#b87333/metal', verts=12)
+    mirror(lambda s: rod(r, (s * 0.12, 0, 0.9), (s * 0.22, 0, 1.35), 0.03, m=MET, verts=6))
+    part('ball', r, (0, 0, 1.18), (0.2, 0.2, 0.2), m='#c4b5fd/glow', outline=0)
+    mirror(lambda s: part('ball', r, (s * 0.22, 0, 1.38), (0.07, 0.07, 0.07), m='#c4b5fd/glow', outline=0))
+
+
+def post(r):
+    """The Champion's Post: a watchtower of timber and plate with a banner in the owner's colour."""
+    part('cyl', r, (0, 0, 0.06), (0.9, 0.9, 0.12), m=MET2, verts=6)
+    mirror(lambda s: part('box', r, (s * 0.26, 0.2, 0.46), (0.07, 0.07, 0.7), rot=(-4, 0, s * 4), m=PLATE))
+    mirror(lambda s: part('box', r, (s * 0.26, -0.2, 0.46), (0.07, 0.07, 0.7), rot=(4, 0, s * 4), m=PLATE))
+    part('box', r, (0, 0, 0.84), (0.7, 0.64, 0.1), m=MET)
+    part('box', r, (0, -0.31, 0.95), (0.7, 0.04, 0.14), m=PLATE)
+    part('box', r, (0, 0.31, 0.95), (0.7, 0.04, 0.14), m=PLATE)
+    part('box', r, (0, 0, 0.5), (0.5, 0.04, 0.04), m=DARK)
+    rod(r, (0.3, 0.28, 0.9), (0.3, 0.28, 1.6), 0.025, m=MET, verts=5)
+    part('box', r, (0.3, 0.17, 1.45), (0.04, 0.22, 0.24), m='accent', bevel=0)
+    part('ball', r, (0.3, 0.28, 1.62), (0.06, 0.06, 0.06), m='accent', outline=0)
+
+
 def mine(r):
     part('cyl', r, (0, 0, 0.04), (0.5, 0.5, 0.08), m=MET2, verts=16)
     part('cyl', r, (0, 0, 0.1), (0.34, 0.34, 0.06), m=PLATE, verts=16)
@@ -100,8 +152,11 @@ def drone(r):
 
 # kind -> (builder, camera ortho scale, target height, size in px, glow mask?)
 PIECES = {'tower': (tower, 1.9, 0.75, 192, True), 'depot': (depot, 1.6, 0.35, 192, True),
+          'frost': (frost, 1.9, 0.75, 192, True), 'mortar': (mortar, 1.7, 0.5, 192, True), 'arc': (arc, 1.9, 0.75, 192, True),
+          'post': (post, 1.9, 0.8, 192, True),
           'drone': (drone, 1.2, 0.55, 128, True), 'mine': (mine, 0.8, 0.1, 128, False), 'snare': (snare, 0.85, 0.1, 128, False)}
-PATHS = {'tower': 'structures/tower', 'depot': 'structures/depot', 'drone': 'drone', 'mine': 'traps/mine', 'snare': 'traps/snare'}
+PATHS = {'tower': 'structures/tower', 'depot': 'structures/depot', 'frost': 'structures/frost', 'mortar': 'structures/mortar', 'arc': 'structures/arc',
+         'post': 'structures/post', 'drone': 'drone', 'mine': 'traps/mine', 'snare': 'traps/snare'}
 
 
 def save_webp(px, path, s):

@@ -1,6 +1,7 @@
 <?php
 
 use App\Game\Board\Board;
+use App\Game\Engine\RuleViolation;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Hex\Hex;
 use App\Game\Siege\SiegeEngine;
@@ -104,7 +105,7 @@ it('brings the support units in only after their wave', function () {
     expect($early)->toBe([])->and($mid)->toBe(['heal'])->and($late)->toContain('heal', 'rally');
     // fliers and siege units are told from their traits
     $kinds = collect(range(1, 20))->flatMap(fn (int $n) => collect($waves->wave(7, $n)['enemies'])->pluck('kind'))->unique()->sort()->values()->all();
-    expect($kinds)->toBe(['break', 'fly', 'walk']);
+    expect($kinds)->toBe(['break', 'fly', 'leap', 'walk']);
 });
 
 it('loses the barricades a siege unit broke, and keeps the rest', function () {
@@ -131,4 +132,90 @@ it('loses the barricades a siege unit broke, and keeps the rest', function () {
         }
     }
     $this->fail('no wave broke a barricade in 40 seeds');
+});
+
+function boonSiege(bool $endless = false, int $lives = 20): SiegeEngine
+{
+    return new SiegeEngine(11, 'warden', UnitRegistry::default(), SiegeRules::default()->with(['lives' => $lives]), $endless);
+}
+
+it('offers three boons after every fifth wave held, and holds the next wave back until one is taken', function () {
+    $e = boonSiege();
+    for ($i = 0; $i < 4; $i++) {
+        $e->lives = 20;   // an undefended siege: keep it alive through the waves
+        $e->act(1, ['type' => 'start_wave']);
+        expect($e->offer)->toBeNull();
+    }
+    $e->lives = 20;
+    $e->act(1, ['type' => 'start_wave']);
+    expect($e->wave)->toBe(5)->and($e->offer)->toHaveCount(3)->and(array_unique($e->offer))->toHaveCount(3);
+    expect(fn () => $e->act(1, ['type' => 'start_wave']))->toThrow(RuleViolation::class, 'boon');
+    expect(fn () => $e->act(1, ['type' => 'pick_boon', 'boon' => 'not-a-boon']))->toThrow(RuleViolation::class);
+    $pick = $e->offer[0];
+    $e->act(1, ['type' => 'pick_boon', 'boon' => $pick]);
+    expect($e->boons)->toBe([$pick])->and($e->offer)->toBeNull();
+    $e->lives = 20;
+    $e->act(1, ['type' => 'start_wave']);
+    expect($e->wave)->toBe(6);
+    // the same seed lays out the same three
+    $f = boonSiege();
+    for ($i = 0; $i < 5; $i++) {
+        $f->lives = 20;
+        $f->act(1, ['type' => 'start_wave']);
+    }
+    expect($f->offer)->toBe(array_values([...$f->offer]))->and($f->offer)->toHaveCount(3);
+});
+
+it('lets a boon be left for gold, and applies the ones that pay out at once and the ones that stay', function () {
+    $e = boonSiege();
+    $e->offer = ['war-chest', 'sharpened-bolts', 'field-hospital'];
+    $gold = $e->gold;
+    $e->act(1, ['type' => 'skip_boon']);
+    expect($e->gold)->toBe($gold + (int) $e->rules()->d['boon_skip_gold'])->and($e->offer)->toBeNull();
+    $e->offer = ['war-chest', 'sharpened-bolts', 'field-hospital'];
+    $gold = $e->gold;
+    $e->act(1, ['type' => 'pick_boon', 'boon' => 'war-chest']);
+    expect($e->gold)->toBe($gold + 30);
+    $e->lives = 10;
+    $e->offer = ['field-hospital'];
+    $e->act(1, ['type' => 'pick_boon', 'boon' => 'field-hospital']);
+    expect($e->lives)->toBe(14);
+    // a staying one changes what defends
+    $e->act(1, ['type' => 'build', 'kind' => 'tower', 'hex' => '2,0']);
+    $before = $e->defenders()[0]['damage'];
+    $e->boons[] = 'sharpened-bolts';
+    $e->boons[] = 'long-barrels';
+    $after = $e->defenders()[0];
+    expect($after['damage'])->toBe(intdiv($before * 115, 100))->and($after['range'])->toBe((int) $e->rules()->level('tower', 1)['range'] + 1);
+    $e->boons[] = 'salvage-rights';
+    expect($e->refund(8))->toBe(6)->and($e->maxBarricades())->toBe(6);
+    $e->boons[] = 'more-timber';
+    expect($e->maxBarricades())->toBe(8);
+});
+
+it('goes on past the last wave when endless, with no winner, and keeps boons and the mode when saved', function () {
+    $e = boonSiege(true, 100000);
+    for ($i = 0; $i < 22; $i++) {
+        if ($e->offer !== null) {
+            $e->act(1, ['type' => 'pick_boon', 'boon' => $e->offer[0]]);
+        }
+        $e->act(1, ['type' => 'start_wave']);
+    }
+    expect($e->wave)->toBe(22)->and($e->isFinished())->toBeFalse()->and($e->winnerSeat())->toBeNull();
+    $back = SiegeEngine::fromArray($e->toArray(), UnitRegistry::default());
+    expect($back->endless)->toBeTrue()->and($back->boons)->toBe($e->boons);
+    $e->lives = 0;
+    expect($e->isFinished())->toBeTrue()->and($e->winnerSeat())->toBeNull()->and($e->held())->toBe(21);
+    // a standard siege still ends on its last wave
+    $s = boonSiege(false, 100000);
+    $s->wave = 19;
+    $s->act(1, ['type' => 'start_wave']);
+    expect($s->isFinished())->toBeTrue()->and($s->winnerSeat())->toBe(1)->and($s->offer)->toBeNull();
+});
+
+it('loads a siege saved before boons and endless', function () {
+    $d = boonSiege()->toArray();
+    unset($d['endless'], $d['boons'], $d['offer']);
+    $e = SiegeEngine::fromArray($d, UnitRegistry::default());
+    expect($e->endless)->toBeFalse()->and($e->boons)->toBe([])->and($e->offer)->toBeNull();
 });

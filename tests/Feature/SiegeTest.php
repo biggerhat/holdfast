@@ -8,6 +8,7 @@ use App\Game\Siege\SiegeEngine;
 use App\Game\Siege\SiegeRules;
 use App\Models\Game;
 use App\Models\User;
+use App\Services\Game\GameService;
 use Inertia\Testing\AssertableInertia as Assert;
 
 function siege(int $seed = 7, string $champion = 'marksman'): SiegeEngine
@@ -19,7 +20,7 @@ it('builds, upgrades and sells, paying and refunding gold', function () {
     $e = siege();
     $gold = $e->gold;
     $e->act(1, ['type' => 'build', 'kind' => 'tower', 'hex' => '2,-1']);
-    expect($e->gold)->toBe($gold - 8)->and($e->structures['2,-1'])->toBe(['kind' => 'tower', 'level' => 1, 'spent' => 8]);
+    expect($e->gold)->toBe($gold - 8)->and($e->structures['2,-1'])->toBe(['kind' => 'tower', 'level' => 1, 'spent' => 8, 'owner' => 1]);
     $e->act(1, ['type' => 'upgrade', 'hex' => '2,-1']);
     expect($e->structures['2,-1']['level'])->toBe(2)->and($e->gold)->toBe($gold - 18);
     $e->act(1, ['type' => 'sell', 'hex' => '2,-1']);
@@ -179,4 +180,58 @@ it('lists finished sieges by waves held, and keeps them out of Holdfast pages', 
     expect($game->status)->toBe(Game::FINISHED);
     $this->get(route('siege.index'))->assertInertia(fn (Assert $p) => $p->has('best', 1)->where('best.0.name', $user->name)->where('best.0.held', $game->score));
     $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn (Assert $p) => $p->has('matches', 0));
+});
+
+it('starts an endless siege, offers boons through the page, and lists it apart', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user)->post(route('siege.start'), ['champion' => 'warden', 'endless' => true])->assertRedirect();
+    $game = Game::query()->latest('id')->firstOrFail();
+    expect($game->mode)->toBe('endless')->and($game->state['endless'])->toBeTrue();
+    $this->actingAs($user)->get(route('siege.show', $game))->assertInertia(fn (Assert $p) => $p->where('siege.endless', true)->where('siege.offer', null)->where('siege.boons', []));
+    // put a boon on offer and take it through the action route
+    $state = $game->state;
+    $state['offer'] = ['war-chest', 'tithe', 'keen-eyes'];
+    $game->update(['state' => $state]);
+    $this->actingAs($user)->get(route('siege.show', $game))->assertInertia(fn (Assert $p) => $p->has('siege.offer', 3)->where('siege.offer.0.name', 'War Chest'));
+    $this->actingAs($user)->post(route('siege.actions', $game), ['type' => 'start_wave'])->assertSessionHasErrors('action');
+    $this->actingAs($user)->post(route('siege.actions', $game), ['type' => 'pick_boon', 'boon' => 'tithe'])->assertSessionHasNoErrors();
+    expect($game->fresh()->state['boons'])->toBe(['tithe'])->and($game->fresh()->state['offer'])->toBeNull();
+    $this->get(route('siege.index'))->assertInertia(fn (Assert $p) => $p->has('best', 0)->has('best_endless', 0));
+});
+
+it('scouts the next wave: what each kind has, the total at stake, and a look at the wave after', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user)->post(route('siege.start'), ['champion' => 'warden'])->assertRedirect();
+    $game = Game::query()->latest('id')->firstOrFail();
+    $e = $this->app->make(GameService::class)->engine($game);
+    $next = $e->nextWave();
+    $this->actingAs($user)->get(route('siege.show', $game))->assertInertia(fn (Assert $p) => $p
+        ->where('siege.next.count', count($next['enemies']))
+        ->where('siege.next.total_hp', array_sum(array_column($next['enemies'], 'hp')))
+        ->where('siege.next.after.wave', 2)->has('siege.next.after.lanes')
+        ->has('siege.next.groups.0', fn (Assert $g) => $g->has('hp')->has('armor')->has('speed')->has('leak')->etc()));
+    // nothing to look at beyond the last wave
+    $last = siege();
+    $last->wave = 19;
+    expect($last->waveAfter())->toBeNull();
+    $last->wave = 18;
+    expect($last->waveAfter())->not->toBeNull();
+});
+
+it('has a shareable result for a finished siege only, with the work each shooter did and what to try next', function () {
+    $user = User::factory()->create(['name' => 'Ada']);
+    $this->actingAs($user)->post(route('siege.start'), ['champion' => 'warden'])->assertRedirect();
+    $game = Game::query()->latest('id')->firstOrFail();
+    $this->get(route('siege.result', $game))->assertNotFound();
+    $this->actingAs($user)->post(route('siege.actions', $game), ['type' => 'place', 'hex' => '3,0']);
+    for ($i = 0; $i < 40 && $game->fresh()->status !== Game::FINISHED; $i++) {
+        $this->actingAs($user)->post(route('siege.actions', $game), ['type' => 'start_wave']);
+    }
+    auth()->logout();
+    $this->get(route('siege.result', $game))->assertInertia(fn (Assert $p) => $p->component('Siege/Result')
+        ->where('result.who', 'Ada')->where('result.champion', fn ($n) => is_string($n))->where('result.won', false)
+        ->has('result.credit')->has('result.history')->has('result.advice'));
+    expect($game->fresh()->state['history'])->not->toBeEmpty();
+    // nobody else's siege leaks into the page
+    $this->get(route('siege.result', $game))->assertDontSee($user->email);
 });

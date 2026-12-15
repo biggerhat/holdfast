@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 /** For tuning Siege: how far the plain bot gets with each Champion, over a number of seeds. */
 class SiegeSimulate extends Command
 {
-    protected $signature = 'holdfast:siege {--runs=20} {--level=normal : normal, maze (walls the Reactor Core in with one hole) or none (the Champion alone)} {--seed=1} {--rules= : JSON of rules to change, for tuning (e.g. {"break_ticks":10})} {--plain : no fliers, siege units, medics or bearers (how it was before them)}';
+    protected $signature = 'holdfast:siege {--runs=20} {--level=normal : normal, maze (walls the Reactor Core in with one hole) or none (the Champion alone)} {--seed=1} {--rules= : JSON of rules to change, for tuning (e.g. {"break_ticks":10})} {--endless : no last wave: how many it holds} {--plain : no fliers, siege units, medics or bearers (how it was before them)}';
 
     protected $description = 'Play Siege with the bot and report how far it gets';
 
@@ -28,7 +28,7 @@ class SiegeSimulate extends Command
             $waves = [];
             $won = 0;
             for ($i = 0; $i < (int) $this->option('runs'); $i++) {
-                $e = new SiegeEngine((int) $this->option('seed') + $i, $champion, $units, $rules);
+                $e = new SiegeEngine((int) $this->option('seed') + $i, $champion, $units, $rules, (bool) $this->option('endless'));
                 $bot = new SiegeBot((string) $this->option('level'));
                 while (! $e->isFinished()) {
                     $bot->act($e);

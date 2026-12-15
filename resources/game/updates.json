@@ -1,5 +1,82 @@
 [
     {
+        "date": "2026-12-22",
+        "title": "Co-op Siege: your own Champion and gold",
+        "summary": "Each defender now has their own Champion and purse.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "In a co-op siege the partner picks their own Champion when they join, and each defender has their own gold: you pay for what you build, your Depots pay you, the wave bonus is paid to each, and the bounty from kills is shared. Either can sell or upgrade anything; only you move your Champion and arm its ability."
+            },
+            {
+                "tag": "Screen",
+                "text": "Both Champions are drawn on the board, the partner's in magenta, each with its own ability ring and aiming."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-21",
+        "title": "Siege: twists, aiming, results, a weekly and co-op",
+        "summary": "The next round of Siege improvements.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Waves from the third on sometimes carry a twist, shown on the scout report: Swarm (many frail), Ironclad (armoured), Forced march (fast), Siege train (few, huge, slow, rich) or Plunder (double bounty). Never on a boss wave."
+            },
+            {
+                "tag": "Rules",
+                "text": "From wave 6 skirmishers vault barricades, so a maze does not slow them: only the towers and buildings in their way count."
+            },
+            {
+                "tag": "Rules",
+                "text": "Every shooter, and your Champion, can be told what to aim at first: nearest the core (the default), farthest back, toughest, frailest or fliers first."
+            },
+            {
+                "tag": "Rules",
+                "text": "The daily siege is now endless, with a streak counter. A weekly siege adds a rule twist (towers only, no barricades, half the gold, 8 lives, or no Depots and boons) with the same waves for everyone, three tries, best counts, your own Champion."
+            },
+            {
+                "tag": "Rules",
+                "text": "Co-op siege: two defenders on one board with one purse and the same lives. Either can build and move the Champion; a wave goes when you are both ready. Send the invite link from the page."
+            },
+            {
+                "tag": "Screen",
+                "text": "A result page for every finished siege: who did the work (damage by shooter), wave by wave how many lives were lost, what got through, what to try next, and a link to share."
+            },
+            {
+                "tag": "Screen",
+                "text": "A first-siege guide on your first wave, perk tooltips on towers, sound effects (switch with M) for building, shots, kills, leaks and wave horns."
+            },
+            {
+                "tag": "Art",
+                "text": "Real models for the Frost Tower, Mortar, Arc Tower and Champion's Post."
+            },
+            {
+                "tag": "Balance",
+                "text": "Measured with the plain bot over 12 runs a Champion: the ordinary defence holds 25 to 40 of 96, a walled maze about 63 of 96 and endless runs end around wave 20. Twists are drawn about three waves in ten (it was 45% at first, which dragged the plain bot to 30)."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-17",
+        "title": "Siege: boons and an endless mode",
+        "summary": "Every fifth wave now rewards you, and a siege can go on past wave 20.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "After every fifth wave you hold (5, 10 and 15) choose one of three boons that stays with you: stronger or faster Towers, a Champion who hits harder or reaches further, deeper Mines, better refunds, more gold or lives, slower enemies or more Barricades. Or take none for 10 gold. The next wave waits until you choose."
+            },
+            {
+                "tag": "Rules",
+                "text": "Endless: tick the box on the start page and there is no last wave. It goes on, harder every wave, until the core falls; the waves you hold are your score, with a list of their own."
+            },
+            {
+                "tag": "Balance",
+                "text": "With boons the plain bot holds all 20 waves about half the time (it was about a quarter)."
+            }
+        ]
+    },
+    {
         "date": "2026-12-16",
         "title": "Expedition and Skirmish: sprites, walks round obstacles, and abilities for recruits",
         "summary": "Fights look and play more like the Gauntlet's units.",

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -136,6 +137,44 @@ class Game extends Model
         return self::query()->where('game_type', self::TYPE_GAUNTLET)->where('created_at', '>=', $from)->where('created_at', '<', $from->copy()->addDay())
             ->whereHas('seats', fn ($q) => $q->where('user_id', $userId))->orderBy('id')->get()
             ->first(fn (self $g) => ($g->state['daily'] ?? null) === $date);
+    }
+
+    /** A player's siege of the given day, if they have begun it (one try a day). */
+    public static function dailySiegeOf(int $userId, string $date): ?self
+    {
+        $from = Carbon::parse($date, 'UTC')->startOfDay();
+
+        return self::query()->where('game_type', self::TYPE_SIEGE)->where('mode', 'daily')->where('created_at', '>=', $from)->where('created_at', '<', $from->copy()->addDay())
+            ->whereHas('seats', fn ($q) => $q->where('user_id', $userId))->orderBy('id')->get()
+            ->first(fn (self $g) => ($g->state['daily'] ?? null) === $date);
+    }
+
+    /** A player's sieges of the given week (`o-\WW`), oldest first: a few tries a week. @return Collection<int, self> */
+    public static function weeklySiegesOf(int $userId, string $week): Collection
+    {
+        $from = Carbon::now('UTC')->startOfWeek();
+
+        return self::query()->where('game_type', self::TYPE_SIEGE)->where('mode', 'weekly')->where('created_at', '>=', $from)->where('created_at', '<', $from->copy()->addWeek())
+            ->whereHas('seats', fn ($q) => $q->where('user_id', $userId))->orderBy('id')->get()
+            ->filter(fn (self $g) => ($g->state['weekly'] ?? null) === $week)->values();
+    }
+
+    /** How many days in a row (to today, or to yesterday if today's is not begun yet) the player has begun the daily siege. */
+    public static function dailyStreak(int $userId): int
+    {
+        $days = self::query()->where('game_type', self::TYPE_SIEGE)->where('mode', 'daily')->where('created_at', '>=', now('UTC')->subDays(400))
+            ->whereHas('seats', fn ($q) => $q->where('user_id', $userId))->get()->map(fn (self $g) => $g->state['daily'] ?? null)->filter()->unique()->flip();
+        $day = now('UTC')->toDateString();
+        if (! isset($days[$day])) {
+            $day = now('UTC')->subDay()->toDateString();
+        }
+        $n = 0;
+        while (isset($days[$day])) {
+            $n++;
+            $day = Carbon::parse($day, 'UTC')->subDay()->toDateString();
+        }
+
+        return $n;
     }
 
     public function isLobby(): bool

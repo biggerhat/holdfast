@@ -48,7 +48,7 @@ final class SiegeRules
         return count($this->structure($kind)['levels']);
     }
 
-    /** @return array{damage: int, range: int, every: int, perk: ?string, text: string} */
+    /** @return array{damage: int, range: int, every: int, perk: ?string, text: string, ability: array{name: string, kind: string, radius: int, min: int, cooldown: int, text: string}} */
     public function champion(string $id): array
     {
         return $this->d['champions'][$id] ?? throw new \InvalidArgumentException("No Siege Champion {$id}.");

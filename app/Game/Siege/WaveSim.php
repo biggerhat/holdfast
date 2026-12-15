@@ -19,14 +19,15 @@ final class WaveSim
 
     /**
      * @param  array<string, true>  $blocked  tiles taken by structures and the Champion
-     * @param  list<array{hex: string, damage: int, range: int, every: int, perk: ?string, champion: bool}>  $defenders
+     * @param  list<array{hex: string, damage: int, range: int, every: int, perk: ?string, champion: bool, target?: string, ability?: ?array<string, mixed>}>  $defenders
      * @param  array<string, int>  $mines  tile => damage
      * @param  list<array{id: int, unit: string, name: string, tier: int, hp: int, armor: int, move: int, lane: int, boss: bool, bounty: int, kind?: string, perk?: ?string}>  $enemies
      * @param  array<string, true>  $barricades  the barricades, as edge keys (`Board::edgeKey`): what a siege unit can break down
      * @param  array{break_ticks?: int, heal_every?: int, heal_pct?: int, rally_pct?: int}  $tuning
-     * @return array{leaked: int, lives_lost: int, bounty: int, kills: int, reaped: int, ticks: int, enemies: list<array<string, mixed>>, shots: list<array{0: int, 1: string, 2: int, 3: int}>, mines: list<array{0: int, 1: string, 2: int}>, broken: list<array{0: int, 1: string, 2: int}>, heals: list<array{0: int, 1: int, 2: int}>, wrecked: list<string>}
+     * @param  ?array<string, mixed>  $ability  the Champion's ability, armed for this wave: it fires once, the first time `min` enemies (or a boss) are within its radius
+     * @return array{leaked: int, lives_lost: int, bounty: int, kills: int, reaped: int, ticks: int, enemies: list<array<string, mixed>>, shots: list<array{0: int, 1: string, 2: int, 3: int}>, mines: list<array{0: int, 1: string, 2: int}>, broken: list<array{0: int, 1: string, 2: int}>, heals: list<array{0: int, 1: int, 2: int}>, wrecked: list<string>, ability: ?array{0: int, 1: string, 2: int, 3: string}, abilities: list<array{0: int, 1: string, 2: int, 3: string}>, credit: array<string, int>}
      */
-    public static function run(SiegeMap $map, array $blocked, array $defenders, array $mines, array $enemies, int $spawnEvery, int $reapedBefore = 0, array $barricades = [], array $tuning = []): array
+    public static function run(SiegeMap $map, array $blocked, array $defenders, array $mines, array $enemies, int $spawnEvery, int $reapedBefore = 0, array $barricades = [], array $tuning = [], ?array $ability = null): array
     {
         $breakTicks = (int) ($tuning['break_ticks'] ?? 20);
         $healEvery = (int) ($tuning['heal_every'] ?? 20);
@@ -42,6 +43,7 @@ final class WaveSim
                 'walk' => $map->distances($blocked, $standing),
                 'fly' => $map->distances([]),
                 'break' => $map->distances($blocked),
+                'leap' => $map->distances($blocked),   // skirmishers vault barricades: only the towers in the way count
             ];
         };
         $paths = $dists();
@@ -50,6 +52,10 @@ final class WaveSim
         $core = SiegeMap::core()->key();
         $live = [];   // id => state
         $slowUntil = [];   // id => tick
+        $frozenUntil = [];   // id => tick
+        $frenzyUntil = [];   // Champion tile => tick
+        $frenzy = [];   // Champion tile => the rate it shoots at
+        $abilityUsed = [];   // Champion tile => [tick, name, radius, tile]
         $out = [];
         $shots = [];
         $blasts = [];
@@ -58,6 +64,7 @@ final class WaveSim
         $kills = $bounty = $leaked = $livesLost = 0;
         $reaped = $reapedBefore;
         $championKills = 0;
+        $credit = [];   // shooter tile => the damage it dealt (what armour let through)
         $pending = $enemies;
         $t = 0;
         for (; $t < self::MAX_TICKS && ($pending !== [] || $live !== []); $t++) {
@@ -68,13 +75,54 @@ final class WaveSim
                 $live[$e['id']] = ['e' => $e, 'hex' => $at, 'hp' => $e['hp'], 'ready' => $t + $e['move'], 'smash' => null];
                 $out[$e['id']] = ['id' => $e['id'], 'unit' => $e['unit'], 'name' => $e['name'], 'tier' => $e['tier'], 'boss' => $e['boss'], 'hp' => $e['hp'], 'steps' => [[$t, $at->key()]], 'end' => null, 'kind' => $e['kind'] ?? 'walk', 'perk' => $e['perk'] ?? null];
             }
+            // a Champion's ability, armed: it goes off the first time enough enemies are within its radius (each Champion has its own)
+            foreach ($defenders as $d) {
+                $ab = $d['ability'] ?? ($d['champion'] ? $ability : null);
+                if ($ab === null || ! $d['champion'] || isset($abilityUsed[$d['hex']])) {
+                    continue;
+                }
+                $from = Hex::fromKey($d['hex']);
+                $near = array_filter($live, fn (array $s) => $s['hp'] > 0 && $s['hex']->distanceTo($from) <= $ab['radius']);
+                if (count($near) < (int) $ab['min'] && ! array_filter($near, fn (array $s) => $s['e']['boss'])) {
+                    continue;
+                }
+                $targets = $near;
+                if ($ab['kind'] === 'snipe') {
+                    uasort($near, fn (array $a, array $b) => [$b['hp'], $a['e']['id']] <=> [$a['hp'], $b['e']['id']]);
+                    $targets = array_slice($near, 0, 1, true);
+                }
+                foreach ($targets as $id => $_) {
+                    $s = &$live[$id];
+                    if (($ab['amount'] ?? 0) > 0) {
+                        $s['hp'] -= self::armored((int) $ab['amount'], $s['e']['armor']);
+                        $shots[] = [$t, $d['hex'], $id, max(0, $s['hp'])];
+                        if ($s['hp'] <= 0) {
+                            $championKills += (int) ($ab['reap_x'] ?? 1);
+                        }
+                    }
+                    if ($ab['kind'] === 'freeze') {
+                        $frozenUntil[$id] = $t + (int) $ab['ticks'];
+                    }
+                    unset($s);
+                }
+                if ($ab['kind'] === 'frenzy') {
+                    $frenzyUntil[$d['hex']] = $t + (int) $ab['ticks'];
+                    $frenzy[$d['hex']] = max(1, (int) $ab['factor']);
+                }
+                $abilityUsed[$d['hex']] = [$t, (string) $ab['name'], (int) $ab['radius'], $d['hex']];
+            }
             // walking
             foreach ($live as $id => &$s) {
+                if (($frozenUntil[$id] ?? 0) > $t) {
+                    $s['ready'] = max($s['ready'], $frozenUntil[$id]);
+
+                    continue;
+                }
                 if ($t < $s['ready']) {
                     continue;
                 }
                 $kind = $s['e']['kind'] ?? 'walk';
-                $next = $map->next($s['hex'], $paths[$kind], $kind === 'walk' ? $standing : []);
+                $next = $map->next($s['hex'], $paths[$kind], $kind === 'walk' ? $standing : []);   // fliers, breakers and leapers see no barricade here
                 if ($next === null) {
                     $s['ready'] = $t + $s['e']['move'];
 
@@ -144,11 +192,21 @@ final class WaveSim
                 if ($inRange === []) {
                     continue;
                 }
-                uasort($inRange, fn (array $a, array $b) => [$dist[$a['hex']->key()] ?? 0, $a['hp'], $a['e']['id']] <=> [$dist[$b['hex']->key()] ?? 0, $b['hp'], $b['e']['id']]);
+                // who it shoots: by default the one nearest the core; a tower can be set to the farthest, the toughest, the frailest or fliers first
+                $mode = $d['target'] ?? 'first';
+                $order = fn (array $s): array => match ($mode) {
+                    'last' => [-($dist[$s['hex']->key()] ?? 0), $s['hp'], $s['e']['id']],
+                    'strongest' => [-$s['hp'], $dist[$s['hex']->key()] ?? 0, $s['e']['id']],
+                    'weakest' => [$s['hp'], $dist[$s['hex']->key()] ?? 0, $s['e']['id']],
+                    'flyers' => [($s['e']['kind'] ?? 'walk') === 'fly' ? 0 : 1, $dist[$s['hex']->key()] ?? 0, $s['hp'], $s['e']['id']],
+                    default => [$dist[$s['hex']->key()] ?? 0, $s['hp'], $s['e']['id']],
+                };
+                uasort($inRange, fn (array $a, array $b) => $order($a) <=> $order($b));
                 $ids = array_keys($inRange);
                 $hits = match ($d['perk']) {
                     'splash' => array_map(fn (int $id) => [$id, 100], $ids),
                     'volley' => array_map(fn (int $id) => [$id, 100], array_slice($ids, 0, 3)),
+                    'blast' => array_map(fn (int $id) => [$id, 100], array_values(array_filter($ids, fn (int $id) => $live[$id]['hex']->distanceTo($live[$ids[0]]['hex']) <= 1))),
                     'chain' => [[$ids[0], 100], ...array_slice(array_map(fn (int $id) => [$id, 50], array_values(array_filter($ids, fn (int $id) => $id !== $ids[0] && $live[$id]['hex']->distanceTo($live[$ids[0]]['hex']) <= 1))), 0, 1)],
                     default => [[$ids[0], 100]],
                 };
@@ -158,17 +216,19 @@ final class WaveSim
                     if ($d['perk'] === 'roots' && $map->board->terrainAt($s['hex']) === Terrain::Forest) {
                         $amount *= 3;
                     }
-                    $s['hp'] -= self::armored($amount, $s['e']['armor']);
+                    $dealt = self::armored($amount, $s['e']['armor']);
+                    $credit[$d['hex']] = ($credit[$d['hex']] ?? 0) + min(max(0, $s['hp']), $dealt);
+                    $s['hp'] -= $dealt;
                     if ($d['perk'] === 'slow') {
                         $slowUntil[$id] = $t + self::SLOW_TICKS;
                     }
                     $shots[] = [$t, $d['hex'], $id, max(0, $s['hp'])];
-                    if ($s['hp'] <= 0 && $d['champion']) {
+                    if ($s['hp'] <= 0 && ($d['champion'] || $d['perk'] === 'reap')) {
                         $championKills++;
                     }
                     unset($s);
                 }
-                $cool[$i] = $t + $d['every'];
+                $cool[$i] = $t + ($d['champion'] && ($frenzyUntil[$d['hex']] ?? 0) > $t ? max(1, intdiv($d['every'], $frenzy[$d['hex']])) : $d['every']);
             }
             // the fallen
             foreach ($live as $id => $s) {
@@ -187,7 +247,7 @@ final class WaveSim
         }
         $reap = 0;
         foreach ($defenders as $d) {
-            if ($d['champion'] && $d['perk'] === 'reap') {
+            if ($d['perk'] === 'reap') {
                 $reaped += $championKills;
                 $reap = 1;
             }
@@ -195,7 +255,7 @@ final class WaveSim
 
         return [
             'leaked' => $leaked, 'lives_lost' => $livesLost, 'bounty' => $bounty, 'kills' => $kills, 'reaped' => $reap ? $reaped : $reapedBefore, 'ticks' => $t,
-            'enemies' => array_values($out), 'shots' => $shots, 'mines' => $blasts, 'broken' => $broken, 'heals' => $heals, 'wrecked' => array_keys(array_diff_key($barricades, $standing)),
+            'enemies' => array_values($out), 'shots' => $shots, 'mines' => $blasts, 'broken' => $broken, 'heals' => $heals, 'wrecked' => array_keys(array_diff_key($barricades, $standing)), 'ability' => $abilityUsed === [] ? null : array_values($abilityUsed)[0], 'abilities' => array_values($abilityUsed), 'credit' => $credit,
         ];
     }
 

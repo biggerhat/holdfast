@@ -8,10 +8,14 @@ export default async function ({ a, base, OUT }) {
     await a.click('[data-testid="game-siege"] a');
     await a.waitForSelector('[data-testid="siege-begin"]');
     await fitsPhone(a, 'the Siege start page');
+    expect((await a.locator('[data-testid="siege-endless"]').count()) === 1, 'the start page offers an endless siege');
+    expect((await a.locator('[data-testid="siege-weekly"]').count()) === 1, "this week's siege is offered on the start page");
+    expect((await a.locator('[data-testid="siege-daily"]').count()) === 1, "today's siege is offered on the start page");
     await a.click('[data-testid="siege-champion-marksman"]');
     await a.click('[data-testid="siege-begin"]');
     await a.waitForSelector('[data-testid="siege-board"]');
     expect((await a.locator('[data-testid="siege-path"]').count()) >= 1, 'the way the next wave will walk is drawn');
+    expect((await a.locator('[data-testid="siege-scout"]').count()) === 1, 'the scout report is on the next-wave panel');
     ok('a siege starts from the front door, with the next wave and its way in shown');
 
     const gold = async () => Number(await a.locator('[data-testid="siege-gold"]').innerText());
@@ -41,10 +45,23 @@ export default async function ({ a, base, OUT }) {
     await a.keyboard.press('Escape');
     await a.keyboard.press('Escape');
 
+    await a.click('[data-hex="2,-1"]');
+    await a.click('[data-testid="siege-build-frost"]');
+    await a.waitForSelector('[data-structure="frost"]');
+    ok('the specialist towers can be built too');
+    await a.click('[data-testid="siege-aim-strongest"]');
+    await a.waitForSelector('[data-testid="siege-aim-strongest"][aria-pressed="true"]');
+    ok('a tower can be told to aim at the toughest');
+    await a.click('[data-hex="2,1"]');
+    expect((await a.locator('[data-testid="siege-build-post"]').count()) === 1, "the Champion's Post is on the build list");
+    ok("a Champion's Post is offered");
     await a.click('[data-hex="0,0"]');
     expect((await a.locator('text=Nothing can stand there.').count()) === 1, 'the core cannot be built on');
     await a.keyboard.press('Escape');
 
+    await a.click('[data-testid="siege-arm"]');
+    await a.waitForSelector('[data-testid="siege-arm"][aria-pressed="true"]');
+    ok('the Champion ability can be armed before a wave');
     await a.click('[data-testid="siege-start"]');
     await a.waitForSelector('[data-testid="siege-replay"]');
     await a.waitForSelector('[data-testid="siege-enemy"]', { timeout: 8000 });

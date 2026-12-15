@@ -90,7 +90,13 @@ Route::post('/holdfast/puzzles/{puzzle}', [PuzzleController::class, 'start'])->n
 
 Route::get('/siege', [SiegeController::class, 'index'])->name('siege.index');
 Route::post('/siege', [SiegeController::class, 'start'])->name('siege.start')->middleware('throttle:20,1,siege-start');
+Route::post('/siege/daily', [SiegeController::class, 'startDaily'])->name('siege.daily')->middleware('throttle:20,1,siege-start');
 Route::get('/siege/{game:uuid}', [SiegeController::class, 'show'])->name('siege.show');
+Route::post('/siege/weekly', [SiegeController::class, 'startWeekly'])->name('siege.weekly')->middleware('throttle:20,1,siege-start');
+Route::post('/siege/coop', [SiegeController::class, 'startCoop'])->name('siege.coop')->middleware('throttle:20,1,siege-start');
+Route::get('/siege/{game:uuid}/join', [SiegeController::class, 'joinForm'])->name('siege.join');
+Route::post('/siege/{game:uuid}/join', [SiegeController::class, 'join'])->name('siege.join.store')->middleware('throttle:30,1,siege-join');
+Route::get('/siege/{game:uuid}/result', [SiegeController::class, 'result'])->name('siege.result');
 Route::post('/siege/{game:uuid}/actions', [SiegeController::class, 'act'])->name('siege.actions')->middleware('throttle:240,1,siege-actions');
 Route::post('/games/practice', [GameController::class, 'practice'])->name('games.practice')->middleware('throttle:20,1,games-practice');
 Route::get('/games/new', [GameController::class, 'create'])->name('games.create');
