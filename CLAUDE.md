@@ -175,3 +175,7 @@
 ## Siege Champion abilities
 
 - Each Siege Champion has an `ability` in `siege.json` (`kind` `burst`, `snipe`, `freeze` or `frenzy`, `radius`, `min` enemies, `cooldown` waves; `amount`, `ticks`, `factor`, `reap_x` as the kind needs). The player **arms** it (`arm_ability`, a toggle; refused without a placed Champion or while resting); `WaveSim::run(..., $ability)` fires it once, the first tick `min` enemies (or a boss) are within `radius` of the Champion, and returns `ability` `[tick, name, radius]` (the board draws a ring). Firing starts `SiegeEngine::$abilityCd`; an armed ability that never fires stays armed. The bot arms whenever it is ready. It is deterministic like the rest of the wave: the choice is whether and when to arm, not the moment it goes off.
+
+## Siege towers
+
+- Any structure in `siege.json` whose first level has `every` is a shooter (`SiegeEngine::defenders`): Tower, Frost Tower (`perk` `slow`), Mortar (`blast`: the target and every enemy within 1 of it) and Arc Tower (`chain`: a second enemy beside the first for half). The perks are the Champions' (`WaveSim`), so a Champion perk and a tower perk behave the same. `holdfast:siege --level=mix` builds every kind in turn and `--level=only-<kind>` just that one: with 12 runs per Champion the Tower won 24/96, Arc 27, mix 25, Frost 9 and Mortar 0 (holding about as long, median 18 of 20), so retune with those before changing a number.

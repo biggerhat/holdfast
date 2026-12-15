@@ -39,7 +39,7 @@ const send = (action: Record<string, string | null>, after?: () => void) => {
 const tile = computed(() => props.siege.board.tiles.find((t) => t.hex === selected.value) ?? null);
 const structure = computed(() => props.siege.structures.find((s) => s.hex === selected.value) ?? null);
 const isChampion = computed(() => selected.value !== null && props.siege.champion_hex === selected.value);
-const KINDS: StructureKind[] = ['tower', 'depot', 'mine'];
+const KINDS: StructureKind[] = ['tower', 'frost', 'mortar', 'arc', 'depot', 'mine'];
 const cost = (kind: StructureKind, level = 1) => props.siege.catalogue[kind].levels[level - 1]?.cost ?? 0;
 const levelText = (kind: StructureKind, level: number) => {
     const l = props.siege.catalogue[kind].levels[level - 1];
