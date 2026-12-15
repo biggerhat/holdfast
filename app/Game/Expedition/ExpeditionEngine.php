@@ -530,7 +530,7 @@ final class ExpeditionEngine implements GameEngine
             'speed' => $move <= 5 ? 4 : ($move <= 8 ? 3 : 2),
             'range' => max(1, min(3, (int) ($s['range'] ?? 1))),
             'attack' => max(2, (int) round(($s['attack'] ?? 40) / 22)),
-            'ability' => null,
+            'ability' => UnitAbilities::for($u),
         ]];
     }
 

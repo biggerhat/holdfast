@@ -1,7 +1,7 @@
 export interface SkirmishAbility {
     kind: string;
     name: string;
-    target: 'self' | 'enemy' | 'tile';
+    target: 'self' | 'enemy' | 'ally' | 'tile';
     range: number;
     amount: number;
     cooldown: number;
@@ -60,6 +60,8 @@ export interface SkirmishPiece extends Omit<SkirmishChampion, 'hp'> {
 }
 
 export interface SkirmishLog {
+    /** counts every note made, so the new ones can be told from the ones seen */
+    n?: number;
     round: number;
     seat: number;
     kind: 'move' | 'hit' | 'fall' | 'ability' | 'heal' | 'pass' | 'quit';
@@ -69,7 +71,11 @@ export interface SkirmishLog {
     how?: string;
     from?: string;
     to?: string;
+    /** the tiles a walk crossed, after the one it started on */
+    path?: string[];
     name?: string;
+    /** who did the healing, when someone did */
+    by?: number;
 }
 
 export interface SkirmishState {
