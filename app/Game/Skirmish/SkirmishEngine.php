@@ -229,6 +229,50 @@ final class SkirmishEngine implements GameEngine
         );
     }
 
+    /**
+     * The tiles a piece walks, one by one, to get to `$to` (the cheapest way, by the rules `reachable` uses): what the board
+     * shows, so a walk goes round Mountains, walls and other pieces instead of in a straight line.
+     *
+     * @return list<string> every tile after the one it starts on, ending on `$to`
+     */
+    public function walkPath(int $p, Hex $to): array
+    {
+        $piece = $this->pieces[$p];
+        $flies = $piece['id'] === 'aeronaut';
+        $roots = $piece['id'] === 'rootwarden';
+        $taken = $this->occupied();
+        $start = Hex::fromKey((string) $piece['hex']);
+        $cost = [$start->key() => 0];
+        $from = [];
+        $queue = new \SplPriorityQueue;
+        $queue->setExtractFlags(\SplPriorityQueue::EXTR_DATA);
+        $queue->insert($start, 0);
+        while (! $queue->isEmpty()) {
+            /** @var Hex $at */
+            $at = $queue->extract();
+            if ($at->equals($to)) {
+                break;
+            }
+            foreach ($at->neighbors() as $n) {
+                if (! $this->map->grid->contains($n) || ! $this->map->isPassable($n) || isset($taken[$n->key()]) || (! $flies && $this->map->hasWall($at, $n))) {
+                    continue;
+                }
+                $d = $cost[$at->key()] + ((! $flies && ! $roots && $this->map->terrainAt($n) === Terrain::Forest) ? 2 : 1);
+                if (! isset($cost[$n->key()]) || $d < $cost[$n->key()]) {
+                    $cost[$n->key()] = $d;
+                    $from[$n->key()] = $at->key();
+                    $queue->insert($n, -$d);
+                }
+            }
+        }
+        $path = [];
+        for ($k = $to->key(); $k !== $start->key() && isset($from[$k]); $k = $from[$k]) {
+            array_unshift($path, $k);
+        }
+
+        return $path;
+    }
+
     /** @return list<string> the enemies this piece can attack from where it stands */
     public function attackTargets(int $p): array
     {
@@ -260,6 +304,7 @@ final class SkirmishEngine implements GameEngine
         return match ($ab['target']) {
             'self' => [],
             'enemy' => $this->enemiesInSight($piece, (int) $ab['range']),
+            'ally' => $this->woundedAlliesInSight($p, (int) $ab['range']) ?: null,
             'tile' => array_values(array_map(fn (Hex $h) => $h->key(), array_filter($this->map->grid->inRange($at, (int) $ab['range']), fn (Hex $h) => ! $h->equals($at) && $this->map->isPassable($h) && ! isset($taken[$h->key()])))),
             default => null,
         };
@@ -281,11 +326,12 @@ final class SkirmishEngine implements GameEngine
             throw new RuleViolation('It cannot get there.');
         }
         $from = $this->pieces[$p]['hex'];
+        $path = $this->walkPath($p, $to);
         $this->activation = ['piece' => $p, 'moved' => true];
         $this->pieces[$p]['hex'] = $to->key();
-        $this->note(['kind' => 'move', 'piece' => $p, 'from' => $from, 'to' => $to->key()]);
+        $this->note(['kind' => 'move', 'piece' => $p, 'from' => $from, 'to' => $to->key(), 'path' => $path]);
 
-        return [new Event('skirmish_move', ['piece' => $p, 'from' => $from, 'to' => $to->key()])];
+        return [new Event('skirmish_move', ['piece' => $p, 'from' => $from, 'to' => $to->key(), 'path' => $path])];
     }
 
     /** @return list<Event> */
@@ -337,6 +383,12 @@ final class SkirmishEngine implements GameEngine
                 if ($ab['kind'] === 'entangle' && $this->pieces[$victim]['hex'] !== null) {
                     $this->pieces[$victim]['rooted'] = true;
                 }
+                break;
+            case 'mend':
+                $victim = $this->pieceAt((string) $target?->key());
+                $healed = min($amount, $this->pieces[$victim]['max'] - $this->pieces[$victim]['hp']);
+                $this->pieces[$victim]['hp'] += $healed;
+                $this->note(['kind' => 'heal', 'piece' => $victim, 'amount' => $healed, 'by' => $p]);
                 break;
             case 'pull':
                 $victim = $this->pieceAt((string) $target?->key());
@@ -459,6 +511,23 @@ final class SkirmishEngine implements GameEngine
             $there = Hex::fromKey((string) $this->pieces[$e]['hex']);
             if ($this->canSee($at, $there)) {
                 $out[] = $there->key();
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return list<string> the hurt pieces of its own side (itself included) it can see within `$range` */
+    private function woundedAlliesInSight(int $p, int $range): array
+    {
+        $at = Hex::fromKey((string) $this->pieces[$p]['hex']);
+        $out = [];
+        foreach ($this->pieces as $piece) {
+            if ($piece['seat'] === $this->pieces[$p]['seat'] && $piece['hex'] !== null && $piece['hp'] < $piece['max']) {
+                $there = Hex::fromKey($piece['hex']);
+                if ($there->distanceTo($at) <= $range && $this->canSee($at, $there)) {
+                    $out[] = $there->key();
+                }
             }
         }
 
