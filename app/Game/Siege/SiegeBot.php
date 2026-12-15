@@ -64,6 +64,10 @@ final class SiegeBot implements BotDriver
 
     private function spend(SiegeEngine $e): void
     {
+        // mend what the last wave wore down, before anything new
+        if ($e->wear !== []) {
+            $this->try($e, ['type' => 'repair_all']);
+        }
         $paths = $e->paths();
         if ($e->championHex === null) {
             $range = (int) $e->rules()->champion($e->champion)['range'];
@@ -74,6 +78,12 @@ final class SiegeBot implements BotDriver
         }
         if ($this->level === 'maze') {
             $this->maze($e);
+        }
+        if (in_array($this->level, ['funnel', 'enclosed', 'thick-funnel'], true)) {
+            $this->enclose($e, $this->level === 'enclosed' ? null : 0);
+        }
+        if ($this->level === 'spread') {
+            $this->spread($e);
         }
         if ($this->level === 'posts') {
             // for measuring: two Champion's Posts first, where the Champion would stand
@@ -120,6 +130,43 @@ final class SiegeBot implements BotDriver
         }
     }
 
+    /**
+     * The layouts the balance sim compares: a barricade on every side of the Reactor Core (`$open` null: all six, a full enclosure), or on all
+     * but one (`$open` the index of the side left open: the funnel, with the Towers piled on its aisle). Worn walls are mended and, with the gold,
+     * made stronger; what was broken is put back.
+     */
+    private function enclose(SiegeEngine $e, ?int $open): void
+    {
+        foreach (SiegeMap::core()->neighbors() as $i => $n) {
+            if ($i !== $open) {
+                $this->try($e, ['type' => 'build_wall', 'hex' => SiegeMap::core()->key(), 'to' => $n->key()]);
+            }
+        }
+        if ($this->level === 'thick-funnel' || $this->level === 'enclosed') {
+            foreach (array_keys($e->barricades) as $edge) {
+                [$a, $b] = explode('|', $edge);
+                if (($e->barricades[$edge]['level'] ?? 1) < 2 && $e->gold >= 40) {
+                    $this->try($e, ['type' => 'upgrade_wall', 'hex' => $a, 'to' => $b]);
+                }
+            }
+        }
+    }
+
+    /** No walls at all, the Towers spread round the core evenly instead of piled on the enemy's way. */
+    private function spread(SiegeEngine $e): void
+    {
+        $ring = array_values(array_filter(iterator_to_array($e->map()->board->grid->cells(), false), fn (Hex $h) => $h->distanceTo(SiegeMap::core()) === 3));
+        $built = count(array_filter($e->structures, fn (array $s) => in_array($s['kind'], self::SHOOTERS, true)));
+        foreach ($ring as $i => $hex) {
+            if ($built >= 6 + intdiv($e->wave, 2) || $e->gold < 8) {
+                break;
+            }
+            if (($i % 2 === 0 || $e->wave > 4) && $e->isFree($hex) && ! isset($e->structures[$hex->key()]) && $this->try($e, ['type' => 'build', 'kind' => 'tower', 'hex' => $hex->key()])) {
+                $built++;
+            }
+        }
+    }
+
     /** @param  array<string, mixed>  $action */
     private function try(SiegeEngine $e, array $action): bool
     {
@@ -152,7 +199,7 @@ final class SiegeBot implements BotDriver
         $bestScore = 0;
         foreach ($e->map()->board->grid->cells() as $hex) {
             $k = $hex->key();
-            if (isset($walked[$k]) || isset($e->structures[$k]) || $e->championHex === $k || ! $e->map()->buildable($hex)) {
+            if (isset($walked[$k]) || isset($e->structures[$k]) || $e->championHex === $k || ! $e->isFree($hex)) {
                 continue;
             }
             $score = 0;
@@ -174,7 +221,7 @@ final class SiegeBot implements BotDriver
     {
         $walked = array_flip(array_merge(...array_values($paths)));
         foreach ($e->map()->board->grid->cells() as $hex) {
-            if (! isset($walked[$hex->key()]) && ! isset($e->structures[$hex->key()]) && $e->championHex !== $hex->key() && $e->map()->buildable($hex) && $hex->distanceTo(SiegeMap::core()) >= 5) {
+            if (! isset($walked[$hex->key()]) && ! isset($e->structures[$hex->key()]) && $e->championHex !== $hex->key() && $e->isFree($hex) && $hex->distanceTo(SiegeMap::core()) >= 5) {
                 return $hex->key();
             }
         }

@@ -14,7 +14,7 @@ final class Waves
     public function __construct(private readonly UnitRegistry $units, private readonly SiegeRules $rules) {}
 
     /**
-     * @return array{lanes: list<int>, mutator: ?string, enemies: list<array{id: int, unit: string, name: string, tier: int, hp: int, armor: int, move: int, lane: int, boss: bool, bounty: int, kind: string, perk: ?string}>}
+     * @return array{lanes: list<int>, mutator: ?string, enemies: list<array<string, mixed>>}
      */
     public function wave(int $seed, int $n): array
     {
@@ -76,7 +76,7 @@ final class Waves
     /**
      * @param  array<string, mixed>  $u
      * @param  array<string, mixed>  $m  the wave's mutator
-     * @return array{id: int, unit: string, name: string, tier: int, hp: int, armor: int, move: int, lane: int, boss: bool, bounty: int, kind: string, perk: ?string}
+     * @return array<string, mixed>
      */
     private function enemy(int $id, array $u, int $tier, int $hpPct, int $lane, bool $boss, int $n, array $m): array
     {
@@ -87,8 +87,12 @@ final class Waves
             'move' => max(2, intdiv(intdiv(max(3, (int) ($u['stats']['move_interval'] ?? 8)) * (int) $this->rules->d['move_pct'], 100) * (int) ($m['move_pct'] ?? 100), 100)),
             'lane' => $lane, 'boss' => $boss, 'bounty' => $boss ? 15 : intdiv($tier * (int) ($m['bounty_pct'] ?? 100), 100),
             // how it meets barricades: fliers go over every structure, siege units break barricades down, the rest walk round
-            'kind' => ! ($this->rules->d['special_enemies'] ?? true) ? 'walk' : (in_array('flight', $u['traits'] ?? [], true) ? 'fly' : (in_array('siege', $u['traits'] ?? [], true) ? 'break' : (in_array('skirmisher', $u['traits'] ?? [], true) && $n >= (int) ($this->rules->d['leap_from_wave'] ?? 99) ? 'leap' : 'walk'))),
+            'kind' => ! ($this->rules->d['special_enemies'] ?? true) ? 'walk' : (($u['kind'] ?? null) ?: (in_array('flight', $u['traits'] ?? [], true) ? 'fly' : (in_array('siege', $u['traits'] ?? [], true) ? 'break' : (in_array('skirmisher', $u['traits'] ?? [], true) && $n >= (int) ($this->rules->d['leap_from_wave'] ?? 99) ? 'leap' : 'walk')))),
             'perk' => $u['perk'] ?? null,
+            // what it does to a wall or tower in its way, the Gauntlet unit's own attack scaled down to Siege's numbers
+            'hit' => max(1, intdiv((int) ($u['stats']['attack'] ?? 40) * (int) ($this->rules->d['pathing']['hit_pct'] ?? 80), 100)),
+            'shell' => (int) ($u['shell'] ?? 0),
+            'hit_every' => max(4, (int) ($u['stats']['attack_interval'] ?? 10)),
         ];
     }
 }

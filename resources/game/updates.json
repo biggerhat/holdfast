@@ -1,6 +1,41 @@
 [
     {
         "date": "2026-12-22",
+        "title": "Siege: the enemy reads your walls, and Siege on a phone",
+        "summary": "Walls and towers are no longer a stop sign: the enemy prices them and breaks through where it is cheapest. And the board and build menus now work by touch.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Walls, towers and every other building now have Health. The enemy counts a wall or tower in its way as a price (how long it would take to break down) and, once the waves learn to read it, the fire it would walk through. If walking round costs more than breaking through, it stops and attacks what stands in its way. Walling the core in, or funnelling everything down one lane, is no longer an automatic win."
+            },
+            {
+                "tag": "Rules",
+                "text": "Each kind weighs it differently: rams go straight for walls, infantry weigh walls against fire, skirmishers run the open way and soak the fire, fliers ignore it all. A damaged wall costs less, so others join the breach; a lane whose way in has become far longer than the straight line makes its enemy impatient (it breaks walls sooner and hits harder); enemies steer away from where their own have been dying, and spread over a crowded tile."
+            },
+            {
+                "tag": "Rules",
+                "text": "What the enemy breaks stays broken: damage stays until you mend it (a single building, or Mend All) for gold, and what falls is rubble that nothing can be built on for two waves and is slow to cross. Barricades come in three strengths (Reinforce), cost a little upkeep each wave, and nothing can be built right beside the corners they come in at."
+            },
+            {
+                "tag": "Cards",
+                "text": "New defences: the Oil Cauldron scalds only enemies that are breaking something down, and the Moat makes the enemy wade at half speed without blocking the way."
+            },
+            {
+                "tag": "Rules",
+                "text": "New siege units: the Siege Tower docks against a wall and lets everyone cross it for a few seconds, the Tunneler surfaces beside your thickest defences a while after the rest (you are told where, before the wave), and the Catapult shells your biggest knot of towers from a distance."
+            },
+            {
+                "tag": "Screen",
+                "text": "Before each wave a red ! marks the wall or tower the enemy means to break through, and a horn sounds when they first strike one in the replay. 'Enemy plans' shows each kind's route and a cost map of the board as they count it."
+            },
+            {
+                "tag": "Screen",
+                "text": "Siege on a phone: the build menu is a sheet above a bottom bar that always has Send it, lives and gold stay under the header, the board zooms (buttons or pinch) and pans without picking tiles by accident, and barricade edges are big enough to tap, with the board zoomed in on the tile when you place one."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-22",
         "title": "Co-op Siege: your own Champion and gold",
         "summary": "Each defender now has their own Champion and purse.",
         "items": [

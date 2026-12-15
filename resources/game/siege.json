@@ -16,19 +16,22 @@
                     "cost": 8,
                     "damage": 45,
                     "range": 2,
-                    "every": 10
+                    "every": 10,
+                    "hp": 260
                 },
                 {
                     "cost": 10,
                     "damage": 80,
                     "range": 2,
-                    "every": 9
+                    "every": 9,
+                    "hp": 380
                 },
                 {
                     "cost": 16,
                     "damage": 130,
                     "range": 3,
-                    "every": 8
+                    "every": 8,
+                    "hp": 560
                 }
             ]
         },
@@ -39,11 +42,13 @@
             "levels": [
                 {
                     "cost": 14,
-                    "pct": 60
+                    "pct": 60,
+                    "hp": 350
                 },
                 {
                     "cost": 18,
-                    "pct": 85
+                    "pct": 85,
+                    "hp": 500
                 }
             ]
         },
@@ -56,21 +61,24 @@
                     "damage": 48,
                     "range": 2,
                     "every": 10,
-                    "perk": "slow"
+                    "perk": "slow",
+                    "hp": 260
                 },
                 {
                     "cost": 11,
                     "damage": 82,
                     "range": 2,
                     "every": 9,
-                    "perk": "slow"
+                    "perk": "slow",
+                    "hp": 380
                 },
                 {
                     "cost": 15,
                     "damage": 128,
                     "range": 3,
                     "every": 9,
-                    "perk": "slow"
+                    "perk": "slow",
+                    "hp": 560
                 }
             ]
         },
@@ -83,21 +91,24 @@
                     "damage": 66,
                     "range": 3,
                     "every": 20,
-                    "perk": "blast"
+                    "perk": "blast",
+                    "hp": 220
                 },
                 {
                     "cost": 12,
                     "damage": 112,
                     "range": 3,
                     "every": 18,
-                    "perk": "blast"
+                    "perk": "blast",
+                    "hp": 330
                 },
                 {
                     "cost": 18,
                     "damage": 178,
                     "range": 4,
                     "every": 16,
-                    "perk": "blast"
+                    "perk": "blast",
+                    "hp": 480
                 }
             ]
         },
@@ -110,30 +121,42 @@
                     "damage": 53,
                     "range": 2,
                     "every": 10,
-                    "perk": "chain"
+                    "perk": "chain",
+                    "hp": 260
                 },
                 {
                     "cost": 10,
                     "damage": 86,
                     "range": 2,
                     "every": 9,
-                    "perk": "chain"
+                    "perk": "chain",
+                    "hp": 380
                 },
                 {
                     "cost": 16,
                     "damage": 136,
                     "range": 3,
                     "every": 9,
-                    "perk": "chain"
+                    "perk": "chain",
+                    "hp": 560
                 }
             ]
         },
         "barricade": {
             "name": "Barricade",
-            "text": "Stands on the edge between two tiles, like a wall: the enemy walks round it, and the way to the core must stay open. Only a few can stand at once. Fliers go over it and siege units break it down.",
+            "text": "Stands on the edge between two tiles, like a wall. The enemy walks round it when that is quicker, and breaks it down when it is not: it has Health, and the more a way is walled and watched, the likelier they are to take the quiet wall instead. Only a few can stand at once. Fliers go over it. Reinforce it, and mend it between waves.",
             "levels": [
                 {
-                    "cost": 3
+                    "cost": 3,
+                    "hp": 80
+                },
+                {
+                    "cost": 4,
+                    "hp": 170
+                },
+                {
+                    "cost": 6,
+                    "hp": 300
                 }
             ]
         },
@@ -143,11 +166,13 @@
             "levels": [
                 {
                     "cost": 12,
-                    "income": 3
+                    "income": 3,
+                    "hp": 200
                 },
                 {
                     "cost": 12,
-                    "income": 6
+                    "income": 6,
+                    "hp": 300
                 }
             ]
         },
@@ -162,6 +187,37 @@
                 {
                     "cost": 8,
                     "damage": 500
+                }
+            ]
+        },
+        "oil": {
+            "name": "Oil Cauldron",
+            "text": "Boiling oil on whoever is hammering at a wall or tower beside it: it hurts only enemies that are breaking something down, and hurts them badly.",
+            "levels": [
+                {
+                    "cost": 11,
+                    "damage": 150,
+                    "range": 1,
+                    "every": 8,
+                    "perk": "oil",
+                    "hp": 260
+                },
+                {
+                    "cost": 12,
+                    "damage": 260,
+                    "range": 2,
+                    "every": 8,
+                    "perk": "oil",
+                    "hp": 360
+                }
+            ]
+        },
+        "moat": {
+            "name": "Moat",
+            "text": "A ditch the enemy wades through at half speed. Dig it in front of a wall, where they bunch up under your towers. Nothing stands on it, so it cannot be broken, and it does not block the way.",
+            "levels": [
+                {
+                    "cost": 4
                 }
             ]
         }
@@ -331,6 +387,52 @@
                 "armor": 12,
                 "move_interval": 9
             }
+        },
+        "siege-tower": {
+            "name": "Siege Tower",
+            "tier": 3,
+            "from_wave": 8,
+            "kind": "ladder",
+            "perk": null,
+            "text": "Docks against a wall and drops a bridge: for a few seconds everyone walks over that wall as if it were not there.",
+            "stats": {
+                "hp": 900,
+                "armor": 10,
+                "move_interval": 10,
+                "attack": 20,
+                "attack_interval": 10
+            }
+        },
+        "tunneler": {
+            "name": "Tunneler",
+            "tier": 2,
+            "from_wave": 9,
+            "kind": "tunnel",
+            "perk": null,
+            "text": "Digs under everything and comes up beside your thickest defences, a while after the others. You are told where.",
+            "stats": {
+                "hp": 460,
+                "armor": 4,
+                "move_interval": 8,
+                "attack": 50,
+                "attack_interval": 10
+            }
+        },
+        "catapult": {
+            "name": "Catapult",
+            "tier": 3,
+            "from_wave": 12,
+            "kind": "artillery",
+            "shell": 45,
+            "perk": null,
+            "text": "Stops within a few tiles of your biggest knot of towers and shells it, hurting everything standing beside the target.",
+            "stats": {
+                "hp": 620,
+                "armor": 6,
+                "move_interval": 11,
+                "attack": 30,
+                "attack_interval": 12
+            }
         }
     },
     "special_enemies": true,
@@ -496,5 +598,53 @@
                 "boon_every": 0
             }
         }
+    },
+    "pathing": {
+        "archetypes": {
+            "ram": {
+                "wall": 0.5,
+                "danger": 0.0
+            },
+            "infantry": {
+                "wall": 1.5,
+                "danger": 1.0
+            },
+            "fast": {
+                "wall": 3.5,
+                "danger": 0.4
+            }
+        },
+        "danger_scale": 6,
+        "danger_from_wave": 4,
+        "danger_ramp_waves": 8,
+        "hysteresis": 3,
+        "crowd": 1.0,
+        "death_weight": 0.6,
+        "death_steps": 3,
+        "rubble_steps": 1,
+        "rubble_waves": 2,
+        "frustration_ratio": 2.4,
+        "frustrated_wall_pct": 50,
+        "frustrated_hit_pct": 125,
+        "aggro_ticks": 30,
+        "hit_pct": 60,
+        "champion_hp": 300,
+        "champion_wall": true,
+        "solid_walls": false,
+        "repair_gold_per_hp": 0.08,
+        "upkeep_every": 3,
+        "no_build_radius": 1,
+        "defaults": {
+            "hit": 40,
+            "hit_every": 10,
+            "move": 14,
+            "hp": 300
+        },
+        "aggro_kinds": ["break"],
+        "dock_ticks": 15,
+        "bridge_ticks": 80,
+        "tunnel_ticks": 60,
+        "artillery_range": 3,
+        "artillery_splash": 1
     }
 }

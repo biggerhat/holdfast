@@ -43,6 +43,7 @@ final class SiegeView
         $map = $e->map();
         $next = $e->isFinished() ? null : $e->nextWave();
         $paths = $e->paths();
+        $forecast = $next === null ? ['routes' => [], 'flow' => []] : $e->forecast();
 
         return [
             'uuid' => $game->uuid,
@@ -71,9 +72,16 @@ final class SiegeView
             'targeting' => $rules->d['targeting'],
             'armed' => $e->armed,
             'ability_cd' => $e->abilityCd,
-            'barricades' => array_map(fn (string $edge, array $b) => ['edge' => $edge, 'refund' => $e->refund($b['spent'])], array_keys($e->barricades), array_values($e->barricades)),
+            'barricades' => array_map(fn (string $edge, array $b) => [
+                'edge' => $edge, 'refund' => $e->refund($b['spent']), 'level' => (int) ($b['level'] ?? 1), 'max_level' => $rules->maxLevel('barricade'),
+                'hp' => $e->hpOf($edge, true), 'max_hp' => $e->maxHp($edge, true), 'repair' => $e->repairCost($edge),
+                'upgrade' => ($b['level'] ?? 1) < $rules->maxLevel('barricade') ? (int) $rules->level('barricade', ($b['level'] ?? 1) + 1)['cost'] : null,
+            ], array_keys($e->barricades), array_values($e->barricades)),
+            'rubble' => array_map(fn (string $key, int $n) => ['key' => $key, 'waves' => $n], array_keys($e->rubble), array_values($e->rubble)),
+            'deaths' => $e->deaths,
+            'repair_all' => array_sum(array_map(fn (string $k) => $e->repairCost($k), array_keys($e->wear))),
             'max_barricades' => $e->maxBarricades(),
-            'structures' => array_map(fn (string $hex, array $s) => ['hex' => $hex, 'kind' => $s['kind'], 'level' => $s['level'], 'refund' => $e->refund($s['spent']), 'target' => $e->targets[$hex] ?? 'first', 'owner' => $s['owner'] ?? 1], array_keys($e->structures), array_values($e->structures)),
+            'structures' => array_map(fn (string $hex, array $s) => ['hex' => $hex, 'kind' => $s['kind'], 'level' => $s['level'], 'refund' => $e->refund($s['spent']), 'target' => $e->targets[$hex] ?? 'first', 'owner' => $s['owner'] ?? 1, 'hp' => $e->hpOf($hex), 'max_hp' => $e->maxHp($hex), 'repair' => $e->repairCost($hex)], array_keys($e->structures), array_values($e->structures)),
             'board' => [
                 'tiles' => array_map(fn ($h) => ['hex' => $h->key(), 'terrain' => $map->board->terrainAt($h)->value, 'buildable' => $map->buildable($h)], $map->board->grid->cells()),
                 'walls' => $map->board->walls(),
@@ -97,6 +105,10 @@ final class SiegeView
                 // a look one wave further on: where they come from and whether a boss leads them
                 'after' => ($ahead = $e->waveAfter()) === null ? null : ['wave' => $e->wave + 2, 'lanes' => $ahead['lanes'], 'boss' => collect($ahead['enemies'])->firstWhere('boss', true)['name'] ?? null, 'mutator' => $ahead['mutator'] === null ? null : $rules->d['mutators'][$ahead['mutator']]['name'], 'count' => count($ahead['enemies'])],
                 'paths' => array_map(fn (int $lane) => $paths[$lane], $next['lanes']),
+                // how each kind of walker will come at it as things stand: its route, the first wall or tower it would have to break, and what the way costs
+                'routes' => $forecast['routes'],
+                'flow' => $forecast['flow'],
+                'special' => $e->specialWarnings($next),
             ],
             'last' => $last,
             'tick_ms' => 100,

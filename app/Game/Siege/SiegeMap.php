@@ -57,27 +57,36 @@ final class SiegeMap
 
     /**
      * How far each tile is from the core, counting Forest twice, through open tiles only and never across a wall.
+     * `$extra` prices what a walker would have to break instead of walk round: `tiles` (a structure standing on a tile),
+     * `edges` (a barricade on an edge), `tile_steps` (extra time to cross a tile: rubble, a moat, danger from the towers),
+     * all in steps. A tile or edge that is in `$blocked` / `$edges` is still a hard wall.
      *
      * @param  array<string, true>  $blocked  tiles nobody may walk on
      * @param  array<string, true>  $edges  barricades: edges (`Board::edgeKey`) nobody may walk across
-     * @return array<string, int>
+     * @param  array{tiles?: array<string, float>, edges?: array<string, float>, tile_steps?: array<string, float>}  $extra
+     * @return array<string, float|int>
      */
-    public function distances(array $blocked, array $edges = []): array
+    public function distances(array $blocked, array $edges = [], array $extra = []): array
     {
         $core = self::core();
         $dist = [$core->key() => 0];
         $queue = new \SplPriorityQueue;
         $queue->setExtractFlags(\SplPriorityQueue::EXTR_DATA);
         $queue->insert($core, 0);
+        $breakTiles = $extra['tiles'] ?? [];
+        $breakEdges = $extra['edges'] ?? [];
+        $steps = $extra['tile_steps'] ?? [];
         while (! $queue->isEmpty()) {
             /** @var Hex $at */
             $at = $queue->extract();
+            $atKey = $at->key();
             foreach ($at->neighbors() as $n) {
-                if (! $this->board->grid->contains($n) || isset($blocked[$n->key()]) || $this->board->terrainAt($n) === Terrain::Mountain || $this->board->hasWall($at, $n) || isset($edges[Board::edgeKey($at, $n)])) {
+                $edge = Board::edgeKey($at, $n);
+                if (! $this->board->grid->contains($n) || isset($blocked[$n->key()]) || $this->board->terrainAt($n) === Terrain::Mountain || $this->board->hasWall($at, $n) || isset($edges[$edge])) {
                     continue;
                 }
-                // walking from n to at costs what entering at costs
-                $d = $dist[$at->key()] + ($at->equals($core) ? 1 : $this->stepCost($at));
+                // walking from n to at costs what entering at costs (and what breaking whatever stands on it or on the edge takes)
+                $d = $dist[$atKey] + ($at->equals($core) ? 1 : $this->stepCost($at) + ($steps[$atKey] ?? 0) + ($breakTiles[$atKey] ?? 0)) + ($breakEdges[$edge] ?? 0);
                 if (! isset($dist[$n->key()]) || $d < $dist[$n->key()]) {
                     $dist[$n->key()] = $d;
                     $queue->insert($n, -$d);
@@ -89,25 +98,42 @@ final class SiegeMap
     }
 
     /**
-     * The tile a walker on `from` goes to next: the neighbour nearest the core, ties broken the same way every time.
+     * The tile a walker on `from` goes to next: the neighbour with the least left to go, ties broken the same way every time.
+     * What it has to cross to get there (a tile's or an edge's break cost, a crowd on the tile) is counted in, and a tile or
+     * edge in `$edges` is a wall it cannot cross at all.
      *
-     * @param  array<string, int>  $dist
+     * @param  array<string, float|int>  $dist
      * @param  array<string, true>  $edges  barricades in the way
+     * @param  array{tiles?: array<string, float>, edges?: array<string, float>, tile_steps?: array<string, float>}  $extra  the same prices the field was built with
+     * @param  array<string, float>  $bias  extra cost of stepping onto a tile right now (a crowd there)
      */
-    public function next(Hex $from, array $dist, array $edges = []): ?Hex
+    public function next(Hex $from, array $dist, array $edges = [], array $extra = [], array $bias = []): ?Hex
     {
         $best = null;
-        $bestD = PHP_INT_MAX;
+        $bestD = INF;
         foreach ($from->neighbors() as $n) {
             $k = $n->key();
-            if (! isset($dist[$k]) || $this->board->hasWall($from, $n) || isset($edges[Board::edgeKey($from, $n)])) {
+            $edge = Board::edgeKey($from, $n);
+            if (! isset($dist[$k]) || $this->board->hasWall($from, $n) || isset($edges[$edge])) {
                 continue;
             }
-            if ($dist[$k] < $bestD || ($dist[$k] === $bestD && strcmp($k, $best?->key() ?? '') < 0)) {
-                [$best, $bestD] = [$n, $dist[$k]];
+            // what is left from k, plus what entering k costs (the core always costs 1)
+            $enter = $n->equals(self::core()) ? 1 : $this->stepCost($n) + ($extra['tile_steps'][$k] ?? 0) + ($extra['tiles'][$k] ?? 0);
+            $d = $dist[$k] + $enter + ($extra['edges'][$edge] ?? 0) + ($bias[$k] ?? 0);
+            if ($d < $bestD - 1e-9 || (abs($d - $bestD) <= 1e-9 && strcmp($k, $best?->key() ?? '') < 0)) {
+                [$best, $bestD] = [$n, $d];
             }
         }
 
         return $best;
+    }
+
+    /** What a walker on `from` has to go through to get to the core by way of `n`: the tile's and edge's prices and what is left from there. */
+    public function via(Hex $from, Hex $n, array $dist, array $extra = []): float
+    {
+        $k = $n->key();
+        $enter = $n->equals(self::core()) ? 1 : $this->stepCost($n) + ($extra['tile_steps'][$k] ?? 0) + ($extra['tiles'][$k] ?? 0);
+
+        return ($dist[$k] ?? INF) + $enter + ($extra['edges'][Board::edgeKey($from, $n)] ?? 0);
     }
 }
