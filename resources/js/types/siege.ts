@@ -137,3 +137,20 @@ export interface SiegeState {
     last: SiegeWave | null;
     tick_ms: number;
 }
+
+export interface SiegeResult {
+    uuid: string;
+    who: string;
+    champion: string;
+    won: boolean;
+    held: number;
+    waves: number;
+    endless: boolean;
+    daily: string | null;
+    kills: number;
+    credit: { name: string; damage: number; pct: number }[];
+    history: { wave: number; kills: number; leaked: number; lives_lost: number; mutator: string | null }[];
+    leaked: { name: string; unit: string; count: number; kind: string }[];
+    boons: string[];
+    advice: string[];
+}

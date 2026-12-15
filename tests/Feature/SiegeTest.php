@@ -217,3 +217,22 @@ it('scouts the next wave: what each kind has, the total at stake, and a look at 
     $last->wave = 18;
     expect($last->waveAfter())->not->toBeNull();
 });
+
+it('has a shareable result for a finished siege only, with the work each shooter did and what to try next', function () {
+    $user = User::factory()->create(['name' => 'Ada']);
+    $this->actingAs($user)->post(route('siege.start'), ['champion' => 'warden'])->assertRedirect();
+    $game = Game::query()->latest('id')->firstOrFail();
+    $this->get(route('siege.result', $game))->assertNotFound();
+    $this->actingAs($user)->post(route('siege.actions', $game), ['type' => 'place', 'hex' => '3,0']);
+    for ($i = 0; $i < 40 && $game->fresh()->status !== Game::FINISHED; $i++) {
+        $this->actingAs($user)->post(route('siege.actions', $game), ['type' => 'start_wave']);
+    }
+    auth()->logout();
+    $this->get(route('siege.result', $game))->assertInertia(fn (Assert $p) => $p->component('Siege/Result')
+        ->where('result.who', 'Ada')->where('result.champion', fn ($n) => is_string($n))->where('result.won', false)
+        ->has('result.credit.0', fn (Assert $c) => $c->where('name', fn ($n) => is_string($n))->has('damage')->has('pct'))
+        ->has('result.history')->has('result.advice'));
+    expect($game->fresh()->state['history'])->not->toBeEmpty()->and(array_sum($game->fresh()->state['credit']))->toBeGreaterThan(0);
+    // nobody else's siege leaks into the page
+    $this->get(route('siege.result', $game))->assertDontSee($user->email);
+});

@@ -25,7 +25,7 @@ final class WaveSim
      * @param  array<string, true>  $barricades  the barricades, as edge keys (`Board::edgeKey`): what a siege unit can break down
      * @param  array{break_ticks?: int, heal_every?: int, heal_pct?: int, rally_pct?: int}  $tuning
      * @param  ?array<string, mixed>  $ability  the Champion's ability, armed for this wave: it fires once, the first time `min` enemies (or a boss) are within its radius
-     * @return array{leaked: int, lives_lost: int, bounty: int, kills: int, reaped: int, ticks: int, enemies: list<array<string, mixed>>, shots: list<array{0: int, 1: string, 2: int, 3: int}>, mines: list<array{0: int, 1: string, 2: int}>, broken: list<array{0: int, 1: string, 2: int}>, heals: list<array{0: int, 1: int, 2: int}>, wrecked: list<string>, ability: ?array{0: int, 1: string, 2: int}}
+     * @return array{leaked: int, lives_lost: int, bounty: int, kills: int, reaped: int, ticks: int, enemies: list<array<string, mixed>>, shots: list<array{0: int, 1: string, 2: int, 3: int}>, mines: list<array{0: int, 1: string, 2: int}>, broken: list<array{0: int, 1: string, 2: int}>, heals: list<array{0: int, 1: int, 2: int}>, wrecked: list<string>, ability: ?array{0: int, 1: string, 2: int}, credit: array<string, int>}
      */
     public static function run(SiegeMap $map, array $blocked, array $defenders, array $mines, array $enemies, int $spawnEvery, int $reapedBefore = 0, array $barricades = [], array $tuning = [], ?array $ability = null): array
     {
@@ -64,6 +64,7 @@ final class WaveSim
         $kills = $bounty = $leaked = $livesLost = 0;
         $reaped = $reapedBefore;
         $championKills = 0;
+        $credit = [];   // shooter tile => the damage it dealt (what armour let through)
         $pending = $enemies;
         $t = 0;
         for (; $t < self::MAX_TICKS && ($pending !== [] || $live !== []); $t++) {
@@ -215,7 +216,9 @@ final class WaveSim
                     if ($d['perk'] === 'roots' && $map->board->terrainAt($s['hex']) === Terrain::Forest) {
                         $amount *= 3;
                     }
-                    $s['hp'] -= self::armored($amount, $s['e']['armor']);
+                    $dealt = self::armored($amount, $s['e']['armor']);
+                    $credit[$d['hex']] = ($credit[$d['hex']] ?? 0) + min(max(0, $s['hp']), $dealt);
+                    $s['hp'] -= $dealt;
                     if ($d['perk'] === 'slow') {
                         $slowUntil[$id] = $t + self::SLOW_TICKS;
                     }
@@ -252,7 +255,7 @@ final class WaveSim
 
         return [
             'leaked' => $leaked, 'lives_lost' => $livesLost, 'bounty' => $bounty, 'kills' => $kills, 'reaped' => $reap ? $reaped : $reapedBefore, 'ticks' => $t,
-            'enemies' => array_values($out), 'shots' => $shots, 'mines' => $blasts, 'broken' => $broken, 'heals' => $heals, 'wrecked' => array_keys(array_diff_key($barricades, $standing)), 'ability' => $abilityUsed,
+            'enemies' => array_values($out), 'shots' => $shots, 'mines' => $blasts, 'broken' => $broken, 'heals' => $heals, 'wrecked' => array_keys(array_diff_key($barricades, $standing)), 'ability' => $abilityUsed, 'credit' => $credit,
         ];
     }
 

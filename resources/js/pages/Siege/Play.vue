@@ -220,7 +220,15 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         You held {{ siege.held }}<template v-if="!siege.endless"> of {{ siege.waves }}</template> waves and defeated
                         {{ siege.kills }} enemies.
                     </p>
-                    <Link :href="route('siege.index')" class="mt-2 inline-block text-amber-300 underline underline-offset-4">Play again</Link>
+                    <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                        <Link
+                            :href="route('siege.result', siege.uuid)"
+                            class="text-amber-300 underline underline-offset-4"
+                            data-testid="siege-result-link"
+                            >Full result, what to try next, and a link to share</Link
+                        >
+                        <Link :href="route('siege.index')" class="text-amber-300 underline underline-offset-4">Play again</Link>
+                    </p>
                 </section>
 
                 <section

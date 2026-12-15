@@ -58,6 +58,12 @@ final class SiegeEngine implements GameEngine
     /** @var array<string, string> who each shooter aims at (`siege.json` `targeting`), by its tile; `champion` for the Champion; a missing one is the default, `first` */
     public array $targets = [];
 
+    /** @var array<string, int> the damage each kind of shooter has dealt over the siege (`champion`, `tower`, `mortar`...), for the result page */
+    public array $credit = [];
+
+    /** @var list<array{wave: int, kills: int, leaked: int, lives_lost: int, mutator: ?string}> how every wave went */
+    public array $history = [];
+
     /** @param  bool  $endless  no last wave: it goes on until the core falls, and the waves held are the score */
     public function __construct(public readonly int $seed, public readonly string $champion, private readonly UnitRegistry $units, private readonly SiegeRules $rules, public bool $endless = false)
     {
@@ -436,12 +442,17 @@ final class SiegeEngine implements GameEngine
         $this->reaped = $r['reaped'];
         $this->lives = max(0, min((int) $this->rules->d['lives'], $this->lives - $r['lives_lost'] + $lifeBack));
         $this->kills += $r['kills'];
+        foreach ($r['credit'] as $hex => $dealt) {
+            $label = $hex === $this->championHex ? 'champion' : ($this->structures[$hex]['kind'] ?? 'tower');
+            $this->credit[$label] = ($this->credit[$label] ?? 0) + $dealt;
+        }
+        $this->history[] = ['wave' => $n, 'kills' => $r['kills'], 'leaked' => $r['leaked'], 'lives_lost' => $r['lives_lost'], 'mutator' => $wave['mutator']];
         $this->wave = $n;
         $this->maybeOffer($n);
         $held = $this->lives > 0;
         $earned = $r['bounty'] + ($held ? (int) $this->rules->d['wave_bonus'] + $income + $this->boon('income') : 0);
         $this->gold += $earned;
-        $this->last = [...$r, 'wave' => $n, 'before' => $before, 'earned' => $earned, 'income' => $held ? $income : 0, 'life_back' => $lifeBack, 'lanes' => $wave['lanes']];
+        $this->last = [...$r, 'wave' => $n, 'before' => $before, 'earned' => $earned, 'income' => $held ? $income : 0, 'life_back' => $lifeBack, 'lanes' => $wave['lanes'], 'mutator' => $wave['mutator']];
 
         return [new Event('wave', ['wave' => $n, 'kills' => $r['kills'], 'leaked' => $r['leaked'], 'lives' => $this->lives, 'gold' => $this->gold])];
     }
@@ -550,7 +561,7 @@ final class SiegeEngine implements GameEngine
     {
         return [
             'seed' => $this->seed, 'champion' => $this->champion, 'wave' => $this->wave, 'lives' => $this->lives, 'gold' => $this->gold,
-            'endless' => $this->endless, 'armed' => $this->armed, 'ability_cd' => $this->abilityCd, 'boons' => $this->boons, 'offer' => $this->offer, 'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->championHex, 'last' => $this->last, 'daily' => $this->daily, 'targets' => $this->targets,
+            'endless' => $this->endless, 'armed' => $this->armed, 'ability_cd' => $this->abilityCd, 'boons' => $this->boons, 'offer' => $this->offer, 'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->championHex, 'last' => $this->last, 'daily' => $this->daily, 'targets' => $this->targets, 'credit' => $this->credit, 'history' => $this->history,
         ];
     }
 
@@ -569,6 +580,8 @@ final class SiegeEngine implements GameEngine
         $e->kills = (int) ($d['kills'] ?? 0);
         $e->daily = $d['daily'] ?? null;
         $e->targets = $d['targets'] ?? [];
+        $e->credit = $d['credit'] ?? [];
+        $e->history = $d['history'] ?? [];
         // saved before barricades stood on edges: a barricade on a tile is given back as its full price
         foreach ($d['structures'] ?? [] as $key => $s) {
             if ($s['kind'] === 'barricade') {

@@ -98,6 +98,16 @@ class SiegeController extends Controller
         return Inertia::render('Siege/Play', ['siege' => $this->views->for($game, $engine)]);
     }
 
+    /** A finished siege's result, for anyone with the link (nothing private on it). */
+    public function result(Game $game): Response
+    {
+        abort_unless($game->game_type === Game::TYPE_SIEGE && $game->status === Game::FINISHED, 404);
+        $engine = $this->games->engine($game);
+        assert($engine instanceof SiegeEngine);
+
+        return Inertia::render('Siege/Result', ['result' => $this->views->result($game->loadMissing('seats.user'), $engine)]);
+    }
+
     public function act(SiegeActionRequest $request, Game $game): RedirectResponse
     {
         $seat = $this->seatOf($request, $game);

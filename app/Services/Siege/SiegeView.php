@@ -7,6 +7,7 @@ use App\Game\Siege\SiegeEngine;
 use App\Game\Siege\SiegeMap;
 use App\Game\Siege\SiegeRules;
 use App\Models\Game;
+use Illuminate\Support\Collection;
 
 /** What the Siege page shows: the board, your defences, the coming wave and the last one's replay. */
 final class SiegeView
@@ -72,6 +73,76 @@ final class SiegeView
             'last' => $e->last,
             'tick_ms' => 100,
         ];
+    }
+
+    /**
+     * A finished siege, for the page you can share: nothing private (no ids but the game's own, a name only if they signed in).
+     *
+     * @return array<string, mixed>
+     */
+    public function result(Game $game, SiegeEngine $e): array
+    {
+        $rules = $e->rules();
+        $name = fn (string $kind): string => $kind === 'champion' ? $this->championName($e->champion) : ($kind === 'post' ? $this->championName($e->champion).' Post' : ($rules->d['structures'][$kind]['name'] ?? $kind));
+        $credit = collect($e->credit)->sortDesc();
+        $total = max(1, (int) $credit->sum());
+        $leaked = collect($e->last['enemies'] ?? [])->filter(fn (array $en) => ($en['end'][1] ?? null) === 'leaked');
+        $mutators = $rules->d['mutators'] ?? [];
+
+        return [
+            'uuid' => $game->uuid,
+            'who' => $game->seats->first()?->user?->name ?? 'A defender',
+            'champion' => $this->championName($e->champion),
+            'won' => $e->winnerSeat() === 1,
+            'held' => $e->held(),
+            'waves' => $rules->waves(),
+            'endless' => $e->endless,
+            'daily' => $e->daily,
+            'kills' => $e->kills,
+            'credit' => $credit->map(fn (int $dealt, string $kind) => ['name' => $name($kind), 'damage' => $dealt, 'pct' => (int) round($dealt * 100 / $total)])->values()->all(),
+            'history' => array_map(fn (array $h) => [...$h, 'mutator' => $h['mutator'] === null ? null : ($mutators[$h['mutator']]['name'] ?? null)], $e->history),
+            'leaked' => $leaked->groupBy('name')->map(fn ($g, string $n) => ['name' => $n, 'unit' => $g[0]['unit'], 'count' => count($g), 'kind' => $g[0]['kind']])->values()->all(),
+            'boons' => array_map(fn (string $id) => $rules->d['boons'][$id]['name'], $e->boons),
+            'advice' => $e->winnerSeat() === 1 ? [] : $this->advice($e, $leaked, $credit->all()),
+        ];
+    }
+
+    /**
+     * What to try next, from how the siege ended.
+     *
+     * @param  Collection<int, array<string, mixed>>  $leaked
+     * @param  array<string, int>  $credit
+     * @return list<string>
+     */
+    private function advice(SiegeEngine $e, Collection $leaked, array $credit): array
+    {
+        $out = [];
+        $kinds = $leaked->pluck('kind')->unique()->all();
+        if (in_array('fly', $kinds, true)) {
+            $out[] = 'Fliers got through: they ignore barricades and towers in the way. Keep shooters with range near the core, and set one to aim at Fliers first.';
+        }
+        if (in_array('break', $kinds, true)) {
+            $out[] = 'Siege units broke your barricades down. Kill them before they reach the walls, with a shooter covering each barricade.';
+        }
+        if (in_array('leap', $kinds, true)) {
+            $out[] = 'Skirmishers vault barricades, so a maze does not slow them: they only care about what stands on the tiles.';
+        }
+        $total = max(1, array_sum($credit));
+        if (($credit['champion'] ?? 0) * 100 / $total > 60) {
+            $out[] = 'Your Champion did most of the killing. More shooters, or upgrades, would take the load off them.';
+        }
+        if ($e->gold >= 20) {
+            $out[] = "You fell with {$e->gold} gold unspent: build or upgrade before you start a wave.";
+        }
+        if (collect($e->structures)->where('kind', 'depot')->isEmpty() && $e->wave >= 6) {
+            $out[] = 'You never built a Depot: its income is what pays for the upgrades of the late waves.';
+        }
+        $last = collect($e->history)->last();
+        if ($last !== null && $last['mutator'] !== null) {
+            $out[] = 'The wave that beat you was a '.($e->rules()->d['mutators'][$last['mutator']]['name'] ?? 'twisted').' wave: '.($e->rules()->d['mutators'][$last['mutator']]['text'] ?? '');
+        }
+
+        return array_slice($out, 0, 4);
     }
 
     public function championName(string $id): string
