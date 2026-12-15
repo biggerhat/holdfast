@@ -104,6 +104,46 @@ class SiegeController extends Controller
         return redirect()->route('siege.show', $game);
     }
 
+    /** Begin a co-op siege: it starts at once, and the partner joins from the link on the page. */
+    public function startCoop(Request $request): RedirectResponse
+    {
+        $chosen = $request->validate(['champion' => ['required', Rule::in(SiegeRules::default()->championIds())]]);
+        [$game, $seat] = $this->games->startSiege($request->user()->name ?? 'You', $request->user(), $chosen['champion'], coop: true);
+        $this->seats->remember($game, $seat);
+
+        return redirect()->route('siege.show', $game);
+    }
+
+    /** The page a partner lands on from the invite link. */
+    public function joinForm(Request $request, Game $game): Response|RedirectResponse
+    {
+        abort_unless($game->game_type === Game::TYPE_SIEGE && $game->mode === 'coop', 404);
+        if ($this->seats->resolve($request, $game) !== null) {
+            return redirect()->route('siege.show', $game);
+        }
+        $host = $game->seats()->where('number', 1)->first();
+
+        return Inertia::render('Siege/Join', [
+            'uuid' => $game->uuid, 'host' => $host->name ?? 'Someone',
+            'open' => $game->status === Game::ACTIVE && $game->seats()->count() < 2,
+            'wave' => (int) ($game->state['wave'] ?? 0),
+            'name' => $request->user()->name ?? '',
+        ]);
+    }
+
+    public function join(Request $request, Game $game): RedirectResponse
+    {
+        $data = $request->validate(['name' => ['required', 'string', 'max:30']]);
+        abort_unless($game->game_type === Game::TYPE_SIEGE && $game->mode === 'coop', 404);
+        $seat = $this->games->joinSiege($game, $data['name'], $request->user());
+        if ($seat === null) {
+            return back()->withErrors(['name' => 'That siege already has two defenders.']);
+        }
+        $this->seats->remember($game, $seat);
+
+        return redirect()->route('siege.show', $game);
+    }
+
     /** Begin today's siege, or go back to the one already begun: one try a day, for signed-in players. */
     public function startDaily(Request $request): RedirectResponse
     {
@@ -135,7 +175,7 @@ class SiegeController extends Controller
         $engine = $this->games->engine($game);
         assert($engine instanceof SiegeEngine);
 
-        return Inertia::render('Siege/Play', ['siege' => $this->views->for($game, $engine)]);
+        return Inertia::render('Siege/Play', ['siege' => $this->views->for($game, $engine, $seat->number)]);
     }
 
     /** A finished siege's result, for anyone with the link (nothing private on it). */

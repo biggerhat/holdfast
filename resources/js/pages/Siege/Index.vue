@@ -36,6 +36,10 @@ const signedIn = computed(() => !!usePage<SharedData>().props.auth?.user);
 const chosen = ref('warden');
 const busy = ref(false);
 const endless = ref(false);
+const playCoop = () => {
+    busy.value = true;
+    router.post(route('siege.coop'), { champion: chosen.value }, { onFinish: () => (busy.value = false) });
+};
 const playWeekly = () => {
     busy.value = true;
     router.post(route('siege.weekly'), { champion: chosen.value }, { onFinish: () => (busy.value = false) });
@@ -105,6 +109,23 @@ const start = () => {
             >
                 Begin the siege
             </button>
+
+            <section class="mt-6 rounded-sm border border-slate-700 bg-slate-900/60 p-4" data-testid="siege-coop" aria-label="Co-op siege">
+                <h2 class="text-lg font-semibold uppercase tracking-wide">Co-op siege</h2>
+                <p class="mt-1 text-sm text-slate-300">
+                    Two defenders, one board, one purse and the same lives. Either can build and move the Champion; a wave goes when you are both
+                    ready. You start at once and send the link to a friend.
+                </p>
+                <button
+                    type="button"
+                    class="mt-3 min-h-11 rounded-sm border border-amber-400 px-4 py-2 font-semibold uppercase tracking-wide text-amber-100 hover:bg-amber-400/15 disabled:opacity-50"
+                    :disabled="busy"
+                    data-testid="siege-coop-begin"
+                    @click="playCoop"
+                >
+                    Start a co-op siege
+                </button>
+            </section>
 
             <section class="mt-10 rounded-sm border border-amber-400/40 bg-amber-400/5 p-4" data-testid="siege-daily" aria-label="The daily siege">
                 <h2 class="text-lg font-semibold uppercase tracking-wide">The daily siege · {{ daily.date }}</h2>

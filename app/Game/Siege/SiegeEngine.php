@@ -58,6 +58,15 @@ final class SiegeEngine implements GameEngine
     /** The week (`o-\WW`, UTC) of the weekly siege this is, or null (`Weekly`): played by that week's rules. */
     public ?string $weekly = null;
 
+    /** Two players defend together (`GameService::startSiege(coop: true)`): one board, one purse and the same lives; a wave goes when both are ready. */
+    public bool $coop = false;
+
+    /** How many players have taken a seat (1, or 2 once a partner has joined a co-op siege). */
+    public int $present = 1;
+
+    /** @var list<int> the seats that are ready for the next wave */
+    public array $ready = [];
+
     /** @var array<string, string> who each shooter aims at (`siege.json` `targeting`), by its tile; `champion` for the Champion; a missing one is the default, `first` */
     public array $targets = [];
 
@@ -129,13 +138,32 @@ final class SiegeEngine implements GameEngine
         return $this->wave + 2 > $this->rules->waves() ? null : (new Waves($this->units, $this->rules))->wave($this->seed, $this->wave + 2);
     }
 
+    /** A partner takes the second seat of a co-op siege. */
+    public function join(): void
+    {
+        if (! $this->coop || $this->present >= 2) {
+            throw new RuleViolation('There is no seat to take.');
+        }
+        $this->present = 2;
+        $this->ready = [];
+    }
+
+    private function mine(int $seat): bool
+    {
+        return $seat === 1 || ($this->coop && $seat === 2 && $this->present === 2);
+    }
+
     public function act(int $seat, array $action): array
     {
-        if ($seat !== 1) {
+        if (! $this->mine($seat)) {
             throw new RuleViolation('This is not your siege.');
         }
         if ($this->isFinished()) {
             throw new RuleViolation('The siege is over.');
+        }
+
+        if (in_array($action['type'] ?? null, ['build', 'build_wall', 'sell_wall', 'upgrade', 'sell', 'place', 'arm_ability'], true)) {
+            $this->ready = [];   // the plan changed: a partner's ready no longer stands
         }
 
         return match ($action['type'] ?? null) {
@@ -149,7 +177,7 @@ final class SiegeEngine implements GameEngine
             'skip_boon' => $this->skipBoon(),
             'arm_ability' => $this->armAbility(),
             'set_target' => $this->setTarget($this->hex($action), (string) ($action['mode'] ?? '')),
-            'start_wave' => $this->startWave(),
+            'start_wave' => $this->ready($seat),
             default => throw new RuleViolation('Unknown action.'),
         };
     }
@@ -157,7 +185,7 @@ final class SiegeEngine implements GameEngine
     /** @return list<Event> the keep falls: the waves held so far are the score */
     public function quit(int $seat): array
     {
-        if ($seat !== 1) {
+        if (! $this->mine($seat)) {
             throw new RuleViolation('This is not your siege.');
         }
         if ($this->isFinished()) {
@@ -411,11 +439,31 @@ final class SiegeEngine implements GameEngine
     }
 
     /** @return list<Event> */
+    /** @return list<Event> alone, the wave goes at once; with a partner, when both are ready (any other change takes the readiness back) */
+    private function ready(int $seat): array
+    {
+        if (! $this->coop || $this->present < 2) {
+            return $this->startWave();
+        }
+        if ($this->offer !== null) {
+            throw new RuleViolation('Choose a boon first (or leave them).');
+        }
+        if (! in_array($seat, $this->ready, true)) {
+            $this->ready[] = $seat;
+        }
+        if (count($this->ready) < $this->present) {
+            return [new Event('ready', ['seat' => $seat])];
+        }
+
+        return $this->startWave();
+    }
+
     private function startWave(): array
     {
         if ($this->offer !== null) {
             throw new RuleViolation('Choose a boon first (or leave them).');
         }
+        $this->ready = [];
         $n = $this->wave + 1;
         $wave = $this->nextWave();
         $mines = [];
@@ -567,7 +615,7 @@ final class SiegeEngine implements GameEngine
     {
         return [
             'seed' => $this->seed, 'champion' => $this->champion, 'wave' => $this->wave, 'lives' => $this->lives, 'gold' => $this->gold,
-            'endless' => $this->endless, 'armed' => $this->armed, 'ability_cd' => $this->abilityCd, 'boons' => $this->boons, 'offer' => $this->offer, 'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->championHex, 'last' => $this->last, 'daily' => $this->daily, 'weekly' => $this->weekly, 'targets' => $this->targets, 'credit' => $this->credit, 'history' => $this->history,
+            'endless' => $this->endless, 'armed' => $this->armed, 'ability_cd' => $this->abilityCd, 'boons' => $this->boons, 'offer' => $this->offer, 'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->championHex, 'last' => $this->last, 'daily' => $this->daily, 'weekly' => $this->weekly, 'coop' => $this->coop, 'present' => $this->present, 'ready' => $this->ready, 'targets' => $this->targets, 'credit' => $this->credit, 'history' => $this->history,
         ];
     }
 
@@ -586,6 +634,9 @@ final class SiegeEngine implements GameEngine
         $e->kills = (int) ($d['kills'] ?? 0);
         $e->daily = $d['daily'] ?? null;
         $e->weekly = $d['weekly'] ?? null;
+        $e->coop = (bool) ($d['coop'] ?? false);
+        $e->present = (int) ($d['present'] ?? 1);
+        $e->ready = $d['ready'] ?? [];
         $e->targets = $d['targets'] ?? [];
         $e->credit = $d['credit'] ?? [];
         $e->history = $d['history'] ?? [];

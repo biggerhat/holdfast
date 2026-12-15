@@ -20,6 +20,7 @@ import QuitButton from '@/components/game/QuitButton.vue';
 import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
 import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
 import SiegeBoard from '@/components/siege/SiegeBoard.vue';
+import { useGameSync } from '@/composables/useGameSync';
 import { play, soundOn } from '@/lib/sound';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import type { SiegeState, StructureKind } from '@/types/siege';
@@ -139,9 +140,28 @@ const skip = () => {
     replaying.value = false;
     cancelAnimationFrame(raf);
 };
+// co-op: the partner's moves arrive by the game's channel, and a wave either of you sends is watched by both
+if (props.siege.coop) useGameSync(props.siege.uuid, () => props.siege.version, ['siege']);
 const startWave = () => {
     play('horn');
-    send({ type: 'start_wave' }, () => watchWave());
+    send({ type: 'start_wave' }, props.siege.coop ? undefined : () => watchWave());
+};
+watch(
+    () => props.siege.last?.wave,
+    (now, before) => {
+        if (props.siege.coop && now && now !== before && !replaying.value) watchWave();
+    },
+);
+const iAmReady = computed(() => !!props.siege.coop && props.siege.coop.ready.includes(props.siege.coop.you));
+const inviteCopied = ref(false);
+const copyInvite = async () => {
+    try {
+        await navigator.clipboard.writeText(props.siege.coop?.invite ?? '');
+        inviteCopied.value = true;
+        setTimeout(() => (inviteCopied.value = false), 2500);
+    } catch {
+        /* the link is shown */
+    }
 };
 watch(
     () => props.siege.uuid,
@@ -245,6 +265,32 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         class="ml-auto"
                     />
                 </div>
+                <section
+                    v-if="siege.coop"
+                    class="mb-2 rounded-sm border border-slate-700 bg-slate-900/60 px-3 py-2 text-sm"
+                    data-testid="siege-coop-panel"
+                >
+                    <template v-if="siege.coop.invite">
+                        <p class="text-slate-200">You are defending alone until a partner joins. Send them this link:</p>
+                        <div class="mt-1 flex flex-wrap items-center gap-2">
+                            <input
+                                :value="siege.coop.invite"
+                                readonly
+                                aria-label="Invite link"
+                                data-testid="siege-invite"
+                                class="min-w-0 flex-1 rounded-sm border border-slate-700 bg-slate-950 px-2 py-1 text-xs"
+                                @focus="($event.target as HTMLInputElement).select()"
+                            />
+                            <button type="button" class="min-h-9 rounded-sm border border-amber-400 px-3 text-amber-100" @click="copyInvite">
+                                {{ inviteCopied ? 'Copied!' : 'Copy' }}
+                            </button>
+                        </div>
+                    </template>
+                    <p v-else class="text-slate-200">
+                        Co-op: you and your partner share the board, the purse and the lives. {{ siege.coop.ready.length }} of
+                        {{ siege.coop.present }} ready for the next wave.
+                    </p>
+                </section>
                 <p
                     v-if="siege.twist"
                     class="mb-2 rounded-sm border border-fuchsia-500/60 bg-fuchsia-500/10 px-3 py-2 text-sm text-fuchsia-100"
@@ -391,11 +437,11 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         <button
                             type="button"
                             class="min-h-10 rounded-sm border border-amber-400 bg-amber-400/15 px-4 font-semibold uppercase tracking-wide text-amber-100 hover:bg-amber-400/25 disabled:opacity-50"
-                            :disabled="busy || !!siege.offer"
+                            :disabled="busy || !!siege.offer || iAmReady"
                             data-testid="siege-start"
                             @click="startWave"
                         >
-                            Send it (Space)
+                            {{ iAmReady ? 'Waiting for your partner…' : siege.coop && siege.coop.present > 1 ? 'Ready (Space)' : 'Send it (Space)' }}
                         </button>
                     </div>
                     <p class="mt-1 text-slate-300">

@@ -16,7 +16,7 @@ final class SiegeView
     public function __construct(private readonly CardRegistry $registry) {}
 
     /** @return array<string, mixed> */
-    public function for(Game $game, SiegeEngine $e): array
+    public function for(Game $game, SiegeEngine $e, ?int $seat = null): array
     {
         $rules = $e->rules();
         $map = $e->map();
@@ -25,11 +25,13 @@ final class SiegeView
 
         return [
             'uuid' => $game->uuid,
+            'version' => $game->version,
             'finished' => $e->isFinished(),
             'won' => $e->winnerSeat() === 1,
             'wave' => $e->wave,
             'waves' => $rules->waves(),
             'endless' => $e->endless,
+            'coop' => $e->coop ? ['present' => $e->present, 'ready' => $e->ready, 'you' => $seat ?? 1, 'invite' => $e->present < 2 ? route('siege.join', $game) : null] : null,
             'allowed' => $rules->d['allowed_kinds'] ?? null,
             'twist' => $e->weekly === null ? null : ['week' => $e->weekly, 'name' => Weekly::challenge($e->weekly)['name'], 'text' => Weekly::challenge($e->weekly)['text']],
             'daily' => $e->daily,

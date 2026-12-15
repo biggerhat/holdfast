@@ -95,6 +95,9 @@ export interface SiegeState {
     /** the weekly siege's twist, if this is one */
     twist: { week: string; name: string; text: string } | null;
     daily: string | null;
+    /** a co-op siege: who is here, who is ready, which seat you are, and the invite link while the second seat is free */
+    coop: { present: number; ready: number[]; you: number; invite: string | null } | null;
+    version: number;
     champion_hex: string | null;
     champion_target: string;
     /** what a shooter can be set to aim at first, in the order to list them */
