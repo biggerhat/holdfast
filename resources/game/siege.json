@@ -422,5 +422,47 @@
                 "barricade_cap": 2
             }
         }
-    }
+    },
+    "leap_from_wave": 6,
+    "mutator_from": 3,
+    "mutator_chance": 45,
+    "mutators": {
+        "swarm": {
+            "name": "Swarm",
+            "text": "Many more enemies, each frailer. Splash and chain towers shine.",
+            "count_pct": 170,
+            "hp_pct": 55
+        },
+        "ironclad": {
+            "name": "Ironclad",
+            "text": "Heavily armoured: single weak hits barely scratch them. Mortars and stronger shooters win.",
+            "armor": 45,
+            "hp_pct": 90
+        },
+        "forced-march": {
+            "name": "Forced march",
+            "text": "They come at a run. Slows and walls matter.",
+            "move_pct": 65
+        },
+        "siege-train": {
+            "name": "Siege train",
+            "text": "Fewer, huge and slow, and they carry plenty of gold.",
+            "count_pct": 60,
+            "hp_pct": 190,
+            "move_pct": 130,
+            "bounty_pct": 150
+        },
+        "plunder": {
+            "name": "Plunder",
+            "text": "They carry twice the gold, so every kill pays double.",
+            "bounty_pct": 200
+        }
+    },
+    "targeting": [
+        "first",
+        "last",
+        "strongest",
+        "weakest",
+        "flyers"
+    ]
 }

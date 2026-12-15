@@ -55,6 +55,9 @@ final class SiegeEngine implements GameEngine
     /** The day (`Y-m-d`, UTC) of the daily siege this is, or null for an ordinary one (`Daily`). */
     public ?string $daily = null;
 
+    /** @var array<string, string> who each shooter aims at (`siege.json` `targeting`), by its tile; `champion` for the Champion; a missing one is the default, `first` */
+    public array $targets = [];
+
     /** @param  bool  $endless  no last wave: it goes on until the core falls, and the waves held are the score */
     public function __construct(public readonly int $seed, public readonly string $champion, private readonly UnitRegistry $units, private readonly SiegeRules $rules, public bool $endless = false)
     {
@@ -136,6 +139,7 @@ final class SiegeEngine implements GameEngine
             'pick_boon' => $this->pickBoon((string) ($action['boon'] ?? '')),
             'skip_boon' => $this->skipBoon(),
             'arm_ability' => $this->armAbility(),
+            'set_target' => $this->setTarget($this->hex($action), (string) ($action['mode'] ?? '')),
             'start_wave' => $this->startWave(),
             default => throw new RuleViolation('Unknown action.'),
         };
@@ -329,7 +333,7 @@ final class SiegeEngine implements GameEngine
     private function sell(Hex $hex): array
     {
         $s = $this->structures[$hex->key()] ?? throw new RuleViolation('There is nothing there to sell.');
-        unset($this->structures[$hex->key()]);
+        unset($this->structures[$hex->key()], $this->targets[$hex->key()]);
         $refund = $this->refund($s['spent']);
         $this->gold += $refund;
 
@@ -360,6 +364,27 @@ final class SiegeEngine implements GameEngine
     }
 
     /** @return list<Event> arm the ability, or put it away again (a toggle) */
+    /** @return list<Event> a free choice at any time: what the shooter on this tile (or the Champion) goes for first */
+    private function setTarget(Hex $hex, string $mode): array
+    {
+        if (! in_array($mode, $this->rules->d['targeting'] ?? [], true)) {
+            throw new RuleViolation('It cannot aim like that.');
+        }
+        $isChampion = $this->championHex === $hex->key();
+        $s = $this->structures[$hex->key()] ?? null;
+        if (! $isChampion && ($s === null || ! in_array($s['kind'], ['post', ...array_keys(array_filter($this->rules->d['structures'], fn (array $x) => isset($x['levels'][0]['every'])))], true))) {
+            throw new RuleViolation('There is nothing there that shoots.');
+        }
+        $key = $isChampion ? 'champion' : $hex->key();
+        if ($mode === 'first') {
+            unset($this->targets[$key]);
+        } else {
+            $this->targets[$key] = $mode;
+        }
+
+        return [new Event('aimed', ['hex' => $hex->key(), 'mode' => $mode])];
+    }
+
     private function armAbility(): array
     {
         if ($this->championHex === null) {
@@ -449,16 +474,16 @@ final class SiegeEngine implements GameEngine
         $out = [];
         if ($this->championHex !== null) {
             $c = $this->rules->champion($this->champion);
-            $out[] = ['hex' => $this->championHex, 'damage' => $this->pct((int) $c['damage'], $this->boon('champion_damage_pct')), 'range' => (int) $c['range'] + $this->boon('champion_range'), 'every' => (int) $c['every'], 'perk' => $c['perk'], 'champion' => true];
+            $out[] = ['hex' => $this->championHex, 'damage' => $this->pct((int) $c['damage'], $this->boon('champion_damage_pct')), 'range' => (int) $c['range'] + $this->boon('champion_range'), 'every' => (int) $c['every'], 'perk' => $c['perk'], 'champion' => true, 'target' => $this->targets['champion'] ?? 'first'];
         }
         foreach ($this->structures as $key => $s) {
             if (isset($this->rules->structure($s['kind'])['levels'][0]['every'])) {   // a shooter: a Tower, Frost Tower, Mortar or Arc Tower
                 $l = $this->rules->level($s['kind'], $s['level']);
-                $out[] = ['hex' => (string) $key, 'damage' => $this->pct((int) $l['damage'], $this->boon('tower_damage_pct')), 'range' => (int) $l['range'] + $this->boon('tower_range'), 'every' => max(1, $this->pct((int) $l['every'], -$this->boon('tower_speed_pct'))), 'perk' => $l['perk'] ?? null, 'champion' => false];
+                $out[] = ['hex' => (string) $key, 'damage' => $this->pct((int) $l['damage'], $this->boon('tower_damage_pct')), 'range' => (int) $l['range'] + $this->boon('tower_range'), 'every' => max(1, $this->pct((int) $l['every'], -$this->boon('tower_speed_pct'))), 'perk' => $l['perk'] ?? null, 'champion' => false, 'target' => $this->targets[(string) $key] ?? 'first'];
             } elseif ($s['kind'] === 'post') {
                 // the Champion's Post: its Champion's reach, rate and perk, at a share of the damage
                 $c = $this->rules->champion($this->champion);
-                $out[] = ['hex' => (string) $key, 'damage' => intdiv((int) $c['damage'] * (int) $this->rules->level('post', $s['level'])['pct'], 100), 'range' => (int) $c['range'], 'every' => (int) $c['every'], 'perk' => $c['perk'], 'champion' => false];
+                $out[] = ['hex' => (string) $key, 'damage' => intdiv((int) $c['damage'] * (int) $this->rules->level('post', $s['level'])['pct'], 100), 'range' => (int) $c['range'], 'every' => (int) $c['every'], 'perk' => $c['perk'], 'champion' => false, 'target' => $this->targets[(string) $key] ?? 'first'];
             }
         }
 
@@ -525,7 +550,7 @@ final class SiegeEngine implements GameEngine
     {
         return [
             'seed' => $this->seed, 'champion' => $this->champion, 'wave' => $this->wave, 'lives' => $this->lives, 'gold' => $this->gold,
-            'endless' => $this->endless, 'armed' => $this->armed, 'ability_cd' => $this->abilityCd, 'boons' => $this->boons, 'offer' => $this->offer, 'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->championHex, 'last' => $this->last, 'daily' => $this->daily,
+            'endless' => $this->endless, 'armed' => $this->armed, 'ability_cd' => $this->abilityCd, 'boons' => $this->boons, 'offer' => $this->offer, 'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->championHex, 'last' => $this->last, 'daily' => $this->daily, 'targets' => $this->targets,
         ];
     }
 
@@ -543,6 +568,7 @@ final class SiegeEngine implements GameEngine
         $e->reaped = (int) ($d['reaped'] ?? 0);
         $e->kills = (int) ($d['kills'] ?? 0);
         $e->daily = $d['daily'] ?? null;
+        $e->targets = $d['targets'] ?? [];
         // saved before barricades stood on edges: a barricade on a tile is given back as its full price
         foreach ($d['structures'] ?? [] as $key => $s) {
             if ($s['kind'] === 'barricade') {

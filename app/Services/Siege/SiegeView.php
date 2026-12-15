@@ -38,11 +38,13 @@ final class SiegeView
             'kills' => $e->kills,
             'champion' => ['id' => $e->champion, 'name' => $this->championName($e->champion), ...$rules->champion($e->champion)],
             'champion_hex' => $e->championHex,
+            'champion_target' => $e->targets['champion'] ?? 'first',
+            'targeting' => $rules->d['targeting'],
             'armed' => $e->armed,
             'ability_cd' => $e->abilityCd,
             'barricades' => array_map(fn (string $edge, array $b) => ['edge' => $edge, 'refund' => $e->refund($b['spent'])], array_keys($e->barricades), array_values($e->barricades)),
             'max_barricades' => $e->maxBarricades(),
-            'structures' => array_map(fn (string $hex, array $s) => ['hex' => $hex, 'kind' => $s['kind'], 'level' => $s['level'], 'refund' => $e->refund($s['spent'])], array_keys($e->structures), array_values($e->structures)),
+            'structures' => array_map(fn (string $hex, array $s) => ['hex' => $hex, 'kind' => $s['kind'], 'level' => $s['level'], 'refund' => $e->refund($s['spent']), 'target' => $e->targets[$hex] ?? 'first'], array_keys($e->structures), array_values($e->structures)),
             'board' => [
                 'tiles' => array_map(fn ($h) => ['hex' => $h->key(), 'terrain' => $map->board->terrainAt($h)->value, 'buildable' => $map->buildable($h)], $map->board->grid->cells()),
                 'walls' => $map->board->walls(),
@@ -54,6 +56,7 @@ final class SiegeView
                 'wave' => $e->wave + 1,
                 'lanes' => $next['lanes'],
                 'boss' => collect($next['enemies'])->firstWhere('boss', true)['name'] ?? null,
+                'mutator' => $next['mutator'] === null ? null : ['id' => $next['mutator'], 'name' => $rules->d['mutators'][$next['mutator']]['name'], 'text' => $rules->d['mutators'][$next['mutator']]['text']],
                 'groups' => collect($next['enemies'])->groupBy('unit')->map(fn ($g) => [
                     'unit' => $g[0]['unit'], 'name' => $g[0]['name'], 'tier' => $g[0]['tier'], 'boss' => $g[0]['boss'], 'count' => count($g), 'kind' => $g[0]['kind'] ?? 'walk', 'perk' => $g[0]['perk'] ?? null,
                     // what the scout reports on each kind: its health and armour, how fast it walks (tiles a second) and what it costs if it gets through
@@ -63,7 +66,7 @@ final class SiegeView
                 'at_stake' => array_sum(array_map(fn (array $en) => SiegeRules::leakCost($en['tier'], $en['boss']), $next['enemies'])),
                 'count' => count($next['enemies']),
                 // a look one wave further on: where they come from and whether a boss leads them
-                'after' => ($ahead = $e->waveAfter()) === null ? null : ['wave' => $e->wave + 2, 'lanes' => $ahead['lanes'], 'boss' => collect($ahead['enemies'])->firstWhere('boss', true)['name'] ?? null, 'count' => count($ahead['enemies'])],
+                'after' => ($ahead = $e->waveAfter()) === null ? null : ['wave' => $e->wave + 2, 'lanes' => $ahead['lanes'], 'boss' => collect($ahead['enemies'])->firstWhere('boss', true)['name'] ?? null, 'mutator' => $ahead['mutator'] === null ? null : $rules->d['mutators'][$ahead['mutator']]['name'], 'count' => count($ahead['enemies'])],
                 'paths' => array_map(fn (int $lane) => $paths[$lane], $next['lanes']),
             ],
             'last' => $e->last,

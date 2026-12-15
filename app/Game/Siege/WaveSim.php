@@ -19,7 +19,7 @@ final class WaveSim
 
     /**
      * @param  array<string, true>  $blocked  tiles taken by structures and the Champion
-     * @param  list<array{hex: string, damage: int, range: int, every: int, perk: ?string, champion: bool}>  $defenders
+     * @param  list<array{hex: string, damage: int, range: int, every: int, perk: ?string, champion: bool, target?: string}>  $defenders
      * @param  array<string, int>  $mines  tile => damage
      * @param  list<array{id: int, unit: string, name: string, tier: int, hp: int, armor: int, move: int, lane: int, boss: bool, bounty: int, kind?: string, perk?: ?string}>  $enemies
      * @param  array<string, true>  $barricades  the barricades, as edge keys (`Board::edgeKey`): what a siege unit can break down
@@ -43,6 +43,7 @@ final class WaveSim
                 'walk' => $map->distances($blocked, $standing),
                 'fly' => $map->distances([]),
                 'break' => $map->distances($blocked),
+                'leap' => $map->distances($blocked),   // skirmishers vault barricades: only the towers in the way count
             ];
         };
         $paths = $dists();
@@ -120,7 +121,7 @@ final class WaveSim
                     continue;
                 }
                 $kind = $s['e']['kind'] ?? 'walk';
-                $next = $map->next($s['hex'], $paths[$kind], $kind === 'walk' ? $standing : []);
+                $next = $map->next($s['hex'], $paths[$kind], $kind === 'walk' ? $standing : []);   // fliers, breakers and leapers see no barricade here
                 if ($next === null) {
                     $s['ready'] = $t + $s['e']['move'];
 
@@ -190,7 +191,16 @@ final class WaveSim
                 if ($inRange === []) {
                     continue;
                 }
-                uasort($inRange, fn (array $a, array $b) => [$dist[$a['hex']->key()] ?? 0, $a['hp'], $a['e']['id']] <=> [$dist[$b['hex']->key()] ?? 0, $b['hp'], $b['e']['id']]);
+                // who it shoots: by default the one nearest the core; a tower can be set to the farthest, the toughest, the frailest or fliers first
+                $mode = $d['target'] ?? 'first';
+                $order = fn (array $s): array => match ($mode) {
+                    'last' => [-($dist[$s['hex']->key()] ?? 0), $s['hp'], $s['e']['id']],
+                    'strongest' => [-$s['hp'], $dist[$s['hex']->key()] ?? 0, $s['e']['id']],
+                    'weakest' => [$s['hp'], $dist[$s['hex']->key()] ?? 0, $s['e']['id']],
+                    'flyers' => [($s['e']['kind'] ?? 'walk') === 'fly' ? 0 : 1, $dist[$s['hex']->key()] ?? 0, $s['hp'], $s['e']['id']],
+                    default => [$dist[$s['hex']->key()] ?? 0, $s['hp'], $s['e']['id']],
+                };
+                uasort($inRange, fn (array $a, array $b) => $order($a) <=> $order($b));
                 $ids = array_keys($inRange);
                 $hits = match ($d['perk']) {
                     'splash' => array_map(fn (int $id) => [$id, 100], $ids),
