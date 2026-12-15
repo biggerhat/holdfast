@@ -1,4 +1,4 @@
-export type StructureKind = 'tower' | 'barricade' | 'depot' | 'mine';
+export type StructureKind = 'tower' | 'frost' | 'mortar' | 'arc' | 'barricade' | 'depot' | 'mine';
 
 export interface SiegeLevel {
     cost: number;

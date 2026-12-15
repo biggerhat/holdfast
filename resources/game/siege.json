@@ -32,6 +32,87 @@
                 }
             ]
         },
+        "frost": {
+            "name": "Frost Tower",
+            "text": "Its hits slow the enemy to half speed for two seconds. Weak, but it holds a crowd where your other shooters can reach it.",
+            "levels": [
+                {
+                    "cost": 10,
+                    "damage": 48,
+                    "range": 2,
+                    "every": 10,
+                    "perk": "slow"
+                },
+                {
+                    "cost": 11,
+                    "damage": 82,
+                    "range": 2,
+                    "every": 9,
+                    "perk": "slow"
+                },
+                {
+                    "cost": 15,
+                    "damage": 128,
+                    "range": 3,
+                    "every": 9,
+                    "perk": "slow"
+                }
+            ]
+        },
+        "mortar": {
+            "name": "Mortar",
+            "text": "Slow, long range shells that hit the enemy nearest the core and everyone beside it.",
+            "levels": [
+                {
+                    "cost": 12,
+                    "damage": 66,
+                    "range": 3,
+                    "every": 20,
+                    "perk": "blast"
+                },
+                {
+                    "cost": 12,
+                    "damage": 112,
+                    "range": 3,
+                    "every": 18,
+                    "perk": "blast"
+                },
+                {
+                    "cost": 18,
+                    "damage": 178,
+                    "range": 4,
+                    "every": 16,
+                    "perk": "blast"
+                }
+            ]
+        },
+        "arc": {
+            "name": "Arc Tower",
+            "text": "Its bolt jumps to a second enemy beside the first for half damage.",
+            "levels": [
+                {
+                    "cost": 10,
+                    "damage": 53,
+                    "range": 2,
+                    "every": 10,
+                    "perk": "chain"
+                },
+                {
+                    "cost": 10,
+                    "damage": 86,
+                    "range": 2,
+                    "every": 9,
+                    "perk": "chain"
+                },
+                {
+                    "cost": 16,
+                    "damage": 136,
+                    "range": 3,
+                    "every": 9,
+                    "perk": "chain"
+                }
+            ]
+        },
         "barricade": {
             "name": "Barricade",
             "text": "Stands on the edge between two tiles, like a wall: the enemy walks round it, and the way to the core must stay open. Only a few can stand at once. Fliers go over it and siege units break it down.",

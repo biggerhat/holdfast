@@ -25,6 +25,9 @@ const TERRAIN_FILL: Record<string, string> = {
     energy_well: '#155e75',
     mountain: '#44403c',
 };
+/** the shooters without art of their own are told apart by colour (and by their letter) */
+const SHOOTER_FILL: Record<string, string> = { tower: '#0e7490', frost: '#38bdf8', mortar: '#9a3412', arc: '#a21caf' };
+const LETTER: Record<string, string> = { frost: 'F', mortar: 'M', arc: 'A' };
 const at = (key: string) => {
     const { q, r } = parseKey(key);
     return hexCenter(q, r, SIZE);
@@ -268,7 +271,10 @@ const blasts = computed(() => (props.replay?.mines ?? []).filter((m) => m[0] <= 
         <g v-for="s in structures" :key="s.hex" :transform="`translate(${s.c.x},${s.c.y})`" pointer-events="none" :data-structure="s.kind">
             <image v-if="s.art && s.kind !== 'mine'" :href="s.art" :x="-SIZE * 0.8" :y="-SIZE * 0.8" :width="SIZE * 1.6" :height="SIZE * 1.6" />
             <circle v-else-if="s.kind === 'mine'" r="7" fill="#7f1d1d" stroke="#fca5a5" stroke-width="1.5" />
-            <polygon v-else :points="hexPoints(SIZE * 0.6)" :fill="s.kind === 'tower' ? '#0e7490' : '#a16207'" stroke="#e2e8f0" />
+            <polygon v-else :points="hexPoints(SIZE * 0.6)" :fill="SHOOTER_FILL[s.kind] ?? '#a16207'" stroke="#e2e8f0" />
+            <text v-if="LETTER[s.kind] && !s.art" text-anchor="middle" dy="4" font-size="13" font-weight="700" fill="#0f172a">
+                {{ LETTER[s.kind] }}
+            </text>
             <text v-if="s.level > 1" x="12" y="18" font-size="10" fill="#fde68a" font-weight="700">{{ '★'.repeat(s.level - 1) }}</text>
         </g>
         <g v-if="champ" :transform="`translate(${champ.c.x},${champ.c.y})`" pointer-events="none" data-testid="siege-champion">

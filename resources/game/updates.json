@@ -1,5 +1,20 @@
 [
     {
+        "date": "2026-12-17",
+        "title": "Siege: three new towers",
+        "summary": "Frost, Mortar and Arc Towers join the ordinary Tower.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Frost Tower (10 gold): its hits slow the enemy to half speed for two seconds. Mortar (12 gold): slow, long range shells that hit the enemy nearest the core and everyone beside it. Arc Tower (10 gold): its bolt jumps to a second enemy for half damage. Each has three levels like the Tower."
+            },
+            {
+                "tag": "Balance",
+                "text": "Tuned with the plain bot so none beats the Tower outright: an all-Arc defence holds as well as an all-Tower one, a Mortar-only one holds about as long but wins less, and a Frost-only one is a support, not a defence."
+            }
+        ]
+    },
+    {
         "date": "2026-12-15",
         "title": "Siege: real sprites on the board",
         "summary": "The Siege board now draws the animated unit and Champion sprites instead of flat icons.",

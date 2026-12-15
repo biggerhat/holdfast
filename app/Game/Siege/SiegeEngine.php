@@ -324,9 +324,9 @@ final class SiegeEngine implements GameEngine
             $out[] = ['hex' => $this->championHex, 'damage' => (int) $c['damage'], 'range' => (int) $c['range'], 'every' => (int) $c['every'], 'perk' => $c['perk'], 'champion' => true];
         }
         foreach ($this->structures as $key => $s) {
-            if ($s['kind'] === 'tower') {
-                $l = $this->rules->level('tower', $s['level']);
-                $out[] = ['hex' => (string) $key, 'damage' => (int) $l['damage'], 'range' => (int) $l['range'], 'every' => (int) $l['every'], 'perk' => null, 'champion' => false];
+            if (isset($this->rules->structure($s['kind'])['levels'][0]['every'])) {   // a shooter: a Tower, Frost Tower, Mortar or Arc Tower
+                $l = $this->rules->level($s['kind'], $s['level']);
+                $out[] = ['hex' => (string) $key, 'damage' => (int) $l['damage'], 'range' => (int) $l['range'], 'every' => (int) $l['every'], 'perk' => $l['perk'] ?? null, 'champion' => false];
             }
         }
 

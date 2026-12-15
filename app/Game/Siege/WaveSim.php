@@ -149,6 +149,7 @@ final class WaveSim
                 $hits = match ($d['perk']) {
                     'splash' => array_map(fn (int $id) => [$id, 100], $ids),
                     'volley' => array_map(fn (int $id) => [$id, 100], array_slice($ids, 0, 3)),
+                    'blast' => array_map(fn (int $id) => [$id, 100], array_values(array_filter($ids, fn (int $id) => $live[$id]['hex']->distanceTo($live[$ids[0]]['hex']) <= 1))),
                     'chain' => [[$ids[0], 100], ...array_slice(array_map(fn (int $id) => [$id, 50], array_values(array_filter($ids, fn (int $id) => $id !== $ids[0] && $live[$id]['hex']->distanceTo($live[$ids[0]]['hex']) <= 1))), 0, 1)],
                     default => [[$ids[0], 100]],
                 };

@@ -17,7 +17,21 @@ final class SiegeBot implements BotDriver
     /** @var list<Event> */
     private array $events = [];
 
+    /** The structures that shoot. */
+    public const SHOOTERS = ['tower', 'frost', 'mortar', 'arc'];
+
+    /** @param  string  $level  'normal', 'maze', 'none', 'mix' (every kind of shooter in turn) or 'only-<kind>' (just that shooter) */
     public function __construct(public readonly string $level = 'normal') {}
+
+    /** Which shooter to build as the `$n`th. */
+    private function shooter(int $n): string
+    {
+        if (str_starts_with($this->level, 'only-')) {
+            return substr($this->level, 5);
+        }
+
+        return $this->level === 'mix' ? self::SHOOTERS[$n % count(self::SHOOTERS)] : 'tower';
+    }
 
     public function act(GameEngine $engine): bool
     {
@@ -60,17 +74,17 @@ final class SiegeBot implements BotDriver
             $this->try($e, ['type' => 'build', 'kind' => 'depot', 'hex' => $this->quiet($e, $paths)]);
         }
         for ($guard = 0; $guard < 30; $guard++) {
-            $towers = array_filter($e->structures, fn (array $s) => $s['kind'] === 'tower');
+            $towers = array_filter($e->structures, fn (array $s) => in_array($s['kind'], self::SHOOTERS, true));
             $low = null;
             foreach ($towers as $key => $s) {
-                if ($s['level'] < 3 && ($low === null || $s['level'] < $towers[$low]['level'])) {
+                if ($s['level'] < $e->rules()->maxLevel($s['kind']) && ($low === null || $s['level'] < $towers[$low]['level'])) {
                     $low = $key;
                 }
             }
-            $upgradeCost = $low === null ? PHP_INT_MAX : (int) $e->rules()->level('tower', $towers[$low]['level'] + 1)['cost'];
+            $upgradeCost = $low === null ? PHP_INT_MAX : (int) $e->rules()->level($towers[$low]['kind'], $towers[$low]['level'] + 1)['cost'];
             if (count($towers) < 6 + $e->wave / 2 && $e->gold >= 8) {
                 $hex = $this->best($e, $paths, 2);
-                if ($hex === null || ! $this->try($e, ['type' => 'build', 'kind' => 'tower', 'hex' => $hex])) {
+                if ($hex === null || ! $this->try($e, ['type' => 'build', 'kind' => $this->shooter(count($towers)), 'hex' => $hex])) {
                     break;
                 }
             } elseif ($low !== null && $e->gold >= $upgradeCost) {
