@@ -34,6 +34,8 @@ final class SiegeView
             'kills' => $e->kills,
             'champion' => ['id' => $e->champion, 'name' => $this->championName($e->champion), ...$rules->champion($e->champion)],
             'champion_hex' => $e->championHex,
+            'armed' => $e->armed,
+            'ability_cd' => $e->abilityCd,
             'barricades' => array_map(fn (string $edge, array $b) => ['edge' => $edge, 'refund' => intdiv($b['spent'], 2)], array_keys($e->barricades), array_values($e->barricades)),
             'max_barricades' => $e->maxBarricades(),
             'structures' => array_map(fn (string $hex, array $s) => ['hex' => $hex, 'kind' => $s['kind'], 'level' => $s['level'], 'refund' => intdiv($s['spent'], 2)], array_keys($e->structures), array_values($e->structures)),

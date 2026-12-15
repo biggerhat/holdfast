@@ -53,6 +53,7 @@ const start = () => {
                         <span class="min-w-0">
                             <span class="block font-semibold">{{ c.name }}</span>
                             <span class="block text-sm text-slate-300">{{ c.text }}</span>
+                            <span class="block text-xs text-amber-200">{{ c.ability.name }}: {{ c.ability.text }}</span>
                             <span class="block text-xs text-slate-400"
                                 >{{ c.damage }} damage · range {{ c.range }} · every {{ (c.every / 10).toFixed(1) }}s</span
                             >

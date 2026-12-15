@@ -1,5 +1,20 @@
 [
     {
+        "date": "2026-12-17",
+        "title": "Siege: every Champion has an ability",
+        "summary": "Arm it before a wave; it goes off once when the enemy comes close.",
+        "items": [
+            {
+                "tag": "Champions",
+                "text": "Each Siege Champion now has an ability of its own: Seismic Slam, Dead Eye, Blitz, Singularity, Harvest, Overgrowth, Swarm Storm or Strafing Run (damage in an area, one huge shot, a burst of speed, or freezing or rooting a crowd). Press it on the next-wave panel to arm it; it goes off once, the first time enough enemies (or a boss) are in reach, then rests for two waves."
+            },
+            {
+                "tag": "Balance",
+                "text": "The plain bot, which arms it every time, holds all 20 waves a little more often (28 of 96 runs, from 24)."
+            }
+        ]
+    },
+    {
         "date": "2026-12-15",
         "title": "Siege: real sprites on the board",
         "summary": "The Siege board now draws the animated unit and Champion sprites instead of flat icons.",

@@ -25,6 +25,9 @@ final class SiegeBot implements BotDriver
             return false;
         }
         $this->spend($engine);
+        if (! $engine->armed && $engine->abilityCd === 0 && $engine->championHex !== null && $this->level !== 'none') {
+            array_push($this->events, ...$engine->act(1, ['type' => 'arm_ability']));
+        }
         array_push($this->events, ...$engine->act(1, ['type' => 'start_wave']));
 
         return true;

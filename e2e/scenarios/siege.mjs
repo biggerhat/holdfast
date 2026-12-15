@@ -44,6 +44,9 @@ export default async function ({ a, base, OUT }) {
     expect((await a.locator('text=Nothing can stand there.').count()) === 1, 'the core cannot be built on');
     await a.keyboard.press('Escape');
 
+    await a.click('[data-testid="siege-arm"]');
+    await a.waitForSelector('[data-testid="siege-arm"][aria-pressed="true"]');
+    ok('the Champion ability can be armed before a wave');
     await a.click('[data-testid="siege-start"]');
     await a.waitForSelector('[data-testid="siege-replay"]');
     await a.waitForSelector('[data-testid="siege-enemy"]', { timeout: 8000 });

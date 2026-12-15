@@ -182,6 +182,14 @@ const championFrame = computed<{ sheet: SpriteSheet; frame: number; flip: 1 | -1
     }
     return { sheet: 'idle', frame: beat.value % SPRITE_FRAMES.idle, flip: 1 };
 });
+/** the ring of the Champion's ability, for a moment after it goes off */
+const abilityRing = computed(() => {
+    const a = props.replay?.ability;
+    const c = champ.value;
+    if (!a || !c || props.tick < a[0] || props.tick > a[0] + 10) return null;
+    const f = (props.tick - a[0]) / 10;
+    return { x: c.c.x, y: c.c.y, r: SIZE * 1.75 * a[2] * (0.5 + f / 2), o: 0.7 * (1 - f) };
+});
 const blasts = computed(() => (props.replay?.mines ?? []).filter((m) => m[0] <= props.tick && m[0] > props.tick - 6).map((m) => at(m[1])));
 </script>
 
@@ -298,6 +306,19 @@ const blasts = computed(() => (props.replay?.mines ?? []).filter((m) => m[0] <= 
                 <text text-anchor="middle" dy="5" font-size="14" fill="#fde68a">{{ siege.champion.name[0] }}</text>
             </template>
         </g>
+        <circle
+            v-if="abilityRing"
+            :cx="abilityRing.x"
+            :cy="abilityRing.y"
+            :r="abilityRing.r"
+            fill="#fbbf24"
+            :fill-opacity="abilityRing.o * 0.35"
+            stroke="#fde68a"
+            stroke-width="3"
+            :stroke-opacity="abilityRing.o"
+            pointer-events="none"
+            data-testid="siege-ability-ring"
+        />
         <g pointer-events="none">
             <line
                 v-for="(s, i) in shots"

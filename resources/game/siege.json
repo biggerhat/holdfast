@@ -76,56 +76,132 @@
             "range": 1,
             "every": 10,
             "perk": "splash",
-            "text": "Slams every enemy beside it."
+            "text": "Slams every enemy beside it.",
+            "ability": {
+                "name": "Seismic Slam",
+                "kind": "burst",
+                "radius": 2,
+                "amount": 350,
+                "min": 3,
+                "cooldown": 2,
+                "text": "Deals 350 damage to every enemy within 2 tiles."
+            }
         },
         "marksman": {
             "damage": 110,
             "range": 3,
             "every": 14,
             "perk": null,
-            "text": "Long range, heavy shots."
+            "text": "Long range, heavy shots.",
+            "ability": {
+                "name": "Dead Eye",
+                "kind": "snipe",
+                "radius": 4,
+                "amount": 900,
+                "min": 2,
+                "cooldown": 2,
+                "text": "One shot for 900 at the toughest enemy within 4 tiles."
+            }
         },
         "shade": {
             "damage": 90,
             "range": 1,
             "every": 5,
             "perk": null,
-            "text": "Strikes twice as often as anyone else."
+            "text": "Strikes twice as often as anyone else.",
+            "ability": {
+                "name": "Blitz",
+                "kind": "frenzy",
+                "radius": 2,
+                "factor": 3,
+                "ticks": 50,
+                "min": 2,
+                "cooldown": 2,
+                "text": "Strikes three times as fast for five seconds."
+            }
         },
         "graviton": {
             "damage": 55,
             "range": 2,
             "every": 10,
             "perk": "slow",
-            "text": "Its hits slow the enemy to half speed for two seconds."
+            "text": "Its hits slow the enemy to half speed for two seconds.",
+            "ability": {
+                "name": "Singularity",
+                "kind": "freeze",
+                "radius": 3,
+                "ticks": 40,
+                "amount": 0,
+                "min": 3,
+                "cooldown": 2,
+                "text": "Freezes every enemy within 3 tiles for four seconds."
+            }
         },
         "revenant": {
             "damage": 60,
             "range": 2,
             "every": 10,
             "perk": "reap",
-            "text": "Every 10 enemies it finishes give back a life."
+            "text": "Every 10 enemies it finishes give back a life.",
+            "ability": {
+                "name": "Harvest",
+                "kind": "burst",
+                "radius": 2,
+                "amount": 250,
+                "reap_x": 3,
+                "min": 3,
+                "cooldown": 2,
+                "text": "250 damage to every enemy within 2 tiles; kills it makes count three times towards reaping."
+            }
         },
         "rootwarden": {
             "damage": 50,
             "range": 2,
             "every": 10,
             "perk": "roots",
-            "text": "Hits for triple on enemies in Forest."
+            "text": "Hits for triple on enemies in Forest.",
+            "ability": {
+                "name": "Overgrowth",
+                "kind": "freeze",
+                "radius": 4,
+                "ticks": 30,
+                "amount": 120,
+                "min": 3,
+                "cooldown": 2,
+                "text": "Roots every enemy within 4 tiles for three seconds and hurts them for 120."
+            }
         },
         "swarmkeeper": {
             "damage": 35,
             "range": 2,
             "every": 8,
             "perk": "volley",
-            "text": "Its drones hit up to three enemies at once."
+            "text": "Its drones hit up to three enemies at once.",
+            "ability": {
+                "name": "Swarm Storm",
+                "kind": "burst",
+                "radius": 3,
+                "amount": 200,
+                "min": 4,
+                "cooldown": 2,
+                "text": "200 damage to every enemy within 3 tiles."
+            }
         },
         "aeronaut": {
             "damage": 55,
             "range": 3,
             "every": 9,
             "perk": "chain",
-            "text": "Its shots jump to a second enemy beside the first for half."
+            "text": "Its shots jump to a second enemy beside the first for half.",
+            "ability": {
+                "name": "Strafing Run",
+                "kind": "burst",
+                "radius": 3,
+                "amount": 300,
+                "min": 3,
+                "cooldown": 2,
+                "text": "300 damage to every enemy within 3 tiles."
+            }
         }
     },
     "hp_growth_pct": 16,

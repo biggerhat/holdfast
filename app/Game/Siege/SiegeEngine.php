@@ -34,6 +34,12 @@ final class SiegeEngine implements GameEngine
 
     public int $kills = 0;
 
+    /** The Champion's ability is armed: it goes off in the next wave (once the enemy is close enough). */
+    public bool $armed = false;
+
+    /** Waves the ability still has to rest after it went off; 0 when it is ready. */
+    public int $abilityCd = 0;
+
     /** @var ?array<string, mixed> the last wave played, for the replay */
     public ?array $last = null;
 
@@ -110,6 +116,7 @@ final class SiegeEngine implements GameEngine
             'upgrade' => $this->upgrade($this->hex($action)),
             'sell' => $this->sell($this->hex($action)),
             'place' => $this->place($this->hex($action)),
+            'arm_ability' => $this->armAbility(),
             'start_wave' => $this->startWave(),
             default => throw new RuleViolation('Unknown action.'),
         };
@@ -257,6 +264,20 @@ final class SiegeEngine implements GameEngine
         return [new Event('placed', ['hex' => $hex->key()])];
     }
 
+    /** @return list<Event> arm the ability, or put it away again (a toggle) */
+    private function armAbility(): array
+    {
+        if ($this->championHex === null) {
+            throw new RuleViolation('Set your Champion down first.');
+        }
+        if ($this->abilityCd > 0) {
+            throw new RuleViolation('Its ability is still resting.');
+        }
+        $this->armed = ! $this->armed;
+
+        return [new Event('armed', ['armed' => $this->armed])];
+    }
+
     /** @return list<Event> */
     private function startWave(): array
     {
@@ -269,7 +290,13 @@ final class SiegeEngine implements GameEngine
             }
         }
         $before = ['lives' => $this->lives, 'gold' => $this->gold];
-        $r = WaveSim::run($this->map, $this->blocked(), $this->defenders(), $mines, $wave['enemies'], (int) $this->rules->d['spawn_every'], $this->reaped, $this->edges(), $this->rules->d);
+        $r = WaveSim::run($this->map, $this->blocked(), $this->defenders(), $mines, $wave['enemies'], (int) $this->rules->d['spawn_every'], $this->reaped, $this->edges(), $this->rules->d, $this->armed && $this->abilityCd === 0 && $this->championHex !== null ? $this->rules->champion($this->champion)['ability'] : null);
+        if ($r['ability'] !== null) {
+            $this->armed = false;
+            $this->abilityCd = (int) $this->rules->champion($this->champion)['ability']['cooldown'];
+        } elseif ($this->abilityCd > 0) {
+            $this->abilityCd--;
+        }
         // what the siege units broke down stays broken: it has to be built again
         foreach ($r['wrecked'] as $key) {
             unset($this->barricades[$key]);
@@ -393,7 +420,7 @@ final class SiegeEngine implements GameEngine
     {
         return [
             'seed' => $this->seed, 'champion' => $this->champion, 'wave' => $this->wave, 'lives' => $this->lives, 'gold' => $this->gold,
-            'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->championHex, 'last' => $this->last,
+            'armed' => $this->armed, 'ability_cd' => $this->abilityCd, 'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->championHex, 'last' => $this->last,
         ];
     }
 
@@ -404,6 +431,8 @@ final class SiegeEngine implements GameEngine
         $e->wave = (int) ($d['wave'] ?? 0);
         $e->lives = (int) ($d['lives'] ?? $e->lives);
         $e->gold = (int) ($d['gold'] ?? $e->gold);
+        $e->armed = (bool) ($d['armed'] ?? false);
+        $e->abilityCd = (int) ($d['ability_cd'] ?? 0);
         $e->reaped = (int) ($d['reaped'] ?? 0);
         $e->kills = (int) ($d['kills'] ?? 0);
         // saved before barricades stood on edges: a barricade on a tile is given back as its full price

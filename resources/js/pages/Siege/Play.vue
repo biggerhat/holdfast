@@ -238,6 +238,33 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         }}<template v-if="siege.next.boss">, led by {{ siege.next.boss }}</template
                         >. The dashed line is the way they will walk.
                     </p>
+                    <button
+                        v-if="siege.champion_hex"
+                        type="button"
+                        class="mt-2 min-h-10 w-full rounded-sm border px-3 py-1 text-left disabled:opacity-50"
+                        :class="
+                            siege.armed ? 'border-amber-300 bg-amber-400/15 text-amber-100' : 'border-slate-600 text-slate-100 hover:border-amber-400'
+                        "
+                        :disabled="busy || siege.ability_cd > 0"
+                        :aria-pressed="siege.armed"
+                        data-testid="siege-arm"
+                        @click="send({ type: 'arm_ability' })"
+                    >
+                        <span class="block font-semibold"
+                            >{{ siege.champion.ability.name }} ·
+                            {{
+                                siege.ability_cd > 0
+                                    ? `resting ${siege.ability_cd} more wave${siege.ability_cd > 1 ? 's' : ''}`
+                                    : siege.armed
+                                      ? 'armed'
+                                      : 'ready: arm it'
+                            }}</span
+                        >
+                        <span class="block text-xs text-slate-300"
+                            >{{ siege.champion.ability.text }} Goes off once, when {{ siege.champion.ability.min }} enemies (or a boss) are in
+                            reach.</span
+                        >
+                    </button>
                     <ul class="mt-2 flex flex-wrap gap-2">
                         <li
                             v-for="g in siege.next.groups"
@@ -337,6 +364,9 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                     <template v-else-if="isChampion">
                         <p class="font-semibold">{{ siege.champion.name }}</p>
                         <p class="text-slate-300">{{ siege.champion.text }} {{ siege.champion.damage }} damage, range {{ siege.champion.range }}.</p>
+                        <p class="mt-1 text-slate-300">
+                            <span class="text-amber-200">{{ siege.champion.ability.name }}:</span> {{ siege.champion.ability.text }}
+                        </p>
                         <p class="mt-1 text-slate-400">Pick another tile to move there, free, between waves.</p>
                     </template>
                     <template v-else-if="tile && tile.buildable">

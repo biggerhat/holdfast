@@ -16,6 +16,8 @@ export interface SiegeChampion {
     every: number;
     perk: string | null;
     text: string;
+    /** what it can do once in a while, armed before a wave and going off when enough enemies are close */
+    ability: { name: string; kind: string; radius: number; min: number; cooldown: number; text: string };
 }
 
 export interface SiegeEnemy {
@@ -56,6 +58,8 @@ export interface SiegeWave {
     heals?: [number, number, number][];
     /** the barricades that were lost in this wave */
     wrecked?: string[];
+    /** [tick, name, radius] when the Champion's ability went off */
+    ability?: [number, string, number] | null;
 }
 
 export interface SiegeState {
@@ -71,6 +75,9 @@ export interface SiegeState {
     kills: number;
     champion: SiegeChampion;
     champion_hex: string | null;
+    armed: boolean;
+    /** waves the ability still rests; 0 when ready */
+    ability_cd: number;
     structures: { hex: string; kind: StructureKind; level: number; refund: number }[];
     /** the barricades, each on the edge between two tiles (`a|b`, the smaller key first) */
     barricades: { edge: string; refund: number }[];
