@@ -90,6 +90,11 @@ export interface SiegeState {
     gold: number;
     kills: number;
     champion: SiegeChampion;
+    /** the only kinds that may be built (a weekly twist), or null for all */
+    allowed: string[] | null;
+    /** the weekly siege's twist, if this is one */
+    twist: { week: string; name: string; text: string } | null;
+    daily: string | null;
     champion_hex: string | null;
     champion_target: string;
     /** what a shooter can be set to aim at first, in the order to list them */

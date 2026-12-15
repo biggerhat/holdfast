@@ -464,5 +464,53 @@
         "strongest",
         "weakest",
         "flyers"
-    ]
+    ],
+    "challenges": {
+        "towers-only": {
+            "name": "Towers only",
+            "text": "Nothing but plain Towers: no specialists, Posts, Depots or Mines. Make every one count.",
+            "rules": {
+                "allowed_kinds": [
+                    "tower",
+                    "barricade"
+                ]
+            }
+        },
+        "no-walls": {
+            "name": "Open ground",
+            "text": "No barricades at all: they have to be stopped, not steered.",
+            "rules": {
+                "max_barricades": 0
+            }
+        },
+        "lean-times": {
+            "name": "Lean times",
+            "text": "Half the starting gold, so the first waves are held on a shoestring.",
+            "rules": {
+                "gold": 15
+            }
+        },
+        "thin-core": {
+            "name": "Thin core",
+            "text": "Only 8 lives. Nothing can be let through.",
+            "rules": {
+                "lives": 8
+            }
+        },
+        "bare-hands": {
+            "name": "Bare hands",
+            "text": "No Depots, no Mines and no boons: only what the kills pay for.",
+            "rules": {
+                "allowed_kinds": [
+                    "tower",
+                    "frost",
+                    "mortar",
+                    "arc",
+                    "post",
+                    "barricade"
+                ],
+                "boon_every": 0
+            }
+        }
+    }
 }

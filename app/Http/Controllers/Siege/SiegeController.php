@@ -6,6 +6,7 @@ use App\Game\Engine\RuleViolation;
 use App\Game\Siege\Daily;
 use App\Game\Siege\SiegeEngine;
 use App\Game\Siege\SiegeRules;
+use App\Game\Siege\Weekly;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Siege\SiegeActionRequest;
 use App\Models\Game;
@@ -43,6 +44,7 @@ class SiegeController extends Controller
             'best' => $best('standard'),
             'best_endless' => $best('endless'),
             'daily' => $this->daily($request),
+            'weekly' => $this->weekly($request),
         ]);
     }
 
@@ -61,7 +63,45 @@ class SiegeController extends Controller
         return [
             'date' => $date, 'champion' => $this->views->championName(Daily::champion($date)), 'board' => $board,
             'mine' => $mine === null ? null : ['uuid' => $mine->uuid, 'finished' => $mine->status === Game::FINISHED, 'held' => (int) $mine->score],
+            'streak' => $request->user() === null ? 0 : Game::dailyStreak($request->user()->id),
         ];
+    }
+
+    /** This week's siege: its twist, the player's tries and the week's best. */
+    private function weekly(Request $request): array
+    {
+        $week = Weekly::week();
+        $from = now('UTC')->startOfWeek();
+        $best = Game::query()->where('game_type', Game::TYPE_SIEGE)->where('mode', 'weekly')->where('status', Game::FINISHED)->whereNotNull('score')
+            ->where('created_at', '>=', $from)->where('created_at', '<', $from->copy()->addWeek())->whereHas('seats', fn ($q) => $q->whereNotNull('user_id'))->with('seats.user')->get()
+            ->filter(fn (Game $g) => ($g->state['weekly'] ?? null) === $week)
+            ->groupBy(fn (Game $g) => $g->seats->first()?->user_id)
+            ->map(fn ($tries) => $tries->sortBy([['score', 'desc'], ['state.kills', 'desc']])->first())
+            ->map(fn (Game $g) => ['name' => $g->seats->first()->user->name ?? '', 'champion' => $this->views->championName((string) $g->seats->first()?->champion), 'held' => (int) $g->score, 'kills' => (int) ($g->state['kills'] ?? 0), 'won' => $g->winner_seat === 1])
+            ->sortBy([['held', 'desc'], ['kills', 'desc']])->values()->take(10)->all();
+        $tries = $request->user() === null ? collect() : Game::weeklySiegesOf($request->user()->id, $week);
+        $challenge = Weekly::challenge($week);
+
+        return [
+            'week' => $week, 'name' => $challenge['name'], 'text' => $challenge['text'], 'board' => $best, 'tries_left' => max(0, Weekly::TRIES - $tries->count()),
+            'tries' => $tries->map(fn (Game $g) => ['uuid' => $g->uuid, 'finished' => $g->status === Game::FINISHED, 'held' => (int) $g->score])->all(),
+        ];
+    }
+
+    /** Begin a try at this week's siege (a few a week, signed in), with the Champion the player picks. */
+    public function startWeekly(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_if($user === null, 403, 'Sign in to play the weekly siege.');
+        $chosen = $request->validate(['champion' => ['required', Rule::in(SiegeRules::default()->championIds())]]);
+        $week = Weekly::week();
+        if (Game::weeklySiegesOf($user->id, $week)->count() >= Weekly::TRIES) {
+            return back()->withErrors(['weekly' => 'You have used this week\'s tries.']);
+        }
+        [$game, $seat] = $this->games->startSiege($user->name, $user, $chosen['champion'], weekly: $week);
+        $this->seats->remember($game, $seat);
+
+        return redirect()->route('siege.show', $game);
     }
 
     /** Begin today's siege, or go back to the one already begun: one try a day, for signed-in players. */

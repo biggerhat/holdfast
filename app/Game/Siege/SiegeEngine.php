@@ -55,6 +55,9 @@ final class SiegeEngine implements GameEngine
     /** The day (`Y-m-d`, UTC) of the daily siege this is, or null for an ordinary one (`Daily`). */
     public ?string $daily = null;
 
+    /** The week (`o-\WW`, UTC) of the weekly siege this is, or null (`Weekly`): played by that week's rules. */
+    public ?string $weekly = null;
+
     /** @var array<string, string> who each shooter aims at (`siege.json` `targeting`), by its tile; `champion` for the Champion; a missing one is the default, `first` */
     public array $targets = [];
 
@@ -114,13 +117,13 @@ final class SiegeEngine implements GameEngine
         return $this->lives > 0 ? $this->wave : max(0, $this->wave - 1);
     }
 
-    /** @return array{lanes: list<int>, enemies: list<array<string, mixed>>} */
+    /** @return array{lanes: list<int>, mutator: ?string, enemies: list<array<string, mixed>>} */
     public function nextWave(): array
     {
         return (new Waves($this->units, $this->rules))->wave($this->seed, $this->wave + 1);
     }
 
-    /** @return ?array{lanes: list<int>, enemies: list<array<string, mixed>>} the wave after the next, for a look ahead; null when the next is the last */
+    /** @return ?array{lanes: list<int>, mutator: ?string, enemies: list<array<string, mixed>>} the wave after the next, for a look ahead; null when the next is the last */
     public function waveAfter(): ?array
     {
         return $this->wave + 2 > $this->rules->waves() ? null : (new Waves($this->units, $this->rules))->wave($this->seed, $this->wave + 2);
@@ -196,6 +199,9 @@ final class SiegeEngine implements GameEngine
         $max = (int) ($this->rules->structure($kind)['max'] ?? 0);
         if ($max > 0 && count(array_filter($this->structures, fn (array $s) => $s['kind'] === $kind)) >= $max) {
             throw new RuleViolation("Only {$max} may stand.");
+        }
+        if (isset($this->rules->d['allowed_kinds']) && ! in_array($kind, $this->rules->d['allowed_kinds'], true)) {
+            throw new RuleViolation('This week\'s siege does not allow that.');
         }
         $this->assertFree($hex);
         $cost = (int) $this->rules->level($kind, 1)['cost'];
@@ -561,14 +567,14 @@ final class SiegeEngine implements GameEngine
     {
         return [
             'seed' => $this->seed, 'champion' => $this->champion, 'wave' => $this->wave, 'lives' => $this->lives, 'gold' => $this->gold,
-            'endless' => $this->endless, 'armed' => $this->armed, 'ability_cd' => $this->abilityCd, 'boons' => $this->boons, 'offer' => $this->offer, 'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->championHex, 'last' => $this->last, 'daily' => $this->daily, 'targets' => $this->targets, 'credit' => $this->credit, 'history' => $this->history,
+            'endless' => $this->endless, 'armed' => $this->armed, 'ability_cd' => $this->abilityCd, 'boons' => $this->boons, 'offer' => $this->offer, 'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->championHex, 'last' => $this->last, 'daily' => $this->daily, 'weekly' => $this->weekly, 'targets' => $this->targets, 'credit' => $this->credit, 'history' => $this->history,
         ];
     }
 
     /** @param  array<string, mixed>  $d */
     public static function fromArray(array $d, UnitRegistry $units, ?SiegeRules $rules = null): self
     {
-        $e = new self((int) $d['seed'], (string) $d['champion'], $units, $rules ?? SiegeRules::default(), (bool) ($d['endless'] ?? false));
+        $e = new self((int) $d['seed'], (string) $d['champion'], $units, $rules ?? (isset($d['weekly']) ? Weekly::rules((string) $d['weekly']) : SiegeRules::default()), (bool) ($d['endless'] ?? false));
         $e->boons = $d['boons'] ?? [];
         $e->offer = $d['offer'] ?? null;
         $e->wave = (int) ($d['wave'] ?? 0);
@@ -579,6 +585,7 @@ final class SiegeEngine implements GameEngine
         $e->reaped = (int) ($d['reaped'] ?? 0);
         $e->kills = (int) ($d['kills'] ?? 0);
         $e->daily = $d['daily'] ?? null;
+        $e->weekly = $d['weekly'] ?? null;
         $e->targets = $d['targets'] ?? [];
         $e->credit = $d['credit'] ?? [];
         $e->history = $d['history'] ?? [];

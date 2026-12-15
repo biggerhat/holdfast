@@ -20,6 +20,15 @@ defineProps<{
         champion: string;
         board: { name: string; held: number; kills: number; won: boolean }[];
         mine: { uuid: string; finished: boolean; held: number } | null;
+        streak: number;
+    };
+    weekly: {
+        week: string;
+        name: string;
+        text: string;
+        tries_left: number;
+        tries: { uuid: string; finished: boolean; held: number }[];
+        board: { name: string; champion: string; held: number; kills: number; won: boolean }[];
     };
 }>();
 
@@ -27,6 +36,10 @@ const signedIn = computed(() => !!usePage<SharedData>().props.auth?.user);
 const chosen = ref('warden');
 const busy = ref(false);
 const endless = ref(false);
+const playWeekly = () => {
+    busy.value = true;
+    router.post(route('siege.weekly'), { champion: chosen.value }, { onFinish: () => (busy.value = false) });
+};
 const playDaily = () => {
     busy.value = true;
     router.post(route('siege.daily'), {}, { onFinish: () => (busy.value = false) });
@@ -120,6 +133,9 @@ const start = () => {
                     </button>
                     <p v-else class="text-sm text-slate-300">Sign in to play the daily siege.</p>
                 </div>
+                <p v-if="daily.streak" class="mt-2 text-sm text-amber-200" data-testid="siege-streak">
+                    {{ daily.streak }} day{{ daily.streak === 1 ? '' : 's' }} in a row
+                </p>
                 <ol class="mt-3 space-y-1 text-sm" data-testid="siege-daily-board">
                     <li v-for="(b, i) in daily.board" :key="i" class="flex justify-between gap-2">
                         <span class="truncate">{{ i + 1 }}. {{ b.name }}</span>
@@ -127,6 +143,48 @@ const start = () => {
                     </li>
                 </ol>
                 <p v-if="!daily.board.length" class="mt-2 text-sm text-slate-400">Nobody has finished today's siege yet.</p>
+            </section>
+
+            <section
+                class="mt-6 rounded-sm border border-fuchsia-400/40 bg-fuchsia-400/5 p-4"
+                data-testid="siege-weekly"
+                aria-label="The weekly siege"
+            >
+                <h2 class="text-lg font-semibold uppercase tracking-wide">The weekly siege · {{ weekly.week }}: {{ weekly.name }}</h2>
+                <p class="mt-1 text-sm text-slate-300">
+                    {{ weekly.text }} The same waves for everyone all week, with the Champion you picked above. {{ weekly.tries_left }} of 3 tries
+                    left.
+                </p>
+                <div class="mt-3 flex flex-wrap items-center gap-3">
+                    <button
+                        v-if="signedIn && weekly.tries_left > 0"
+                        type="button"
+                        class="min-h-11 rounded-sm border border-fuchsia-400 bg-fuchsia-400/15 px-4 py-2 font-semibold uppercase tracking-wide text-fuchsia-100 hover:bg-fuchsia-400/25 disabled:opacity-50"
+                        :disabled="busy"
+                        data-testid="siege-weekly-begin"
+                        @click="playWeekly"
+                    >
+                        Try this week's siege
+                    </button>
+                    <p v-else-if="!signedIn" class="text-sm text-slate-300">Sign in to play the weekly siege.</p>
+                    <Link
+                        v-for="(t, i) in weekly.tries"
+                        :key="t.uuid"
+                        :href="route('siege.show', t.uuid)"
+                        class="text-sm text-fuchsia-200 hover:underline"
+                    >
+                        Try {{ i + 1 }}: {{ t.finished ? `held ${t.held}` : 'still going' }}
+                    </Link>
+                </div>
+                <ol class="mt-3 space-y-1 text-sm" data-testid="siege-weekly-board">
+                    <li v-for="(b, i) in weekly.board" :key="i" class="flex justify-between gap-2">
+                        <span class="truncate"
+                            >{{ i + 1 }}. {{ b.name }} <span class="text-slate-400">({{ b.champion }})</span></span
+                        >
+                        <span class="text-fuchsia-200">{{ b.held }} waves, {{ b.kills }} slain</span>
+                    </li>
+                </ol>
+                <p v-if="!weekly.board.length" class="mt-2 text-sm text-slate-400">Nobody has finished this week's siege yet.</p>
             </section>
 
             <div class="mt-12 grid gap-8 lg:grid-cols-3">

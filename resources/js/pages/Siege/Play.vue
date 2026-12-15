@@ -61,7 +61,8 @@ const send = (action: Record<string, string | null>, after?: () => void) => {
 const tile = computed(() => props.siege.board.tiles.find((t) => t.hex === selected.value) ?? null);
 const structure = computed(() => props.siege.structures.find((s) => s.hex === selected.value) ?? null);
 const isChampion = computed(() => selected.value !== null && props.siege.champion_hex === selected.value);
-const KINDS: StructureKind[] = ['tower', 'post', 'frost', 'mortar', 'arc', 'depot', 'mine'];
+const ALL_KINDS: StructureKind[] = ['tower', 'post', 'frost', 'mortar', 'arc', 'depot', 'mine'];
+const KINDS = computed(() => ALL_KINDS.filter((k) => !props.siege.allowed || props.siege.allowed.includes(k)));
 const cost = (kind: StructureKind, level = 1) => props.siege.catalogue[kind].levels[level - 1]?.cost ?? 0;
 const PERK_TEXT: Record<string, string> = {
     slow: 'Slows what it hits to half speed for two seconds.',
@@ -244,6 +245,13 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         class="ml-auto"
                     />
                 </div>
+                <p
+                    v-if="siege.twist"
+                    class="mb-2 rounded-sm border border-fuchsia-500/60 bg-fuchsia-500/10 px-3 py-2 text-sm text-fuchsia-100"
+                    data-testid="siege-twist"
+                >
+                    <span class="font-semibold">This week: {{ siege.twist.name }}.</span> {{ siege.twist.text }}
+                </p>
                 <section
                     v-if="showGuide"
                     class="mb-2 rounded-sm border border-amber-400/50 bg-amber-400/10 p-3 text-sm text-slate-100"
@@ -489,9 +497,9 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                             @click="send({ type: 'build_wall', hex: edge[0], to: edge[1] }, () => (edge = null))"
                         >
                             Build here · {{ wallCost }} gold
-                            <span v-if="wallsFull" class="block text-xs text-slate-300"
-                                >Sell one first: only {{ siege.max_barricades }} may stand.</span
-                            >
+                            <span v-if="wallsFull" class="block text-xs text-slate-300">{{
+                                siege.max_barricades ? `Sell one first: only ${siege.max_barricades} may stand.` : 'No barricades this week.'
+                            }}</span>
                         </button>
                     </template>
                     <template v-else-if="!selected">

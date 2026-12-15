@@ -6,6 +6,7 @@ use App\Game\Cards\CardRegistry;
 use App\Game\Siege\SiegeEngine;
 use App\Game\Siege\SiegeMap;
 use App\Game\Siege\SiegeRules;
+use App\Game\Siege\Weekly;
 use App\Models\Game;
 use Illuminate\Support\Collection;
 
@@ -29,6 +30,9 @@ final class SiegeView
             'wave' => $e->wave,
             'waves' => $rules->waves(),
             'endless' => $e->endless,
+            'allowed' => $rules->d['allowed_kinds'] ?? null,
+            'twist' => $e->weekly === null ? null : ['week' => $e->weekly, 'name' => Weekly::challenge($e->weekly)['name'], 'text' => Weekly::challenge($e->weekly)['text']],
+            'daily' => $e->daily,
             'boons' => array_map(fn (string $id) => ['id' => $id, 'name' => $rules->d['boons'][$id]['name'], 'text' => $rules->d['boons'][$id]['text']], $e->boons),
             'offer' => $e->offer === null ? null : array_map(fn (string $id) => ['id' => $id, 'name' => $rules->d['boons'][$id]['name'], 'text' => $rules->d['boons'][$id]['text']], $e->offer),
             'skip_gold' => (int) ($rules->d['boon_skip_gold'] ?? 0),
@@ -91,7 +95,7 @@ final class SiegeView
 
         return [
             'uuid' => $game->uuid,
-            'who' => $game->seats->first()?->user?->name ?? 'A defender',
+            'who' => $game->seats->first()?->user->name ?? 'A defender',
             'champion' => $this->championName($e->champion),
             'won' => $e->winnerSeat() === 1,
             'held' => $e->held(),
