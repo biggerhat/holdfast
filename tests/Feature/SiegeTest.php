@@ -2,6 +2,7 @@
 
 use App\Game\Engine\RuleViolation;
 use App\Game\Gauntlet\UnitRegistry;
+use App\Game\Hex\Hex;
 use App\Game\Siege\SiegeBot;
 use App\Game\Siege\SiegeEngine;
 use App\Game\Siege\SiegeRules;
@@ -36,20 +37,59 @@ it('refuses the core, the corners, a taken tile, an empty purse and an unknown s
     expect(fn () => $e->act(1, ['type' => 'build', 'kind' => 'tower', 'hex' => '3,-1']))->toThrow(RuleViolation::class, 'costs 8');
 });
 
-it('never lets the way to the core be closed, by a structure or the Champion', function () {
+it('never lets the way to the core be closed, by a barricade, a structure or the Champion', function () {
     $e = siege();
-    $ring = ['1,0', '0,1', '-1,1', '-1,0', '0,-1'];
-    foreach ($ring as $hex) {
-        $e->act(1, ['type' => 'build', 'kind' => 'barricade', 'hex' => $hex]);
+    $e->gold = 100;
+    foreach (['1,0', '0,1', '-1,1', '-1,0'] as $hex) {
+        $e->act(1, ['type' => 'build_wall', 'hex' => '0,0', 'to' => $hex]);
     }
+    $e->act(1, ['type' => 'build_wall', 'hex' => '0,0', 'to' => '0,-1']);
     $gold = $e->gold;
-    expect(fn () => $e->act(1, ['type' => 'build', 'kind' => 'barricade', 'hex' => '1,-1']))->toThrow(RuleViolation::class, 'close the last way')
-        ->and($e->gold)->toBe($gold)->and($e->structures)->not->toHaveKey('1,-1')
-        ->and(fn () => $e->act(1, ['type' => 'place', 'hex' => '1,-1']))->toThrow(RuleViolation::class, 'close the last way')
-        ->and($e->championHex)->toBeNull();
-    // a Mine does not block
-    $e->act(1, ['type' => 'build', 'kind' => 'mine', 'hex' => '1,-1']);
+    expect(fn () => $e->act(1, ['type' => 'build_wall', 'hex' => '0,0', 'to' => '1,-1']))->toThrow(RuleViolation::class, 'close the last way')
+        ->and($e->gold)->toBe($gold)->and($e->barricades)->toHaveCount(5)
+        ->and(fn () => $e->act(1, ['type' => 'place', 'hex' => '1,-1']))->toThrow(RuleViolation::class, 'close the last way')->and($e->championHex)->toBeNull();
+    // a Mine never blocks
+    $e->act(1, ['type' => 'build', 'kind' => 'mine', 'hex' => '2,-1']);
     expect($e->pathsOpen())->toBeTrue();
+});
+
+it('keeps barricades on the edges between tiles, few at a time, and sells them for half', function () {
+    $e = siege();
+    $e->gold = 200;
+    $price = (int) $e->rules()->level('barricade', 1)['cost'];
+    expect(fn () => $e->act(1, ['type' => 'build', 'kind' => 'barricade', 'hex' => '2,0']))->toThrow(RuleViolation::class, 'edge')
+        ->and(fn () => $e->act(1, ['type' => 'build_wall', 'hex' => '2,0', 'to' => '4,0']))->toThrow(RuleViolation::class, 'neighbouring');
+    $e->act(1, ['type' => 'build_wall', 'hex' => '2,0', 'to' => '3,0']);
+    expect($e->gold)->toBe(200 - $price)->and(fn () => $e->act(1, ['type' => 'build_wall', 'hex' => '3,0', 'to' => '2,0']))->toThrow(RuleViolation::class, 'already')
+        ->and($e->structures)->toBe([]);   // it takes no tile
+    $e->act(1, ['type' => 'build', 'kind' => 'tower', 'hex' => '2,0']);   // the tile beside it is still free
+    $e->act(1, ['type' => 'sell_wall', 'hex' => '3,0', 'to' => '2,0']);
+    expect($e->barricades)->toBe([])->and($e->gold)->toBe(200 - $price - 8 + intdiv($price, 2));
+    $max = $e->maxBarricades();
+    $e->gold = 500;
+    $built = 0;
+    foreach ($e->map()->board->grid->cells() as $hex) {
+        foreach ($hex->neighbors() as $n) {
+            if ($built < $max && $e->map()->board->grid->contains($n) && ! $e->map()->board->hasWall($hex, $n) && $hex->distanceTo(new Hex(0, 0)) > 3) {
+                try {
+                    $e->act(1, ['type' => 'build_wall', 'hex' => $hex->key(), 'to' => $n->key()]);
+                    $built++;
+                } catch (RuleViolation) {
+                }
+            }
+        }
+    }
+    expect($e->barricades)->toHaveCount($max)
+        ->and(fn () => $e->act(1, ['type' => 'build_wall', 'hex' => '0,0', 'to' => '1,0']))->toThrow(RuleViolation::class, 'only keep');
+});
+
+it('loads a siege saved with a barricade on a tile by giving its gold back', function () {
+    $e = siege();
+    $d = $e->toArray();
+    $d['structures'] = ['2,0' => ['kind' => 'barricade', 'level' => 1, 'spent' => 2]];
+    unset($d['barricades']);
+    $back = SiegeEngine::fromArray($d, UnitRegistry::default());
+    expect($back->structures)->toBe([])->and($back->barricades)->toBe([])->and($back->gold)->toBe($e->gold + 2);
 });
 
 it('lets an undefended wave through, costing lives, and plays the wave it showed', function () {

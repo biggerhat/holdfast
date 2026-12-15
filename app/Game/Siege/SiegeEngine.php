@@ -2,6 +2,7 @@
 
 namespace App\Game\Siege;
 
+use App\Game\Board\Board;
 use App\Game\Contracts\GameEngine;
 use App\Game\Engine\Event;
 use App\Game\Engine\RuleViolation;
@@ -17,6 +18,9 @@ final class SiegeEngine implements GameEngine
 {
     /** @var array<string, array{kind: string, level: int, spent: int}> tile => structure */
     public array $structures = [];
+
+    /** @var array<string, array{spent: int}> edge key (`Board::edgeKey`) => the barricade standing on it */
+    public array $barricades = [];
 
     public ?string $championHex = null;
 
@@ -101,6 +105,8 @@ final class SiegeEngine implements GameEngine
 
         return match ($action['type'] ?? null) {
             'build' => $this->build((string) ($action['kind'] ?? ''), $this->hex($action)),
+            'build_wall' => $this->buildWall($this->hex($action), $this->hex($action, 'to')),
+            'sell_wall' => $this->sellWall($this->hex($action), $this->hex($action, 'to')),
             'upgrade' => $this->upgrade($this->hex($action)),
             'sell' => $this->sell($this->hex($action)),
             'place' => $this->place($this->hex($action)),
@@ -129,10 +135,10 @@ final class SiegeEngine implements GameEngine
     }
 
     /** @param  array<string, mixed>  $action */
-    private function hex(array $action): Hex
+    private function hex(array $action, string $field = 'hex'): Hex
     {
         try {
-            return Hex::fromKey((string) ($action['hex'] ?? ''));
+            return Hex::fromKey((string) ($action[$field] ?? ''));
         } catch (\InvalidArgumentException) {
             throw new RuleViolation('Pick a tile.');
         }
@@ -143,6 +149,9 @@ final class SiegeEngine implements GameEngine
     {
         if (! isset($this->rules->d['structures'][$kind])) {
             throw new RuleViolation('Nothing like that can be built.');
+        }
+        if ($kind === 'barricade') {
+            throw new RuleViolation('A barricade stands on the edge between two tiles.');
         }
         $this->assertFree($hex);
         $cost = (int) $this->rules->level($kind, 1)['cost'];
@@ -155,6 +164,49 @@ final class SiegeEngine implements GameEngine
         }
 
         return [new Event('built', ['kind' => $kind, 'hex' => $hex->key()])];
+    }
+
+    /** @return list<Event> a Barricade on the edge between two neighbouring tiles (it does not take a tile) */
+    private function buildWall(Hex $a, Hex $b): array
+    {
+        $edge = Board::edgeKey($a, $b);
+        if ($a->distanceTo($b) !== 1 || ! $this->map->board->grid->contains($a) || ! $this->map->board->grid->contains($b)) {
+            throw new RuleViolation('A barricade stands between two neighbouring tiles.');
+        }
+        if ($this->map->board->hasWall($a, $b) || isset($this->barricades[$edge])) {
+            throw new RuleViolation('There is a wall there already.');
+        }
+        if (count($this->barricades) >= $this->maxBarricades()) {
+            throw new RuleViolation("You can only keep {$this->maxBarricades()} barricades standing.");
+        }
+        $cost = (int) $this->rules->level('barricade', 1)['cost'];
+        $this->pay($cost);
+        $this->barricades[$edge] = ['spent' => $cost];
+        if (! $this->pathsOpen()) {
+            unset($this->barricades[$edge]);
+            $this->gold += $cost;
+            throw new RuleViolation('That would close the last way to the core.');
+        }
+
+        return [new Event('built', ['kind' => 'barricade', 'hex' => $a->key(), 'to' => $b->key()])];
+    }
+
+    /** @return list<Event> */
+    private function sellWall(Hex $a, Hex $b): array
+    {
+        $edge = Board::edgeKey($a, $b);
+        $s = $this->barricades[$edge] ?? throw new RuleViolation('There is no barricade there.');
+        unset($this->barricades[$edge]);
+        $refund = intdiv($s['spent'], 2);
+        $this->gold += $refund;
+
+        return [new Event('sold', ['kind' => 'barricade', 'hex' => $a->key(), 'to' => $b->key(), 'gold' => $refund])];
+    }
+
+    /** How many barricades may stand at once. */
+    public function maxBarricades(): int
+    {
+        return (int) ($this->rules->d['max_barricades'] ?? 8);
     }
 
     /** @return list<Event> */
@@ -217,7 +269,11 @@ final class SiegeEngine implements GameEngine
             }
         }
         $before = ['lives' => $this->lives, 'gold' => $this->gold];
-        $r = WaveSim::run($this->map, $this->blocked(), $this->defenders(), $mines, $wave['enemies'], (int) $this->rules->d['spawn_every'], $this->reaped);
+        $r = WaveSim::run($this->map, $this->blocked(), $this->defenders(), $mines, $wave['enemies'], (int) $this->rules->d['spawn_every'], $this->reaped, $this->edges(), $this->rules->d);
+        // what the siege units broke down stays broken: it has to be built again
+        foreach ($r['wrecked'] as $key) {
+            unset($this->barricades[$key]);
+        }
         $income = 0;
         foreach ($this->structures as $s) {
             if ($s['kind'] === 'depot') {
@@ -235,6 +291,12 @@ final class SiegeEngine implements GameEngine
         $this->last = [...$r, 'wave' => $n, 'before' => $before, 'earned' => $earned, 'income' => $held ? $income : 0, 'life_back' => $lifeBack, 'lanes' => $wave['lanes']];
 
         return [new Event('wave', ['wave' => $n, 'kills' => $r['kills'], 'leaked' => $r['leaked'], 'lives' => $this->lives, 'gold' => $this->gold])];
+    }
+
+    /** The barricades as a set of edge keys. @return array<string, true> */
+    public function edges(): array
+    {
+        return array_map(fn () => true, $this->barricades);
     }
 
     /** The tiles nobody walks on: every structure but a Mine, and the Champion. @return array<string, true> */
@@ -274,7 +336,7 @@ final class SiegeEngine implements GameEngine
     /** Can every corner still reach the core? */
     public function pathsOpen(): bool
     {
-        $dist = $this->map->distances($this->blocked());
+        $dist = $this->map->distances($this->blocked(), $this->edges());
         foreach ($this->map->spawns() as $s) {
             if (! isset($dist[$s->key()])) {
                 return false;
@@ -291,12 +353,13 @@ final class SiegeEngine implements GameEngine
      */
     public function paths(): array
     {
-        $dist = $this->map->distances($this->blocked());
+        $dist = $this->map->distances($this->blocked(), $this->edges());
+        $edges = $this->edges();
         $out = [];
         foreach ($this->map->spawns() as $lane => $at) {
             $path = [$at->key()];
             for ($i = 0; $i < 200 && ! $at->equals(SiegeMap::core()); $i++) {
-                $at = $this->map->next($at, $dist);
+                $at = $this->map->next($at, $dist, $edges);
                 if ($at === null) {
                     break;
                 }
@@ -330,7 +393,7 @@ final class SiegeEngine implements GameEngine
     {
         return [
             'seed' => $this->seed, 'champion' => $this->champion, 'wave' => $this->wave, 'lives' => $this->lives, 'gold' => $this->gold,
-            'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'champion_hex' => $this->championHex, 'last' => $this->last,
+            'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->championHex, 'last' => $this->last,
         ];
     }
 
@@ -343,7 +406,16 @@ final class SiegeEngine implements GameEngine
         $e->gold = (int) ($d['gold'] ?? $e->gold);
         $e->reaped = (int) ($d['reaped'] ?? 0);
         $e->kills = (int) ($d['kills'] ?? 0);
-        $e->structures = $d['structures'] ?? [];
+        // saved before barricades stood on edges: a barricade on a tile is given back as its full price
+        foreach ($d['structures'] ?? [] as $key => $s) {
+            if ($s['kind'] === 'barricade') {
+                $e->gold += (int) $s['spent'];
+
+                continue;
+            }
+            $e->structures[$key] = $s;
+        }
+        $e->barricades = $d['barricades'] ?? [];
         $e->championHex = $d['champion_hex'] ?? null;
         $e->last = $d['last'] ?? null;
 

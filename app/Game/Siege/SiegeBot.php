@@ -52,6 +52,9 @@ final class SiegeBot implements BotDriver
         if ($this->level === 'none') {
             return;
         }
+        if ($this->level === 'maze') {
+            $this->maze($e);
+        }
         $depots = count(array_filter($e->structures, fn (array $s) => $s['kind'] === 'depot'));
         if ($e->wave >= 1 && $e->wave <= 6 && $depots < 2 && $e->gold >= 20) {
             $this->try($e, ['type' => 'build', 'kind' => 'depot', 'hex' => $this->quiet($e, $paths)]);
@@ -74,6 +77,19 @@ final class SiegeBot implements BotDriver
                 $this->try($e, ['type' => 'upgrade', 'hex' => (string) $low]);
             } else {
                 break;
+            }
+        }
+    }
+
+    /**
+     * The exploit, for measuring it: every tile around the Reactor Core walled with a barricade but one, so the whole enemy
+     * walks through a single hole, with the Towers piled on it. Run again each wave to put back what was broken down.
+     */
+    private function maze(SiegeEngine $e): void
+    {
+        foreach (SiegeMap::core()->neighbors() as $i => $n) {
+            if ($i > 0) {
+                $this->try($e, ['type' => 'build_wall', 'hex' => SiegeMap::core()->key(), 'to' => $n->key()]);
             }
         }
     }
