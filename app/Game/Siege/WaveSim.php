@@ -2,6 +2,7 @@
 
 namespace App\Game\Siege;
 
+use App\Game\Board\Board;
 use App\Game\Board\Terrain;
 use App\Game\Hex\Hex;
 
@@ -21,7 +22,7 @@ final class WaveSim
      * @param  list<array{hex: string, damage: int, range: int, every: int, perk: ?string, champion: bool}>  $defenders
      * @param  array<string, int>  $mines  tile => damage
      * @param  list<array{id: int, unit: string, name: string, tier: int, hp: int, armor: int, move: int, lane: int, boss: bool, bounty: int, kind?: string, perk?: ?string}>  $enemies
-     * @param  array<string, true>  $barricades  the tiles in `$blocked` that are barricades: what a siege unit can break down
+     * @param  array<string, true>  $barricades  the barricades, as edge keys (`Board::edgeKey`): what a siege unit can break down
      * @param  array{break_ticks?: int, heal_every?: int, heal_pct?: int, rally_pct?: int}  $tuning
      * @return array{leaked: int, lives_lost: int, bounty: int, kills: int, reaped: int, ticks: int, enemies: list<array<string, mixed>>, shots: list<array{0: int, 1: string, 2: int, 3: int}>, mines: list<array{0: int, 1: string, 2: int}>, broken: list<array{0: int, 1: string, 2: int}>, heals: list<array{0: int, 1: int, 2: int}>, wrecked: list<string>}
      */
@@ -36,11 +37,11 @@ final class WaveSim
         $standing = $barricades;
         $broken = [];
         $heals = [];
-        $dists = function () use ($map, &$blocked, &$standing): array {
+        $dists = function () use ($map, $blocked, &$standing): array {
             return [
-                'walk' => $map->distances($blocked),
+                'walk' => $map->distances($blocked, $standing),
                 'fly' => $map->distances([]),
-                'break' => $map->distances(array_diff_key($blocked, $standing)),
+                'break' => $map->distances($blocked),
             ];
         };
         $paths = $dists();
@@ -73,13 +74,14 @@ final class WaveSim
                     continue;
                 }
                 $kind = $s['e']['kind'] ?? 'walk';
-                $next = $map->next($s['hex'], $paths[$kind]);
+                $next = $map->next($s['hex'], $paths[$kind], $kind === 'walk' ? $standing : []);
                 if ($next === null) {
                     $s['ready'] = $t + $s['e']['move'];
 
                     continue;
                 }
-                if ($kind === 'break' && isset($standing[$next->key()])) {
+                $edge = Board::edgeKey($s['hex'], $next);
+                if ($kind === 'break' && isset($standing[$edge])) {
                     // a barricade in the way: hammer at it, then it is gone for everyone (and the way is shorter)
                     $s['smash'] ??= $t + $breakTicks;
                     if ($t < $s['smash']) {
@@ -87,8 +89,8 @@ final class WaveSim
 
                         continue;
                     }
-                    unset($standing[$next->key()], $blocked[$next->key()]);
-                    $broken[] = [$t, $next->key(), $id];
+                    unset($standing[$edge]);
+                    $broken[] = [$t, $edge, $id];
                     $paths = $dists();
                     $dist = $paths['walk'];
                     $s['smash'] = null;

@@ -34,7 +34,7 @@
         },
         "barricade": {
             "name": "Barricade",
-            "text": "Blocks its tile, so the enemy walks around it. The way to the core must stay open. Fliers go over it and siege units break it down.",
+            "text": "Stands on the edge between two tiles, like a wall: the enemy walks round it, and the way to the core must stay open. Only a few can stand at once. Fliers go over it and siege units break it down.",
             "levels": [
                 {
                     "cost": 3
@@ -161,5 +161,6 @@
             }
         }
     },
-    "special_enemies": true
+    "special_enemies": true,
+    "max_barricades": 6
 }

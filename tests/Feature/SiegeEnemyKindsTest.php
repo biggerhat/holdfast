@@ -1,5 +1,6 @@
 <?php
 
+use App\Game\Board\Board;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Hex\Hex;
 use App\Game\Siege\SiegeEngine;
@@ -8,13 +9,13 @@ use App\Game\Siege\SiegeRules;
 use App\Game\Siege\Waves;
 use App\Game\Siege\WaveSim;
 
-/** @return array<string, true> every tile touching the core but one: the "one hole" a maze player leaves */
+/** @return array<string, true> a barricade on every edge round the core but one: the "one hole" a maze player leaves */
 function siegeRingButOne(string $open): array
 {
     $ring = [];
     foreach (SiegeMap::core()->neighbors() as $n) {
         if ($n->key() !== $open) {
-            $ring[$n->key()] = true;
+            $ring[Board::edgeKey(SiegeMap::core(), $n)] = true;
         }
     }
 
@@ -26,51 +27,49 @@ function siegeEnemy(int $id, string $kind = 'walk', ?string $perk = null, int $l
     return ['id' => $id, 'unit' => 'x', 'name' => 'x', 'tier' => 1, 'hp' => $hp, 'armor' => 0, 'move' => 4, 'lane' => $lane, 'boss' => false, 'bounty' => 1, 'kind' => $kind, 'perk' => $perk];
 }
 
-/** The tiles an enemy of this kind stepped on in a lone run through the ring, and what the wave reported. */
-function siegeRunThrough(string $kind, array $blocked, array $barricades = []): array
+/** The barricade edges an enemy's walk crossed. */
+function siegeCrossed(array $enemy, array $ring): array
 {
-    $map = new SiegeMap(6);
-    $r = WaveSim::run($map, $blocked, [], [], [siegeEnemy(0, $kind)], 12, 0, $barricades);
+    $steps = array_map(fn (array $s) => Hex::fromKey($s[1]), $enemy['steps']);
+    $out = [];
+    for ($i = 1; $i < count($steps); $i++) {
+        $edge = Board::edgeKey($steps[$i - 1], $steps[$i]);
+        if (isset($ring[$edge])) {
+            $out[] = $edge;
+        }
+    }
 
-    return [$r, array_map(fn (array $s) => $s[1], $r['enemies'][0]['steps'])];
+    return $out;
 }
 
 it('walks round barricades, however many, to the one hole', function () {
-    $open = (new Hex(0, 0))->neighbors()[0]->key();
-    $ring = siegeRingButOne($open);
-    [$r, $steps] = siegeRunThrough('walk', $ring, $ring);
-    expect(array_intersect($steps, array_keys($ring)))->toBe([])->and($r['broken'])->toBe([])->and($r['enemies'][0]['end'][1])->toBe('leaked');
+    $ring = siegeRingButOne((new Hex(0, 0))->neighbors()[0]->key());
+    $r = WaveSim::run(new SiegeMap(6), [], [], [], [siegeEnemy(0, 'walk')], 12, 0, $ring);
+    expect(siegeCrossed($r['enemies'][0], $ring))->toBe([])->and($r['broken'])->toBe([])->and($r['enemies'][0]['end'][1])->toBe('leaked');
 });
 
-it('flies over every structure: a ring of barricades does not make it walk the long way', function () {
-    $open = (new Hex(0, 0))->neighbors()[0]->key();
-    $ring = siegeRingButOne($open);
+it('flies over barricades: a ring round the core does not make it walk the long way', function () {
+    $ring = siegeRingButOne((new Hex(0, 0))->neighbors()[0]->key());
     $over = false;
-    // a lane whose shortest way to the core is through a blocked tile
     foreach (range(0, 5) as $lane) {
-        $map = new SiegeMap(6);
-        $r = WaveSim::run($map, $ring, [], [], [siegeEnemy(0, 'fly', null, $lane)], 12, 0, $ring);
-        $over = $over || array_intersect(array_map(fn (array $s) => $s[1], $r['enemies'][0]['steps']), array_keys($ring)) !== [];
+        $r = WaveSim::run(new SiegeMap(6), [], [], [], [siegeEnemy(0, 'fly', null, $lane)], 12, 0, $ring);
+        $over = $over || siegeCrossed($r['enemies'][0], $ring) !== [];
     }
     expect($over)->toBeTrue();
 });
 
 it('breaks barricades down, which takes time and leaves them wrecked', function () {
-    $open = (new Hex(0, 0))->neighbors()[0]->key();
-    $ring = siegeRingButOne($open);
+    $ring = siegeRingButOne((new Hex(0, 0))->neighbors()[0]->key());
     $found = false;
     foreach (range(0, 5) as $lane) {
-        $map = new SiegeMap(6);
-        $r = WaveSim::run($map, $ring, [], [], [siegeEnemy(0, 'break', null, $lane)], 12, 0, $ring, ['break_ticks' => 20]);
+        $r = WaveSim::run(new SiegeMap(6), [], [], [], [siegeEnemy(0, 'break', null, $lane)], 12, 0, $ring, ['break_ticks' => 20]);
         if ($r['broken'] !== []) {
             $found = true;
-            [$tick, $hex] = $r['broken'][0];
-            expect($r['wrecked'])->toContain($hex)->and($ring)->toHaveKey($hex);
+            [$tick, $edge] = $r['broken'][0];
+            expect($r['wrecked'])->toContain($edge)->and($ring)->toHaveKey($edge)->and($r['enemies'][0]['end'][1])->toBe('leaked');
             // it stood at the barricade for the whole of the breaking time before stepping through
-            $stepsOnto = collect($r['enemies'][0]['steps'])->first(fn (array $s) => $s[1] === $hex);
-            expect($stepsOnto[0])->toBeGreaterThanOrEqual($tick);
-            // and a wall of barricades is a delay, not a way out: it still got to the core
-            expect($r['enemies'][0]['end'][1])->toBe('leaked');
+            $last = collect($r['enemies'][0]['steps'])->last(fn (array $s) => $s[0] < $tick);
+            expect($last[0])->toBeLessThanOrEqual($tick - 20 + 4);
             break;
         }
     }
@@ -115,16 +114,16 @@ it('loses the barricades a siege unit broke, and keeps the rest', function () {
         $e->gold = 500;
         foreach (SiegeMap::core()->neighbors() as $i => $n) {
             if ($i > 0) {
-                $e->act(1, ['type' => 'build', 'kind' => 'barricade', 'hex' => $n->key()]);
+                $e->act(1, ['type' => 'build_wall', 'hex' => '0,0', 'to' => $n->key()]);
             }
         }
-        $before = count($e->structures);
+        $before = count($e->barricades);
         for ($w = 0; $w < 12 && ! $e->isFinished(); $w++) {
             $e->act(1, ['type' => 'start_wave']);
-            if (count($e->structures) < $before) {
+            if (count($e->barricades) < $before) {
                 expect($e->last['wrecked'])->not->toBeEmpty();
                 foreach ($e->last['wrecked'] as $key) {
-                    expect($e->structures)->not->toHaveKey($key);
+                    expect($e->barricades)->not->toHaveKey($key);
                 }
 
                 return;

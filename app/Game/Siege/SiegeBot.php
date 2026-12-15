@@ -88,8 +88,8 @@ final class SiegeBot implements BotDriver
     private function maze(SiegeEngine $e): void
     {
         foreach (SiegeMap::core()->neighbors() as $i => $n) {
-            if ($i > 0 && $e->map()->buildable($n) && ! isset($e->structures[$n->key()]) && $e->championHex !== $n->key()) {
-                $this->try($e, ['type' => 'build', 'kind' => 'barricade', 'hex' => $n->key()]);
+            if ($i > 0) {
+                $this->try($e, ['type' => 'build_wall', 'hex' => SiegeMap::core()->key(), 'to' => $n->key()]);
             }
         }
     }

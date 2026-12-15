@@ -6,6 +6,10 @@
         "items": [
             {
                 "tag": "Rules",
+                "text": "Barricades now stand on the edges between tiles, like the map's walls, instead of filling a tile. Only 6 can stand at once; click a tile, then a dashed edge round it, to build one, and click a standing barricade to sell it."
+            },
+            {
+                "tag": "Rules",
                 "text": "Fliers go over barricades and towers instead of walking round them, and Siege-trait units (Ram Frame, Sapper, Siege Crawler and the like) stop and hammer a barricade down; it stays wrecked until you build it again."
             },
             {
@@ -13,12 +17,12 @@
                 "text": "New Siege-only enemies: the Field Medic (from wave 6) mends the enemies around it, and the Standard Bearer (from wave 10) makes its neighbours walk faster. The next-wave list says which enemies fly, break barricades, mend or rally."
             },
             {
-                "tag": "Balance",
-                "text": "A Barricade now costs 3 gold (was 2). A bot that walled the core in with one hole won 96 of 96 games before; it now wins about a third, against about a quarter for a bot that does not."
-            },
-            {
                 "tag": "Art",
                 "text": "The Field Medic and Standard Bearer have their own animated sprites."
+            },
+            {
+                "tag": "Balance",
+                "text": "A Barricade costs 3 gold (was 2)."
             }
         ]
     },

@@ -50,7 +50,7 @@ export interface SiegeWave {
     shots: [number, string, number, number][];
     /** [tick, hex, enemy id] */
     mines: [number, string, number][];
-    /** [tick, barricade hex, the enemy that broke it] */
+    /** [tick, barricade edge, the enemy that broke it] */
     broken?: [number, string, number][];
     /** [tick, enemy id, its health after being mended] */
     heals?: [number, number, number][];
@@ -72,6 +72,9 @@ export interface SiegeState {
     champion: SiegeChampion;
     champion_hex: string | null;
     structures: { hex: string; kind: StructureKind; level: number; refund: number }[];
+    /** the barricades, each on the edge between two tiles (`a|b`, the smaller key first) */
+    barricades: { edge: string; refund: number }[];
+    max_barricades: number;
     board: {
         tiles: { hex: string; terrain: string; buildable: boolean }[];
         walls: string[];

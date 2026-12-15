@@ -39,7 +39,7 @@ const send = (action: Record<string, string | null>, after?: () => void) => {
 const tile = computed(() => props.siege.board.tiles.find((t) => t.hex === selected.value) ?? null);
 const structure = computed(() => props.siege.structures.find((s) => s.hex === selected.value) ?? null);
 const isChampion = computed(() => selected.value !== null && props.siege.champion_hex === selected.value);
-const KINDS: StructureKind[] = ['tower', 'barricade', 'depot', 'mine'];
+const KINDS: StructureKind[] = ['tower', 'depot', 'mine'];
 const cost = (kind: StructureKind, level = 1) => props.siege.catalogue[kind].levels[level - 1]?.cost ?? 0;
 const levelText = (kind: StructureKind, level: number) => {
     const l = props.siege.catalogue[kind].levels[level - 1];
@@ -88,6 +88,7 @@ const onKey = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.key === 'Escape') {
         if (replaying.value) skip();
+        else if (edge.value) edge.value = null;
         else selected.value = null;
     }
     if (e.key === ' ' && !replaying.value && !props.siege.finished) {
@@ -116,8 +117,19 @@ const over = computed(() => props.siege.finished && !replaying.value);
 const LANE_NAMES = ['north-east', 'east', 'south', 'south-west', 'west', 'north'];
 const pick = (hex: string) => {
     if (replaying.value) return;
+    edge.value = null;
     selected.value = selected.value === hex ? null : hex;
 };
+// a barricade stands on the edge between two tiles: pick one of the edges round the selected tile (or a standing barricade)
+const edge = ref<[string, string] | null>(null);
+const edgeId = computed(() => (edge.value ? (edge.value[0] <= edge.value[1] ? edge.value.join('|') : `${edge.value[1]}|${edge.value[0]}`) : null));
+const standing = computed(() => props.siege.barricades.find((b) => b.edge === edgeId.value) ?? null);
+const pickEdge = (a: string, b: string) => {
+    if (replaying.value) return;
+    edge.value = edgeId.value === (a <= b ? `${a}|${b}` : `${b}|${a}`) ? null : [a, b];
+};
+const wallCost = computed(() => cost('barricade'));
+const wallsFull = computed(() => props.siege.barricades.length >= props.siege.max_barricades);
 </script>
 
 <template>
@@ -146,7 +158,15 @@ const pick = (hex: string) => {
                     />
                 </div>
                 <div class="rounded-sm border border-slate-800 bg-slate-950 p-1">
-                    <SiegeBoard :siege="siege" :selected="selected" :replay="replaying ? siege.last : null" :tick="tick" @pick="pick" />
+                    <SiegeBoard
+                        :siege="siege"
+                        :selected="selected"
+                        :edge="edgeId"
+                        :replay="replaying ? siege.last : null"
+                        :tick="tick"
+                        @pick="pick"
+                        @edge="pickEdge"
+                    />
                 </div>
                 <div v-if="replaying" class="mt-2 flex flex-wrap items-center gap-2 text-sm" data-testid="siege-replay">
                     <span class="text-amber-200">Wave {{ siege.last?.wave }} is coming in…</span>
@@ -237,7 +257,37 @@ const pick = (hex: string) => {
                 </section>
 
                 <section v-if="!replaying && !over" class="rounded-sm border border-slate-800 bg-slate-900/60 p-3" data-testid="siege-tile">
-                    <template v-if="!selected">
+                    <template v-if="edge">
+                        <p class="font-semibold">
+                            Barricade
+                            <span class="text-slate-400">{{ siege.barricades.length }} of {{ siege.max_barricades }} standing</span>
+                        </p>
+                        <p class="text-slate-300">{{ siege.catalogue.barricade.text }}</p>
+                        <button
+                            v-if="standing"
+                            type="button"
+                            class="mt-2 min-h-10 rounded-sm border border-slate-600 px-3 text-slate-200"
+                            :disabled="busy"
+                            data-testid="siege-wall-sell"
+                            @click="send({ type: 'sell_wall', hex: edge[0], to: edge[1] }, () => (edge = null))"
+                        >
+                            Sell · +{{ standing.refund }}
+                        </button>
+                        <button
+                            v-else
+                            type="button"
+                            class="mt-2 min-h-10 rounded-sm border border-amber-500 px-3 text-amber-100 disabled:opacity-50"
+                            :disabled="busy || siege.gold < wallCost || wallsFull"
+                            data-testid="siege-wall-build"
+                            @click="send({ type: 'build_wall', hex: edge[0], to: edge[1] }, () => (edge = null))"
+                        >
+                            Build here · {{ wallCost }} gold
+                            <span v-if="wallsFull" class="block text-xs text-slate-300"
+                                >Sell one first: only {{ siege.max_barricades }} may stand.</span
+                            >
+                        </button>
+                    </template>
+                    <template v-else-if="!selected">
                         <div class="flex items-center gap-3">
                             <ChampionPortrait :id="siege.champion.id" :size="44" colour="#fbbf24" />
                             <div>
@@ -251,7 +301,7 @@ const pick = (hex: string) => {
                                     ? 'Pick a tile to build on it, or to move your Champion there.'
                                     : 'Pick a tile to set your Champion down.'
                             }}
-                            Everything that stands on a tile blocks it, except a Mine.
+                            Everything that stands on a tile blocks it, except a Mine; Barricades stand on the edges between tiles.
                         </p>
                     </template>
                     <template v-else-if="structure">
@@ -320,6 +370,9 @@ const pick = (hex: string) => {
                         </button>
                     </template>
                     <p v-else class="text-slate-300">Nothing can stand there.</p>
+                    <p v-if="selected && !edge" class="mt-2 text-xs text-slate-300">
+                        Barricades go on the dashed edges round this tile ({{ siege.barricades.length }} of {{ siege.max_barricades }} standing).
+                    </p>
                     <p v-if="error" class="mt-2 text-rose-300" role="alert" data-testid="siege-error">{{ error }}</p>
                 </section>
 
@@ -328,9 +381,9 @@ const pick = (hex: string) => {
                     <p class="mt-1">
                         The enemy comes in at the red corners and walks the shortest way to the Reactor Core; Forest takes twice as long to cross.
                         Each one that gets through costs lives (more for the strong ones and bosses). Towers and your Champion shoot the enemy nearest
-                        the core. Barricades make the way in longer, but never close it, and not everyone walks round them: fliers go over, siege
-                        units hammer a barricade down (it stays wrecked), Field Medics mend the enemy near them and Standard Bearers hurry it along.
-                        Defeated enemies pay gold, and so does every wave you hold.
+                        the core. Barricades stand on the edges between tiles (a few at a time) and make the way in longer, but never close it, and
+                        not everyone walks round them: fliers go over, siege units hammer a barricade down (it stays wrecked), Field Medics mend the
+                        enemy near them and Standard Bearers hurry it along. Defeated enemies pay gold, and so does every wave you hold.
                     </p>
                 </details>
             </aside>
