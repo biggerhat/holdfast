@@ -152,6 +152,10 @@
 - **Rematch:** once a table is over, `POST /gauntlet/tables/{uuid}/rematch` (`GameService::rematchTable`) opens a new lobby with the same `shop_seconds` and `difficulty` (the engine now keeps `difficulty`) for the first to ask, who is its host, and stores its uuid in the old game's `state['rematch']`; everyone after is redirected to that lobby and joins it with their own picks.
 - **Balance check:** `php artisan gauntlet:table-simulate --tables=N --humans=K` plays whole tables with the shop bot in every person seat and reports placement and win share by seat and by people vs made-up players (a seat or group should sit near 12.5% wins). Results are in `docs/AUTOBATTLER.md`.
 
+## Siege art
+
+- `components/siege/SiegeBoard.vue` draws enemies with `unitSpriteArt` (the Gauntlet unit and beast sheets) and your Champion with `spriteArt`, through `SiegeSprite.vue` (one frame of a sheet, glow tinted); a unit without sheets falls back to its icon. Walkers use the turned `move`/`idle` loops facing their next tile; the Champion plays its `attack-<dir>` sheet for a few ticks after each of its shots. New Siege enemies therefore need sprites like any unit (`tools/sprites`).
+
 ## Quitting a game
 
 - Every game type can be quit mid-game through one door: `POST /games/{uuid}/quit` (`GameActionController::quit`, `GameService::quit`), which calls `GameEngine::quit(int $seat)`, so a new engine must implement it. The UI is `components/game/QuitButton.vue` (a confirm dialog; `what` says what happens in that game).
