@@ -1,5 +1,20 @@
 [
     {
+        "date": "2026-12-18",
+        "title": "Siege: a scout report on the next wave",
+        "summary": "See what is coming before you spend.",
+        "items": [
+            {
+                "tag": "Screen",
+                "text": "The next-wave panel now says each kind's health, armour and speed, how many enemies and how much health there are in all, and how many lives are at stake if every one got through."
+            },
+            {
+                "tag": "Screen",
+                "text": "It also looks one wave further on: which corners it will use and whether a boss leads it. The corners the next wave comes in at are lit on the board, and the ones after them fainter."
+            }
+        ]
+    },
+    {
         "date": "2026-12-16",
         "title": "Expedition and Skirmish: sprites, walks round obstacles, and abilities for recruits",
         "summary": "Fights look and play more like the Gauntlet's units.",
