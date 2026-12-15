@@ -38,8 +38,8 @@ it('refuses the core, the corners, a taken tile, an empty purse and an unknown s
     expect(fn () => $e->act(1, ['type' => 'build', 'kind' => 'tower', 'hex' => '3,-1']))->toThrow(RuleViolation::class, 'costs 8');
 });
 
-it('never lets the way to the core be closed, by a barricade, a structure or the Champion', function () {
-    $e = siege();
+it('can be told never to let the way to the core be closed (solid walls), by a barricade, a structure or the Champion', function () {
+    $e = new SiegeEngine(7, 'marksman', app(UnitRegistry::class), SiegeRules::default()->with(['pathing' => ['solid_walls' => true]]));
     $e->gold = 100;
     foreach (['1,0', '0,1', '-1,1', '-1,0'] as $hex) {
         $e->act(1, ['type' => 'build_wall', 'hex' => '0,0', 'to' => $hex]);

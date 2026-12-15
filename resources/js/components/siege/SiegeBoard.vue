@@ -2,7 +2,7 @@
 import SpriteFigure from '@/components/game/SpriteFigure.vue';
 import { nearestAim, SPRITE_FRAMES, spriteArt, structureArt, terrainArt, unitIcon, unitSpriteArt, type SpriteSheet } from '@/lib/art';
 import { boardBounds, hexCenter, hexPoints, parseKey } from '@/lib/hex';
-import type { SiegeState, SiegeWave } from '@/types/siege';
+import type { SiegeState, SiegeWave, StructureKind } from '@/types/siege';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const props = defineProps<{
@@ -15,8 +15,15 @@ const props = defineProps<{
     /** the wave being replayed, and how far into it (in ticks); null when nobody is walking */
     replay: SiegeWave | null;
     tick: number;
+    /** what the enemy's reading of the board is drawn as: nothing, the routes each kind will take, or how costly each tile is to them */
+    overlay?: 'off' | 'routes' | 'cost';
+    /** the kind of walker the cost map is for */
+    overlayKind?: string;
 }>();
 const emit = defineEmits<{ pick: [hex: string]; edge: [a: string, b: string] }>();
+/** the zoom, for touch screens and big boards: 1 shows the whole board */
+const scale = ref(1);
+const centre = ref<{ x: number; y: number } | null>(null);
 
 const SIZE = 24;
 const TERRAIN_FILL: Record<string, string> = {
@@ -28,14 +35,45 @@ const TERRAIN_FILL: Record<string, string> = {
     mountain: '#44403c',
 };
 /** the shooters without art of their own are told apart by colour (and by their letter) */
-const SHOOTER_FILL: Record<string, string> = { tower: '#0e7490', frost: '#38bdf8', mortar: '#9a3412', arc: '#a21caf', post: '#be123c' };
-const LETTER: Record<string, string> = { frost: 'F', mortar: 'M', arc: 'A', post: 'P' };
+const SHOOTER_FILL: Record<string, string> = {
+    tower: '#0e7490',
+    frost: '#38bdf8',
+    mortar: '#9a3412',
+    arc: '#a21caf',
+    post: '#be123c',
+    oil: '#c2410c',
+    moat: '#0369a1',
+    depot: '#a16207',
+};
+const LETTER: Record<string, string> = { frost: 'F', mortar: 'M', arc: 'A', post: 'P', oil: 'O', moat: '≈' };
+const ROUTE_COLOUR: Record<string, string> = {
+    walk: '#fb7185',
+    break: '#f97316',
+    leap: '#c084fc',
+    fly: '#38bdf8',
+    ladder: '#fb7185',
+    tunnel: '#fb7185',
+    artillery: '#fb7185',
+};
 const at = (key: string) => {
     const { q, r } = parseKey(key);
     return hexCenter(q, r, SIZE);
 };
 const cells = computed(() => props.siege.board.tiles.map((t) => ({ ...t, ...parseKey(t.hex), c: at(t.hex) })));
-const box = computed(() => boardBounds(cells.value, SIZE));
+const fullBox = computed(() => boardBounds(cells.value, SIZE));
+const box = computed(() => {
+    const f = fullBox.value;
+    if (scale.value <= 1) return f;
+    const w = f.w / scale.value;
+    const h = f.h / scale.value;
+    const c = centre.value ?? { x: f.x + f.w / 2, y: f.y + f.h / 2 };
+    return {
+        x: Math.min(f.x + f.w - w, Math.max(f.x, c.x - w / 2)),
+        y: Math.min(f.y + f.h - h, Math.max(f.y, c.y - h / 2)),
+        w,
+        h,
+    };
+});
 const spawns = computed(() => new Set(props.siege.board.spawns));
 /** the corners the next wave comes in at, lit up (and the ones the wave after will use, fainter) */
 const coming = computed(() => new Set((props.replay ? [] : (props.siege.next?.lanes ?? [])).map((l) => props.siege.board.spawns[l])));
@@ -64,10 +102,16 @@ const DIRS = [
 /** barricades broken down so far in the replay: gone from the board from that tick on */
 const brokenNow = computed(() => new Set((props.replay?.broken ?? []).filter((b) => b[0] <= props.tick).map((b) => b[1])));
 const barricades = computed(() => {
-    const all = new Set(props.siege.barricades.map((b) => b.edge));
+    const known = new Map(props.siege.barricades.map((b) => [b.edge, b]));
+    const all = new Set(known.keys());
     // the page holds the state after the wave, so the barricades it lost are put back until they break in the replay
     for (const e of props.replay?.wrecked ?? []) all.add(e);
-    return [...all].filter((e) => !brokenNow.value.has(e)).map((e) => ({ edge: e, ...segment(e), chosen: e === props.edge }));
+    return [...all]
+        .filter((e) => !brokenNow.value.has(e))
+        .map((e) => {
+            const b = known.get(e);
+            return { edge: e, ...segment(e), chosen: e === props.edge, hp: b?.hp ?? 1, max_hp: b?.max_hp ?? 1, level: b?.level ?? 1 };
+        });
 });
 /** the edges round the selected tile where a barricade could go: shown so they can be picked */
 const openEdges = computed(() => {
@@ -91,7 +135,6 @@ const paths = computed(() =>
                   .join(' '),
           ),
 );
-const structures = computed(() => props.siege.structures.map((s) => ({ ...s, c: at(s.hex), art: structureArt(s.kind) })));
 const champ = computed(() =>
     props.siege.champion_hex ? { c: at(props.siege.champion_hex), hex: props.siege.champion_hex, art: spriteArt(props.siege.champion.id) } : null,
 );
@@ -226,225 +269,557 @@ const abilityRings = computed(() =>
         }),
 );
 const blasts = computed(() => (props.replay?.mines ?? []).filter((m) => m[0] <= props.tick && m[0] > props.tick - 6).map((m) => at(m[1])));
+
+// ---- zoom and pan: a pinch or the buttons zoom, a drag pans once zoomed; a drag never counts as a tap
+const svgEl = ref<SVGSVGElement | null>(null);
+const pointers = new Map<number, { x: number; y: number }>();
+let pinch = 0;
+let moved = 0;
+let swallow = false;
+const zoomTo = (next: number, about?: { x: number; y: number }) => {
+    const f = fullBox.value;
+    const was = box.value;
+    const to = Math.min(3.2, Math.max(1, next));
+    const c = about ?? { x: was.x + was.w / 2, y: was.y + was.h / 2 };
+    scale.value = to;
+    centre.value = to === 1 ? null : c;
+    if (to === 1) centre.value = { x: f.x + f.w / 2, y: f.y + f.h / 2 };
+};
+const toBoard = (clientX: number, clientY: number) => {
+    const r = svgEl.value!.getBoundingClientRect();
+    const b = box.value;
+    return { x: b.x + ((clientX - r.left) / r.width) * b.w, y: b.y + ((clientY - r.top) / r.height) * b.h };
+};
+const onDown = (e: PointerEvent) => {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    moved = 0;
+    swallow = false;
+    if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        pinch = Math.hypot(a.x - b.x, a.y - b.y);
+    }
+};
+const onMove = (e: PointerEvent) => {
+    const was = pointers.get(e.pointerId);
+    if (!was) return;
+    const now = { x: e.clientX, y: e.clientY };
+    pointers.set(e.pointerId, now);
+    if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinch > 0 && Math.abs(d - pinch) > 2) {
+            zoomTo(scale.value * (d / pinch), toBoard((a.x + b.x) / 2, (a.y + b.y) / 2));
+            swallow = true;
+        }
+        pinch = d;
+        return;
+    }
+    moved += Math.hypot(now.x - was.x, now.y - was.y);
+    if (scale.value > 1 && moved > 6) {
+        swallow = true;
+        const r = svgEl.value!.getBoundingClientRect();
+        const b = box.value;
+        const c = centre.value ?? { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+        centre.value = { x: c.x - ((now.x - was.x) / r.width) * b.w, y: c.y - ((now.y - was.y) / r.height) * b.h };
+    }
+};
+const onUp = (e: PointerEvent) => {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinch = 0;
+    if (swallow) setTimeout(() => (swallow = false), 120);
+};
+/** a tap that was really the end of a drag or a pinch is not a pick */
+const onClickCapture = (e: MouseEvent) => {
+    if (swallow) {
+        e.stopPropagation();
+        e.preventDefault();
+    }
+};
+const onWheel = (e: WheelEvent) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    zoomTo(scale.value * (e.deltaY < 0 ? 1.2 : 1 / 1.2), toBoard(e.clientX, e.clientY));
+};
+/** zoom in on a tile (the page does this when something is picked on a small screen) */
+const focusOn = (hex: string) => {
+    if (scale.value < 1.6) scale.value = 1.8;
+    centre.value = at(hex);
+};
+defineExpose({ focusOn, zoomTo, reset: () => zoomTo(1) });
+const zoomed = computed(() => scale.value > 1);
+
+// ---- what the enemy has in mind: the routes (and where each would breach) and the cost of every tile to it
+const midOf = (edge: string) => {
+    const g = segment(edge);
+    return { x: (g.x1 + g.x2) / 2, y: (g.y1 + g.y2) / 2 };
+};
+const routes = computed(() =>
+    props.replay
+        ? []
+        : (props.siege.next?.routes ?? []).map((r) => ({
+              ...r,
+              points: r.path
+                  .map((k) => at(k))
+                  .map((c) => `${c.x},${c.y}`)
+                  .join(' '),
+              colour: ROUTE_COLOUR[r.kind] ?? '#fb7185',
+              mark: r.breach ? (r.breach.type === 'edge' ? midOf(r.breach.key) : at(r.breach.key)) : null,
+          })),
+);
+/** the places the enemy means to break through, shown whatever the overlay (the warning before the wave) */
+const breaches = computed(() => {
+    const seen = new Map<string, { x: number; y: number; kinds: string[] }>();
+    for (const r of routes.value) {
+        if (!r.breach || !r.mark || r.kind === 'fly') continue;
+        const k = r.breach.key;
+        seen.set(k, { ...r.mark, kinds: [...(seen.get(k)?.kinds ?? []), r.kind] });
+    }
+    return [...seen.entries()].map(([key, v]) => ({ key, ...v }));
+});
+const heat = computed(() => {
+    if (props.overlay !== 'cost' || props.replay) return [];
+    const f = props.siege.next?.flow?.[props.overlayKind ?? 'walk'] ?? Object.values(props.siege.next?.flow ?? {})[0];
+    if (!f) return [];
+    const vals = Object.values(f);
+    const lo = Math.min(...vals);
+    const hi = Math.max(...vals);
+    return cells.value
+        .filter((c) => f[c.hex] !== undefined && c.terrain !== 'mountain')
+        .map((c) => ({ hex: c.hex, c: c.c, v: f[c.hex], t: (f[c.hex] - lo) / Math.max(1, hi - lo) }));
+});
+/** things to know before the wave: where a Tunneler will come up */
+const warnings = computed(() =>
+    props.replay ? [] : (props.siege.next?.special ?? []).filter((w) => w.tile).map((w) => ({ ...w, c: at(w.tile as string) })),
+);
+const rubble = computed(() =>
+    (props.siege.rubble ?? []).map((r) => (r.key.includes('|') ? { ...r, edge: segment(r.key), c: null } : { ...r, edge: null, c: at(r.key) })),
+);
+
+// ---- the wave's wear, as it happens: each blow on a wall or tower, and what falls
+const hpNow = (key: string, max: number, left: number): number => {
+    const w = props.replay;
+    if (!w) return left / max;
+    let h: number | null = null;
+    for (const s of w.smashes ?? []) {
+        if (s[0] > props.tick) break;
+        if (s[2] === key) h = s[3];
+    }
+    return h === null ? 1 : h / (w.max?.[key] ?? max);
+};
+const fallenAt = computed(() => new Map((props.replay?.fallen ?? []).map((f) => [f[1], f[0]])));
+const gone = (key: string) => (fallenAt.value.get(key) ?? Infinity) <= props.tick;
+const standingNow = computed(() => {
+    const out = props.siege.structures.map((s) => ({
+        ...s,
+        c: at(s.hex),
+        art: structureArt(s.kind),
+        frac: hpNow(s.hex, s.max_hp, s.hp),
+        shown: s.max_hp > 0 && (props.replay ? hpNow(s.hex, s.max_hp, s.hp) < 1 : s.hp < s.max_hp),
+    }));
+    // what fell in the wave is back on the board until the tick it falls
+    for (const f of props.replay?.fallen ?? []) {
+        if (f[2] !== 'barricade' && !out.some((s) => s.hex === f[1])) {
+            out.push({
+                hex: f[1],
+                kind: f[2] as StructureKind,
+                level: f[3],
+                refund: 0,
+                target: 'first',
+                owner: 1,
+                hp: 0,
+                max_hp: 1,
+                repair: 0,
+                c: at(f[1]),
+                art: structureArt(f[2]),
+                frac: hpNow(f[1], 1, 1),
+                shown: true,
+            });
+        }
+    }
+    return out.filter((s) => !gone(s.hex));
+});
+const strikes = computed(() => {
+    const w = props.replay;
+    if (!w) return [];
+    return (w.smashes ?? []).filter((m) => m[0] <= props.tick && m[0] > props.tick - 3).map((m) => (m[2].includes('|') ? midOf(m[2]) : at(m[2])));
+});
+const bridges = computed(() => (props.replay?.bridges ?? []).filter((b) => b[0] <= props.tick && b[0] + 80 > props.tick).map((b) => segment(b[1])));
+const wallHp = (b: { edge: string; hp?: number; max_hp?: number }) => hpNow(b.edge, b.max_hp ?? 1, b.hp ?? 1);
+const wallColour = (f: number) => (f > 0.66 ? '#f59e0b' : f > 0.33 ? '#ea580c' : '#dc2626');
 </script>
 
 <template>
-    <svg
-        :viewBox="`${box.x} ${box.y} ${box.w} ${box.h}`"
-        class="mx-auto h-auto w-full select-none"
-        :style="{ maxHeight: 'calc(100vh - 10rem)' }"
-        role="group"
-        aria-label="The Siege board"
-        data-testid="siege-board"
-    >
-        <defs>
-            <clipPath id="siege-hex"><polygon :points="hexPoints(SIZE)" /></clipPath>
-        </defs>
-        <g
-            v-for="c in cells"
-            :key="c.hex"
-            :transform="`translate(${c.c.x},${c.c.y})`"
-            :data-hex="c.hex"
-            class="cursor-pointer"
-            @click="emit('pick', c.hex)"
+    <div class="relative">
+        <div class="absolute right-1 top-1 z-10 flex flex-col gap-1" role="group" aria-label="Zoom the board">
+            <button type="button" class="zoom-btn" aria-label="Zoom in" data-testid="siege-zoom-in" @click="zoomTo(scale * 1.5)">+</button>
+            <button
+                type="button"
+                class="zoom-btn"
+                aria-label="Zoom out"
+                data-testid="siege-zoom-out"
+                :disabled="scale <= 1"
+                @click="zoomTo(scale / 1.5)"
+            >
+                −
+            </button>
+            <button
+                v-if="zoomed"
+                type="button"
+                class="zoom-btn text-xs"
+                aria-label="Show the whole board"
+                data-testid="siege-zoom-reset"
+                @click="zoomTo(1)"
+            >
+                ⤢
+            </button>
+        </div>
+        <svg
+            ref="svgEl"
+            :viewBox="`${box.x} ${box.y} ${box.w} ${box.h}`"
+            class="mx-auto h-auto w-full select-none"
+            :style="{ maxHeight: 'calc(100vh - 10rem)', touchAction: zoomed ? 'none' : 'manipulation' }"
+            role="group"
+            aria-label="The Siege board"
+            data-testid="siege-board"
+            @pointerdown="onDown"
+            @pointermove="onMove"
+            @pointerup="onUp"
+            @pointercancel="onUp"
+            @click.capture="onClickCapture"
+            @wheel="onWheel"
         >
-            <polygon :points="hexPoints(SIZE - 0.6)" :fill="TERRAIN_FILL[c.terrain] ?? '#1e293b'" />
-            <image
-                v-if="terrainArt(c.terrain)"
-                :href="terrainArt(c.terrain)"
-                :x="-SIZE"
-                :y="-SIZE"
-                :width="SIZE * 2"
-                :height="SIZE * 2"
-                clip-path="url(#siege-hex)"
-                opacity="0.55"
-                preserveAspectRatio="xMidYMid slice"
-            />
-            <polygon
-                :points="hexPoints(SIZE - 1.5)"
-                fill="none"
-                :stroke="
-                    c.hex === selected
-                        ? '#fbbf24'
-                        : coming.has(c.hex)
-                          ? '#fb7185'
-                          : comingLater.has(c.hex)
-                            ? '#fda4af'
-                            : spawns.has(c.hex)
-                              ? '#9f1239'
-                              : '#334155'
-                "
-                :stroke-width="c.hex === selected ? 2.5 : coming.has(c.hex) ? 4 : comingLater.has(c.hex) ? 2.5 : spawns.has(c.hex) ? 1.5 : 0.8"
-                :stroke-dasharray="comingLater.has(c.hex) && !coming.has(c.hex) ? '4 3' : undefined"
-            />
-        </g>
-        <line v-for="(w, i) in walls" :key="`w${i}`" v-bind="w" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" pointer-events="none" />
-        <line
-            v-for="b in barricades"
-            :key="`bar${b.edge}`"
-            :x1="b.x1"
-            :y1="b.y1"
-            :x2="b.x2"
-            :y2="b.y2"
-            :stroke="b.chosen ? '#fde68a' : '#f59e0b'"
-            stroke-width="5"
-            stroke-linecap="round"
-            class="cursor-pointer"
-            :data-barricade="b.edge"
-            @click.stop="emit('edge', ...(b.edge.split('|') as [string, string]))"
-        />
-        <g v-for="e in openEdges" :key="`oe${e.edge}`" class="cursor-pointer" :data-edge="e.edge" @click.stop="emit('edge', e.a, e.b)">
-            <line :x1="e.x1" :y1="e.y1" :x2="e.x2" :y2="e.y2" stroke="transparent" stroke-width="11" stroke-linecap="round" />
+            <defs>
+                <clipPath id="siege-hex"><polygon :points="hexPoints(SIZE)" /></clipPath>
+            </defs>
+            <g
+                v-for="c in cells"
+                :key="c.hex"
+                :transform="`translate(${c.c.x},${c.c.y})`"
+                :data-hex="c.hex"
+                class="cursor-pointer"
+                @click="emit('pick', c.hex)"
+            >
+                <polygon :points="hexPoints(SIZE - 0.6)" :fill="TERRAIN_FILL[c.terrain] ?? '#1e293b'" />
+                <image
+                    v-if="terrainArt(c.terrain)"
+                    :href="terrainArt(c.terrain)"
+                    :x="-SIZE"
+                    :y="-SIZE"
+                    :width="SIZE * 2"
+                    :height="SIZE * 2"
+                    clip-path="url(#siege-hex)"
+                    opacity="0.55"
+                    preserveAspectRatio="xMidYMid slice"
+                />
+                <polygon
+                    :points="hexPoints(SIZE - 1.5)"
+                    fill="none"
+                    :stroke="
+                        c.hex === selected
+                            ? '#fbbf24'
+                            : coming.has(c.hex)
+                              ? '#fb7185'
+                              : comingLater.has(c.hex)
+                                ? '#fda4af'
+                                : spawns.has(c.hex)
+                                  ? '#9f1239'
+                                  : '#334155'
+                    "
+                    :stroke-width="c.hex === selected ? 2.5 : coming.has(c.hex) ? 4 : comingLater.has(c.hex) ? 2.5 : spawns.has(c.hex) ? 1.5 : 0.8"
+                    :stroke-dasharray="comingLater.has(c.hex) && !coming.has(c.hex) ? '4 3' : undefined"
+                />
+            </g>
+            <g v-if="heat.length" pointer-events="none" data-testid="siege-heat">
+                <g v-for="h in heat" :key="`h${h.hex}`" :transform="`translate(${h.c.x},${h.c.y})`">
+                    <polygon :points="hexPoints(SIZE - 1)" :fill="`hsl(${160 - 160 * h.t} 85% 50%)`" :fill-opacity="0.18 + 0.42 * h.t" />
+                    <text v-if="scale >= 1.7" text-anchor="middle" dy="3" font-size="8" fill="#f8fafc">{{ Math.round(h.v) }}</text>
+                </g>
+            </g>
+            <g pointer-events="none">
+                <template v-for="r in rubble" :key="`ru${r.key}`">
+                    <g v-if="r.c" :transform="`translate(${r.c.x},${r.c.y})`" data-testid="siege-rubble">
+                        <polygon :points="hexPoints(SIZE - 3)" fill="#44403c" fill-opacity="0.75" stroke="#a8a29e" stroke-dasharray="3 3" />
+                        <text text-anchor="middle" dy="5" font-size="14" fill="#d6d3d1">▲</text>
+                    </g>
+                    <line v-else-if="r.edge" v-bind="r.edge" stroke="#a8a29e" stroke-width="3" stroke-dasharray="2 4" stroke-linecap="round" />
+                </template>
+            </g>
+            <line v-for="(w, i) in walls" :key="`w${i}`" v-bind="w" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" pointer-events="none" />
+            <g
+                v-for="b in barricades"
+                :key="`bar${b.edge}`"
+                class="cursor-pointer"
+                :data-barricade="b.edge"
+                @click.stop="emit('edge', ...(b.edge.split('|') as [string, string]))"
+            >
+                <line :x1="b.x1" :y1="b.y1" :x2="b.x2" :y2="b.y2" stroke="transparent" stroke-width="16" stroke-linecap="round" />
+                <line
+                    :x1="b.x1"
+                    :y1="b.y1"
+                    :x2="b.x2"
+                    :y2="b.y2"
+                    :stroke="b.chosen ? '#fde68a' : wallColour(wallHp(b))"
+                    :stroke-width="4 + b.level"
+                    stroke-linecap="round"
+                    :stroke-dasharray="wallHp(b) < 0.5 ? '6 2' : undefined"
+                />
+            </g>
             <line
-                :x1="e.x1"
-                :y1="e.y1"
-                :x2="e.x2"
-                :y2="e.y2"
-                :stroke="e.chosen ? '#fde68a' : '#f59e0b'"
-                :stroke-width="e.chosen ? 6 : 5"
-                stroke-dasharray="4 3"
+                v-for="(b, i) in bridges"
+                :key="`br${i}`"
+                v-bind="b"
+                stroke="#fde68a"
+                stroke-width="7"
+                stroke-dasharray="3 2"
                 stroke-linecap="round"
-                :opacity="e.chosen ? 1 : 0.9"
+                pointer-events="none"
             />
-        </g>
-        <polyline
-            v-for="(p, i) in paths"
-            :key="`p${i}`"
-            :points="p"
-            fill="none"
-            stroke="#fb7185"
-            stroke-width="2"
-            stroke-dasharray="4 4"
-            opacity="0.8"
-            pointer-events="none"
-            data-testid="siege-path"
-        />
-        <g v-for="s in structures" :key="s.hex" :transform="`translate(${s.c.x},${s.c.y})`" pointer-events="none" :data-structure="s.kind">
-            <image v-if="s.art && s.kind !== 'mine'" :href="s.art" :x="-SIZE * 0.8" :y="-SIZE * 0.8" :width="SIZE * 1.6" :height="SIZE * 1.6" />
-            <circle v-else-if="s.kind === 'mine'" r="7" fill="#7f1d1d" stroke="#fca5a5" stroke-width="1.5" />
-            <polygon v-else :points="hexPoints(SIZE * 0.6)" :fill="SHOOTER_FILL[s.kind] ?? '#a16207'" stroke="#e2e8f0" />
-            <text v-if="LETTER[s.kind] && !s.art" text-anchor="middle" dy="4" font-size="13" font-weight="700" fill="#0f172a">
-                {{ LETTER[s.kind] }}
-            </text>
-            <text v-if="s.level > 1" x="12" y="18" font-size="10" fill="#fde68a" font-weight="700">{{ '★'.repeat(s.level - 1) }}</text>
-        </g>
-        <g v-if="champ" :transform="`translate(${champ.c.x},${champ.c.y})`" pointer-events="none" data-testid="siege-champion">
-            <template v-if="champ.art">
-                <ellipse
-                    :cy="SIZE * 0.35"
-                    :rx="SIZE * 0.45"
-                    :ry="SIZE * 0.18"
-                    fill="#05080f"
-                    fill-opacity="0.75"
-                    :stroke="CHAMPION"
-                    stroke-width="2"
+            <g v-for="e in openEdges" :key="`oe${e.edge}`" class="cursor-pointer" :data-edge="e.edge" @click.stop="emit('edge', e.a, e.b)">
+                <line :x1="e.x1" :y1="e.y1" :x2="e.x2" :y2="e.y2" stroke="transparent" stroke-width="18" stroke-linecap="round" />
+                <line :x1="e.x1" :y1="e.y1" :x2="e.x2" :y2="e.y2" stroke="#020617" stroke-width="9" stroke-linecap="round" opacity="0.85" />
+                <line
+                    :x1="e.x1"
+                    :y1="e.y1"
+                    :x2="e.x2"
+                    :y2="e.y2"
+                    :stroke="e.chosen ? '#fde68a' : '#f59e0b'"
+                    :stroke-width="e.chosen ? 6 : 5"
+                    stroke-dasharray="4 3"
+                    stroke-linecap="round"
+                    :opacity="e.chosen ? 1 : 0.9"
                 />
-                <g :transform="`translate(0 ${SIZE * 0.35})`">
-                    <SpriteFigure
-                        :art="champ.art"
-                        :sheet="championFrame.sheet"
-                        :frame="championFrame.frame"
-                        :flip="championFrame.flip"
-                        :colour="CHAMPION"
-                        :size="SPRITE"
-                    />
-                </g>
-            </template>
-            <template v-else>
-                <circle r="17" fill="#0f172a" :stroke="CHAMPION" stroke-width="2" />
-                <text text-anchor="middle" dy="5" font-size="14" fill="#fde68a">{{ siege.champion.name[0] }}</text>
-            </template>
-        </g>
-        <g v-if="partner" :transform="`translate(${partner.c.x},${partner.c.y})`" pointer-events="none" data-testid="siege-partner">
-            <template v-if="partner.art">
-                <ellipse
-                    :cy="SIZE * 0.35"
-                    :rx="SIZE * 0.45"
-                    :ry="SIZE * 0.18"
-                    fill="#05080f"
-                    fill-opacity="0.75"
-                    :stroke="PARTNER"
-                    stroke-width="2"
-                />
-                <g :transform="`translate(0 ${SIZE * 0.35})`">
-                    <SpriteFigure
-                        :art="partner.art"
-                        :sheet="partnerFrame.sheet"
-                        :frame="partnerFrame.frame"
-                        :flip="partnerFrame.flip"
-                        :colour="PARTNER"
-                        :size="SPRITE"
-                    />
-                </g>
-            </template>
-            <template v-else>
-                <circle r="17" fill="#0f172a" :stroke="PARTNER" stroke-width="2" />
-                <text text-anchor="middle" dy="5" font-size="14" fill="#fde68a">{{ siege.partner!.name[0] }}</text>
-            </template>
-        </g>
-        <circle
-            v-for="(ring, ri) in abilityRings"
-            :key="`ring${ri}`"
-            :cx="ring.x"
-            :cy="ring.y"
-            :r="ring.r"
-            fill="#fbbf24"
-            :fill-opacity="ring.o * 0.35"
-            stroke="#fde68a"
-            stroke-width="3"
-            :stroke-opacity="ring.o"
-            pointer-events="none"
-            data-testid="siege-ability-ring"
-        />
-        <g pointer-events="none">
-            <line
-                v-for="(s, i) in shots"
-                :key="`s${i}`"
-                :x1="s.from.x"
-                :y1="s.from.y"
-                :x2="s.to!.x"
-                :y2="s.to!.y"
-                stroke="#fde047"
-                stroke-width="1.5"
-                opacity="0.85"
+            </g>
+            <polyline
+                v-for="(p, i) in paths"
+                v-show="overlay !== 'routes'"
+                :key="`p${i}`"
+                :points="p"
+                fill="none"
+                stroke="#fb7185"
+                stroke-width="2"
+                stroke-dasharray="4 4"
+                opacity="0.8"
+                pointer-events="none"
+                data-testid="siege-path"
             />
-            <circle v-for="(b, i) in blasts" :key="`b${i}`" :cx="b.x" :cy="b.y" r="18" fill="#f97316" opacity="0.5" />
-            <g v-for="w in walkers" :key="`e${w.id}`" :transform="`translate(${w.x},${w.y})`" data-testid="siege-enemy">
-                <template v-if="w.art">
+            <g v-if="overlay === 'routes'" pointer-events="none" data-testid="siege-routes">
+                <polyline
+                    v-for="(r, i) in routes"
+                    :key="`rt${i}`"
+                    :points="r.points"
+                    fill="none"
+                    :stroke="r.colour"
+                    stroke-width="2.4"
+                    :stroke-dasharray="r.kind === 'break' ? '2 3' : r.kind === 'leap' ? '7 3' : '4 4'"
+                    opacity="0.9"
+                />
+            </g>
+            <g
+                v-for="b in breaches"
+                :key="`bz${b.key}`"
+                :transform="`translate(${b.x},${b.y})`"
+                class="cursor-pointer"
+                data-testid="siege-breach"
+                @click.stop="b.key.includes('|') ? emit('edge', ...(b.key.split('|') as [string, string])) : emit('pick', b.key)"
+            >
+                <title>They mean to break through here ({{ b.kinds.join(', ') }})</title>
+                <circle r="12" fill="transparent" />
+                <circle class="breach-pulse" r="7" fill="#be123c" stroke="#fecdd3" stroke-width="1.5" />
+                <text text-anchor="middle" dy="3.5" font-size="10" font-weight="800" fill="#fff1f2">!</text>
+            </g>
+            <g
+                v-for="(w, i) in warnings"
+                :key="`wn${i}`"
+                :transform="`translate(${w.c.x},${w.c.y})`"
+                pointer-events="none"
+                data-testid="siege-warning"
+            >
+                <polygon class="breach-pulse" :points="hexPoints(SIZE - 2)" fill="none" stroke="#c084fc" stroke-width="3" stroke-dasharray="4 3" />
+                <text text-anchor="middle" dy="4" font-size="11" fill="#e9d5ff">{{ w.kind === 'tunnel' ? '⇧' : '◎' }}</text>
+            </g>
+            <g v-for="s in standingNow" :key="s.hex" :transform="`translate(${s.c.x},${s.c.y})`" pointer-events="none" :data-structure="s.kind">
+                <polygon
+                    v-if="s.kind === 'moat'"
+                    :points="hexPoints(SIZE - 3)"
+                    fill="#0369a1"
+                    fill-opacity="0.45"
+                    stroke="#38bdf8"
+                    stroke-dasharray="3 2"
+                />
+                <image
+                    v-else-if="s.art && s.kind !== 'mine'"
+                    :href="s.art"
+                    :x="-SIZE * 0.8"
+                    :y="-SIZE * 0.8"
+                    :width="SIZE * 1.6"
+                    :height="SIZE * 1.6"
+                />
+                <circle v-else-if="s.kind === 'mine'" r="7" fill="#7f1d1d" stroke="#fca5a5" stroke-width="1.5" />
+                <polygon v-else :points="hexPoints(SIZE * 0.6)" :fill="SHOOTER_FILL[s.kind] ?? '#a16207'" stroke="#e2e8f0" />
+                <text
+                    v-if="LETTER[s.kind] && (!s.art || s.kind === 'moat')"
+                    text-anchor="middle"
+                    dy="4"
+                    font-size="13"
+                    font-weight="700"
+                    fill="#0f172a"
+                >
+                    {{ LETTER[s.kind] }}
+                </text>
+                <text v-if="s.level > 1" x="12" y="18" font-size="10" fill="#fde68a" font-weight="700">{{ '★'.repeat(s.level - 1) }}</text>
+                <g v-if="s.shown">
+                    <rect x="-11" :y="SIZE * 0.62" width="22" height="3" fill="#1e293b" />
+                    <rect x="-11" :y="SIZE * 0.62" :width="22 * Math.max(0, s.frac)" height="3" :fill="wallColour(s.frac)" />
+                </g>
+            </g>
+            <g v-if="champ" :transform="`translate(${champ.c.x},${champ.c.y})`" pointer-events="none" data-testid="siege-champion">
+                <template v-if="champ.art">
                     <ellipse
                         :cy="SIZE * 0.35"
-                        :rx="SIZE * 0.42 * (w.art.scale ?? 1)"
-                        :ry="SIZE * 0.17 * (w.art.scale ?? 1)"
+                        :rx="SIZE * 0.45"
+                        :ry="SIZE * 0.18"
                         fill="#05080f"
                         fill-opacity="0.75"
-                        :stroke="SIDE"
-                        stroke-width="1.6"
+                        :stroke="CHAMPION"
+                        stroke-width="2"
                     />
                     <g :transform="`translate(0 ${SIZE * 0.35})`">
                         <SpriteFigure
-                            :art="w.art"
-                            :sheet="walkSheet(w)"
-                            :frame="(beat + w.id * 3) % 8"
-                            :flip="w.face.flip"
-                            :colour="SIDE"
+                            :art="champ.art"
+                            :sheet="championFrame.sheet"
+                            :frame="championFrame.frame"
+                            :flip="championFrame.flip"
+                            :colour="CHAMPION"
                             :size="SPRITE"
                         />
                     </g>
                 </template>
                 <template v-else>
-                    <circle :r="w.boss ? 13 : 9" :fill="w.boss ? '#9f1239' : '#4c0519'" stroke="#fda4af" stroke-width="1.2" />
-                    <image
-                        v-if="w.icon"
-                        :href="w.icon"
-                        :x="w.boss ? -9 : -6"
-                        :y="w.boss ? -9 : -6"
-                        :width="w.boss ? 18 : 12"
-                        :height="w.boss ? 18 : 12"
-                    />
+                    <circle r="17" fill="#0f172a" :stroke="CHAMPION" stroke-width="2" />
+                    <text text-anchor="middle" dy="5" font-size="14" fill="#fde68a">{{ siege.champion.name[0] }}</text>
                 </template>
-                <rect x="-10" :y="-SIZE * (w.art ? 1.45 * (w.art.scale ?? 1) : 0.6)" width="20" height="3" fill="#1e293b" />
-                <rect x="-10" :y="-SIZE * (w.art ? 1.45 * (w.art.scale ?? 1) : 0.6)" :width="20 * Math.max(0, w.hp)" height="3" fill="#4ade80" />
             </g>
-        </g>
-    </svg>
+            <g v-if="partner" :transform="`translate(${partner.c.x},${partner.c.y})`" pointer-events="none" data-testid="siege-partner">
+                <template v-if="partner.art">
+                    <ellipse
+                        :cy="SIZE * 0.35"
+                        :rx="SIZE * 0.45"
+                        :ry="SIZE * 0.18"
+                        fill="#05080f"
+                        fill-opacity="0.75"
+                        :stroke="PARTNER"
+                        stroke-width="2"
+                    />
+                    <g :transform="`translate(0 ${SIZE * 0.35})`">
+                        <SpriteFigure
+                            :art="partner.art"
+                            :sheet="partnerFrame.sheet"
+                            :frame="partnerFrame.frame"
+                            :flip="partnerFrame.flip"
+                            :colour="PARTNER"
+                            :size="SPRITE"
+                        />
+                    </g>
+                </template>
+                <template v-else>
+                    <circle r="17" fill="#0f172a" :stroke="PARTNER" stroke-width="2" />
+                    <text text-anchor="middle" dy="5" font-size="14" fill="#fde68a">{{ siege.partner!.name[0] }}</text>
+                </template>
+            </g>
+            <circle
+                v-for="(ring, ri) in abilityRings"
+                :key="`ring${ri}`"
+                :cx="ring.x"
+                :cy="ring.y"
+                :r="ring.r"
+                fill="#fbbf24"
+                :fill-opacity="ring.o * 0.35"
+                stroke="#fde68a"
+                stroke-width="3"
+                :stroke-opacity="ring.o"
+                pointer-events="none"
+                data-testid="siege-ability-ring"
+            />
+            <g pointer-events="none">
+                <line
+                    v-for="(s, i) in shots"
+                    :key="`s${i}`"
+                    :x1="s.from.x"
+                    :y1="s.from.y"
+                    :x2="s.to!.x"
+                    :y2="s.to!.y"
+                    stroke="#fde047"
+                    stroke-width="1.5"
+                    opacity="0.85"
+                />
+                <circle v-for="(b, i) in blasts" :key="`b${i}`" :cx="b.x" :cy="b.y" r="18" fill="#f97316" opacity="0.5" />
+                <circle v-for="(b, i) in strikes" :key="`k${i}`" :cx="b.x" :cy="b.y" r="9" fill="#fb7185" opacity="0.55" />
+                <g v-for="w in walkers" :key="`e${w.id}`" :transform="`translate(${w.x},${w.y})`" data-testid="siege-enemy">
+                    <template v-if="w.art">
+                        <ellipse
+                            :cy="SIZE * 0.35"
+                            :rx="SIZE * 0.42 * (w.art.scale ?? 1)"
+                            :ry="SIZE * 0.17 * (w.art.scale ?? 1)"
+                            fill="#05080f"
+                            fill-opacity="0.75"
+                            :stroke="SIDE"
+                            stroke-width="1.6"
+                        />
+                        <g :transform="`translate(0 ${SIZE * 0.35})`">
+                            <SpriteFigure
+                                :art="w.art"
+                                :sheet="walkSheet(w)"
+                                :frame="(beat + w.id * 3) % 8"
+                                :flip="w.face.flip"
+                                :colour="SIDE"
+                                :size="SPRITE"
+                            />
+                        </g>
+                    </template>
+                    <template v-else>
+                        <circle :r="w.boss ? 13 : 9" :fill="w.boss ? '#9f1239' : '#4c0519'" stroke="#fda4af" stroke-width="1.2" />
+                        <image
+                            v-if="w.icon"
+                            :href="w.icon"
+                            :x="w.boss ? -9 : -6"
+                            :y="w.boss ? -9 : -6"
+                            :width="w.boss ? 18 : 12"
+                            :height="w.boss ? 18 : 12"
+                        />
+                    </template>
+                    <rect x="-10" :y="-SIZE * (w.art ? 1.45 * (w.art.scale ?? 1) : 0.6)" width="20" height="3" fill="#1e293b" />
+                    <rect x="-10" :y="-SIZE * (w.art ? 1.45 * (w.art.scale ?? 1) : 0.6)" :width="20 * Math.max(0, w.hp)" height="3" fill="#4ade80" />
+                </g>
+            </g>
+        </svg>
+    </div>
 </template>
+
+<style scoped>
+.zoom-btn {
+    min-height: 2.5rem;
+    min-width: 2.5rem;
+    border-radius: 0.125rem;
+    border: 1px solid #475569;
+    background: rgb(2 6 23 / 0.85);
+    color: #e2e8f0;
+    font-size: 1.25rem;
+    line-height: 1;
+}
+.zoom-btn:disabled {
+    opacity: 0.4;
+}
+@keyframes siege-pulse {
+    50% {
+        opacity: 0.35;
+    }
+}
+.breach-pulse {
+    animation: siege-pulse 1.1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+    .breach-pulse {
+        animation: none;
+    }
+}
+</style>

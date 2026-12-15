@@ -20,8 +20,17 @@ final class SiegeEngine implements GameEngine
     /** @var array<string, array{kind: string, level: int, spent: int, owner?: int}> tile => structure (`owner`: the seat that built it, 1 if missing) */
     public array $structures = [];
 
-    /** @var array<string, array{spent: int}> edge key (`Board::edgeKey`) => the barricade standing on it */
+    /** @var array<string, array{spent: int, level?: int}> edge key (`Board::edgeKey`) => the barricade standing on it */
     public array $barricades = [];
+
+    /** @var array<string, int> Health lost by each damaged structure (by tile) and barricade (by edge): it stays worn until it is repaired */
+    public array $wear = [];
+
+    /** @var array<string, int> tile or edge => waves it stays rubble: nothing can be built there, and a tile is slow to cross */
+    public array $rubble = [];
+
+    /** @var array<string, int> tile => how many enemies have fallen there (fading): later waves steer clear of it */
+    public array $deaths = [];
 
     /**
      * What each defender owns: seat 1 always, seat 2 once a partner has joined a co-op siege. The properties below (`champion`,
@@ -213,7 +222,7 @@ final class SiegeEngine implements GameEngine
             throw new RuleViolation('The siege is over.');
         }
 
-        if (in_array($action['type'] ?? null, ['build', 'build_wall', 'sell_wall', 'upgrade', 'sell', 'place', 'arm_ability'], true)) {
+        if (in_array($action['type'] ?? null, ['build', 'build_wall', 'sell_wall', 'upgrade', 'upgrade_wall', 'repair', 'repair_all', 'sell', 'place', 'arm_ability'], true)) {
             $this->ready = [];   // the plan changed: a partner's ready no longer stands
         }
 
@@ -232,6 +241,9 @@ final class SiegeEngine implements GameEngine
             'build' => $this->build((string) ($action['kind'] ?? ''), $this->hex($action)),
             'build_wall' => $this->buildWall($this->hex($action), $this->hex($action, 'to')),
             'sell_wall' => $this->sellWall($this->hex($action), $this->hex($action, 'to')),
+            'upgrade_wall' => $this->upgradeWall($this->hex($action), $this->hex($action, 'to')),
+            'repair' => $this->repair(isset($action['to']) ? Board::edgeKey($this->hex($action), $this->hex($action, 'to')) : $this->hex($action)->key()),
+            'repair_all' => $this->repairAll(),
             'upgrade' => $this->upgrade($this->hex($action)),
             'sell' => $this->sell($this->hex($action)),
             'place' => $this->place($this->hex($action)),
@@ -316,12 +328,15 @@ final class SiegeEngine implements GameEngine
         if ($this->map->board->hasWall($a, $b) || isset($this->barricades[$edge])) {
             throw new RuleViolation('There is a wall there already.');
         }
+        if (isset($this->rubble[$edge])) {
+            throw new RuleViolation('Rubble lies there: it can be built on again in '.$this->rubble[$edge].' wave'.($this->rubble[$edge] === 1 ? '' : 's').'.');
+        }
         if (count($this->barricades) >= $this->maxBarricades()) {
             throw new RuleViolation("You can only keep {$this->maxBarricades()} barricades standing.");
         }
         $cost = (int) $this->rules->level('barricade', 1)['cost'];
         $this->pay($cost);
-        $this->barricades[$edge] = ['spent' => $cost];
+        $this->barricades[$edge] = ['spent' => $cost, 'level' => 1];
         if (! $this->pathsOpen()) {
             unset($this->barricades[$edge]);
             $this->gold += $cost;
@@ -336,11 +351,196 @@ final class SiegeEngine implements GameEngine
     {
         $edge = Board::edgeKey($a, $b);
         $s = $this->barricades[$edge] ?? throw new RuleViolation('There is no barricade there.');
-        unset($this->barricades[$edge]);
+        unset($this->barricades[$edge], $this->wear[$edge]);
         $refund = $this->refund($s['spent']);
         $this->gold += $refund;
 
         return [new Event('sold', ['kind' => 'barricade', 'hex' => $a->key(), 'to' => $b->key(), 'gold' => $refund])];
+    }
+
+    /** The Health a structure (by tile) or a barricade (by edge) has at full. */
+    public function maxHp(string $key, bool $edge = false): int
+    {
+        if ($edge) {
+            return (int) ($this->rules->level('barricade', $this->barricades[$key]['level'] ?? 1)['hp'] ?? 80);
+        }
+        $s = $this->structures[$key] ?? null;
+
+        return $s === null ? 0 : (int) ($this->rules->level($s['kind'], $s['level'])['hp'] ?? 0);
+    }
+
+    /** The Health a structure or barricade has now. */
+    public function hpOf(string $key, bool $edge = false): int
+    {
+        return max(0, $this->maxHp($key, $edge) - ($this->wear[$key] ?? 0));
+    }
+
+    /** @return list<Event> reinforce a barricade: a stronger wall, mended in the bargain */
+    private function upgradeWall(Hex $a, Hex $b): array
+    {
+        $edge = Board::edgeKey($a, $b);
+        $w = $this->barricades[$edge] ?? throw new RuleViolation('There is no barricade there.');
+        $level = (int) ($w['level'] ?? 1);
+        if ($level >= $this->rules->maxLevel('barricade')) {
+            throw new RuleViolation('It is as strong as a wall gets.');
+        }
+        $cost = (int) $this->rules->level('barricade', $level + 1)['cost'];
+        $this->pay($cost);
+        $this->barricades[$edge] = ['spent' => $w['spent'] + $cost, 'level' => $level + 1];
+        unset($this->wear[$edge]);
+
+        return [new Event('upgraded', ['kind' => 'barricade', 'hex' => $a->key(), 'to' => $b->key(), 'level' => $level + 1])];
+    }
+
+    /** What mending the damage on one structure or barricade costs. */
+    public function repairCost(string $key): int
+    {
+        $lost = $this->wear[$key] ?? 0;
+
+        return $lost <= 0 ? 0 : max(1, (int) ceil($lost * (float) ($this->rules->d['pathing']['repair_gold_per_hp'] ?? 0.08)));
+    }
+
+    /** @return list<Event> */
+    private function repair(string $key): array
+    {
+        $cost = $this->repairCost($key);
+        if ($cost === 0) {
+            throw new RuleViolation('Nothing there needs mending.');
+        }
+        $this->pay($cost);
+        unset($this->wear[$key]);
+
+        return [new Event('repaired', ['key' => $key, 'gold' => $cost])];
+    }
+
+    /** @return list<Event> mend everything, as far as the purse goes, the most worn first */
+    private function repairAll(): array
+    {
+        $keys = array_keys($this->wear);
+        usort($keys, fn (string $x, string $y) => $this->wear[$y] <=> $this->wear[$x]);
+        $out = [];
+        foreach ($keys as $key) {
+            $cost = $this->repairCost($key);
+            if ($cost > 0 && $this->gold >= $cost) {
+                array_push($out, ...$this->repair($key));
+            }
+        }
+        if ($out === []) {
+            throw new RuleViolation('Nothing to mend, or nothing you can afford to.');
+        }
+
+        return $out;
+    }
+
+    /**
+     * What the enemy can break, with the Health it has: the structures and barricades as worn, and each Champion (who holds the
+     * line for the wave but is never lost).
+     *
+     * @return array{structs: array<string, int>, walls: array<string, int>, max: array<string, int>, rubble: array<string, int>, moat: list<string>, deaths: array<string, int>, wave: int}
+     */
+    public function world(): array
+    {
+        $structs = $walls = $max = $moat = [];
+        foreach ($this->structures as $key => $s) {
+            if ($s['kind'] === 'moat') {
+                $moat[] = (string) $key;
+            } elseif ($s['kind'] !== 'mine') {
+                $structs[$key] = max(1, $this->hpOf((string) $key));
+                $max[$key] = $this->maxHp((string) $key);
+            }
+        }
+        foreach ($this->seats() as $d) {
+            if ($d['hex'] !== null) {
+                $structs[$d['hex']] = (int) ($this->rules->d['pathing']['champion_hp'] ?? 300);
+                $max[$d['hex']] = $structs[$d['hex']];
+            }
+        }
+        foreach ($this->barricades as $edge => $_) {
+            $walls[$edge] = max(1, $this->hpOf((string) $edge, true));
+            $max[$edge] = $this->maxHp((string) $edge, true);
+        }
+
+        return ['structs' => $structs, 'walls' => $walls, 'max' => $max, 'rubble' => $this->rubble, 'moat' => $moat, 'deaths' => $this->deaths, 'wave' => $this->wave + 1];
+    }
+
+    /**
+     * How the enemy will come at the next wave, as things stand (the same fields `WaveSim` starts from): for each lane and kind of walker the route, the
+     * first wall or tower it would have to break (the breach to expect) and what the way costs; and, per kind, how far every tile is from the core.
+     *
+     * @param  ?list<int>  $lanes  the lanes to trace (the wave's own by default)
+     * @param  ?list<string>  $only  the kinds to trace (those in the wave by default)
+     * @return array{routes: list<array{lane: int, kind: string, path: list<string>, breach: ?array{key: string, type: string}, cost: float}>, flow: array<string, array<string, float>>}
+     */
+    public function forecast(?array $lanes = null, ?array $only = null): array
+    {
+        $cfg = $this->rules->d['pathing'] ?? null;
+        if ($cfg === null) {
+            return ['routes' => [], 'flow' => []];
+        }
+        $w = $this->world();
+        $wave = $this->nextWave();
+        $profiles = Pathing::profiles($wave['enemies'], $cfg);
+        $kinds = $only ?? array_values(array_unique(array_map(fn (array $e) => $e['kind'], $wave['enemies'])));
+        $kinds = $kinds === [] ? ['walk'] : $kinds;
+        $hard = array_diff_key($this->blocked(), $w['structs']);
+        $fire = Pathing::fire($this->map, array_values(array_filter($this->defenders(), fn (array $d) => $d['champion'] || isset($w['structs'][$d['hex']]))));
+        $slow = array_fill_keys([...array_keys($w['rubble']), ...$w['moat']], true);
+        $routes = [];
+        $flow = [];
+        $spawns = $this->map->spawns();
+        foreach ($kinds as $kind) {
+            $fly = $kind === 'fly';
+            $f = $fly ? ['dist' => $this->map->distances([]), 'extra' => []] : Pathing::field($this->map, $cfg, Pathing::base($kind), false, $w['wave'], $hard, $w['structs'], $w['walls'], $fire, $slow, $w['deaths'], $profiles[Pathing::base($kind)]);
+            $flow[$kind] = array_map(fn ($d) => round((float) $d, 1), $f['dist']);
+            foreach ($lanes ?? $wave['lanes'] as $lane) {
+                $at = $spawns[$lane];
+                $path = [$at->key()];
+                $breach = null;
+                for ($i = 0; $i < 200 && ! $at->equals(SiegeMap::core()); $i++) {
+                    $next = $this->map->next($at, $f['dist'], [], $f['extra']);
+                    if ($next === null) {
+                        break;
+                    }
+                    if (! $fly && $breach === null) {
+                        $edge = Board::edgeKey($at, $next);
+                        $breach = isset($w['walls'][$edge]) ? ['key' => $edge, 'type' => 'edge'] : (isset($w['structs'][$next->key()]) ? ['key' => $next->key(), 'type' => 'tile'] : null);
+                    }
+                    $at = $next;
+                    $path[] = $at->key();
+                }
+                $routes[] = ['lane' => $lane, 'kind' => $kind, 'path' => $path, 'breach' => $breach, 'cost' => round((float) ($f['dist'][$spawns[$lane]->key()] ?? 0), 1)];
+            }
+        }
+
+        return ['routes' => $routes, 'flow' => $flow];
+    }
+
+    /**
+     * What the next wave brings that you should know about before it comes: a Tunneler's surfacing tile, Siege Towers that will bridge a wall,
+     * Catapults and what they will shell.
+     *
+     * @param  array{enemies: list<array<string, mixed>>}  $wave
+     * @return list<array{kind: string, count: int, tile: ?string, seconds: ?int}>
+     */
+    public function specialWarnings(array $wave): array
+    {
+        $cfg = $this->rules->d['pathing'] ?? [];
+        $count = array_count_values(array_column($wave['enemies'], 'kind'));
+        $w = $this->world();
+        $out = [];
+        if (isset($count['tunnel'])) {
+            $tile = Pathing::emerge($this->map, array_keys($w['structs']), array_diff_key($this->blocked(), $w['structs']));
+            $out[] = ['kind' => 'tunnel', 'count' => $count['tunnel'], 'tile' => $tile?->key(), 'seconds' => (int) round(((int) ($cfg['tunnel_ticks'] ?? 60)) / 10)];
+        }
+        if (isset($count['ladder'])) {
+            $out[] = ['kind' => 'ladder', 'count' => $count['ladder'], 'tile' => null, 'seconds' => (int) round(((int) ($cfg['bridge_ticks'] ?? 80)) / 10)];
+        }
+        if (isset($count['artillery'])) {
+            $towers = array_keys(array_diff_key($w['structs'], array_flip(array_filter(array_column($this->seats(), 'hex')))));
+            $out[] = ['kind' => 'artillery', 'count' => $count['artillery'], 'tile' => Pathing::cluster($towers, SiegeMap::core(), (int) ($cfg['artillery_range'] ?? 3)), 'seconds' => null];
+        }
+
+        return $out;
     }
 
     /** What selling something gives back: half of what was spent, more with Salvage Rights. */
@@ -436,7 +636,8 @@ final class SiegeEngine implements GameEngine
         }
         $cost = (int) $this->rules->level($s['kind'], $s['level'] + 1)['cost'];
         $this->pay($cost);
-        $this->structures[$hex->key()] = ['kind' => $s['kind'], 'level' => $s['level'] + 1, 'spent' => $s['spent'] + $cost];
+        $this->structures[$hex->key()] = [...$s, 'level' => $s['level'] + 1, 'spent' => $s['spent'] + $cost];
+        unset($this->wear[$hex->key()]);
 
         return [new Event('upgraded', ['kind' => $s['kind'], 'hex' => $hex->key(), 'level' => $s['level'] + 1])];
     }
@@ -445,7 +646,7 @@ final class SiegeEngine implements GameEngine
     private function sell(Hex $hex): array
     {
         $s = $this->structures[$hex->key()] ?? throw new RuleViolation('There is nothing there to sell.');
-        unset($this->structures[$hex->key()], $this->targets[$hex->key()]);
+        unset($this->structures[$hex->key()], $this->targets[$hex->key()], $this->wear[$hex->key()]);
         $refund = $this->refund($s['spent']);
         $this->gold += $refund;
 
@@ -549,7 +750,16 @@ final class SiegeEngine implements GameEngine
         $before = ['lives' => $this->lives, 'gold' => $seatNow[1]['gold'], 'gold2' => $seatNow[2]['gold'] ?? null];
         $slow = $this->boon('enemy_slow_pct');
         $enemies = $slow === 0 ? $wave['enemies'] : array_map(fn (array $en) => [...$en, 'move' => $this->pct($en['move'], $slow)], $wave['enemies']);
-        $r = WaveSim::run($this->map, $this->blocked(), $this->defenders(), $mines, $enemies, (int) $this->rules->d['spawn_every'], $this->reaped, $this->edges(), $this->rules->d);
+        $world = $this->world();
+        $r = WaveSim::run($this->map, $this->blocked(), $this->defenders(), $mines, $enemies, (int) $this->rules->d['spawn_every'], $this->reaped, $this->edges(), $this->rules->d, null, $world);
+        // what fell, as it stood (the page draws it standing until the tick it falls)
+        $fallen = [];
+        foreach ($r['destroyed'] as [$at, $key, $type]) {
+            $kind = $type === 'edge' ? 'barricade' : ($this->structures[$key]['kind'] ?? null);
+            if ($kind !== null) {
+                $fallen[] = [$at, $key, $kind, (int) (($type === 'edge' ? $this->barricades[$key]['level'] ?? 1 : $this->structures[$key]['level']))];
+            }
+        }
         // an ability that went off rests; the others count a wave down
         $fired = array_column($r['abilities'], 3);
         foreach ($seatNow as $seat => $d) {
@@ -561,9 +771,32 @@ final class SiegeEngine implements GameEngine
             }
         }
         $this->load();
-        // what the siege units broke down stays broken: it has to be built again
+        // what the enemy broke down stays broken (rubble: it cannot be built on for a while, and a tile is slow to cross); what it only wore down stays worn until it is mended
+        $rubbleWaves = (int) ($this->rules->d['pathing']['rubble_waves'] ?? 2);
+        $this->rubble = array_filter(array_map(fn (int $n) => $n - 1, $this->rubble), fn (int $n) => $n > 0);
         foreach ($r['wrecked'] as $key) {
-            unset($this->barricades[$key]);
+            unset($this->barricades[$key], $this->wear[$key]);
+            $this->rubble[$key] = $rubbleWaves;
+        }
+        $champTiles = array_column($this->seats(), 'hex');
+        foreach ($r['destroyed'] as [, $key, $type]) {
+            if ($type === 'tile' && ! in_array($key, $champTiles, true) && isset($this->structures[$key])) {
+                unset($this->structures[$key], $this->targets[$key], $this->wear[$key]);
+                $this->rubble[$key] = $rubbleWaves;
+            }
+        }
+        foreach ([...array_keys($this->structures), ...array_keys($this->barricades)] as $key) {
+            $key = (string) $key;
+            $edge = isset($this->barricades[$key]);
+            $left = $r['wear'][$edge ? 'walls' : 'structs'][$key] ?? null;
+            if ($left !== null && ($max = $this->maxHp($key, $edge)) > $left) {
+                $this->wear[$key] = $max - $left;
+            }
+        }
+        $heat = (float) ($this->rules->d['pathing']['death_keep_pct'] ?? 75) / 100;
+        $this->deaths = array_filter(array_map(fn (int $n) => (int) floor($n * $heat), $this->deaths), fn (int $n) => $n > 0);
+        foreach ($r['deaths'] as $key => $fell) {
+            $this->deaths[$key] = ($this->deaths[$key] ?? 0) + $fell;
         }
         $income = array_fill_keys(array_keys($seatNow), 0);   // each defender's Depots pay into their own purse
         foreach ($this->structures as $s) {
@@ -586,14 +819,17 @@ final class SiegeEngine implements GameEngine
         $held = $this->lives > 0;
         // the bounty is shared between the defenders, the wave's bonus and a Depot's income are each one's own
         $seats = array_keys($seatNow);
+        // the walls cost to keep up: a gold for every few barricades standing (the siege splits it between the defenders)
+        $upkeepEvery = (int) ($this->rules->d['pathing']['upkeep_every'] ?? 0);
+        $upkeep = $upkeepEvery > 0 ? (int) ceil(intdiv(count($this->barricades) + count($r['wrecked']), $upkeepEvery) / count($seats)) : 0;
         $earned = [];
         foreach ($seats as $i => $seat) {
             $share = intdiv($r['bounty'], count($seats)) + ($i === 0 ? $r['bounty'] % count($seats) : 0);
-            $earned[$seat] = $share + ($held ? (int) $this->rules->d['wave_bonus'] + $income[$seat] + $this->boon('income') : 0);
+            $earned[$seat] = $share + ($held ? max(0, (int) $this->rules->d['wave_bonus'] + $income[$seat] + $this->boon('income') - $upkeep) : 0);
             $this->seatData[$seat]['gold'] += $earned[$seat];
         }
         $this->load();
-        $this->last = [...$r, 'wave' => $n, 'before' => $before, 'earned' => $earned[1], 'earned2' => $earned[2] ?? null, 'income' => $held ? $income[1] : 0, 'income2' => $held ? ($income[2] ?? null) : null, 'life_back' => $lifeBack, 'lanes' => $wave['lanes'], 'mutator' => $wave['mutator']];
+        $this->last = [...$r, 'wave' => $n, 'before' => $before, 'earned' => $earned[1], 'earned2' => $earned[2] ?? null, 'income' => $held ? $income[1] : 0, 'income2' => $held ? ($income[2] ?? null) : null, 'life_back' => $lifeBack, 'lanes' => $wave['lanes'], 'mutator' => $wave['mutator'], 'fallen' => $fallen, 'max' => $world['max']];
 
         return [new Event('wave', ['wave' => $n, 'kills' => $r['kills'], 'leaked' => $r['leaked'], 'lives' => $this->lives, 'gold' => $this->seats()[1]['gold']])];
     }
@@ -609,7 +845,7 @@ final class SiegeEngine implements GameEngine
     {
         $out = [];
         foreach ($this->structures as $key => $s) {
-            if ($s['kind'] !== 'mine') {
+            if (! in_array($s['kind'], ['mine', 'moat'], true)) {
                 $out[$key] = true;
             }
         }
@@ -651,6 +887,9 @@ final class SiegeEngine implements GameEngine
     /** Can every corner still reach the core? */
     public function pathsOpen(): bool
     {
+        if (! ($this->rules->d['pathing']['solid_walls'] ?? true)) {
+            return true;   // the enemy can break what stands in its way: nothing needs to be left open
+        }
         $dist = $this->map->distances($this->blocked(), $this->edges());
         foreach ($this->map->spawns() as $s) {
             if (! isset($dist[$s->key()])) {
@@ -668,6 +907,14 @@ final class SiegeEngine implements GameEngine
      */
     public function paths(): array
     {
+        if (isset($this->rules->d['pathing'])) {
+            $by = [];
+            foreach ($this->forecast(range(0, 5), ['walk'])['routes'] as $r) {
+                $by[$r['lane']] = $r['path'];
+            }
+
+            return $by;
+        }
         $dist = $this->map->distances($this->blocked(), $this->edges());
         $edges = $this->edges();
         $out = [];
@@ -686,10 +933,31 @@ final class SiegeEngine implements GameEngine
         return $out;
     }
 
+    /** May something be built on this tile right now (the bots ask before they try)? */
+    public function isFree(Hex $hex): bool
+    {
+        try {
+            $this->assertFree($hex);
+
+            return true;
+        } catch (RuleViolation) {
+            return false;
+        }
+    }
+
     private function assertFree(Hex $hex): void
     {
         if (! $this->map->buildable($hex)) {
             throw new RuleViolation('Nothing can stand there.');
+        }
+        if (isset($this->rubble[$hex->key()])) {
+            throw new RuleViolation('Rubble lies there: it can be built on again in '.$this->rubble[$hex->key()].' wave'.($this->rubble[$hex->key()] === 1 ? '' : 's').'.');
+        }
+        $keepOut = (int) ($this->rules->d['pathing']['no_build_radius'] ?? 0);
+        foreach ($keepOut > 0 ? $this->map->spawns() : [] as $spawn) {
+            if ($spawn->distanceTo($hex) <= $keepOut) {
+                throw new RuleViolation('Too close to where they come in: nothing can be built there.');
+            }
         }
         if (isset($this->structures[$hex->key()]) || $this->championHex === $hex->key() || ($this->seatData[$this->actor === 1 ? 2 : 1]['hex'] ?? null) === $hex->key()) {
             throw new RuleViolation('That tile is taken.');
@@ -710,7 +978,7 @@ final class SiegeEngine implements GameEngine
 
         return [
             'seed' => $this->seed, 'champion' => $this->seats()[1]['champion'], 'wave' => $this->wave, 'lives' => $this->lives, 'gold' => $this->seatData[1]['gold'],
-            'endless' => $this->endless, 'armed' => $this->seatData[1]['armed'], 'ability_cd' => $this->seatData[1]['cd'], 'partner' => $this->seatData[2] ?? null, 'boons' => $this->boons, 'offer' => $this->offer, 'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->seatData[1]['hex'], 'last' => $this->last, 'daily' => $this->daily, 'weekly' => $this->weekly, 'coop' => $this->coop, 'present' => $this->present, 'ready' => $this->ready, 'targets' => $this->targets, 'credit' => $this->credit, 'history' => $this->history,
+            'endless' => $this->endless, 'armed' => $this->seatData[1]['armed'], 'ability_cd' => $this->seatData[1]['cd'], 'partner' => $this->seatData[2] ?? null, 'boons' => $this->boons, 'offer' => $this->offer, 'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->seatData[1]['hex'], 'last' => $this->last, 'daily' => $this->daily, 'weekly' => $this->weekly, 'coop' => $this->coop, 'present' => $this->present, 'ready' => $this->ready, 'targets' => $this->targets, 'credit' => $this->credit, 'history' => $this->history, 'wear' => $this->wear, 'rubble' => $this->rubble, 'deaths' => $this->deaths,
         ];
     }
 
@@ -735,6 +1003,9 @@ final class SiegeEngine implements GameEngine
         $e->targets = $d['targets'] ?? [];
         $e->credit = $d['credit'] ?? [];
         $e->history = $d['history'] ?? [];
+        $e->wear = $d['wear'] ?? [];
+        $e->rubble = $d['rubble'] ?? [];
+        $e->deaths = $d['deaths'] ?? [];
         // saved before barricades stood on edges: a barricade on a tile is given back as its full price
         foreach ($d['structures'] ?? [] as $key => $s) {
             if ($s['kind'] === 'barricade') {

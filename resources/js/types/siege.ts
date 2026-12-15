@@ -4,10 +4,12 @@ export interface SiegeBoon {
     text: string;
 }
 
-export type StructureKind = 'tower' | 'post' | 'frost' | 'mortar' | 'arc' | 'barricade' | 'depot' | 'mine';
+export type StructureKind = 'tower' | 'post' | 'frost' | 'mortar' | 'arc' | 'barricade' | 'depot' | 'mine' | 'oil' | 'moat';
 
 export interface SiegeLevel {
     cost: number;
+    /** how much Health it has, to be broken down or worn */
+    hp?: number;
     damage?: number;
     range?: number;
     every?: number;
@@ -41,9 +43,13 @@ export interface SiegeEnemy {
     steps: [number, string][];
     end: [number, 'killed' | 'leaked'] | null;
     /** how it meets barricades: 'fly' goes over them, 'break' hammers them down, 'walk' goes round */
-    kind?: 'walk' | 'fly' | 'break';
+    kind?: SiegeKindOfEnemy;
     perk?: 'heal' | 'rally' | null;
+    /** it lost patience with a long way round: it breaks walls sooner and hits harder */
+    frustrated?: boolean;
 }
+
+export type SiegeKindOfEnemy = 'walk' | 'fly' | 'break' | 'leap' | 'ladder' | 'tunnel' | 'artillery';
 
 export interface SiegeWave {
     wave: number;
@@ -70,6 +76,19 @@ export interface SiegeWave {
     heals?: [number, number, number][];
     /** the barricades that were lost in this wave */
     wrecked?: string[];
+    /** [tick, enemy id, wall or tower (tile or edge), its Health after the blow] for every blow struck on a structure */
+    smashes?: [number, number, string, number][];
+    /** [tick, key, 'tile' | 'edge', enemy id] the first blow on each wall or tower: where they broke in */
+    breaches?: [number, string, 'tile' | 'edge', number][];
+    /** [tick, key, kind, level] what fell, and its full Health by key in `max` */
+    fallen?: [number, string, string, number][];
+    max?: Record<string, number>;
+    /** [tick, edge, enemy id] a Siege Tower docked: the wall can be crossed for a few seconds */
+    bridges?: [number, string, number][];
+    /** [tick, enemy id, target tile] a Catapult's shells */
+    shells?: [number, number, string][];
+    /** where the Tunnelers came up */
+    emerge?: string | null;
     /** [tick, name, radius] when the Champion's ability went off */
     ability?: [number, string, number, string?] | null;
 }
@@ -109,9 +128,34 @@ export interface SiegeState {
     armed: boolean;
     /** waves the ability still rests; 0 when ready */
     ability_cd: number;
-    structures: { hex: string; kind: StructureKind; level: number; refund: number; target: string; owner: number }[];
+    structures: {
+        hex: string;
+        kind: StructureKind;
+        level: number;
+        refund: number;
+        target: string;
+        owner: number;
+        hp: number;
+        max_hp: number;
+        repair: number;
+    }[];
+    /** tiles and edges that were destroyed and are rubble for a while: nothing can be built there */
+    rubble: { key: string; waves: number }[];
+    /** where enemies have fallen (they steer clear of those tiles) */
+    deaths: Record<string, number>;
+    /** the gold it takes to mend everything that is worn */
+    repair_all: number;
     /** the barricades, each on the edge between two tiles (`a|b`, the smaller key first) */
-    barricades: { edge: string; refund: number }[];
+    barricades: {
+        edge: string;
+        refund: number;
+        level: number;
+        max_level: number;
+        hp: number;
+        max_hp: number;
+        repair: number;
+        upgrade: number | null;
+    }[];
     max_barricades: number;
     board: {
         tiles: { hex: string; terrain: string; buildable: boolean }[];
@@ -130,7 +174,7 @@ export interface SiegeState {
             tier: number;
             boss: boolean;
             count: number;
-            kind: 'walk' | 'fly' | 'break' | 'leap';
+            kind: SiegeKindOfEnemy;
             perk: 'heal' | 'rally' | null;
             hp: number;
             armor: number;
@@ -147,6 +191,12 @@ export interface SiegeState {
         /** a look one wave further on */
         after: { wave: number; lanes: number[]; boss: string | null; mutator: string | null; count: number } | null;
         paths: string[][];
+        /** how each kind of walker will come at it: the route, the first wall or tower it would break (the breach), what the way costs */
+        routes: { lane: number; kind: SiegeKindOfEnemy; path: string[]; breach: { key: string; type: 'tile' | 'edge' } | null; cost: number }[];
+        /** how far each tile is from the core for each kind of walker, as they count it */
+        flow: Record<string, Record<string, number>>;
+        /** what to know before the wave: a Tunneler's surfacing tile, Siege Towers, Catapults */
+        special: { kind: 'tunnel' | 'ladder' | 'artillery'; count: number; tile: string | null; seconds: number | null }[];
     } | null;
     last: SiegeWave | null;
     tick_ms: number;
