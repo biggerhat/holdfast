@@ -43,9 +43,12 @@ export default async function ({ a, b, base, OUT }) {
     expect((await a.textContent('[data-testid="table-waiting"]')).includes('Bo'), 'Ada is told they are waiting for Bo');
     await b.waitForFunction(() => document.querySelector('[data-testid="table-bar"]')?.textContent.includes('ready'));
     expect((await b.locator('[data-testid="fight"]').count()) === 0, 'no fight while Bo has not readied');
-    // taking it back reopens the shop
+    // taking it back reopens the shop. The page ignores a click while its last action is still in flight (aria-busy), and
+    // "waiting" shows a moment before that ends, so wait for it or the click is dropped.
+    await a.waitForSelector('[aria-busy="false"]');
     await a.click('[data-testid="unready"]');
     await a.waitForFunction(() => !document.querySelector('[data-testid="table-waiting"]'));
+    await a.waitForSelector('[aria-busy="false"]');
     await a.click('[data-testid="ready"]');
     await a.waitForSelector('[data-testid="table-waiting"]');
     ok('ready can be taken back, and the others see who is waiting');
