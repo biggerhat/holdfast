@@ -20,6 +20,7 @@ import QuitButton from '@/components/game/QuitButton.vue';
 import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
 import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
 import SiegeBoard from '@/components/siege/SiegeBoard.vue';
+import { play, soundOn } from '@/lib/sound';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import type { SiegeState, StructureKind } from '@/types/siege';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
@@ -31,9 +32,21 @@ const error = computed(() => (page.props.errors as Record<string, string> | unde
 
 const selected = ref<string | null>(null);
 const busy = ref(false);
+const ACTION_SOUND: Record<string, Parameters<typeof play>[0]> = {
+    build: 'buy',
+    build_wall: 'buy',
+    upgrade: 'level',
+    sell: 'sell',
+    sell_wall: 'sell',
+    place: 'place',
+    pick_boon: 'relic',
+    arm_ability: 'merge',
+};
 const send = (action: Record<string, string | null>, after?: () => void) => {
     if (busy.value) return;
     busy.value = true;
+    const sound = ACTION_SOUND[String(action.type)];
+    if (sound) play(sound);
     router.post(route('siege.actions', props.siege.uuid), action, {
         preserveScroll: true,
         preserveState: true,
@@ -50,6 +63,29 @@ const structure = computed(() => props.siege.structures.find((s) => s.hex === se
 const isChampion = computed(() => selected.value !== null && props.siege.champion_hex === selected.value);
 const KINDS: StructureKind[] = ['tower', 'post', 'frost', 'mortar', 'arc', 'depot', 'mine'];
 const cost = (kind: StructureKind, level = 1) => props.siege.catalogue[kind].levels[level - 1]?.cost ?? 0;
+const PERK_TEXT: Record<string, string> = {
+    slow: 'Slows what it hits to half speed for two seconds.',
+    blast: 'Hits the target and everyone beside it.',
+    chain: 'Its bolt jumps to a second enemy beside the first for half damage.',
+};
+const GUIDE_KEY = 'siege.guide.hidden';
+const readGuide = () => {
+    try {
+        return window.localStorage.getItem(GUIDE_KEY) === '1';
+    } catch {
+        return false;
+    }
+};
+const guideHidden = ref(typeof window === 'undefined' ? true : readGuide());
+const hideGuide = () => {
+    guideHidden.value = true;
+    try {
+        window.localStorage.setItem(GUIDE_KEY, '1');
+    } catch {
+        /* nothing to keep it in */
+    }
+};
+const showGuide = computed(() => !guideHidden.value && props.siege.wave === 0 && !props.siege.finished);
 const levelText = (kind: StructureKind, level: number) => {
     const l = props.siege.catalogue[kind].levels[level - 1];
     if (!l) return '';
@@ -66,13 +102,26 @@ const tick = ref(0);
 const speed = ref(1);
 let raf = 0;
 let lastFrame = 0;
+/** the replay's sounds: what happened between the last frame and this one */
+const soundsBetween = (from: number, to: number) => {
+    const w = props.siege.last;
+    if (!w) return;
+    if (w.shots.some(([t]) => t > from && t <= to)) play('shot');
+    for (const e of w.enemies) {
+        const [t, how] = e.end ?? [-1, ''];
+        if (t > from && t <= to) play(how === 'leaked' ? 'leak' : 'death');
+    }
+};
 const frame = (now: number) => {
     const w = props.siege.last;
     if (!replaying.value || !w) return;
+    const before = tick.value;
     tick.value += ((now - lastFrame) / props.siege.tick_ms) * speed.value;
     lastFrame = now;
+    soundsBetween(before, tick.value);
     if (tick.value >= w.ticks + 5) {
         replaying.value = false;
+        if (props.siege.finished) play(props.siege.won ? 'win' : 'lose');
         return;
     }
     raf = requestAnimationFrame(frame);
@@ -89,7 +138,10 @@ const skip = () => {
     replaying.value = false;
     cancelAnimationFrame(raf);
 };
-const startWave = () => send({ type: 'start_wave' }, () => watchWave());
+const startWave = () => {
+    play('horn');
+    send({ type: 'start_wave' }, () => watchWave());
+};
 watch(
     () => props.siege.uuid,
     () => skip(),
@@ -102,6 +154,7 @@ const onKey = (e: KeyboardEvent) => {
         else if (picking.value) picking.value = false;
         else selected.value = null;
     }
+    if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey) soundOn.value = !soundOn.value;
     if (e.key === ' ' && !replaying.value && !props.siege.finished) {
         e.preventDefault();
         startWave();
@@ -165,7 +218,25 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                     <span
                         >Gold <b class="text-lg text-amber-300" data-testid="siege-gold">{{ shown.gold }}</b></span
                     >
-                    <span class="text-slate-400">Enemies defeated {{ shown.kills }}</span>
+                    <span class="text-slate-300">Enemies defeated {{ shown.kills }}</span>
+                    <button
+                        type="button"
+                        class="min-h-9 rounded-sm border border-slate-600 px-2 text-slate-200 hover:bg-slate-800"
+                        :aria-pressed="soundOn"
+                        :title="soundOn ? 'Sound on (M)' : 'Sound off (M)'"
+                        data-testid="siege-sound"
+                        @click="soundOn = !soundOn"
+                    >
+                        <span class="sr-only">Sound</span>
+                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none" />
+                            <template v-if="soundOn">
+                                <path d="M16 9a4 4 0 0 1 0 6" />
+                                <path d="M18.5 6.5a8 8 0 0 1 0 11" />
+                            </template>
+                            <path v-else d="M16 9l5 6M21 9l-5 6" />
+                        </svg>
+                    </button>
                     <QuitButton
                         v-if="!siege.finished"
                         :uuid="siege.uuid"
@@ -173,6 +244,32 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         class="ml-auto"
                     />
                 </div>
+                <section
+                    v-if="showGuide"
+                    class="mb-2 rounded-sm border border-amber-400/50 bg-amber-400/10 p-3 text-sm text-slate-100"
+                    data-testid="siege-guide"
+                    aria-label="How a siege works"
+                >
+                    <p class="font-semibold text-amber-200">Your first siege</p>
+                    <ol class="mt-1 list-decimal space-y-1 pl-5">
+                        <li>Pick a tile near the way in and set your Champion down: they shoot, and they can move between waves for free.</li>
+                        <li>Pick other tiles and build shooters. Towers are the all-rounder.</li>
+                        <li>
+                            The glowing corners are where the next wave comes in, and the line shows the way they will walk. Barricades go on the
+                            edges between tiles and make them walk further.
+                        </li>
+                        <li>Read the next-wave panel: it says what is coming, and any twist the wave has. Then press "Send it" (or Space).</li>
+                        <li>Gold from kills and a bonus each wave pay for upgrades. Keep the core alive to the last wave.</li>
+                    </ol>
+                    <button
+                        type="button"
+                        class="mt-2 min-h-9 rounded-sm border border-amber-400 px-3 text-amber-100"
+                        data-testid="siege-guide-hide"
+                        @click="hideGuide"
+                    >
+                        Got it, hide this
+                    </button>
+                </section>
                 <div class="rounded-sm border border-slate-800 bg-slate-950 p-1">
                     <SiegeBoard
                         :siege="siege"
@@ -421,6 +518,9 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         </p>
                         <p class="text-slate-300">{{ siege.catalogue[structure.kind].text }}</p>
                         <p class="mt-1 text-slate-200">{{ levelText(structure.kind, structure.level) }}</p>
+                        <p v-if="PERK_TEXT[siege.catalogue[structure.kind].levels[structure.level - 1]?.perk ?? '']" class="text-xs text-slate-300">
+                            {{ PERK_TEXT[siege.catalogue[structure.kind].levels[structure.level - 1]?.perk ?? ''] }}
+                        </p>
                         <div v-if="isShooter(structure.kind)" class="mt-2" data-testid="siege-aim">
                             <p class="text-xs text-slate-300">Aims at</p>
                             <div class="mt-1 flex flex-wrap gap-1" role="group" aria-label="What it aims at first">

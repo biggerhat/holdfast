@@ -12,6 +12,8 @@ export interface SiegeLevel {
     range?: number;
     every?: number;
     income?: number;
+    /** what its hits do besides damage (`slow`, `blast`, `chain`) */
+    perk?: string;
     /** a Champion's Post: the share of the Champion's damage it deals */
     pct?: number;
 }

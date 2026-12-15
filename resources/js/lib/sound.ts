@@ -5,7 +5,24 @@ import { ref, watch } from 'vue';
  * switch for all of them, kept in the browser (`gauntlet-sound`). The audio context starts on the first sound after a
  * click or key, as browsers require; until then sounds are skipped silently.
  */
-export type Sound = 'buy' | 'sell' | 'merge' | 'reroll' | 'level' | 'place' | 'hit' | 'crit' | 'death' | 'win' | 'lose' | 'draw' | 'relic' | 'fight';
+export type Sound =
+    | 'buy'
+    | 'sell'
+    | 'merge'
+    | 'reroll'
+    | 'level'
+    | 'place'
+    | 'hit'
+    | 'crit'
+    | 'death'
+    | 'win'
+    | 'lose'
+    | 'draw'
+    | 'relic'
+    | 'fight'
+    | 'shot'
+    | 'leak'
+    | 'horn';
 
 const KEY = 'gauntlet-sound';
 const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null;
@@ -17,7 +34,7 @@ let master: GainNode | null = null;
 let noise: AudioBuffer | null = null;
 const last: Partial<Record<Sound, number>> = {};
 /** the shortest gap between two of the same sound, in ms: a fight's hits come many to a tick */
-const GAP: Partial<Record<Sound, number>> = { hit: 70, crit: 120, death: 90, place: 40 };
+const GAP: Partial<Record<Sound, number>> = { hit: 70, crit: 120, death: 90, place: 40, shot: 55, leak: 140 };
 
 function audio(): AudioContext | null {
     if (typeof window === 'undefined' || !('AudioContext' in window)) return null;
@@ -92,6 +109,15 @@ const SOUNDS: Record<Sound, (a: AudioContext) => void> = {
     win: (a) => [523, 659, 784, 1047].forEach((f, i) => tone(a, f, i * 0.09, i === 3 ? 0.45 : 0.14, { volume: 0.5 })),
     lose: (a) => [392, 330, 262].forEach((f, i) => tone(a, f, i * 0.14, i === 2 ? 0.5 : 0.16, { wave: 'sawtooth', volume: 0.2 })),
     draw: (a) => [440, 440].forEach((f, i) => tone(a, f, i * 0.14, 0.14, { volume: 0.4 })),
+    shot: (a) => tone(a, 880, 0, 0.05, { to: 520, wave: 'square', volume: 0.1 }),
+    leak: (a) => {
+        tone(a, 120, 0, 0.35, { to: 60, wave: 'sawtooth', volume: 0.35 });
+        burst(a, 0, 0.2, 400, 0.5);
+    },
+    horn: (a) => {
+        tone(a, 220, 0, 0.5, { wave: 'sawtooth', volume: 0.18 });
+        tone(a, 330, 0.12, 0.5, { wave: 'sawtooth', volume: 0.14 });
+    },
     relic: (a) => [784, 988, 1175, 1568].forEach((f, i) => tone(a, f, i * 0.05, 0.3, { wave: 'sine', volume: 0.35 })),
 };
 
