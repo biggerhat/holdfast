@@ -56,6 +56,8 @@ export interface SiegeWave {
     life_back: number;
     ticks: number;
     lanes: number[];
+    /** [tick, name, radius, the Champion's tile] for every ability that went off */
+    abilities?: [number, string, number, string][];
     before: { lives: number; gold: number };
     enemies: SiegeEnemy[];
     /** [tick, from hex, enemy id, its health after] */
@@ -69,7 +71,7 @@ export interface SiegeWave {
     /** the barricades that were lost in this wave */
     wrecked?: string[];
     /** [tick, name, radius] when the Champion's ability went off */
-    ability?: [number, string, number] | null;
+    ability?: [number, string, number, string?] | null;
 }
 
 export interface SiegeState {
@@ -100,12 +102,14 @@ export interface SiegeState {
     version: number;
     champion_hex: string | null;
     champion_target: string;
+    /** the other defender's Champion, in a co-op siege */
+    partner: { id: string; name: string; hex: string | null; gold: number; target: string } | null;
     /** what a shooter can be set to aim at first, in the order to list them */
     targeting: string[];
     armed: boolean;
     /** waves the ability still rests; 0 when ready */
     ability_cd: number;
-    structures: { hex: string; kind: StructureKind; level: number; refund: number; target: string }[];
+    structures: { hex: string; kind: StructureKind; level: number; refund: number; target: string; owner: number }[];
     /** the barricades, each on the edge between two tiles (`a|b`, the smaller key first) */
     barricades: { edge: string; refund: number }[];
     max_barricades: number;

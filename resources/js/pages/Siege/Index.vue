@@ -113,8 +113,8 @@ const start = () => {
             <section class="mt-6 rounded-sm border border-slate-700 bg-slate-900/60 p-4" data-testid="siege-coop" aria-label="Co-op siege">
                 <h2 class="text-lg font-semibold uppercase tracking-wide">Co-op siege</h2>
                 <p class="mt-1 text-sm text-slate-300">
-                    Two defenders, one board, one purse and the same lives. Either can build and move the Champion; a wave goes when you are both
-                    ready. You start at once and send the link to a friend.
+                    Two defenders on one board with the same lives, each with their own Champion and their own gold. Either can build; only you move
+                    your Champion. A wave goes when you are both ready. You start at once and send the link to a friend.
                 </p>
                 <button
                     type="button"

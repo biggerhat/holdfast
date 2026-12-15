@@ -23,11 +23,12 @@ export default async function ({ a, b, base }) {
 
     await b.click('[data-hex="3,0"]');
     await b.click('[data-testid="siege-place"]');
-    await b.waitForSelector('[data-testid="siege-champion"]');
+    await b.waitForSelector('[data-testid="siege-champion"]'); // Bo's own, in their own colour
     // Ada's page is kept current by the game's channel; a reload makes the check independent of the socket in the test run
     await a.reload();
     await a.waitForSelector('[data-testid="siege-board"]');
-    expect((await a.locator('[data-testid="siege-champion"]').count()) >= 1, 'Ada sees the Champion Bo set down');
+    expect((await a.locator('[data-testid="siege-partner"]').count()) === 1, "Ada sees Bo's Champion as the partner's");
+    expect((await a.locator('[data-testid="siege-champion"]').count()) === 0, 'and has none of their own on the board yet');
     ok("each sees the other's move");
 
     await a.click('[data-testid="siege-start"]');

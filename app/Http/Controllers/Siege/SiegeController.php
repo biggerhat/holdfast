@@ -128,14 +128,16 @@ class SiegeController extends Controller
             'open' => $game->status === Game::ACTIVE && $game->seats()->count() < 2,
             'wave' => (int) ($game->state['wave'] ?? 0),
             'name' => $request->user()->name ?? '',
+            'champions' => array_map(fn (array $c) => ['id' => $c['id'], 'name' => $c['name'], 'text' => $c['text']], $this->views->champions()),
+            'taken' => (string) $game->seats()->where('number', 1)->value('champion'),
         ]);
     }
 
     public function join(Request $request, Game $game): RedirectResponse
     {
-        $data = $request->validate(['name' => ['required', 'string', 'max:30']]);
+        $data = $request->validate(['name' => ['required', 'string', 'max:30'], 'champion' => ['required', Rule::in(SiegeRules::default()->championIds())]]);
         abort_unless($game->game_type === Game::TYPE_SIEGE && $game->mode === 'coop', 404);
-        $seat = $this->games->joinSiege($game, $data['name'], $request->user());
+        $seat = $this->games->joinSiege($game, $data['name'], $request->user(), $data['champion']);
         if ($seat === null) {
             return back()->withErrors(['name' => 'That siege already has two defenders.']);
         }

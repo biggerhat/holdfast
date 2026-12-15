@@ -376,9 +376,9 @@ class GameService
     }
 
     /** A partner takes the second seat of a co-op siege. Null when it is not one, or is full or over. */
-    public function joinSiege(Game $game, string $name, ?User $user = null): ?Seat
+    public function joinSiege(Game $game, string $name, ?User $user = null, string $champion = ''): ?Seat
     {
-        return DB::transaction(function () use ($game, $name, $user) {
+        return DB::transaction(function () use ($game, $name, $user, $champion) {
             $locked = Game::query()->lockForUpdate()->find($game->id);
             if (! $locked || $locked->game_type !== Game::TYPE_SIEGE || $locked->mode !== 'coop' || $locked->status !== Game::ACTIVE || $locked->seats()->count() >= 2) {
                 return null;
@@ -386,7 +386,8 @@ class GameService
             $engine = $this->engine($locked);
             assert($engine instanceof SiegeEngine);
             $seat = $this->addSeat($locked, 2, $name, $user);
-            $engine->join();
+            $engine->join($champion);
+            $seat->update(['champion' => $engine->seats()[2]['champion']]);
             $this->save($locked, $engine, []);
             $this->announce($locked->fresh());
 

@@ -20,7 +20,7 @@ it('builds, upgrades and sells, paying and refunding gold', function () {
     $e = siege();
     $gold = $e->gold;
     $e->act(1, ['type' => 'build', 'kind' => 'tower', 'hex' => '2,-1']);
-    expect($e->gold)->toBe($gold - 8)->and($e->structures['2,-1'])->toBe(['kind' => 'tower', 'level' => 1, 'spent' => 8]);
+    expect($e->gold)->toBe($gold - 8)->and($e->structures['2,-1'])->toBe(['kind' => 'tower', 'level' => 1, 'spent' => 8, 'owner' => 1]);
     $e->act(1, ['type' => 'upgrade', 'hex' => '2,-1']);
     expect($e->structures['2,-1']['level'])->toBe(2)->and($e->gold)->toBe($gold - 18);
     $e->act(1, ['type' => 'sell', 'hex' => '2,-1']);

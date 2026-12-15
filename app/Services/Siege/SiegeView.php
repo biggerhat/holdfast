@@ -18,6 +18,27 @@ final class SiegeView
     /** @return array<string, mixed> */
     public function for(Game $game, SiegeEngine $e, ?int $seat = null): array
     {
+        // in a co-op siege each defender sees their own Champion, gold and ability; the other's is told apart as `partner`
+        $e->actAs($seat ?? 1);
+        try {
+            return $this->build($game, $e, $seat);
+        } finally {
+            $e->actAs(1);
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function build(Game $game, SiegeEngine $e, ?int $seat): array
+    {
+        $other = $e->actor === 1 ? 2 : 1;
+        $partner = $e->seats()[$other] ?? null;
+        $last = $e->last;
+        if ($last !== null && $e->actor === 2) {
+            // the replay's numbers at the top are this defender's own
+            $last['before']['gold'] = $last['before']['gold2'] ?? $last['before']['gold'];
+            $last['earned'] = $last['earned2'] ?? $last['earned'];
+            $last['income'] = $last['income2'] ?? $last['income'];
+        }
         $rules = $e->rules();
         $map = $e->map();
         $next = $e->isFinished() ? null : $e->nextWave();
@@ -45,13 +66,14 @@ final class SiegeView
             'kills' => $e->kills,
             'champion' => ['id' => $e->champion, 'name' => $this->championName($e->champion), ...$rules->champion($e->champion)],
             'champion_hex' => $e->championHex,
-            'champion_target' => $e->targets['champion'] ?? 'first',
+            'champion_target' => $e->targets[$e->actor === 2 ? 'champion2' : 'champion'] ?? 'first',
+            'partner' => $partner === null ? null : ['id' => $partner['champion'], 'name' => $this->championName($partner['champion']), 'hex' => $partner['hex'], 'gold' => $partner['gold'], 'target' => $e->targets[$e->actor === 2 ? 'champion' : 'champion2'] ?? 'first'],
             'targeting' => $rules->d['targeting'],
             'armed' => $e->armed,
             'ability_cd' => $e->abilityCd,
             'barricades' => array_map(fn (string $edge, array $b) => ['edge' => $edge, 'refund' => $e->refund($b['spent'])], array_keys($e->barricades), array_values($e->barricades)),
             'max_barricades' => $e->maxBarricades(),
-            'structures' => array_map(fn (string $hex, array $s) => ['hex' => $hex, 'kind' => $s['kind'], 'level' => $s['level'], 'refund' => $e->refund($s['spent']), 'target' => $e->targets[$hex] ?? 'first'], array_keys($e->structures), array_values($e->structures)),
+            'structures' => array_map(fn (string $hex, array $s) => ['hex' => $hex, 'kind' => $s['kind'], 'level' => $s['level'], 'refund' => $e->refund($s['spent']), 'target' => $e->targets[$hex] ?? 'first', 'owner' => $s['owner'] ?? 1], array_keys($e->structures), array_values($e->structures)),
             'board' => [
                 'tiles' => array_map(fn ($h) => ['hex' => $h->key(), 'terrain' => $map->board->terrainAt($h)->value, 'buildable' => $map->buildable($h)], $map->board->grid->cells()),
                 'walls' => $map->board->walls(),
@@ -76,7 +98,7 @@ final class SiegeView
                 'after' => ($ahead = $e->waveAfter()) === null ? null : ['wave' => $e->wave + 2, 'lanes' => $ahead['lanes'], 'boss' => collect($ahead['enemies'])->firstWhere('boss', true)['name'] ?? null, 'mutator' => $ahead['mutator'] === null ? null : $rules->d['mutators'][$ahead['mutator']]['name'], 'count' => count($ahead['enemies'])],
                 'paths' => array_map(fn (int $lane) => $paths[$lane], $next['lanes']),
             ],
-            'last' => $e->last,
+            'last' => $last,
             'tick_ms' => 100,
         ];
     }

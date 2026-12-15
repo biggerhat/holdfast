@@ -61,6 +61,7 @@ const send = (action: Record<string, string | null>, after?: () => void) => {
 // what stands on the selected tile
 const tile = computed(() => props.siege.board.tiles.find((t) => t.hex === selected.value) ?? null);
 const structure = computed(() => props.siege.structures.find((s) => s.hex === selected.value) ?? null);
+const isPartner = computed(() => selected.value !== null && props.siege.partner?.hex === selected.value);
 const isChampion = computed(() => selected.value !== null && props.siege.champion_hex === selected.value);
 const ALL_KINDS: StructureKind[] = ['tower', 'post', 'frost', 'mortar', 'arc', 'depot', 'mine'];
 const KINDS = computed(() => ALL_KINDS.filter((k) => !props.siege.allowed || props.siege.allowed.includes(k)));
@@ -287,8 +288,9 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         </div>
                     </template>
                     <p v-else class="text-slate-200">
-                        Co-op: you and your partner share the board, the purse and the lives. {{ siege.coop.ready.length }} of
-                        {{ siege.coop.present }} ready for the next wave.
+                        Co-op: you and your partner share the board and the lives, each with a Champion and a purse of their own. Their
+                        {{ siege.partner?.name }} has {{ siege.partner?.gold }} gold. {{ siege.coop.ready.length }} of {{ siege.coop.present }} ready
+                        for the next wave.
                     </p>
                 </section>
                 <p
@@ -620,6 +622,10 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                                 Sell · +{{ structure.refund }}
                             </button>
                         </div>
+                    </template>
+                    <template v-else-if="isPartner && siege.partner">
+                        <p class="font-semibold">{{ siege.partner.name }} <span class="text-fuchsia-200">(your partner's Champion)</span></p>
+                        <p class="text-slate-300">They move it and arm its ability; you cannot. It shoots with the rest.</p>
                     </template>
                     <template v-else-if="isChampion">
                         <p class="font-semibold">{{ siege.champion.name }}</p>
