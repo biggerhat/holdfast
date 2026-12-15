@@ -27,6 +27,7 @@ export default async function ({ a, base, OUT }) {
 
     // a Barricade stands on an edge between two tiles, not on a tile
     await a.click('[data-hex="3,0"]');
+    await a.click('[data-testid="siege-wall-pick"]');
     await a.click('[data-edge="3,0|4,-1"]');
     const wallGold = await gold();
     await a.click('[data-testid="siege-wall-build"]');
