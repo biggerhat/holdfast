@@ -8,11 +8,23 @@ const AIM: Record<string, { name: string; text: string }> = {
     flyers: { name: 'Fliers first', text: 'Fliers if there are any, then the nearest.' },
 };
 const isShooter = (kind: StructureKind) => kind === 'post' || props.siege.catalogue[kind].levels[0]?.every !== undefined;
-const TRAIT: Record<string, string> = { leap: 'vaults barricades', fly: 'flies', break: 'breaks barricades', heal: 'mends', rally: 'rallies' };
+const TRAIT: Record<string, string> = {
+    leap: 'vaults barricades',
+    fly: 'flies',
+    break: 'breaks barricades',
+    heal: 'mends',
+    rally: 'rallies',
+    ladder: 'bridges walls',
+    tunnel: 'digs in',
+    artillery: 'shells towers',
+};
 const TRAIT_TEXT: Record<string, string> = {
-    leap: 'Jumps barricades, but towers and other buildings still block it.',
+    leap: 'Jumps barricades, but towers and other buildings still have to be broken or walked round.',
+    ladder: 'Docks against a wall and bridges it: everyone crosses for a few seconds.',
+    tunnel: 'Surfaces a while after the rest, beside your thickest defences.',
+    artillery: 'Stops within a few tiles of your biggest knot of towers and shells it.',
     fly: 'Goes over barricades and towers.',
-    break: 'Stops to hammer a barricade down; it stays wrecked.',
+    break: 'Goes for walls and towers: stops to hammer one down, and it stays rubble for a while.',
     heal: 'Mends the enemies near it every couple of seconds.',
     rally: 'Enemies beside it walk faster.',
 };
@@ -25,17 +37,61 @@ import { play, soundOn } from '@/lib/sound';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import type { SiegeState, StructureKind } from '@/types/siege';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 const props = defineProps<{ siege: SiegeState }>();
 const page = usePage();
 const error = computed(() => (page.props.errors as Record<string, string> | undefined)?.action ?? null);
 
 const selected = ref<string | null>(null);
+/** the site's own header is sticky too: the strip with the lives and gold hangs beneath it on a small screen */
+const headerH = ref(56);
+const measureHeader = () => (headerH.value = Math.round(document.querySelector('header')?.getBoundingClientRect().height ?? 56));
+/** the Barricade button was pressed: the edges round the selected tile are lit to pick one */
+const picking = ref(false);
+/** a barricade stands on the edge between two tiles: the edge picked, or a standing barricade */
+const edge = ref<[string, string] | null>(null);
+const board = ref<InstanceType<typeof SiegeBoard> | null>(null);
+/** what the enemy has in mind, drawn on the board: nothing, the routes each kind will take, or what every tile costs them */
+const overlay = ref<'off' | 'routes' | 'cost'>('off');
+const overlayKind = ref('walk');
+const OVERLAYS = [
+    { id: 'off', name: 'Off' },
+    { id: 'routes', name: 'Routes' },
+    { id: 'cost', name: 'Cost map' },
+] as const;
+const KIND_NAMES: Record<string, string> = { walk: 'Infantry', break: 'Rams', leap: 'Skirmishers', fly: 'Fliers' };
+const overlayKinds = computed(() => Object.keys(props.siege.next?.flow ?? {}));
+const sheetOpen = computed(() => !!selected.value || !!edge.value);
+/** on a small screen the sheet covers the foot of the page: scroll so the picked tile (or edge) stays above it */
+const reveal = async () => {
+    if (!small() || !sheetOpen.value) return;
+    await nextTick();
+    await new Promise((r) => setTimeout(r, 60));
+    const sheet = document.querySelector('[data-testid="siege-tile"]')?.getBoundingClientRect();
+    const target = (
+        (edge.value ? document.querySelector(`[data-edge="${edgeId.value}"], [data-barricade="${edgeId.value}"]`) : null) ??
+        document.querySelector(`[data-hex="${selected.value}"]`)
+    )?.getBoundingClientRect();
+    if (!sheet || !target) return;
+    const over = target.bottom - (sheet.top - 12);
+    const under = headerH.value + 52 - target.top; // not behind the site header and the sticky strip at the top either
+    if (over > 0) window.scrollBy({ top: over, behavior: 'smooth' });
+    else if (under > 0) window.scrollBy({ top: -under, behavior: 'smooth' });
+};
+watch([selected, edge, picking], reveal);
+const closeSheet = () => {
+    selected.value = null;
+    edge.value = null;
+    picking.value = false;
+};
 const busy = ref(false);
 const ACTION_SOUND: Record<string, Parameters<typeof play>[0]> = {
     build: 'buy',
     build_wall: 'buy',
+    upgrade_wall: 'level',
+    repair: 'place',
+    repair_all: 'place',
     upgrade: 'level',
     sell: 'sell',
     sell_wall: 'sell',
@@ -63,13 +119,14 @@ const tile = computed(() => props.siege.board.tiles.find((t) => t.hex === select
 const structure = computed(() => props.siege.structures.find((s) => s.hex === selected.value) ?? null);
 const isPartner = computed(() => selected.value !== null && props.siege.partner?.hex === selected.value);
 const isChampion = computed(() => selected.value !== null && props.siege.champion_hex === selected.value);
-const ALL_KINDS: StructureKind[] = ['tower', 'post', 'frost', 'mortar', 'arc', 'depot', 'mine'];
+const ALL_KINDS: StructureKind[] = ['tower', 'post', 'frost', 'mortar', 'arc', 'oil', 'moat', 'depot', 'mine'];
 const KINDS = computed(() => ALL_KINDS.filter((k) => !props.siege.allowed || props.siege.allowed.includes(k)));
 const cost = (kind: StructureKind, level = 1) => props.siege.catalogue[kind].levels[level - 1]?.cost ?? 0;
 const PERK_TEXT: Record<string, string> = {
     slow: 'Slows what it hits to half speed for two seconds.',
     blast: 'Hits the target and everyone beside it.',
     chain: 'Its bolt jumps to a second enemy beside the first for half damage.',
+    oil: 'Hurts only enemies that are breaking something down.',
 };
 const GUIDE_KEY = 'siege.guide.hidden';
 const readGuide = () => {
@@ -92,10 +149,12 @@ const showGuide = computed(() => !guideHidden.value && props.siege.wave === 0 &&
 const levelText = (kind: StructureKind, level: number) => {
     const l = props.siege.catalogue[kind].levels[level - 1];
     if (!l) return '';
-    if (l.damage !== undefined && l.range !== undefined) return `${l.damage} damage, range ${l.range}, every ${(l.every! / 10).toFixed(1)}s`;
+    if (l.damage !== undefined && l.range !== undefined)
+        return `${l.damage} damage, range ${l.range}, every ${(l.every! / 10).toFixed(1)}s${l.hp ? `, ${l.hp} health` : ''}`;
     if (l.pct !== undefined) return `${l.pct}% of your Champion's damage, with its reach, rate and perk`;
     if (l.damage !== undefined) return `${l.damage} damage`;
     if (l.income !== undefined) return `+${l.income} gold a wave`;
+    if (kind === 'barricade' && l.hp) return `${l.hp} health`;
     return '';
 };
 
@@ -110,6 +169,10 @@ const soundsBetween = (from: number, to: number) => {
     const w = props.siege.last;
     if (!w) return;
     if (w.shots.some(([t]) => t > from && t <= to)) play('shot');
+    // the horn goes up when they first strike a wall or tower: that is where they are breaking in
+    if ((w.breaches ?? []).some(([t]) => t > from && t <= to)) play('horn');
+    if ((w.fallen ?? []).some(([t]) => t > from && t <= to)) play('death');
+    if ((w.smashes ?? []).some(([t]) => t > from && t <= to)) play('hit');
     for (const e of w.enemies) {
         const [t, how] = e.end ?? [-1, ''];
         if (t > from && t <= to) play(how === 'leaked' ? 'leak' : 'death');
@@ -182,9 +245,14 @@ const onKey = (e: KeyboardEvent) => {
         startWave();
     }
 };
-onMounted(() => window.addEventListener('keydown', onKey));
+onMounted(() => {
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', measureHeader);
+    measureHeader();
+});
 onBeforeUnmount(() => {
     window.removeEventListener('keydown', onKey);
+    window.removeEventListener('resize', measureHeader);
     cancelAnimationFrame(raf);
 });
 
@@ -207,10 +275,7 @@ const pick = (hex: string) => {
     picking.value = false;
     selected.value = selected.value === hex ? null : hex;
 };
-/** the Barricade button was pressed: the edges round the selected tile are lit to pick one */
-const picking = ref(false);
 // a barricade stands on the edge between two tiles: pick one of the edges round the selected tile (or a standing barricade)
-const edge = ref<[string, string] | null>(null);
 const edgeId = computed(() => (edge.value ? (edge.value[0] <= edge.value[1] ? edge.value.join('|') : `${edge.value[1]}|${edge.value[0]}`) : null));
 const standing = computed(() => props.siege.barricades.find((b) => b.edge === edgeId.value) ?? null);
 const pickEdge = (a: string, b: string) => {
@@ -218,6 +283,17 @@ const pickEdge = (a: string, b: string) => {
     edge.value = edgeId.value === (a <= b ? `${a}|${b}` : `${b}|${a}`) ? null : [a, b];
 };
 const wallCost = computed(() => cost('barricade'));
+const wallRepair = computed(() => standing.value?.repair ?? 0);
+const warnText = (w: { kind: string; count: number; tile: string | null; seconds: number | null }) =>
+    w.kind === 'tunnel'
+        ? `${w.count} Tunneler${w.count > 1 ? 's' : ''} will surface at ${w.tile ?? 'a tile beside your defences'} about ${w.seconds}s in (marked on the board).`
+        : w.kind === 'ladder'
+          ? `${w.count} Siege Tower${w.count > 1 ? 's' : ''}: a wall they dock against can be crossed for ${w.seconds}s.`
+          : `${w.count} Catapult${w.count > 1 ? 's' : ''} will shell the knot of towers around ${w.tile ?? 'your defences'}.`;
+const small = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches;
+watch(picking, (on) => {
+    if (on && selected.value && small()) board.value?.focusOn(selected.value);
+});
 const wallsFull = computed(() => props.siege.barricades.length >= props.siege.max_barricades);
 </script>
 
@@ -225,9 +301,13 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
     <Head :title="`Siege · wave ${shown.wave + 1}`" />
     <SiteLayout>
         <h1 class="sr-only">Siege</h1>
-        <div class="mx-auto grid max-w-6xl gap-4 px-3 py-4 lg:grid-cols-[1fr_20rem]">
+        <div class="mx-auto grid max-w-6xl gap-4 px-3 py-4 max-lg:pb-28 lg:grid-cols-[1fr_20rem]">
             <section class="min-w-0">
-                <div class="mb-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm" data-testid="siege-hud">
+                <div
+                    class="mb-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm max-lg:sticky max-lg:z-10 max-lg:-mx-3 max-lg:bg-slate-950/95 max-lg:px-3 max-lg:py-1.5"
+                    :style="{ top: `${headerH}px` }"
+                    data-testid="siege-hud"
+                >
                     <span
                         >Wave
                         <b class="text-lg text-amber-200" data-testid="siege-wave">{{
@@ -326,8 +406,43 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         Got it, hide this
                     </button>
                 </section>
+                <div v-if="siege.next && !replaying && !over" class="mb-1 flex flex-wrap items-center gap-1 text-xs" data-testid="siege-overlay">
+                    <span class="text-slate-300">Enemy plans</span>
+                    <button
+                        v-for="o in OVERLAYS"
+                        :key="o.id"
+                        type="button"
+                        class="min-h-9 rounded-sm border px-2"
+                        :class="overlay === o.id ? 'border-amber-300 bg-amber-400/15 text-amber-100' : 'border-slate-600 text-slate-200'"
+                        :aria-pressed="overlay === o.id"
+                        :data-testid="`siege-overlay-${o.id}`"
+                        @click="overlay = o.id"
+                    >
+                        {{ o.name }}
+                    </button>
+                    <template v-if="overlay === 'cost'">
+                        <button
+                            v-for="k in overlayKinds"
+                            :key="k"
+                            type="button"
+                            class="min-h-9 rounded-sm border px-2"
+                            :class="overlayKind === k ? 'border-sky-300 bg-sky-400/15 text-sky-100' : 'border-slate-600 text-slate-200'"
+                            :aria-pressed="overlayKind === k"
+                            @click="overlayKind = k"
+                        >
+                            {{ KIND_NAMES[k] ?? k }}
+                        </button>
+                    </template>
+                    <span v-if="overlay === 'routes'" class="text-slate-300"
+                        >Each kind of walker's way in. A red <b class="text-rose-300">!</b> is where they will break through.</span
+                    >
+                    <span v-else-if="overlay === 'cost'" class="text-slate-300">Greener is quicker for them. Zoom in to read the numbers.</span>
+                </div>
                 <div class="rounded-sm border border-slate-800 bg-slate-950 p-1">
                     <SiegeBoard
+                        ref="board"
+                        :overlay="overlay"
+                        :overlay-kind="overlayKind"
                         :siege="siege"
                         :selected="selected"
                         :edge="edgeId"
@@ -485,6 +600,30 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                     >
                         <span class="font-semibold">{{ siege.next.mutator.name }}.</span> {{ siege.next.mutator.text }}
                     </p>
+                    <ul v-if="siege.next.special.length" class="mt-2 space-y-1" data-testid="siege-special">
+                        <li
+                            v-for="w in siege.next.special"
+                            :key="w.kind"
+                            class="rounded-sm border border-violet-500/60 bg-violet-500/10 px-2 py-1 text-violet-100"
+                        >
+                            {{ warnText(w) }}
+                        </li>
+                    </ul>
+                    <p v-if="siege.next.routes.some((r) => r.breach && r.kind !== 'fly')" class="mt-2 text-rose-200" data-testid="siege-breach-note">
+                        <b>Breach warning:</b> as it stands, they will go through the wall or tower marked <b class="text-rose-300">!</b> on the board
+                        rather than walk round. Thicken it, put a shooter on it, or open a quieter way.
+                    </p>
+                    <button
+                        v-if="siege.repair_all > 0"
+                        type="button"
+                        class="mt-2 min-h-10 w-full rounded-sm border border-emerald-500 px-3 py-1 text-left text-emerald-100 disabled:opacity-50"
+                        :disabled="busy"
+                        data-testid="siege-repair-all"
+                        @click="send({ type: 'repair_all' })"
+                    >
+                        <span class="block font-semibold">Mend what is worn · {{ siege.repair_all }} gold</span>
+                        <span class="block text-xs text-slate-300">Walls and towers the last wave damaged stay worn until you do.</span>
+                    </button>
                     <ul class="mt-2 flex flex-wrap gap-2">
                         <li
                             v-for="g in siege.next.groups"
@@ -519,13 +658,53 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                     </p>
                 </section>
 
-                <section v-if="!replaying && !over" class="rounded-sm border border-slate-800 bg-slate-900/60 p-3" data-testid="siege-tile">
+                <section
+                    v-if="!replaying && !over"
+                    class="rounded-sm border border-slate-800 bg-slate-900/60 p-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-16 max-lg:z-30 max-lg:max-h-[42vh] max-lg:overflow-y-auto max-lg:rounded-b-none max-lg:border-amber-500/60 max-lg:bg-slate-950 max-lg:shadow-[0_-8px_24px_rgba(0,0,0,0.6)]"
+                    :class="{ 'max-lg:hidden': !sheetOpen }"
+                    data-testid="siege-tile"
+                >
+                    <button
+                        type="button"
+                        class="float-right -mt-1 mb-1 ml-2 min-h-10 min-w-10 rounded-sm border border-slate-600 text-lg text-slate-200 lg:hidden"
+                        aria-label="Close"
+                        data-testid="siege-sheet-close"
+                        @click="closeSheet"
+                    >
+                        ×
+                    </button>
                     <template v-if="edge">
                         <p class="font-semibold">
                             Barricade
                             <span class="text-slate-400">{{ siege.barricades.length }} of {{ siege.max_barricades }} standing</span>
                         </p>
                         <p class="text-slate-300">{{ siege.catalogue.barricade.text }}</p>
+                        <p v-if="standing" class="mt-1 text-slate-200" data-testid="siege-wall-hp">
+                            Level {{ standing.level }} · {{ standing.hp }} / {{ standing.max_hp }} health
+                        </p>
+                        <div v-if="standing" class="mt-2 flex flex-wrap gap-2">
+                            <button
+                                v-if="standing.upgrade !== null"
+                                type="button"
+                                class="min-h-10 rounded-sm border border-amber-500 px-3 text-amber-100 disabled:opacity-50"
+                                :disabled="busy || siege.gold < standing.upgrade"
+                                data-testid="siege-wall-upgrade"
+                                @click="send({ type: 'upgrade_wall', hex: edge[0], to: edge[1] })"
+                            >
+                                Reinforce · {{ standing.upgrade }} gold
+                                <span class="block text-xs text-slate-300">A stronger wall, mended too.</span>
+                            </button>
+                            <button
+                                v-if="wallRepair > 0"
+                                type="button"
+                                class="min-h-10 rounded-sm border border-emerald-500 px-3 text-emerald-100 disabled:opacity-50"
+                                :disabled="busy || siege.gold < wallRepair"
+                                data-testid="siege-wall-repair"
+                                @click="send({ type: 'repair', hex: edge[0], to: edge[1] })"
+                            >
+                                Mend · {{ wallRepair }} gold
+                            </button>
+                        </div>
                         <button
                             v-if="standing"
                             type="button"
@@ -574,6 +753,9 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         </p>
                         <p class="text-slate-300">{{ siege.catalogue[structure.kind].text }}</p>
                         <p class="mt-1 text-slate-200">{{ levelText(structure.kind, structure.level) }}</p>
+                        <p v-if="structure.max_hp" class="text-slate-300" data-testid="siege-structure-hp">
+                            {{ structure.hp }} / {{ structure.max_hp }} health<template v-if="structure.hp < structure.max_hp"> · worn</template>
+                        </p>
                         <p v-if="PERK_TEXT[siege.catalogue[structure.kind].levels[structure.level - 1]?.perk ?? '']" class="text-xs text-slate-300">
                             {{ PERK_TEXT[siege.catalogue[structure.kind].levels[structure.level - 1]?.perk ?? ''] }}
                         </p>
@@ -611,6 +793,16 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                             >
                                 Upgrade · {{ cost(structure.kind, structure.level + 1) }} gold
                                 <span class="block text-xs text-slate-300">{{ levelText(structure.kind, structure.level + 1) }}</span>
+                            </button>
+                            <button
+                                v-if="structure.repair > 0"
+                                type="button"
+                                class="min-h-10 rounded-sm border border-emerald-500 px-3 text-emerald-100 disabled:opacity-50"
+                                :disabled="busy || siege.gold < structure.repair"
+                                data-testid="siege-repair"
+                                @click="send({ type: 'repair', hex: selected })"
+                            >
+                                Mend · {{ structure.repair }} gold
                             </button>
                             <button
                                 type="button"
@@ -663,12 +855,12 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                             Tile {{ selected
                             }}<span v-if="tile.terrain !== 'plain'" class="text-slate-400"> · {{ tile.terrain.replace('_', ' ') }}</span>
                         </p>
-                        <div class="mt-2 grid grid-cols-2 gap-2">
+                        <div class="mt-2 grid grid-cols-2 gap-2 max-lg:grid-cols-3">
                             <button
                                 v-for="k in KINDS"
                                 :key="k"
                                 type="button"
-                                class="min-h-12 rounded-sm border border-slate-600 px-2 py-1 text-left hover:border-amber-400 disabled:opacity-50"
+                                class="min-h-12 rounded-sm border border-slate-600 px-2 py-1 text-left hover:border-amber-400 disabled:opacity-50 max-lg:min-h-11 max-lg:text-xs"
                                 :disabled="busy || siege.gold < cost(k)"
                                 :title="siege.catalogue[k].text"
                                 :data-testid="`siege-build-${k}`"
@@ -727,15 +919,74 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                 <details class="rounded-sm border border-slate-800 p-3 text-slate-300">
                     <summary class="cursor-pointer text-slate-200">How it works</summary>
                     <p class="mt-1">
-                        The enemy comes in at the red corners and walks the shortest way to the Reactor Core; Forest takes twice as long to cross.
-                        Each one that gets through costs lives (more for the strong ones and bosses). Towers and your Champion shoot the enemy nearest
-                        the core. Barricades stand on the edges between tiles (a few at a time) and make the way in longer, but never close it, and
-                        not everyone walks round them: fliers go over, siege units hammer a barricade down (it stays wrecked), Field Medics mend the
-                        enemy near them and Standard Bearers hurry it along. Defeated enemies pay gold, and so does every wave you hold. After every
-                        fifth wave you choose one of three boons to keep.
+                        The enemy comes in at the red corners and heads for the Reactor Core by the cheapest way, counted in time: Forest takes twice
+                        as long to cross, and a wall or tower in the way is not a stop sign but a price (how long to break it down), plus a price for
+                        the fire it would walk through. If walking round costs more than breaking through, they break through: a red <b>!</b> on the
+                        board marks where. Rams go straight for walls, infantry weigh both, skirmishers run the open way, and fliers ignore it all.
+                        Walls and towers have health and stay worn until you mend them; what falls is rubble for a couple of waves. Each enemy that
+                        gets through costs lives (more for the strong ones and bosses). Towers and your Champion shoot the enemy nearest the core.
+                        Siege Towers bridge a wall, Tunnelers surface beside your defences (you are told where), Catapults shell your towers, Field
+                        Medics mend and Standard Bearers hurry the rest. Oil Cauldrons scald only what is breaking something down, and a Moat slows
+                        whoever wades through it. Defeated enemies pay gold, and so does every wave you hold, less the upkeep of your walls. After
+                        every fifth wave you choose one of three boons to keep.
                     </p>
                 </details>
             </aside>
+        </div>
+        <div
+            v-if="!over"
+            class="fixed inset-x-0 bottom-0 z-40 flex h-16 items-center gap-2 border-t border-slate-700 bg-slate-950/95 px-3 lg:hidden"
+            data-testid="siege-bar"
+        >
+            <template v-if="replaying">
+                <span class="min-w-0 flex-1 truncate text-sm text-amber-200">Wave {{ siege.last?.wave }} is coming in…</span>
+                <button
+                    type="button"
+                    class="min-h-11 rounded-sm border border-slate-600 px-3 text-slate-200"
+                    :class="speed > 1 ? 'border-amber-400 text-amber-200' : ''"
+                    @click="speed = speed >= 4 ? 1 : speed * 2"
+                >
+                    {{ speed }}×
+                </button>
+                <button
+                    type="button"
+                    class="min-h-11 rounded-sm border border-slate-500 px-4 text-slate-100"
+                    data-testid="siege-skip-bar"
+                    @click="skip"
+                >
+                    Skip
+                </button>
+            </template>
+            <template v-else>
+                <span class="min-w-0 flex-1 text-sm text-slate-200">
+                    <span class="block truncate">
+                        Wave {{ shown.wave + 1 }} · <span class="text-rose-300">{{ shown.lives }}♥</span> ·
+                        <span class="text-amber-300">{{ shown.gold }}g</span>
+                    </span>
+                    <span class="block truncate text-xs text-slate-300">
+                        {{ siege.next ? `From the ${siege.next.lanes.map((l) => LANE_NAMES[l]).join(', ')}` : '' }}
+                    </span>
+                </span>
+                <button
+                    v-if="siege.repair_all > 0"
+                    type="button"
+                    class="min-h-11 rounded-sm border border-emerald-500 px-2 text-sm text-emerald-100 disabled:opacity-50"
+                    :disabled="busy || siege.gold < 1"
+                    data-testid="siege-repair-all-bar"
+                    @click="send({ type: 'repair_all' })"
+                >
+                    Mend {{ siege.repair_all }}g
+                </button>
+                <button
+                    type="button"
+                    class="min-h-11 rounded-sm border border-amber-400 bg-amber-400/15 px-4 font-semibold uppercase tracking-wide text-amber-100 disabled:opacity-50"
+                    :disabled="busy || !!siege.offer || iAmReady"
+                    data-testid="siege-start-bar"
+                    @click="startWave"
+                >
+                    {{ iAmReady ? 'Waiting…' : siege.coop && siege.coop.present > 1 ? 'Ready' : 'Send it' }}
+                </button>
+            </template>
         </div>
     </SiteLayout>
 </template>

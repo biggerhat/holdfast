@@ -105,7 +105,7 @@ it('brings the support units in only after their wave', function () {
     expect($early)->toBe([])->and($mid)->toBe(['heal'])->and($late)->toContain('heal', 'rally');
     // fliers and siege units are told from their traits
     $kinds = collect(range(1, 20))->flatMap(fn (int $n) => collect($waves->wave(7, $n)['enemies'])->pluck('kind'))->unique()->sort()->values()->all();
-    expect($kinds)->toBe(['break', 'fly', 'leap', 'walk']);
+    expect($kinds)->toBe(['artillery', 'break', 'fly', 'ladder', 'leap', 'tunnel', 'walk']);
 });
 
 it('loses the barricades a siege unit broke, and keeps the rest', function () {
