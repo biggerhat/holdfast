@@ -8,6 +8,7 @@ export default async function ({ a, base, OUT }) {
     await a.click('[data-testid="game-siege"] a');
     await a.waitForSelector('[data-testid="siege-begin"]');
     await fitsPhone(a, 'the Siege start page');
+    expect((await a.locator('[data-testid="siege-daily"]').count()) === 1, "today's siege is offered on the start page");
     await a.click('[data-testid="siege-champion-marksman"]');
     await a.click('[data-testid="siege-begin"]');
     await a.waitForSelector('[data-testid="siege-board"]');

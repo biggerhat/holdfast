@@ -1,5 +1,20 @@
 [
     {
+        "date": "2026-12-20",
+        "title": "The daily siege",
+        "summary": "One set of waves a day, the same for everyone.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "Siege has a daily: the same waves and the same Champion for everyone, one try, for signed-in players. The day changes at midnight UTC."
+            },
+            {
+                "tag": "Screen",
+                "text": "A board on the Siege page ranks today's finished tries by waves held, then lives left. Daily tries stay off the all-time board."
+            }
+        ]
+    },
+    {
         "date": "2026-12-16",
         "title": "Expedition and Skirmish: sprites, walks round obstacles, and abilities for recruits",
         "summary": "Fights look and play more like the Gauntlet's units.",

@@ -39,6 +39,9 @@ final class SiegeEngine implements GameEngine
 
     private readonly SiegeMap $map;
 
+    /** The day (`Y-m-d`, UTC) of the daily siege this is, or null for an ordinary one (`Daily`). */
+    public ?string $daily = null;
+
     public function __construct(public readonly int $seed, public readonly string $champion, private readonly UnitRegistry $units, private readonly SiegeRules $rules)
     {
         $rules->champion($champion);
@@ -393,7 +396,7 @@ final class SiegeEngine implements GameEngine
     {
         return [
             'seed' => $this->seed, 'champion' => $this->champion, 'wave' => $this->wave, 'lives' => $this->lives, 'gold' => $this->gold,
-            'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->championHex, 'last' => $this->last,
+            'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->championHex, 'last' => $this->last, 'daily' => $this->daily,
         ];
     }
 
@@ -406,6 +409,7 @@ final class SiegeEngine implements GameEngine
         $e->gold = (int) ($d['gold'] ?? $e->gold);
         $e->reaped = (int) ($d['reaped'] ?? 0);
         $e->kills = (int) ($d['kills'] ?? 0);
+        $e->daily = $d['daily'] ?? null;
         // saved before barricades stood on edges: a barricade on a tile is given back as its full price
         foreach ($d['structures'] ?? [] as $key => $s) {
             if ($s['kind'] === 'barricade') {
