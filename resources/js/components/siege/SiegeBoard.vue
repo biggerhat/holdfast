@@ -28,8 +28,8 @@ const TERRAIN_FILL: Record<string, string> = {
     mountain: '#44403c',
 };
 /** the shooters without art of their own are told apart by colour (and by their letter) */
-const SHOOTER_FILL: Record<string, string> = { tower: '#0e7490', frost: '#38bdf8', mortar: '#9a3412', arc: '#a21caf' };
-const LETTER: Record<string, string> = { frost: 'F', mortar: 'M', arc: 'A' };
+const SHOOTER_FILL: Record<string, string> = { tower: '#0e7490', frost: '#38bdf8', mortar: '#9a3412', arc: '#a21caf', post: '#be123c' };
+const LETTER: Record<string, string> = { frost: 'F', mortar: 'M', arc: 'A', post: 'P' };
 const at = (key: string) => {
     const { q, r } = parseKey(key);
     return hexCenter(q, r, SIZE);

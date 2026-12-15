@@ -39,12 +39,13 @@ const send = (action: Record<string, string | null>, after?: () => void) => {
 const tile = computed(() => props.siege.board.tiles.find((t) => t.hex === selected.value) ?? null);
 const structure = computed(() => props.siege.structures.find((s) => s.hex === selected.value) ?? null);
 const isChampion = computed(() => selected.value !== null && props.siege.champion_hex === selected.value);
-const KINDS: StructureKind[] = ['tower', 'frost', 'mortar', 'arc', 'depot', 'mine'];
+const KINDS: StructureKind[] = ['tower', 'post', 'frost', 'mortar', 'arc', 'depot', 'mine'];
 const cost = (kind: StructureKind, level = 1) => props.siege.catalogue[kind].levels[level - 1]?.cost ?? 0;
 const levelText = (kind: StructureKind, level: number) => {
     const l = props.siege.catalogue[kind].levels[level - 1];
     if (!l) return '';
     if (l.damage !== undefined && l.range !== undefined) return `${l.damage} damage, range ${l.range}, every ${(l.every! / 10).toFixed(1)}s`;
+    if (l.pct !== undefined) return `${l.pct}% of your Champion's damage, with its reach, rate and perk`;
     if (l.damage !== undefined) return `${l.damage} damage`;
     if (l.income !== undefined) return `+${l.income} gold a wave`;
     return '';

@@ -183,3 +183,7 @@
 ## Siege scouting
 
 - `SiegeView` `next` carries a scout report: per kind its `hp`, `armor`, `speed` (tiles a second) and `leak` cost, the wave's `count`, `total_hp` and `at_stake` (lives if all got through), and `after` (the wave after: lanes, boss, count; null when the next is the last, `SiegeEngine::waveAfter`). The board lights the next wave's corners (`coming`) and, fainter and dashed, the ones after (`comingLater`). Only what the waves already deal is shown: there is no hidden information to scout, so it is a read-out, not a rule.
+
+## Siege Champion Posts
+
+- `post` in `siege.json` `structures` (`max` 2, levels give `pct` of the Champion's damage): `SiegeEngine::defenders` gives it the Champion's `range`, `every` and `perk` (the Champion's own `champion` flag stays false; `reap` counts for Posts too). A structure's `max` is enforced in `build`. The page names it after the Champion (`SiegeView` catalogue). `holdfast:siege --level=posts` builds two first: 24/96 -> 34/96 over 12 runs per Champion.

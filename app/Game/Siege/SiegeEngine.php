@@ -180,6 +180,10 @@ final class SiegeEngine implements GameEngine
         if ($kind === 'barricade') {
             throw new RuleViolation('A barricade stands on the edge between two tiles.');
         }
+        $max = (int) ($this->rules->structure($kind)['max'] ?? 0);
+        if ($max > 0 && count(array_filter($this->structures, fn (array $s) => $s['kind'] === $kind)) >= $max) {
+            throw new RuleViolation("Only {$max} may stand.");
+        }
         $this->assertFree($hex);
         $cost = (int) $this->rules->level($kind, 1)['cost'];
         $this->pay($cost);
@@ -448,6 +452,10 @@ final class SiegeEngine implements GameEngine
             if (isset($this->rules->structure($s['kind'])['levels'][0]['every'])) {   // a shooter: a Tower, Frost Tower, Mortar or Arc Tower
                 $l = $this->rules->level($s['kind'], $s['level']);
                 $out[] = ['hex' => (string) $key, 'damage' => $this->pct((int) $l['damage'], $this->boon('tower_damage_pct')), 'range' => (int) $l['range'] + $this->boon('tower_range'), 'every' => max(1, $this->pct((int) $l['every'], -$this->boon('tower_speed_pct'))), 'perk' => $l['perk'] ?? null, 'champion' => false];
+            } elseif ($s['kind'] === 'post') {
+                // the Champion's Post: its Champion's reach, rate and perk, at a share of the damage
+                $c = $this->rules->champion($this->champion);
+                $out[] = ['hex' => (string) $key, 'damage' => intdiv((int) $c['damage'] * (int) $this->rules->level('post', $s['level'])['pct'], 100), 'range' => (int) $c['range'], 'every' => (int) $c['every'], 'perk' => $c['perk'], 'champion' => false];
             }
         }
 

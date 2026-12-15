@@ -32,6 +32,21 @@
                 }
             ]
         },
+        "post": {
+            "name": "Champion's Post",
+            "text": "A post that fights the way your Champion does: the same reach, rate and perk, at a share of its damage. Only two may stand.",
+            "max": 2,
+            "levels": [
+                {
+                    "cost": 14,
+                    "pct": 60
+                },
+                {
+                    "cost": 18,
+                    "pct": 85
+                }
+            ]
+        },
         "frost": {
             "name": "Frost Tower",
             "text": "Its hits slow the enemy to half speed for two seconds. Weak, but it holds a crowd where your other shooters can reach it.",

@@ -49,7 +49,7 @@ final class SiegeView
                 'spawns' => array_map(fn ($h) => $h->key(), $map->spawns()),
                 'core' => SiegeMap::core()->key(),
             ],
-            'catalogue' => array_map(fn (array $s) => ['name' => $s['name'], 'text' => $s['text'], 'levels' => $s['levels']], $rules->d['structures']),
+            'catalogue' => collect($rules->d['structures'])->map(fn (array $s, string $kind) => ['name' => $kind === 'post' ? $this->championName($e->champion).' Post' : $s['name'], 'text' => $s['text'], 'levels' => $s['levels'], 'max' => $s['max'] ?? null])->all(),
             'next' => $next === null ? null : [
                 'wave' => $e->wave + 1,
                 'lanes' => $next['lanes'],

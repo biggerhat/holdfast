@@ -4,7 +4,7 @@ export interface SiegeBoon {
     text: string;
 }
 
-export type StructureKind = 'tower' | 'frost' | 'mortar' | 'arc' | 'barricade' | 'depot' | 'mine';
+export type StructureKind = 'tower' | 'post' | 'frost' | 'mortar' | 'arc' | 'barricade' | 'depot' | 'mine';
 
 export interface SiegeLevel {
     cost: number;
@@ -12,6 +12,8 @@ export interface SiegeLevel {
     range?: number;
     every?: number;
     income?: number;
+    /** a Champion's Post: the share of the Champion's damage it deals */
+    pct?: number;
 }
 
 export interface SiegeChampion {
@@ -100,7 +102,7 @@ export interface SiegeState {
         spawns: string[];
         core: string;
     };
-    catalogue: Record<StructureKind, { name: string; text: string; levels: SiegeLevel[] }>;
+    catalogue: Record<StructureKind, { name: string; text: string; levels: SiegeLevel[]; max?: number | null }>;
     next: {
         wave: number;
         lanes: number[];

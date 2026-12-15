@@ -75,6 +75,12 @@ final class SiegeBot implements BotDriver
         if ($this->level === 'maze') {
             $this->maze($e);
         }
+        if ($this->level === 'posts') {
+            // for measuring: two Champion's Posts first, where the Champion would stand
+            for ($i = 0; $i < 2; $i++) {
+                $this->try($e, ['type' => 'build', 'kind' => 'post', 'hex' => $this->best($e, $paths, (int) $e->rules()->champion($e->champion)['range'])]);
+            }
+        }
         $depots = count(array_filter($e->structures, fn (array $s) => $s['kind'] === 'depot'));
         if ($e->wave >= 1 && $e->wave <= 6 && $depots < 2 && $e->gold >= 20) {
             $this->try($e, ['type' => 'build', 'kind' => 'depot', 'hex' => $this->quiet($e, $paths)]);
