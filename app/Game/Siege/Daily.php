@@ -6,7 +6,7 @@ use App\Game\Gauntlet\Run\Rand;
 
 /**
  * The daily siege: one seed a day, so one Champion and one set of waves for everyone, one try each. The score is the waves
- * held, then the lives left. Days are UTC dates (`Y-m-d`).
+ * held, then the enemies slain (the daily is endless). Days are UTC dates (`Y-m-d`).
  */
 final class Daily
 {

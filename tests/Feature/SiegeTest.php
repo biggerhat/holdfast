@@ -197,6 +197,7 @@ it('starts an endless siege, offers boons through the page, and lists it apart',
     $this->actingAs($user)->post(route('siege.actions', $game), ['type' => 'pick_boon', 'boon' => 'tithe'])->assertSessionHasNoErrors();
     expect($game->fresh()->state['boons'])->toBe(['tithe'])->and($game->fresh()->state['offer'])->toBeNull();
     $this->get(route('siege.index'))->assertInertia(fn (Assert $p) => $p->has('best', 0)->has('best_endless', 0));
+});
 
 it('scouts the next wave: what each kind has, the total at stake, and a look at the wave after', function () {
     $user = User::factory()->create();
