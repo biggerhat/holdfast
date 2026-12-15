@@ -11,13 +11,19 @@ use Illuminate\Console\Command;
 /** For tuning Siege: how far the plain bot gets with each Champion, over a number of seeds. */
 class SiegeSimulate extends Command
 {
-    protected $signature = 'holdfast:siege {--runs=20} {--level=normal : normal, or none (the Champion alone)} {--seed=1}';
+    protected $signature = 'holdfast:siege {--runs=20} {--level=normal : normal, maze (walls the Reactor Core in with one hole) or none (the Champion alone)} {--seed=1} {--rules= : JSON of rules to change, for tuning (e.g. {"break_ticks":10})} {--plain : no fliers, siege units, medics or bearers (how it was before them)}';
 
     protected $description = 'Play Siege with the bot and report how far it gets';
 
     public function handle(UnitRegistry $units): int
     {
         $rules = SiegeRules::default();
+        if ($this->option('rules')) {
+            $rules = $rules->with(json_decode((string) $this->option('rules'), true, flags: JSON_THROW_ON_ERROR));
+        }
+        if ($this->option('plain')) {
+            $rules = $rules->with(['special_enemies' => false]);
+        }
         foreach ($rules->championIds() as $champion) {
             $waves = [];
             $won = 0;

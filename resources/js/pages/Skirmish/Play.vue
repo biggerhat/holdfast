@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import QuitButton from '@/components/game/QuitButton.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import SkirmishBoard from '@/components/skirmish/SkirmishBoard.vue';
 import { useSkirmishControls } from '@/composables/useSkirmishControls';
@@ -81,6 +82,8 @@ const line = (l: SkirmishLog): string => {
             return `${pieceName(l.piece)} uses ${l.name}.`;
         case 'heal':
             return `${pieceName(l.piece)} heals ${l.amount} on the core.`;
+        case 'quit':
+            return `${name(l.seat)} quit.`;
         default:
             return `${name(l.seat)} passes.`;
     }
@@ -170,6 +173,12 @@ const status = computed(() => {
                     <span class="font-semibold" :class="myTurn ? 'text-violet-200' : 'text-slate-300'" data-testid="skirmish-status" role="status">{{
                         status
                     }}</span>
+                    <QuitButton
+                        v-if="!m.finished && skirmish.you !== null && skirmish.status === 'active'"
+                        :uuid="skirmish.uuid"
+                        what="The other side wins the skirmish."
+                        class="ml-auto"
+                    />
                 </div>
                 <div class="rounded-sm border border-slate-800 bg-slate-950 p-1">
                     <SkirmishBoard

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import QuitButton from '@/components/game/QuitButton.vue';
 import ExpeditionMap from '@/components/expedition/ExpeditionMap.vue';
 import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
 import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
@@ -113,6 +114,12 @@ const offerText = (o: ExpeditionOffer) =>
                         ><template v-if="expedition.floor"> of {{ expedition.floors }}</template></span
                     >
                     <span class="text-sm text-amber-200" data-testid="exp-gold">{{ expedition.gold }} gold</span>
+                    <QuitButton
+                        v-if="expedition.mine && expedition.phase !== 'over'"
+                        :uuid="expedition.uuid"
+                        what="The expedition ends here, as a lost run."
+                        class="ml-auto"
+                    />
                 </div>
 
                 <!-- the map -->

@@ -8,11 +8,13 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 const props = defineProps<{
     siege: SiegeState;
     selected: string | null;
+    /** the selected barricade edge ('a|b'), if one */
+    edge?: string | null;
     /** the wave being replayed, and how far into it (in ticks); null when nobody is walking */
     replay: SiegeWave | null;
     tick: number;
 }>();
-const emit = defineEmits<{ pick: [hex: string] }>();
+const emit = defineEmits<{ pick: [hex: string]; edge: [a: string, b: string] }>();
 
 const SIZE = 24;
 const TERRAIN_FILL: Record<string, string> = {
@@ -30,17 +32,47 @@ const at = (key: string) => {
 const cells = computed(() => props.siege.board.tiles.map((t) => ({ ...t, ...parseKey(t.hex), c: at(t.hex) })));
 const box = computed(() => boardBounds(cells.value, SIZE));
 const spawns = computed(() => new Set(props.siege.board.spawns));
-const walls = computed(() =>
-    props.siege.board.walls.map((w) => {
-        const [a, b] = w.split('|').map(at);
-        const mx = (a.x + b.x) / 2;
-        const my = (a.y + b.y) / 2;
-        const len = Math.hypot(b.x - a.x, b.y - a.y);
-        const px = (-(b.y - a.y) / len) * (SIZE / 2);
-        const py = ((b.x - a.x) / len) * (SIZE / 2);
-        return { x1: mx - px, y1: my - py, x2: mx + px, y2: my + py };
-    }),
-);
+/** the line along the edge between two neighbouring tiles ("a|b") */
+const segment = (edge: string) => {
+    const [a, b] = edge.split('|').map(at);
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    const px = (-(b.y - a.y) / len) * (SIZE / 2);
+    const py = ((b.x - a.x) / len) * (SIZE / 2);
+    return { x1: mx - px, y1: my - py, x2: mx + px, y2: my + py };
+};
+const walls = computed(() => props.siege.board.walls.map(segment));
+const tileKeys = computed(() => new Set(props.siege.board.tiles.map((t) => t.hex)));
+const edgeKey = (a: string, b: string) => (a <= b ? `${a}|${b}` : `${b}|${a}`);
+const DIRS = [
+    [1, 0],
+    [1, -1],
+    [0, -1],
+    [-1, 0],
+    [-1, 1],
+    [0, 1],
+];
+/** barricades broken down so far in the replay: gone from the board from that tick on */
+const brokenNow = computed(() => new Set((props.replay?.broken ?? []).filter((b) => b[0] <= props.tick).map((b) => b[1])));
+const barricades = computed(() => {
+    const all = new Set(props.siege.barricades.map((b) => b.edge));
+    // the page holds the state after the wave, so the barricades it lost are put back until they break in the replay
+    for (const e of props.replay?.wrecked ?? []) all.add(e);
+    return [...all].filter((e) => !brokenNow.value.has(e)).map((e) => ({ edge: e, ...segment(e), chosen: e === props.edge }));
+});
+/** the edges round the selected tile where a barricade could go: shown so they can be picked */
+const openEdges = computed(() => {
+    if (!props.selected || props.replay) return [];
+    const { q, r } = parseKey(props.selected);
+    const standing = new Set(props.siege.barricades.map((b) => b.edge));
+    const mapWalls = new Set(props.siege.board.walls);
+    return DIRS.map(([dq, dr]) => `${q + dq},${r + dr}`)
+        .filter((n) => tileKeys.value.has(n))
+        .map((n) => ({ a: props.selected as string, b: n, edge: edgeKey(props.selected as string, n) }))
+        .filter((e) => !standing.has(e.edge) && !mapWalls.has(e.edge))
+        .map((e) => ({ ...e, ...segment(e.edge), chosen: e.edge === props.edge }));
+});
 const paths = computed(() =>
     props.replay
         ? []
@@ -79,10 +111,13 @@ const walkers = computed(() => {
     const w = props.replay;
     if (!w) return [];
     const t = props.tick;
+    // health as of now: every shot and every mending so far, in the order they happened
     const hp = new Map<number, number>();
-    for (const s of w.shots) {
-        if (s[0] > t) break;
-        hp.set(s[2], s[3]);
+    const changes: [number, number, number][] = [...w.shots.map((s) => [s[0], s[2], s[3]] as [number, number, number]), ...(w.heals ?? [])];
+    changes.sort((x, y) => x[0] - y[0]);
+    for (const c of changes) {
+        if (c[0] > t) break;
+        hp.set(c[1], c[2]);
     }
     return w.enemies
         .filter((e) => e.steps[0][0] <= t && (e.end === null || e.end[0] > t))
@@ -190,6 +225,34 @@ const blasts = computed(() => (props.replay?.mines ?? []).filter((m) => m[0] <= 
             />
         </g>
         <line v-for="(w, i) in walls" :key="`w${i}`" v-bind="w" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" pointer-events="none" />
+        <line
+            v-for="b in barricades"
+            :key="`bar${b.edge}`"
+            :x1="b.x1"
+            :y1="b.y1"
+            :x2="b.x2"
+            :y2="b.y2"
+            :stroke="b.chosen ? '#fde68a' : '#f59e0b'"
+            stroke-width="5"
+            stroke-linecap="round"
+            class="cursor-pointer"
+            :data-barricade="b.edge"
+            @click.stop="emit('edge', ...(b.edge.split('|') as [string, string]))"
+        />
+        <g v-for="e in openEdges" :key="`oe${e.edge}`" class="cursor-pointer" :data-edge="e.edge" @click.stop="emit('edge', e.a, e.b)">
+            <line :x1="e.x1" :y1="e.y1" :x2="e.x2" :y2="e.y2" stroke="transparent" stroke-width="11" stroke-linecap="round" />
+            <line
+                :x1="e.x1"
+                :y1="e.y1"
+                :x2="e.x2"
+                :y2="e.y2"
+                :stroke="e.chosen ? '#fde68a' : '#f59e0b'"
+                :stroke-width="e.chosen ? 5 : 4"
+                stroke-dasharray="3 4"
+                stroke-linecap="round"
+                :opacity="e.chosen ? 1 : 0.55"
+            />
+        </g>
         <polyline
             v-for="(p, i) in paths"
             :key="`p${i}`"
@@ -204,7 +267,6 @@ const blasts = computed(() => (props.replay?.mines ?? []).filter((m) => m[0] <= 
         />
         <g v-for="s in structures" :key="s.hex" :transform="`translate(${s.c.x},${s.c.y})`" pointer-events="none" :data-structure="s.kind">
             <image v-if="s.art && s.kind !== 'mine'" :href="s.art" :x="-SIZE * 0.8" :y="-SIZE * 0.8" :width="SIZE * 1.6" :height="SIZE * 1.6" />
-            <rect v-else-if="s.kind === 'barricade'" x="-14" y="-6" width="28" height="12" rx="2" fill="#78716c" stroke="#e7e5e4" />
             <circle v-else-if="s.kind === 'mine'" r="7" fill="#7f1d1d" stroke="#fca5a5" stroke-width="1.5" />
             <polygon v-else :points="hexPoints(SIZE * 0.6)" :fill="s.kind === 'tower' ? '#0e7490' : '#a16207'" stroke="#e2e8f0" />
             <text v-if="s.level > 1" x="12" y="18" font-size="10" fill="#fde68a" font-weight="700">{{ '★'.repeat(s.level - 1) }}</text>

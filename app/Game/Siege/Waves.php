@@ -14,7 +14,7 @@ final class Waves
     public function __construct(private readonly UnitRegistry $units, private readonly SiegeRules $rules) {}
 
     /**
-     * @return array{lanes: list<int>, enemies: list<array{id: int, unit: string, name: string, tier: int, hp: int, armor: int, move: int, lane: int, boss: bool, bounty: int}>}
+     * @return array{lanes: list<int>, enemies: list<array{id: int, unit: string, name: string, tier: int, hp: int, armor: int, move: int, lane: int, boss: bool, bounty: int, kind: string, perk: ?string}>}
      */
     public function wave(int $seed, int $n): array
     {
@@ -40,6 +40,14 @@ final class Waves
             $tier = $low + Rand::draw($seed, $n * 1000 + $i * 2, $tierMax - $low + 1);
             $pool = $byTier[$tier] ?? $byTier[1];
             $u = $pool[Rand::draw($seed, $n * 1000 + $i * 2 + 1, count($pool))];
+            // from the middle of the run some of every few come as Siege-only support: medics who mend, bearers who rally
+            $extras = ! ($this->rules->d['special_enemies'] ?? true) ? [] : array_values(array_filter($this->rules->d['extras'] ?? [], fn (array $x) => (int) $x['from_wave'] <= $n));
+            $every = (int) ($this->rules->d['extra_every'] ?? 0);
+            if ($extras !== [] && $every > 0 && $i % $every === $every - 1) {
+                $id = array_keys(array_filter($this->rules->d['extras'], fn (array $x) => (int) $x['from_wave'] <= $n))[Rand::draw($seed, $n * 1000 + 700 + $i, count($extras))];
+                $u = ['id' => $id, ...$this->rules->d['extras'][$id]];
+                $tier = (int) $u['tier'];
+            }
             $enemies[] = $this->enemy(count($enemies), $u, $tier, $hpPct, $lanes[$i % $laneCount], false);
         }
         if ($n % 5 === 0) {
@@ -53,7 +61,7 @@ final class Waves
 
     /**
      * @param  array<string, mixed>  $u
-     * @return array{id: int, unit: string, name: string, tier: int, hp: int, armor: int, move: int, lane: int, boss: bool, bounty: int}
+     * @return array{id: int, unit: string, name: string, tier: int, hp: int, armor: int, move: int, lane: int, boss: bool, bounty: int, kind: string, perk: ?string}
      */
     private function enemy(int $id, array $u, int $tier, int $hpPct, int $lane, bool $boss): array
     {
@@ -63,6 +71,9 @@ final class Waves
             'armor' => (int) ($u['stats']['armor'] ?? 0),
             'move' => intdiv(max(3, (int) ($u['stats']['move_interval'] ?? 8)) * (int) $this->rules->d['move_pct'], 100),
             'lane' => $lane, 'boss' => $boss, 'bounty' => $boss ? 15 : $tier,
+            // how it meets barricades: fliers go over every structure, siege units break barricades down, the rest walk round
+            'kind' => ! ($this->rules->d['special_enemies'] ?? true) ? 'walk' : (in_array('flight', $u['traits'] ?? [], true) ? 'fly' : (in_array('siege', $u['traits'] ?? [], true) ? 'break' : 'walk')),
+            'perk' => $u['perk'] ?? null,
         ];
     }
 }

@@ -62,7 +62,7 @@ export interface SkirmishPiece extends Omit<SkirmishChampion, 'hp'> {
 export interface SkirmishLog {
     round: number;
     seat: number;
-    kind: 'move' | 'hit' | 'fall' | 'ability' | 'heal' | 'pass';
+    kind: 'move' | 'hit' | 'fall' | 'ability' | 'heal' | 'pass' | 'quit';
     piece?: number;
     victim?: number;
     amount?: number;

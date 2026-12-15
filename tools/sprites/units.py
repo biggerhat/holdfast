@@ -1428,6 +1428,55 @@ def drone_unit():
     return r, {'scale': 3.0, 'target': 1.25}
 
 
+# ---------------------------------------------------------------- Siege-only enemies (resources/game/siege.json): they are not in the shop
+
+
+def field_medic():
+    # a combat medic in a teal smock: a cap with a lamp, a heavy medical pack and a glowing injector wand held out to the wounded
+    r = std_rig()
+    j = r.j
+    SMOCK, PACK = '#2f6f78/cloth', '#d8dde2/cloth'
+    h = person(r, LITHE, SMOCK, '#8d5a3c/cloth', legs='#27474d/cloth')
+    short_hair(h, '#2a1d16/cloth')
+    part('cyl', h, (0, 0.0, 0.23), (0.34, 0.34, 0.05), m=PACK, verts=14)                                       # the cap
+    part('ball', h, (0, -0.11, 0.2), (0.06, 0.05, 0.05), m='accent')                                          # its lamp
+    belt(r, '#3a3530/cloth')
+    t = j['torso']
+    part('box', t, (0, 0.17, 0.34), (0.4, 0.22, 0.46), m=PACK, outline=0.012)                                 # the pack
+    part('box', t, (0, 0.285, 0.36), (0.22, 0.02, 0.06), m='accent')                                           # a cross on it
+    part('box', t, (0, 0.285, 0.36), (0.06, 0.02, 0.22), m='accent')
+    bracers(r, 0.09, 0.16, '#27474d/cloth')
+    w = r.add_joint('wand', 'elbow_r', (0, 0, -0.28))
+    part('cyl', w, (0, 0, -0.16), (0.03, 0.03, 0.36), m='#4b4f57/metal', verts=6)
+    part('ball', w, (0, 0, -0.36), (0.07, 0.07, 0.07), m='accent')
+    cast(r, both=False, at=(0, -0.95, 0.85), size=0.3)
+    return r, {'scale': 3.0, 'target': 1.25}
+
+
+def standard_bearer():
+    # a veteran in dented plate carrying a tall war banner: the colour of the side, a rallying horn at the belt
+    r = big_rig()
+    j = r.j
+    PLATE, CLOTH = '#5c6068/metal', '#5a1f27/cloth'
+    h = person(r, HEAVY, '#2c2f36/cloth', '#8d5a3c/cloth', boot='#2a2e35/cloth', fore=0.27)
+    short_hair(h, '#cfcfcf/cloth')
+    part('ball', h, (0, 0.03, 0.2), (0.225, 0.24, 0.17), m=PLATE, smooth=True, outline=0.01)                    # an open helm
+    part('box', h, (0, -0.13, 0.22), (0.05, 0.05, 0.16), m=PLATE)
+    t = j['torso']
+    part('box', t, (0, -0.12, 0.4), (0.44, 0.09, 0.32), m=PLATE)
+    part('box', t, (0, -0.17, 0.4), (0.22, 0.01, 0.04), m='accent')
+    part('box', t, (0, 0.04, 0.5), (0.5, 0.5, 0.05), rot=(0, 0, 0), m=CLOTH)                                    # a cloak
+    mirror(lambda s: part('ball', j['shoulder_' + ('l' if s > 0 else 'r')], (s * 0.03, 0, 0.04), (0.23, 0.25, 0.17), m=PLATE, smooth=True))
+    belt(r, '#3a3530/cloth', 0.3)
+    st = r.add_joint('banner', 'torso', (0, 0.3, 0.1))                                                       # a pole worn on the back, so it stays upright
+    part('cyl', st, (0, 0, 0.95), (0.03, 0.03, 1.9), m='#3c3028/cloth', verts=6)
+    part('box', st, (0.0, -0.2, 1.55), (0.02, 0.38, 0.55), m=CLOTH)                                          # the banner, hanging towards the front
+    part('box', st, (0.0, -0.2, 1.55), (0.025, 0.18, 0.22), m='accent')
+    part('ball', st, (0, 0, 1.92), (0.06, 0.06, 0.08), m=PLATE)
+    cast(r, both=False, overhead=True, at=(0, -0.95, 0.85), size=0.28)
+    return r, {'scale': 3.0, 'target': 1.25}
+
+
 UNITS = {
     'scout-rifle': scout_rifle, 'ram-frame': ram_frame, 'husk': husk, 'gnat-swarm': gnat_swarm,
     'bulwark-turret': bulwark_turret, 'sapper': sapper, 'siege-crawler': siege_crawler, 'citadel-cannon': citadel_cannon, 'barricade': barricade,
@@ -1440,4 +1489,5 @@ UNITS = {
     'drone-handler': drone_handler, 'plague-drone': plague_drone, 'hive-node': hive_node, 'swarm-queen': swarm_queen,
     'glider': glider, 'ace': ace, 'skiff-pilot': skiff_pilot, 'storm-lancer': storm_lancer, 'gunship': gunship, 'drone-carrier': drone_carrier,
     'drone': drone_unit,
+    'field-medic': field_medic, 'standard-bearer': standard_bearer,
 }
