@@ -67,6 +67,8 @@ export async function fitsPhone(page, label) {
     const before = page.viewportSize();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(300);
+    // a slow machine may not have laid the page out at the new width yet: give it a moment to settle before judging
+    await page.waitForFunction(() => document.documentElement.scrollWidth <= window.innerWidth + 1, null, { timeout: 3000 }).catch(() => {});
     const [sw, iw] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     await page.setViewportSize(before ?? { width: 1280, height: 860 });
     expect(sw <= iw + 1, `${label} scrolls sideways on a phone (${sw} vs ${iw})`);

@@ -12,6 +12,7 @@ export default async function ({ a, base, OUT }) {
         await a.waitForFunction(() => !document.querySelector('[data-testid="shop-dialog"]'));
     };
     await a.goto(`${base}/gauntlet`);
+    await a.waitForSelector('[data-testid="start-bar"]');
     expect((await a.locator('[data-testid="start-bar"]').count()) === 1, 'the start bar is on the page');
     expect((await a.locator('[data-testid="team-summary"]').textContent()).includes('·'), 'the chosen team is summarised');
     await a.click('[data-testid="shuffle"]');
