@@ -41,8 +41,8 @@
 
 ## Lore
 
-- The story is in `docs/LORE.md` (the world of Moor, the Anchors, the Silence, the peoples, each Champion, Coach and Sponsor). Players read it from the data: `lore` in `components.json`, `resources/game/lore.json` (the `/lore` page, `Lore.vue`) a `flavor` line on every card (kept out of `CardDefinition::toArray()`, so matches stay small; `cardMap` adds it for the Cards page) and every Gauntlet unit, boss, relic, arena rule, camp visitor and item (`tests/Feature/LoreTest.php` checks they exist), and the Archive (`/archive`, `resources/game/archive.json`, `App\Services\Lore\Archive`: documents unlocked by finished matches and runs; every Champion, Coach and Sponsor needs one, `ArchiveTest`). New characters, units, bosses and relics need lore that fits the document.
-- The Shade and the Gravimetrist are Vesh (an alien people) and are "they"; the Shade's model uses `vesh_head` (`tools/sprites/characters.py`).
+- The story is in `docs/LORE.md` (the world of Moor, the Anchors, the Lapse, the peoples, each Champion, Coach and Sponsor). Players read it from the data: `lore` in `components.json`, `resources/game/lore.json` (the `/lore` page, `Lore.vue`) a `flavor` line on every card (kept out of `CardDefinition::toArray()`, so matches stay small; `cardMap` adds it for the Cards page) and every Gauntlet unit, boss, relic, arena rule, camp visitor and item (`tests/Feature/LoreTest.php` checks they exist), and the Archive (`/archive`, `resources/game/archive.json`, `App\Services\Lore\Archive`: documents unlocked by finished matches and runs; every Champion, Coach and Sponsor needs one, `ArchiveTest`). New characters, units, bosses and relics need lore that fits the document.
+- The Shade and the Gravimetrist are Tessel (an alien people) and are "they"; the Shade's model uses `vesh_head` (`tools/sprites/characters.py`).
 
 ## Updates page
 

@@ -34,7 +34,7 @@
             "id": "weapons-cache",
             "name": "Weapons Cache",
             "text": "Every unit hits 10% harder.",
-            "flavor": "A marshals' armoury from before the Silence, still sealed in the Concord's name.",
+            "flavor": "A marshals' armoury from before the Lapse, still sealed in the Concord's name.",
             "bonus": {
                 "attack_pct": 10
             },
@@ -44,7 +44,7 @@
             "id": "targeting-lens",
             "name": "Targeting Lens",
             "text": "Every unit crits 15% more often.",
-            "flavor": "An Anchorwright lens. Prometheus has a hundred like it and still can't explain why they focus on what you want.",
+            "flavor": "An Anchorwright lens. Latchkey has a hundred like it and still can't explain why they focus on what you want.",
             "bonus": {
                 "crit_pct": 15
             },
@@ -124,7 +124,7 @@
             "id": "siphon",
             "name": "Siphon",
             "text": "Every unit heals for 20% of the damage it deals.",
-            "flavor": "Echo technology. Prometheus would like it back.",
+            "flavor": "Echo technology. Latchkey would like it back.",
             "bonus": {
                 "lifesteal_pct": 20
             },
@@ -155,7 +155,7 @@
             "id": "siege-totem",
             "name": "Siege Banner",
             "text": "Siege counts as one more unit, if you field one.",
-            "flavor": "The marshals' standard. It has flown over the Gate Anchor since before the Silence.",
+            "flavor": "The marshals' standard. It has flown over the Gate Anchor since before the Lapse.",
             "bonus": {
                 "counts_siege": 1
             },
@@ -205,7 +205,7 @@
             "id": "swarm-totem",
             "name": "Hive Beacon",
             "text": "Swarm counts as one more unit, if you field one.",
-            "flavor": "Comb from the Swarm Queen's own hive. The Choir can hear it from across the seam.",
+            "flavor": "Comb from the Choir Matron's own hive. The Choir can hear it from across the seam.",
             "bonus": {
                 "counts_swarm": 1
             },
@@ -246,7 +246,7 @@
             "id": "cheap-labour",
             "name": "Cheap Labour",
             "text": "Units of tier 4 and up cost 1 less.",
-            "flavor": "The Silence left a lot of veterans out of work. Some of them are very good and very cheap.",
+            "flavor": "The Lapse left a lot of veterans out of work. Some of them are very good and very cheap.",
             "augment": true,
             "effects": {
                 "tier_discount": 1

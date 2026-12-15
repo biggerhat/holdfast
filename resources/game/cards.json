@@ -488,7 +488,7 @@
             }
         ],
         "text": "Move up to 2 additional hexes this turn.",
-        "flavor": "Vesh legs are longer than yours. So is the dark between claim stakes.",
+        "flavor": "Tessel legs are longer than yours. So is the dark between claim stakes.",
         "pitch": 1
     },
     {
@@ -830,7 +830,7 @@
             }
         ],
         "text": "Signature. Deal 4 damage to each adjacent enemy.",
-        "flavor": "The Anchors hum when she does this. The Vesh say it is the frame calling home.",
+        "flavor": "The Anchors hum when she does this. The Tessel say it is the frame calling home.",
         "pitch": 0
     },
     {
@@ -847,7 +847,7 @@
             }
         ],
         "text": "Signature. Reduce the damage you would take from that card by 4.",
-        "flavor": "\"Hold fast\" was the Concord's last order before the Silence. She is still obeying it.",
+        "flavor": "\"Hold fast\" was the Concord's last order before the Lapse. She is still obeying it.",
         "pitch": 0,
         "trigger": "damaged"
     },
@@ -931,7 +931,7 @@
             }
         ],
         "text": "Signature. Move to an adjacent empty hex and take 2 less damage. If you are then out of that card's range, it does nothing to you.",
-        "flavor": "\"Blink, and I was never here.\"",
+        "flavor": "\"Check your ledger. I'm in it somewhere.\"",
         "pitch": 0,
         "trigger": "damaged"
     },
@@ -1433,7 +1433,7 @@
             }
         ],
         "text": "Pull every enemy within 2 one hex toward you.",
-        "flavor": "The Vesh cross the street when they see him coming. Now you know why.",
+        "flavor": "The Tessel cross the street when they see him coming. Now you know why.",
         "pitch": 0
     },
     {
@@ -2521,7 +2521,7 @@
             }
         ],
         "text": "Deal 2 damage to an enemy. It cannot play Reactions for the rest of this turn. Pierces walls.",
-        "flavor": "A Vesh can feel where you are by the weight of you. Walls do not change your weight.",
+        "flavor": "A Tessel can feel where you are by the weight of you. Walls do not change your weight.",
         "pitch": 1,
         "range": 6,
         "pierce": true
@@ -3467,7 +3467,7 @@
             }
         ],
         "text": "Look at the top 3 cards of your draw pile, then put the top one on the bottom.",
-        "flavor": "Some tomorrows it keeps to itself. The Silence is one of them.",
+        "flavor": "Some tomorrows it keeps to itself. The Lapse is one of them.",
         "pitch": 1
     },
     {
@@ -3715,7 +3715,7 @@
     },
     {
         "id": "symbiote",
-        "name": "Symbiote",
+        "name": "Grafted Bond",
         "type": "item",
         "cost": 1,
         "contest": "uncontested",
@@ -4077,7 +4077,7 @@
         "contest": "uncontested",
         "target": "self",
         "text": "Take the first Item in your draw pile into your hand.",
-        "flavor": "Somewhere under the shale is the rest of the Anchorwrights' work. Prometheus is digging.",
+        "flavor": "Somewhere under the shale is the rest of the Anchorwrights' work. Latchkey is digging.",
         "pitch": 1,
         "effects": [
             {
@@ -4094,7 +4094,7 @@
         "contest": "uncontested",
         "target": "self",
         "text": "Gain 3 Energy and a ward of 2.",
-        "flavor": "Precursor tech, catalogued, crated and pointed at people.",
+        "flavor": "Anchorwright tech, catalogued, crated and pointed at people.",
         "pitch": 1,
         "effects": [
             {
@@ -4139,7 +4139,7 @@
         "contest": "uncontested",
         "target": "enemy",
         "text": "Deal 5 damage to an enemy within 3.",
-        "flavor": "Tuned to the Anchors' frequency. Only Prometheus thinks that is a good idea.",
+        "flavor": "Tuned to the Anchors' frequency. Only Latchkey thinks that is a good idea.",
         "pitch": 1,
         "effects": [
             {
@@ -4177,7 +4177,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. +1 {charge} each turn. Discharge (4): Gain 8 Energy, then discard.",
-        "flavor": "Nobody understands how it works. Prometheus has stopped asking whether it should run it.",
+        "flavor": "Nobody understands how it works. Latchkey has stopped asking whether it should run it.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -4203,7 +4203,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Equipment. Each hit you take does 1 less damage. +1 {charge} each turn. Discharge (3): Deal 4 damage to each adjacent enemy, then discard.",
-        "flavor": "Prometheus rates it safe. Prometheus rates most things safe.",
+        "flavor": "Latchkey rates it safe. Latchkey rates most things safe.",
         "pitch": 1,
         "subtype": "equipment",
         "equipment": {
@@ -4229,7 +4229,7 @@
     },
     {
         "id": "precursor-lens",
-        "name": "Precursor Lens",
+        "name": "Anchorwright Lens",
         "type": "item",
         "cost": 2,
         "contest": "uncontested",
@@ -4265,7 +4265,7 @@
         "contest": "uncontested",
         "target": "none",
         "text": "Reduce the damage you would take by 3.",
-        "flavor": "Built to hold a Precursor relic. It holds a person just as well.",
+        "flavor": "Built to hold an Anchorwright relic. It holds a person just as well.",
         "pitch": 1,
         "effects": [
             {

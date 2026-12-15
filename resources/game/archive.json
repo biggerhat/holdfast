@@ -9,7 +9,7 @@
                     "id": "charter-article-one",
                     "title": "The Charter, Article One",
                     "unlock": { "matches": 1 },
-                    "text": "\"A cell of Moor belongs to whoever walks it, and a sector to whoever holds the most of its cells. The Claims Office records; it does not judge.\" Every colonist signed this before boarding. Twelve years after the Silence, it is still the only law everyone agrees on, mostly because nobody can agree on who would change it."
+                    "text": "\"A cell of Moor belongs to whoever walks it, and a sector to whoever holds the most of its cells. The Claims Office records; it does not judge.\" Every colonist signed this before boarding. Twelve years after the Lapse, it is still the only law everyone agrees on, mostly because nobody can agree on who would change it."
                 },
                 {
                     "id": "silence-notice",
@@ -21,7 +21,7 @@
                     "id": "concord-fragment",
                     "title": "Concord transmission, fragment",
                     "unlock": { "wins": 1 },
-                    "text": "The last thing the Holdfast uplink caught before the Silence, eleven seconds long, mostly static: \"...hold fast. Do not attempt to restart the... We will...\" GEN has broadcast it every anniversary. The Juggernaut has never once watched."
+                    "text": "The last thing the Holdfast uplink caught before the Lapse, eleven seconds long, mostly static: \"...hold fast. Do not attempt to restart the... We will...\" GEN has broadcast it every anniversary. The Juggernaut has never once watched."
                 },
                 {
                     "id": "seam-memo",
@@ -51,19 +51,19 @@
                     "id": "file-marksman",
                     "title": "Warrant 1 of 1",
                     "unlock": { "pick": { "role": "champion", "id": "marksman" } },
-                    "text": "The Bounty Hunter's last open warrant was issued off-world, the week before the Silence. The name on it has been redacted by the Claims Office, at the request of a party the Office will not name. She keeps it folded in her coat, and she watches the Shade very closely."
+                    "text": "The Bounty Hunter's last open warrant was issued off-world, the week before the Lapse. The name on it has been redacted by the Claims Office, at the request of a party the Office will not name. She keeps it folded in her coat, and she watches the Shade very closely."
                 },
                 {
                     "id": "file-shade",
                     "title": "Tide-house ledger, torn page",
                     "unlock": { "pick": { "role": "champion", "id": "shade" } },
-                    "text": "A page cut from a Vesh debt ledger, written in a house script only the tide-houses read. One entry has been scratched out so hard the pen went through. Beside it, in a newer hand: \"Not paid. Not forgiven. Not forgotten.\" The Shade has never said which house they left."
+                    "text": "A page cut from a Tessel debt ledger, written in a house script only the tide-houses read. One entry has been scratched out so hard the pen went through. Beside it, in a newer hand: \"Not paid. Not forgiven. Not forgotten.\" The Shade has never said which house they left."
                 },
                 {
                     "id": "file-graviton",
                     "title": "Incident report: drive core 7",
                     "unlock": { "pick": { "role": "champion", "id": "graviton" } },
-                    "text": "\"The test core was supplied by Prometheus and labelled as salvage. On ignition it cracked. The engineer survived. Gravity around him has not returned to normal.\" A Vesh technician's note is pinned to the report: \"That was not salvage. That was a piece of an Anchor, and it is still trying to hold something down.\""
+                    "text": "\"The test core was supplied by Latchkey and labelled as salvage. On ignition it cracked. The engineer survived. Gravity around him has not returned to normal.\" A Tessel technician's note is pinned to the report: \"That was not salvage. That was a piece of an Anchor, and it is still trying to hold something down.\""
                 },
                 {
                     "id": "file-revenant",
@@ -75,7 +75,7 @@
                     "id": "file-rootwarden",
                     "title": "Abandoned claim town, survey",
                     "unlock": { "pick": { "role": "champion", "id": "rootwarden" } },
-                    "text": "Frontier Extraction wrote this town off as dead ground the year after the Silence. A later survey found forest where the shale had been, and a single grafted resident who answered questions before they were asked. The survey team left early. Helix has since asked three times to buy the town."
+                    "text": "Frontier Extraction wrote this town off as dead ground the year after the Lapse. A later survey found forest where the shale had been, and a single grafted resident who answered questions before they were asked. The survey team left early. Helix has since asked three times to buy the town."
                 },
                 {
                     "id": "file-swarmkeeper",
@@ -99,7 +99,7 @@
                     "id": "dossier-commander",
                     "title": "Militia standing orders",
                     "unlock": { "pick": { "role": "coach", "id": "commander" } },
-                    "text": "The Holdfast militia's orders are signed by a Concord officer who has not heard from the Concord in twelve years. Order one: hold the Gate Anchor. Order two: keep the Charter. Order three, added in her own hand after the Silence: \"Assume they are coming back.\""
+                    "text": "The Holdfast militia's orders are signed by a Concord officer who has not heard from the Concord in twelve years. Order one: hold the Gate Anchor. Order two: keep the Charter. Order three, added in her own hand after the Lapse: \"Assume they are coming back.\""
                 },
                 {
                     "id": "dossier-saboteur",
@@ -129,7 +129,7 @@
                     "id": "dossier-machine-oracle",
                     "title": "A question it will not answer",
                     "unlock": { "pick": { "role": "coach", "id": "machine-oracle" } },
-                    "text": "Asked why the Gate went dark, the Machine Oracle returns the same answer every time: \"I have run it. You do not want me to say.\" It ran the Claims Office for years. It resigned the week after the Silence."
+                    "text": "Asked why the Gate went dark, the Machine Oracle returns the same answer every time: \"I have run it. You do not want me to say.\" It ran the Claims Office for years. It resigned the week after the Lapse."
                 }
             ]
         },
@@ -153,17 +153,17 @@
                     "id": "ledger-frontier-extraction",
                     "title": "Frontier Extraction, the deed",
                     "unlock": { "pick": { "role": "sponsor", "id": "frontier-extraction" } },
-                    "text": "Frontier bought the deed to the frontier from the Concord, a month before the Silence. The deed covers the land, the shale and \"all alloy beneath it\". The Anchors are made of that alloy. Frontier's lawyers consider them covered."
+                    "text": "Frontier bought the deed to the frontier from the Concord, a month before the Lapse. The deed covers the land, the shale and \"all alloy beneath it\". The Anchors are made of that alloy. Frontier's lawyers consider them covered."
                 },
                 {
                     "id": "ledger-black-ledger",
                     "title": "The Black Ledger, page one",
                     "unlock": { "pick": { "role": "sponsor", "id": "black-ledger" } },
-                    "text": "The first page of the Ledger is older than the colony. It is written in Vesh house script and records a debt owed by the colony as a whole, to every tide-house at once, for something the page does not name. The amount is blank. The Ledger says it will be filled in later."
+                    "text": "The first page of the Ledger is older than the colony. It is written in Tessel house script and records a debt owed by the colony as a whole, to every tide-house at once, for something the page does not name. The amount is blank. The Ledger says it will be filled in later."
                 },
                 {
                     "id": "ledger-prometheus-initiative",
-                    "title": "Prometheus, dig report",
+                    "title": "Latchkey, dig report",
                     "unlock": { "pick": { "role": "sponsor", "id": "prometheus-initiative" } },
                     "text": "\"The Gate Anchor's control housing has been reached. Its systems are dormant, not dead. Restart appears possible. Risk assessment: not required.\" The report is signed by a director nobody has seen in a year. The dig is still going."
                 },
@@ -189,7 +189,7 @@
                     "id": "grounds-headliners",
                     "title": "Headliner contracts",
                     "unlock": { "round": 10 },
-                    "text": "Every fifth fight is a headliner: something GEN caught out on Moor and keeps in a cage under the arena. A shale grazer, a Choir queen, a thing that folds out of the world. The Swarm Mother's contract has one clause the others do not: \"GEN accepts no liability should the hive remember.\""
+                    "text": "Every fifth fight is a headliner: something GEN caught out on Moor and keeps in a cage under the arena. A shale grazer, a Choir queen, a thing that folds out of the world. The Mothersong's contract has one clause the others do not: \"GEN accepts no liability should the hive remember.\""
                 },
                 {
                     "id": "grounds-tapes",

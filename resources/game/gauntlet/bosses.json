@@ -2,7 +2,7 @@
     "bosses": [
         {
             "id": "ironhide",
-            "name": "Ironhide",
+            "name": "Shalehide",
             "beast": "ironhide",
             "text": "A shale-plated grazer that shrugs off blades and stuns everything around it, with far more health and armor, a turret at its back and walls across its half.",
             "flavor": "A grazer from the shale shelf that ate the slag heaps until its hide set like the rock. Ironclad sponsors its cage; every season the price of armour goes up.",
@@ -15,7 +15,7 @@
         },
         {
             "id": "swarm-mother",
-            "name": "The Swarm Mother",
+            "name": "The Mothersong",
             "beast": "swarm-mother",
             "text": "A wild Choir queen that hatches gnat swarms mid-fight and attacks faster for every ally beside her; two of her brood come with her.",
             "flavor": "A wild Choir queen that never answered to anyone. GEN keeps her in a cage under the arena and opens it for the ratings.",
@@ -43,7 +43,7 @@
             "name": "The Veilstalker",
             "beast": "veilstalker",
             "text": "A predator half out of the world: it slips to its prey, dodges attacks, and its side opens fast. A Nightwatch hunts with it.",
-            "flavor": "It lives half a step out of the world, where the Vesh go when they fold. Camera crews only see it when it wants to be seen.",
+            "flavor": "It lives half a step out of the world, where the Tessel go when they fold. Camera crews only see it when it wants to be seen.",
             "bonus": {
                 "evade_pct": 10,
                 "opening_haste": 20,

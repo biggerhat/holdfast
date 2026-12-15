@@ -214,7 +214,7 @@
         },
         {
             "id": "prometheus-initiative",
-            "name": "Prometheus Initiative",
+            "name": "Latchkey Initiative",
             "text": "Start with 3 more gold, and every unit crits 5% more often.",
             "effects": {
                 "start_gold": 3
