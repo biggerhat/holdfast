@@ -284,7 +284,13 @@ const blasts = computed(() => (props.replay?.mines ?? []).filter((m) => m[0] <= 
         <g v-for="s in structures" :key="s.hex" :transform="`translate(${s.c.x},${s.c.y})`" pointer-events="none" :data-structure="s.kind">
             <image v-if="s.art && s.kind !== 'mine'" :href="s.art" :x="-SIZE * 0.8" :y="-SIZE * 0.8" :width="SIZE * 1.6" :height="SIZE * 1.6" />
             <circle v-else-if="s.kind === 'mine'" r="7" fill="#7f1d1d" stroke="#fca5a5" stroke-width="1.5" />
-            <polygon v-else :points="hexPoints(SIZE * 0.6)" :fill="s.kind === 'tower' ? '#0e7490' : '#a16207'" stroke="#e2e8f0" />
+            <polygon
+                v-else
+                :points="hexPoints(SIZE * 0.6)"
+                :fill="s.kind === 'tower' ? '#0e7490' : s.kind === 'post' ? '#be123c' : '#a16207'"
+                stroke="#e2e8f0"
+            />
+            <text v-if="s.kind === 'post' && !s.art" text-anchor="middle" dy="4" font-size="13" font-weight="700" fill="#fef3c7">P</text>
             <text v-if="s.level > 1" x="12" y="18" font-size="10" fill="#fde68a" font-weight="700">{{ '★'.repeat(s.level - 1) }}</text>
         </g>
         <g v-if="champ" :transform="`translate(${champ.c.x},${champ.c.y})`" pointer-events="none" data-testid="siege-champion">

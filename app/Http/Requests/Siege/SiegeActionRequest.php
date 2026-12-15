@@ -16,7 +16,7 @@ class SiegeActionRequest extends FormRequest
     {
         return [
             'type' => ['required', 'in:build,build_wall,sell_wall,upgrade,sell,place,start_wave'],
-            'kind' => ['required_if:type,build', 'in:tower,barricade,depot,mine'],
+            'kind' => ['required_if:type,build', 'in:tower,post,barricade,depot,mine'],
             'hex' => ['required_if:type,build,build_wall,sell_wall,upgrade,sell,place', 'string', 'regex:/^-?\d{1,2},-?\d{1,2}$/'],
             'to' => ['required_if:type,build_wall,sell_wall', 'string', 'regex:/^-?\d{1,2},-?\d{1,2}$/'],
         ];

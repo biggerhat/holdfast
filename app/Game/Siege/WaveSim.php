@@ -163,7 +163,7 @@ final class WaveSim
                         $slowUntil[$id] = $t + self::SLOW_TICKS;
                     }
                     $shots[] = [$t, $d['hex'], $id, max(0, $s['hp'])];
-                    if ($s['hp'] <= 0 && $d['champion']) {
+                    if ($s['hp'] <= 0 && ($d['champion'] || $d['perk'] === 'reap')) {
                         $championKills++;
                     }
                     unset($s);
@@ -187,7 +187,7 @@ final class WaveSim
         }
         $reap = 0;
         foreach ($defenders as $d) {
-            if ($d['champion'] && $d['perk'] === 'reap') {
+            if ($d['perk'] === 'reap') {
                 $reaped += $championKills;
                 $reap = 1;
             }

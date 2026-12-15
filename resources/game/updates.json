@@ -1,5 +1,20 @@
 [
     {
+        "date": "2026-12-19",
+        "title": "Siege: the Champion's Post",
+        "summary": "A structure for each Champion that fights as they do.",
+        "items": [
+            {
+                "tag": "Champions",
+                "text": "Each Champion has a Post (14 gold, two levels, two at a time): it has the Champion's reach, rate of fire and perk, at 60% of their damage (85% upgraded). A Graviton Post slows, a Revenant Post reaps, an Aeronaut Post chains."
+            },
+            {
+                "tag": "Balance",
+                "text": "Two Posts built first with the plain bot lift its wins from 24 to 34 of 96, so they are strong but not a replacement for towers."
+            }
+        ]
+    },
+    {
         "date": "2026-12-16",
         "title": "Expedition and Skirmish: sprites, walks round obstacles, and abilities for recruits",
         "summary": "Fights look and play more like the Gauntlet's units.",

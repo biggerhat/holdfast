@@ -32,6 +32,21 @@
                 }
             ]
         },
+        "post": {
+            "name": "Champion's Post",
+            "text": "A post that fights the way your Champion does: the same reach, rate and perk, at a share of its damage. Only two may stand.",
+            "max": 2,
+            "levels": [
+                {
+                    "cost": 14,
+                    "pct": 60
+                },
+                {
+                    "cost": 18,
+                    "pct": 85
+                }
+            ]
+        },
         "barricade": {
             "name": "Barricade",
             "text": "Stands on the edge between two tiles, like a wall: the enemy walks round it, and the way to the core must stay open. Only a few can stand at once. Fliers go over it and siege units break it down.",
