@@ -66,7 +66,21 @@ class TableController extends Controller
                 'picks' => $this->runs->picks($picks),
             ]);
         }
-        abort_if($seat === null, 403, 'This table is already playing.');
+        if ($seat === null) {
+            // anyone with the link can watch a table that is under way: standings only, nothing of anyone's shop or board
+            if ($this->games->advanceTable($game)) {
+                $game->refresh();
+            }
+            $t = $this->games->engine($game);
+            assert($t instanceof TableEngine);
+
+            return Inertia::render('Gauntlet/TableWatch', [
+                'uuid' => $game->uuid,
+                'version' => $game->version,
+                'deadline' => $game->status === Game::ACTIVE && ! $t->over ? $this->deadlineOf($t) : null,
+                'watch' => $this->views->watch($t),
+            ]);
+        }
         // a shop whose time has run out, a fight nobody watched: whoever looks in moves it on
         if ($this->games->advanceTable($game)) {
             $game->refresh();
@@ -79,7 +93,7 @@ class TableController extends Controller
             'version' => $game->version,
             'deadline' => $game->status === Game::ACTIVE && ! $t->over ? $this->deadlineOf($t) : null,
             'run' => $this->views->run($t, $seat->number),
-            'table' => $this->views->table($t, $seat->number),
+            'table' => $this->views->table($t, $seat->number, isset($game->state['rematch'])),
             'units' => $this->runs->catalogue(),
             'traitInfo' => $this->runs->traitNames(),
             'picks' => $this->runs->picks($picks),
@@ -146,6 +160,23 @@ class TableController extends Controller
         }
 
         return redirect()->route('gauntlet.tables.show', $game);
+    }
+
+    /** After a table is over: open another with the same settings, or join the one a friend already opened. */
+    public function rematch(Request $request, Game $game): RedirectResponse
+    {
+        $this->assertTable($game);
+        $seat = $this->seatOf($request, $game);
+        try {
+            [$next, $mine] = $this->games->rematchTable($game, $seat, $request->user());
+        } catch (RuleViolation $e) {
+            return back()->withErrors(['table' => $e->getMessage()]);
+        }
+        if ($mine !== null) {
+            $this->seats->remember($next, $mine);
+        }
+
+        return redirect()->route('gauntlet.tables.show', $next);
     }
 
     public function act(GauntletActionRequest $request, Game $game): RedirectResponse

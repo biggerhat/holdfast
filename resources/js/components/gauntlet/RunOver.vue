@@ -10,6 +10,7 @@ const props = defineProps<{
     units: Record<string, UnitInfo>;
     team: { title: string; pick?: PickInfo }[];
     table?: boolean;
+    rematch?: 'new' | 'join' | null;
 }>();
 defineEmits<{ watchAgain: []; stats: [] }>();
 const name = (id: string) => props.units[id]?.name ?? id;
@@ -69,8 +70,17 @@ async function copyReport() {
             >
                 Tables
             </Link>
+            <button
+                v-if="table && rematch"
+                type="button"
+                class="rounded-sm border border-fuchsia-400 px-4 py-1.5 text-sm font-bold uppercase text-fuchsia-200 hover:bg-fuchsia-400/10"
+                data-testid="rematch"
+                @click="router.post(route('gauntlet.tables.rematch', uuid))"
+            >
+                {{ rematch === 'join' ? 'Join the rematch' : 'Rematch' }}
+            </button>
             <Link
-                v-else
+                v-if="!table"
                 :href="route('gauntlet.index')"
                 class="rounded-sm bg-fuchsia-400 px-4 py-1.5 font-bold uppercase text-slate-950 hover:bg-fuchsia-300"
                 data-testid="new-run"
