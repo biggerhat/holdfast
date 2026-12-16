@@ -13,7 +13,7 @@ export async function launch() {
 /** Two players in separate browser contexts (so separate cookies), with page errors and failed requests reported. */
 export async function twoPlayers(browser, base) {
     const open = async () => {
-        const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+        const context = await browser.newContext({ viewport: { width: +(process.env.E2E_W || 1280), height: +(process.env.E2E_H || 860) } });
         await context.addInitScript(() => localStorage.setItem('holdfast.openSeats', '[1,2,3]')); // player panels open, so tests can read them
         const page = await context.newPage();
         page.on('pageerror', (e) => console.log('    PAGEERROR', e.message));

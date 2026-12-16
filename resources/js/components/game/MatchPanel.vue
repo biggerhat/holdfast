@@ -1120,7 +1120,7 @@ const viewCard = ref<CardDef | null>(null);
                             cards[id]?.name ?? id
                         }}</span>
                     </p>
-                    <div v-show="handOpen" class="flex snap-x gap-3 overflow-x-auto pb-3 pt-3">
+                    <div v-show="handOpen" class="flex snap-x gap-3 overflow-x-auto pb-2 pt-3">
                         <HandCard
                             v-for="(c, hi) in m.mine.hand"
                             :key="c.instance"

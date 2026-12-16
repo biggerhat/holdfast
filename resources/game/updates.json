@@ -43,6 +43,10 @@
             {
                 "tag": "Screen",
                 "text": "The card an opponent just played now appears over the board instead of covering the score strip and the instruction banner."
+            },
+            {
+                "tag": "Screen",
+                "text": "The match screen fits the window: the scoreboard is one line shorter and the hand's cards size to the window's height, so on a normal laptop screen the whole hand is in view and the board gets whatever is left (more on a tall screen)."
             }
         ]
     },
