@@ -2,7 +2,7 @@
 import SpriteFigure from '@/components/game/SpriteFigure.vue';
 import { nearestAim, SPRITE_FRAMES, spriteArt, structureArt, terrainArt, unitIcon, unitSpriteArt, type SpriteSheet } from '@/lib/art';
 import { boardBounds, hexCenter, hexPoints, parseKey } from '@/lib/hex';
-import type { SiegeState, SiegeWave, StructureKind } from '@/types/siege';
+import type { SiegeEnemy, SiegeState, SiegeWave, StructureKind } from '@/types/siege';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const props = defineProps<{
@@ -164,6 +164,34 @@ const SIDE = '#fb7185';
 const PARTNER = '#e879f9';
 const CHAMPION = '#fbbf24';
 
+/** where a replayed enemy is at a tick (sliding between tiles), and which way it faces */
+const placeAt = (e: SiegeEnemy, t: number) => {
+    let i = 0;
+    while (i + 1 < e.steps.length && e.steps[i + 1][0] <= t) i++;
+    const here = at(e.steps[i][1]);
+    const next = e.steps[i + 1];
+    let { x, y } = here;
+    // facing: towards the next tile, or the way it last came when it has nowhere left to go
+    const ahead = next ? at(next[1]) : null;
+    const behind = i > 0 ? at(e.steps[i - 1][1]) : null;
+    const face = ahead
+        ? heading(ahead.x - here.x, ahead.y - here.y)
+        : behind
+          ? heading(here.x - behind.x, here.y - behind.y)
+          : heading(-here.x, -here.y);
+    let sliding = false;
+    if (next) {
+        // slide toward the next tile over the last few ticks before the step
+        const span = Math.min(6, next[0] - e.steps[i][0]);
+        const f = Math.max(0, 1 - (next[0] - t) / span);
+        const there = at(next[1]);
+        x += (there.x - x) * f;
+        y += (there.y - y) * f;
+        sliding = f > 0;
+    }
+    return { x, y, face, sliding };
+};
+
 // the replay: where each walker is at this tick (sliding between tiles), its health, and the shots just fired
 const walkers = computed(() => {
     const w = props.replay;
@@ -180,29 +208,7 @@ const walkers = computed(() => {
     return w.enemies
         .filter((e) => e.steps[0][0] <= t && (e.end === null || e.end[0] > t))
         .map((e) => {
-            let i = 0;
-            while (i + 1 < e.steps.length && e.steps[i + 1][0] <= t) i++;
-            const here = at(e.steps[i][1]);
-            const next = e.steps[i + 1];
-            let { x, y } = here;
-            // facing: towards the next tile, or the way it last came when it has nowhere left to go
-            const ahead = next ? at(next[1]) : null;
-            const behind = i > 0 ? at(e.steps[i - 1][1]) : null;
-            const face = ahead
-                ? heading(ahead.x - here.x, ahead.y - here.y)
-                : behind
-                  ? heading(here.x - behind.x, here.y - behind.y)
-                  : heading(-here.x, -here.y);
-            let sliding = false;
-            if (next) {
-                // slide toward the next tile over the last few ticks before the step
-                const span = Math.min(6, next[0] - e.steps[i][0]);
-                const f = Math.max(0, 1 - (next[0] - t) / span);
-                const there = at(next[1]);
-                x += (there.x - x) * f;
-                y += (there.y - y) * f;
-                sliding = f > 0;
-            }
+            const { x, y, face, sliding } = placeAt(e, t);
             return {
                 id: e.id,
                 unit: e.unit,
@@ -223,7 +229,11 @@ const shots = computed(() => {
     const where = new Map(walkers.value.map((k) => [k.id, k]));
     return w.shots
         .filter((s) => s[0] <= props.tick && s[0] > props.tick - 3)
-        .map((s) => ({ from: at(s[1]), to: where.get(s[2]) }))
+        .map((s) => {
+            // a walker the shot killed is already gone from the board: the line still ends where it stood
+            const enemy = where.has(s[2]) ? null : w.enemies.find((e) => e.id === s[2]);
+            return { from: at(s[1]), to: where.get(s[2]) ?? (enemy ? placeAt(enemy, s[0]) : undefined) };
+        })
         .filter((s) => s.to);
 });
 /**
@@ -243,8 +253,11 @@ const frameFor = (c: Figure | null): { sheet: SpriteSheet; frame: number; flip: 
             // the burst this shot belongs to: back while each shot follows the one before within the swing
             let first = mine.length - 1;
             while (first > 0 && mine[first] - mine[first - 1] < 8) first--;
+            // aimed from where the target stood when the shot went off: a target that dies on that shot is gone from the walkers by
+            // now, and one that walks on would otherwise swing the aim (and the sheet) about while the shot plays out
             const shot = [...w.shots].reverse().find((s) => s[1] === c.hex && s[0] === lastAt);
-            const target = shot && walkers.value.find((k) => k.id === shot[2]);
+            const enemy = shot && w.enemies.find((e) => e.id === shot[2]);
+            const target = enemy ? placeAt(enemy, lastAt) : null;
             if (target) {
                 const dx = target.x - c.c.x;
                 if (Math.abs(dx) > SIZE * 0.5) facing = dx < 0 ? -1 : 1;
