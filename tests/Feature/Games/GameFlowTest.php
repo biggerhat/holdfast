@@ -191,9 +191,9 @@ it('refuses actions before the game starts', function () {
 
 it('plays a card from the hand', function () {
     [$game, $host] = startedGame();
-    $page = asSeat($host)->get(route('games.show', $game))->viewData('page')['props']['game']['match'];
-
-    $page = asSeat($host)->get(route('games.show', $game))->viewData('page')['props']['game']['match'];
+    $props = asSeat($host)->get(route('games.show', $game))->viewData('page')['props'];
+    $page = $props['game']['match'];
+    $page['cards'] = $props['cards'];
     $playable = collect($page['mine']['hand'])->first(fn ($c) => $c['options']['playable'] && $page['cards'][$c['card']]['target'] === 'self');
     if ($playable === null) {
         $this->markTestSkipped('seed gave no self-target playable card');

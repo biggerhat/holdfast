@@ -18,6 +18,7 @@ import { useTurnAlert } from '@/composables/useTurnAlert';
 import { clock } from '@/lib/clock';
 import { areAdjacent, edgeKey } from '@/lib/hex';
 import { type CardDef, type GameView, type MatchState } from '@/types/game';
+import { useCards } from '@/composables/useCards';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
@@ -30,6 +31,7 @@ async function copyWatch() {
     setTimeout(() => (copied.value = false), 1800);
 }
 const m = computed(() => props.game.match as MatchState);
+const cards = useCards();
 const signedIn = computed(() => !!(usePage().props.auth as { user?: unknown } | undefined)?.user);
 const errors = computed(() => usePage().props.errors as Record<string, string>);
 
@@ -325,14 +327,14 @@ function onHex(key: string) {
 const destroying = computed(
     () =>
         !!selectedCard.value?.options.players.length &&
-        m.value.cards[selectedCard.value.card].effect_types.some((t) => t === 'destroy_equipment' || t === 'steal_equipment'),
+        cards.value[selectedCard.value.card].effect_types.some((t) => t === 'destroy_equipment' || t === 'steal_equipment'),
 );
 /** equipment an enemy has that the selected card could destroy */
 const canDestroy = (seat: number) => !pending.value && destroying.value && cardSeats.value.has(seat);
 const canPitch = computed(() => !busy.value && (m.value.mine?.pitches_left ?? 0) > 0);
 const canUseOwn = computed(() => canAct.value && phase.value === 'play');
 const cashable = (item: { card: string; charge: number; cashed?: boolean }) => {
-    const cash = m.value.cards[item.card].equipment?.cash_in;
+    const cash = cards.value[item.card].equipment?.cash_in;
     return !!cash && item.charge >= cash.cost && !item.cashed;
 };
 
@@ -357,7 +359,7 @@ const needsNoTarget = computed(
         selectedCard.value &&
         selectedCard.value.options.hexes.length === 0 &&
         selectedCard.value.options.players.length === 0 &&
-        ['none', 'self'].includes(m.value.cards[selectedCard.value.card].target),
+        ['none', 'self'].includes(cards.value[selectedCard.value.card].target),
 );
 const playSelected = () => selectedCard.value && send({ type: pending.value ? 'react' : 'play_card', instance: selectedCard.value.instance });
 const skip = () => send({ type: 'skip_response' });
@@ -366,16 +368,16 @@ const placeBid = (bid: number, pitch: number[] = []) => send({ type: 'bid', bid,
 /** the cards in my hand that could be pitched into a bid */
 const pitchable = computed(() =>
     (m.value.mine?.hand ?? [])
-        .filter((c) => (m.value.cards[c.card]?.pitch ?? 0) >= 1)
+        .filter((c) => (cards.value[c.card]?.pitch ?? 0) >= 1)
         .map((c) => ({
             instance: c.instance,
-            name: m.value.cards[c.card].name,
-            pitch: m.value.cards[c.card].pitch,
-            win: m.value.cards[c.card].struggle_win ?? null,
+            name: cards.value[c.card].name,
+            pitch: cards.value[c.card].pitch,
+            win: cards.value[c.card].struggle_win ?? null,
         })),
 );
 const concede = () => send({ type: 'concede' });
-const cardName = (id: string) => m.value.cards[id]?.name ?? id;
+const cardName = (id: string) => cards.value[id]?.name ?? id;
 
 const hint = computed(() => {
     if (props.game.status === 'finished') return '';
@@ -561,7 +563,7 @@ async function shareResult() {
 const nudge = computed(() => {
     if (!canAct.value || phase.value === 'respawn' || !myPlayer.value) return '';
     const playable = (m.value.mine?.hand ?? []).filter(
-        (c) => c.options.playable && m.value.cards[c.card].cost <= myPlayer.value!.energy && m.value.cards[c.card].type !== 'reaction',
+        (c) => c.options.playable && cards.value[c.card].cost <= myPlayer.value!.energy && cards.value[c.card].type !== 'reaction',
     ).length;
     return myPlayer.value.energy >= 1 && playable > 0
         ? `${myPlayer.value.energy} Energy and ${playable} playable card${playable > 1 ? 's' : ''} unused`
@@ -738,8 +740,8 @@ const viewCard = ref<CardDef | null>(null);
         </header>
         <ScoreStrip :match="m" :seats="game.seats" :you="you" />
 
-        <CardFlash v-if="flash" :who="flash.who" :seat="flash.seat" :verb="flash.verb" :card="flash.card ? m.cards[flash.card] : null" />
-        <PilePanel v-if="pile" :title="pile.title" :ids="pile.ids" :cards="m.cards" @close="pile = null" />
+        <CardFlash v-if="flash" :who="flash.who" :seat="flash.seat" :verb="flash.verb" :card="flash.card ? cards[flash.card] : null" />
+        <PilePanel v-if="pile" :title="pile.title" :ids="pile.ids" :cards="cards" @close="pile = null" />
         <Teleport to="body">
             <QuickRules v-if="rulesOpen" :team="game.team_mode" @close="rulesOpen = false" />
             <div
@@ -867,7 +869,7 @@ const viewCard = ref<CardDef | null>(null);
                         <StrugglePanel
                             v-if="pending && inStruggle && pending.struggle"
                             mode="bid"
-                            :card="m.cards[pending.card]"
+                            :card="cards[pending.card]"
                             :attacker="pending.struggle.attacker"
                             :defender="pending.struggle.defender"
                             :struggle="pending.struggle"
@@ -895,7 +897,7 @@ const viewCard = ref<CardDef | null>(null);
                         <StrugglePanel
                             v-else-if="pending && amResponder && pending.can_contest"
                             mode="contest"
-                            :card="m.cards[pending.card]"
+                            :card="cards[pending.card]"
                             :attacker="pending.source"
                             :defender="pending.responder"
                             :struggle="null"
@@ -919,12 +921,12 @@ const viewCard = ref<CardDef | null>(null);
                             :class="amResponder ? 'border-amber-400 bg-amber-950 text-amber-100' : 'border-slate-700 bg-slate-900 text-slate-300'"
                         >
                             <button
-                                v-if="m.cards[pending.card]"
+                                v-if="cards[pending.card]"
                                 type="button"
                                 class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-950/80 ring-1 ring-slate-500 hover:bg-slate-800"
                                 :aria-label="`View ${cardName(pending.card)} full size`"
                                 data-testid="pending-card"
-                                @click="viewCard = m.cards[pending.card]"
+                                @click="viewCard = cards[pending.card]"
                             >
                                 <svg
                                     viewBox="0 0 24 24"
@@ -1109,13 +1111,13 @@ const viewCard = ref<CardDef | null>(null);
                         {{ name(Number(seat)) }}'s hand:
                         <span v-if="!ids.length" class="ml-2 text-slate-400">empty</span>
                         <span v-for="(id, i) in ids" :key="i" class="ml-2 rounded-sm border border-amber-400/40 px-2 py-0.5">{{
-                            m.cards[id]?.name ?? id
+                            cards[id]?.name ?? id
                         }}</span>
                     </p>
                     <p v-if="m.mine.peek.length" data-testid="peek" class="mb-1 text-sm text-cyan-300">
                         Top of your deck, next first:
                         <span v-for="(id, i) in m.mine.peek" :key="i" class="ml-2 rounded-sm border border-cyan-400/40 px-2 py-0.5">{{
-                            m.cards[id]?.name ?? id
+                            cards[id]?.name ?? id
                         }}</span>
                     </p>
                     <div v-show="handOpen" class="flex snap-x gap-3 overflow-x-auto pb-3 pt-3">
@@ -1123,7 +1125,7 @@ const viewCard = ref<CardDef | null>(null);
                             v-for="(c, hi) in m.mine.hand"
                             :key="c.instance"
                             :hotkey="hi + 1"
-                            :card="m.cards[c.card]"
+                            :card="cards[c.card]"
                             :options="c.options"
                             :selected="selected === c.instance"
                             :can-pitch="canPitch"
@@ -1136,7 +1138,7 @@ const viewCard = ref<CardDef | null>(null);
                             v-for="(c, si) in m.mine.signature"
                             :key="c.instance"
                             :hotkey="m.mine.hand.length + si + 1"
-                            :card="m.cards[c.card]"
+                            :card="cards[c.card]"
                             :options="c.options"
                             :selected="selected === c.instance"
                             signature
@@ -1332,19 +1334,16 @@ const viewCard = ref<CardDef | null>(null);
                                     :class="canDestroy(p.seat) ? 'border-amber-500 ring-1 ring-amber-500' : ''"
                                 >
                                     <div class="flex items-center gap-2">
-                                        <span class="font-semibold text-slate-100">{{ m.cards[item.card].name }}</span>
-                                        <span v-if="m.cards[item.card].equipment?.cash_in" class="ml-auto text-amber-300" title="Charge">
+                                        <span class="font-semibold text-slate-100">{{ cards[item.card].name }}</span>
+                                        <span v-if="cards[item.card].equipment?.cash_in" class="ml-auto text-amber-300" title="Charge">
                                             ⚡ {{ item.charge
-                                            }}<template v-if="m.cards[item.card].equipment?.cash_in"
-                                                >/{{ m.cards[item.card].equipment?.cash_in?.cost }}</template
+                                            }}<template v-if="cards[item.card].equipment?.cash_in"
+                                                >/{{ cards[item.card].equipment?.cash_in?.cost }}</template
                                             >
                                         </span>
                                     </div>
-                                    <p class="mt-1 text-slate-300"><KeywordText :text="m.cards[item.card].text" /></p>
-                                    <div
-                                        v-if="p.seat === you && canUseOwn && m.cards[item.card].equipment?.cash_in"
-                                        class="mt-2 flex flex-wrap gap-1"
-                                    >
+                                    <p class="mt-1 text-slate-300"><KeywordText :text="cards[item.card].text" /></p>
+                                    <div v-if="p.seat === you && canUseOwn && cards[item.card].equipment?.cash_in" class="mt-2 flex flex-wrap gap-1">
                                         <Button
                                             size="sm"
                                             variant="secondary"
@@ -1383,7 +1382,7 @@ const viewCard = ref<CardDef | null>(null);
                 <section class="flex min-h-[14rem] flex-1 flex-col rounded-lg border border-slate-800 bg-slate-900 p-3">
                     <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Log</h2>
                     <div class="min-h-0 flex-1 overflow-y-auto">
-                        <GameLog :log="game.log ?? []" :seats="game.seats" :cards="m.cards" />
+                        <GameLog :log="game.log ?? []" :seats="game.seats" :cards="cards" />
                         <Link v-if="you !== null" :href="route('games.log', game.uuid)" class="mt-2 block text-xs text-cyan-300 hover:underline"
                             >Full match log</Link
                         >

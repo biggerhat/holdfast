@@ -2,11 +2,13 @@
 import CardFace from '@/components/game/CardFace.vue';
 import ChampionEmblem from '@/components/game/ChampionEmblem.vue';
 import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
+import { useCards } from '@/composables/useCards';
 import { seatColour, type Catalogue, type ComponentSummary, type GameView, type Preview } from '@/types/game';
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{ game: GameView; catalogue: Catalogue; preview: Preview | null }>();
+const cards = useCards();
 
 const errors = computed(() => usePage().props.errors as Record<string, string>);
 const draft = computed(() => props.game.draft!);
@@ -35,9 +37,9 @@ const looked = computed(() =>
 const lookAt = (kind: (typeof STAGES)[number], id: string) =>
     (looking.value = looking.value?.id === id && looking.value.kind === kind ? null : { kind, id });
 const deck = computed(() => {
-    const cards = props.preview?.cards;
-    if (!looked.value || !cards) return [];
-    return [...looked.value.cards].sort((a, b) => cards[a.id].cost - cards[b.id].cost || cards[a.id].name.localeCompare(cards[b.id].name));
+    const all = cards.value;
+    if (!looked.value) return [];
+    return [...looked.value.cards].sort((a, b) => all[a.id].cost - all[b.id].cost || all[a.id].name.localeCompare(all[b.id].name));
 });
 
 function pick(id: string) {
@@ -161,12 +163,12 @@ const detail = (o: ComponentSummary) =>
             </ul>
             <div v-if="looked.signature && (looked.signature.action || looked.signature.reaction)" class="flex flex-wrap gap-4">
                 <div v-for="id in [looked.signature.action, looked.signature.reaction].filter(Boolean) as string[]" :key="id" class="w-72 shrink-0">
-                    <CardFace :card="preview.cards[id]" />
+                    <CardFace :card="cards[id]" />
                 </div>
             </div>
             <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-400">The 20-card deck</h3>
             <div class="flex flex-wrap gap-4">
-                <div v-for="c in deck" :key="c.id" class="w-72 shrink-0"><CardFace :card="preview.cards[c.id]" :count="c.count" /></div>
+                <div v-for="c in deck" :key="c.id" class="w-72 shrink-0"><CardFace :card="cards[c.id]" :count="c.count" /></div>
             </div>
         </section>
     </div>
