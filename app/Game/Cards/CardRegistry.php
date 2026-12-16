@@ -70,6 +70,12 @@ final class CardRegistry
         return array_values(array_map(fn (array $c) => ['id' => $c['id'], 'name' => $c['name'] ?? $c['id'], 'archetype' => $c['archetype'] ?? null, 'stats' => $c['stats'] ?? null, 'blurb' => $c['blurb'] ?? null], $this->components[$kind]));
     }
 
+    /** The display name of one pack (its id if it has none, or is unknown). */
+    public function componentName(string $kind, string $id): string
+    {
+        return $this->components[$kind][$id]['name'] ?? $id;
+    }
+
     /**
      * Everything the public reference pages show about each pack of one kind.
      *

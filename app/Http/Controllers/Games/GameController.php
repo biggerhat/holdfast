@@ -34,7 +34,16 @@ class GameController extends Controller
 
     public function store(StoreGameRequest $request): RedirectResponse
     {
-        [$game, $seat] = $this->games->create($request->validated('name'), (int) $request->validated('max_players'), $request->user(), $request->validated('map') ?? 'classic', $request->validated('mode') ?? 'standard', (bool) $request->validated('deploy_choice'), (int) ($request->validated('turn_hours') ?? 0), (bool) $request->validated('team_mode'));
+        [$game, $seat] = $this->games->create(
+            hostName: $request->validated('name'),
+            maxPlayers: (int) $request->validated('max_players'),
+            user: $request->user(),
+            map: $request->validated('map') ?? 'classic',
+            mode: $request->validated('mode') ?? 'standard',
+            deployChoice: (bool) $request->validated('deploy_choice'),
+            turnHours: (int) ($request->validated('turn_hours') ?? 0),
+            teams: (bool) $request->validated('team_mode'),
+        );
         $this->seats->remember($game, $seat);
 
         return redirect()->route('games.show', $game);
@@ -78,7 +87,7 @@ class GameController extends Controller
             'team_mode' => (bool) $game->team_mode,
             'seats' => $game->seats()->get()->map(fn ($s) => [
                 'number' => $s->number, 'name' => $s->name, 'champion' => $s->champion,
-                'champion_name' => $this->nameOf('champions', $s->champion), 'coach_name' => $this->nameOf('coaches', $s->coach), 'sponsor_name' => $this->nameOf('sponsors', $s->sponsor),
+                'champion_name' => $this->registry->componentName('champions', $s->champion), 'coach_name' => $this->registry->componentName('coaches', $s->coach), 'sponsor_name' => $this->registry->componentName('sponsors', $s->sponsor),
             ])->all(),
             'cards' => array_map(fn ($c) => ['name' => $c->name], $this->registry->cards()),
             'log' => $game->events()->orderBy('id')->get()->map(fn ($e) => ['type' => $e->type, 'data' => $e->data])->all(),
@@ -89,17 +98,6 @@ class GameController extends Controller
     private function cardList(): OnceProp
     {
         return Inertia::once(fn () => array_map(fn ($c) => $c->toArray(), $this->registry->cards()));
-    }
-
-    private function nameOf(string $kind, string $id): string
-    {
-        foreach ($this->registry->componentSummaries($kind) as $c) {
-            if ($c['id'] === $id) {
-                return $c['name'];
-            }
-        }
-
-        return $id;
     }
 
     public function show(Request $request, Game $game): Response|RedirectResponse
