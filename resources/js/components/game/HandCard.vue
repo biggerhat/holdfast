@@ -15,12 +15,15 @@ const viewing = ref(false);
 </script>
 
 <template>
-    <div class="relative flex w-40 shrink-0 snap-start flex-col gap-1" :title="options.playable ? undefined : (options.reason ?? '')">
+    <div
+        class="relative flex w-40 shrink-0 snap-start flex-col gap-1 lg:w-[clamp(8.5rem,17vh,11rem)]"
+        :title="options.playable ? undefined : (options.reason ?? '')"
+    >
         <button
             type="button"
             :disabled="!options.playable"
             :aria-keyshortcuts="hotkey ? String(hotkey) : undefined"
-            class="relative block w-40 rounded-[3.5cqw] text-left transition disabled:pointer-events-none"
+            class="relative block w-full rounded-[3.5cqw] text-left transition disabled:pointer-events-none"
             :class="[
                 options.playable ? 'hover:-translate-y-1' : soft ? 'opacity-85' : 'opacity-50',
                 selected ? '-translate-y-2 ring-2 ring-cyan-300' : '',
