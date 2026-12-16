@@ -60,12 +60,12 @@ final class RunView
             'loot' => $run->loot,
             'itemInfo' => collect(Items::default()->all())->mapWithKeys(fn (array $i) => [$i['id'] => ['id' => $i['id'], 'name' => $i['name'], 'slot' => $i['slot'], 'text' => $i['text']]])->all(),
             'itemRules' => ['bossDrops' => Rules::BOSS_DROPS, 'knockoutDrops' => Rules::KNOCKOUT_DROPS, 'sell' => Rules::ITEM_SELL, 'stash' => Rules::STASH_SIZE],
-            'modifier' => $run->modifier === null ? null : (fn (array $m) => ['id' => $m['id'], 'name' => $m['name'], 'text' => $m['text'], 'flavor' => $m['flavor'] ?? null])(Modifiers::default()->find($run->modifier)),
+            'modifier' => $run->modifier === null ? null : $this->modifier(Modifiers::default()->find($run->modifier)),
             'shopLocked' => $run->shopLocked,
             'event' => $run->event === null ? null : $this->eventView($run),
             // a Coach that scouts shows what the opponent fields
             'matchup' => $this->matchup($run),
-            'scouted' => $run->effect('scout') > 0 ? array_map(fn (array $u) => ['unit' => $u['unit'], 'star' => $u['star'], 'role' => $this->registry->unit($u['unit'])['role'] ?? null], $run->opponent['units'] ?? []) : null,
+            'scouted' => $run->effect('scout') > 0 ? $this->scouted($run) : null,
             'picks' => $run->picks,
             'commanderPercent' => Rules::commanderPercent($run->round),
             'commanderRank' => Rules::commanderRank($run->round),
@@ -158,7 +158,22 @@ final class RunView
     {
         $out = [];
         foreach ([...$this->registry->units(), ...$this->registry->beasts()] as $id => $u) {
-            $out[$id] = ['id' => $id, 'beast' => isset($this->registry->beasts()[$id]), 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits'], 'stats' => $u['stats'], 'role' => $u['role'] ?? null, 'attack' => isset($u['attack']) && $u['attack']['kind'] !== 'normal' ? ['kind' => $u['attack']['kind'], 'text' => $u['attack']['text']] : null, 'passive' => isset($u['passive']) ? ['name' => $u['passive']['name'], 'text' => $u['passive']['text']] : null, 'star_perks' => array_map(fn (array $p) => $p['rules'] ?? [], $u['star_perks'] ?? []), 'energy' => $u['energy'] ?? null, 'ability' => isset($u['ability']) ? ['name' => $u['ability']['name'], 'text' => $u['ability']['text']] : null, 'flavor' => $u['flavor'] ?? null];
+            $out[$id] = [
+                'id' => $id,
+                'beast' => isset($this->registry->beasts()[$id]),
+                'name' => $u['name'],
+                'tier' => $u['tier'],
+                'theme' => $u['theme'],
+                'traits' => $u['traits'],
+                'stats' => $u['stats'],
+                'role' => $u['role'] ?? null,
+                'attack' => isset($u['attack']) && $u['attack']['kind'] !== 'normal' ? ['kind' => $u['attack']['kind'], 'text' => $u['attack']['text']] : null,
+                'passive' => isset($u['passive']) ? ['name' => $u['passive']['name'], 'text' => $u['passive']['text']] : null,
+                'star_perks' => array_map(fn (array $p) => $p['rules'] ?? [], $u['star_perks'] ?? []),
+                'energy' => $u['energy'] ?? null,
+                'ability' => isset($u['ability']) ? ['name' => $u['ability']['name'], 'text' => $u['ability']['text']] : null,
+                'flavor' => $u['flavor'] ?? null,
+            ];
         }
 
         return $out;
@@ -167,7 +182,14 @@ final class RunView
     /** @return array<string, array{id: string, name: string, kind: string}> */
     public function traitNames(): array
     {
-        return array_map(fn (array $t) => ['id' => $t['id'], 'name' => $t['name'], 'kind' => $t['kind'], 'tiers' => array_map(fn (array $tier) => ['count' => $tier['count'], 'buffs' => $tier['buffs'], 'rules' => $tier['rules'] ?? []], $t['tiers'])], $this->registry->traits());
+        $tier = fn (array $t) => ['count' => $t['count'], 'buffs' => $t['buffs'], 'rules' => $t['rules'] ?? []];
+
+        return array_map(fn (array $t) => [
+            'id' => $t['id'],
+            'name' => $t['name'],
+            'kind' => $t['kind'],
+            'tiers' => array_map($tier, $t['tiers']),
+        ], $this->registry->traits());
     }
 
     /**
@@ -263,5 +285,28 @@ final class RunView
         usort($out, fn (array $a, array $b) => [$b['reached'], $b['count'], $a['id']] <=> [$a['reached'], $a['count'], $b['id']]);
 
         return $out;
+    }
+
+    /**
+     * @param  array<string, mixed>  $m
+     * @return array<string, mixed>
+     */
+    private function modifier(array $m): array
+    {
+        return ['id' => $m['id'], 'name' => $m['name'], 'text' => $m['text'], 'flavor' => $m['flavor'] ?? null];
+    }
+
+    /**
+     * The units the opponent was seen with (the Ghost Operator's scout).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function scouted(RunEngine $run): array
+    {
+        return array_map(fn (array $u) => [
+            'unit' => $u['unit'],
+            'star' => $u['star'],
+            'role' => $this->registry->unit($u['unit'])['role'] ?? null,
+        ], $run->opponent['units'] ?? []);
     }
 }
