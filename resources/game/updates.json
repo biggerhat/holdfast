@@ -5,6 +5,10 @@
         "summary": "Walls and towers are no longer a stop sign: the enemy prices them and breaks through where it is cheapest. And the board and build menus now work by touch.",
         "items": [
             {
+                "tag": "Art",
+                "text": "The Tessel look stranger now: sea-green skin, big wide-set eyes with slit pupils, a row of sensing pits along the brow and two weighted plumb-lines hanging from the skull. New portraits for the Shade, the Gravimetrist, the Backstabber and the Nightblade, and new Shade board sprites. Siege also has art for the Siege Tower, Tunneler, Catapult, Oil Cauldron and Moat."
+            },
+            {
                 "tag": "Screen",
                 "text": "A Siege Champion no longer jerks between its attack and its stance. When a shot killed its target the Champion used to drop out of the swing for a moment (about one shot in three); it now keeps aiming where the target stood, and the shot line still reaches it."
             },

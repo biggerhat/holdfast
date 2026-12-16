@@ -99,8 +99,9 @@ Anchors are not holding Moor together at all, but holding the Gate in place, wit
 Anchor and the Lapse are then the same story.
 
 ### The Tessel (Proposal: a new alien people)
-They feel gravity the way we feel heat and know each Anchor's strain, and a Tessel is known by what they owe. Long-limbed and
-four-eyed, built for a heavier world (the body is the part of this we mean to keep making stranger). They came
+They feel gravity the way we feel heat and know each Anchor's strain, and a Tessel is known by what they owe. Tall and sea-green, with big wide-set eyes with
+slit pupils, a row of sensing pits along the brow and two weighted plumb-lines hanging from the back of the skull (the
+organ that tells them which way is down), from a heavier world. They came
 through the Gate as traders and engineers soon after humans did, and were stranded by the Lapse too. Tessel can feel
 the Anchors' strain, which makes them the colony's best Anchor engineers and its most nervous citizens. Their society is
 a web of family **tide-houses** that trade debt like currency.
@@ -161,8 +162,8 @@ Canon lore is kept. Each gets a want, a tie to the world and an open thread for 
   - **Wants:** to close the last warrant.
   - **Thread:** the warrant's name is someone on the board (the Shade?).
 - **Shade** (infiltrator, **a Tessel**).
-  - **Canon:** nobody knows their name, and that is the point. Since 2026-12-13 the Shade is a Tessel: long-limbed
-    and four-eyed, always hooded and masked (the model uses `vesh_head` in `tools/sprites/characters.py`).
+  - **Canon:** nobody knows their name, and that is the point. Since 2026-12-13 the Shade is a Tessel: tall, sea-green and
+    long-limbed, always hooded and masked (the model uses `vesh_head` in `tools/sprites/characters.py`).
   - **Story:** they left a tide-house owing a debt nobody will name. Their crews (the Shade units) are humans and Tessel
     working off tide-house debts. "They", always.
   - **Wants:** what they want is the mystery.
