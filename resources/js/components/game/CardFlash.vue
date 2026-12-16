@@ -9,7 +9,7 @@ defineProps<{ who: string; seat: number; verb: string; card: CardDef | null }>()
 
 <template>
     <div
-        class="pointer-events-none fixed left-1/2 top-52 z-40 w-56 -translate-x-1/2 animate-[flash-in_.25s_ease-out]"
+        class="pointer-events-none fixed left-1/2 top-52 z-40 w-40 -translate-x-1/2 animate-[flash-in_.25s_ease-out] sm:w-56"
         role="status"
         data-testid="card-flash"
     >
