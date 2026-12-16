@@ -161,8 +161,8 @@ Canon lore is kept. Each gets a want, a tie to the world and an open thread for 
   - **Wants:** to close the last warrant.
   - **Thread:** the warrant's name is someone on the board (the Shade?).
 - **Shade** (infiltrator, **a Tessel**).
-  - **Canon:** nobody knows their name, and that is the point. Since 2026-12-13 the Shade is a Tessel: tall, grey,
-    four-eyed and long-limbed, always hooded and masked (the model uses `vesh_head` in `tools/sprites/characters.py`).
+  - **Canon:** nobody knows their name, and that is the point. Since 2026-12-13 the Shade is a Tessel: long-limbed
+    and four-eyed, always hooded and masked (the model uses `vesh_head` in `tools/sprites/characters.py`).
   - **Story:** they left a tide-house owing a debt nobody will name. Their crews (the Shade units) are humans and Tessel
     working off tide-house debts. "They", always.
   - **Wants:** what they want is the mystery.
@@ -279,9 +279,10 @@ These are mysteries with no answer yet, to pay out over updates, events or a cam
 1. **The Lapse.** Why the Gate went dark. Possible answers: the Concord fell, the Concord shut it on purpose, or the
    Gate Anchor is failing. Latchkey wants to find out by turning it back on.
 2. **The Anchors are failing.** Is it Frontier Extraction's mining, the claim wars drawing too much current, or
-   something under the crust pushing back (the Oracle's fear)?
-3. **What the Anchors hold in.** The big secret. Answering it would end the setting, so keep it unanswered for a long
-   time.
+   the Gate straining on its mooring (the Oracle's fear)?
+3. **What the Anchors moor.** Are they holding the Gate in place, with Moor as its mooring post, and where do their
+   maintenance logs go? The big secret. Answering it would end the setting, so keep it unanswered for a long time. Related
+   open threads: the Understory has started making claims, and a Claims Office engine still rules for dead claimants.
 4. **The Echo.** What the clinics really do, and what the Revenant knows.
 5. **Who the Shade is,** and the Bounty Hunter's warrant.
 6. **The lights on the Gate,** which the Aeronaut saw.
