@@ -43,7 +43,7 @@ it('counts a Revenant Post\'s kills towards reaping, and names the Post after th
     $user = User::factory()->create();
     $this->actingAs($user)->post(route('siege.start'), ['champion' => 'revenant'])->assertRedirect();
     $game = Game::query()->latest('id')->firstOrFail();
-    $this->actingAs($user)->get(route('siege.show', $game))->assertInertia(fn ($p) => $p->where('siege.catalogue.post.name', 'Revenant Post')->where('siege.catalogue.post.max', 2)->has('siege.catalogue.tower'));
+    $this->actingAs($user)->get(route('siege.show', $game))->assertInertia(fn ($p) => $p->where('catalogue.post.name', 'Revenant Post')->where('catalogue.post.max', 2)->has('catalogue.tower'));
     // the Post's kills count towards the life it gives back
     $e = postSiege('revenant');
     for ($i = 0; $i < 2; $i++) {

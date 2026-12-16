@@ -2,11 +2,13 @@
 import SpriteFigure from '@/components/game/SpriteFigure.vue';
 import { nearestAim, SPRITE_FRAMES, spriteArt, structureArt, terrainArt, unitIcon, unitSpriteArt, type SpriteSheet } from '@/lib/art';
 import { boardBounds, hexCenter, hexPoints, parseKey } from '@/lib/hex';
-import type { SiegeEnemy, SiegeState, SiegeWave, StructureKind } from '@/types/siege';
+import type { SiegeBoardData, SiegeEnemy, SiegeState, SiegeWave, StructureKind } from '@/types/siege';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const props = defineProps<{
     siege: SiegeState;
+    /** the map: sent once with the page */
+    board: SiegeBoardData;
     selected: string | null;
     /** the selected barricade edge ('a|b'), if one */
     edge?: string | null;
@@ -59,7 +61,7 @@ const at = (key: string) => {
     const { q, r } = parseKey(key);
     return hexCenter(q, r, SIZE);
 };
-const cells = computed(() => props.siege.board.tiles.map((t) => ({ ...t, ...parseKey(t.hex), c: at(t.hex) })));
+const cells = computed(() => props.board.tiles.map((t) => ({ ...t, ...parseKey(t.hex), c: at(t.hex) })));
 const fullBox = computed(() => boardBounds(cells.value, SIZE));
 const box = computed(() => {
     const f = fullBox.value;
@@ -74,10 +76,10 @@ const box = computed(() => {
         h,
     };
 });
-const spawns = computed(() => new Set(props.siege.board.spawns));
+const spawns = computed(() => new Set(props.board.spawns));
 /** the corners the next wave comes in at, lit up (and the ones the wave after will use, fainter) */
-const coming = computed(() => new Set((props.replay ? [] : (props.siege.next?.lanes ?? [])).map((l) => props.siege.board.spawns[l])));
-const comingLater = computed(() => new Set((props.replay ? [] : (props.siege.next?.after?.lanes ?? [])).map((l) => props.siege.board.spawns[l])));
+const coming = computed(() => new Set((props.replay ? [] : (props.siege.next?.lanes ?? [])).map((l) => props.board.spawns[l])));
+const comingLater = computed(() => new Set((props.replay ? [] : (props.siege.next?.after?.lanes ?? [])).map((l) => props.board.spawns[l])));
 /** the line along the edge between two neighbouring tiles ("a|b") */
 const segment = (edge: string) => {
     const [a, b] = edge.split('|').map(at);
@@ -88,8 +90,8 @@ const segment = (edge: string) => {
     const py = ((b.x - a.x) / len) * (SIZE / 2);
     return { x1: mx - px, y1: my - py, x2: mx + px, y2: my + py };
 };
-const walls = computed(() => props.siege.board.walls.map(segment));
-const tileKeys = computed(() => new Set(props.siege.board.tiles.map((t) => t.hex)));
+const walls = computed(() => props.board.walls.map(segment));
+const tileKeys = computed(() => new Set(props.board.tiles.map((t) => t.hex)));
 const edgeKey = (a: string, b: string) => (a <= b ? `${a}|${b}` : `${b}|${a}`);
 const DIRS = [
     [1, 0],
@@ -118,7 +120,7 @@ const openEdges = computed(() => {
     if (!props.selected || props.replay || !(props.picking || props.edge)) return [];
     const { q, r } = parseKey(props.selected);
     const standing = new Set(props.siege.barricades.map((b) => b.edge));
-    const mapWalls = new Set(props.siege.board.walls);
+    const mapWalls = new Set(props.board.walls);
     return DIRS.map(([dq, dr]) => `${q + dq},${r + dr}`)
         .filter((n) => tileKeys.value.has(n))
         .map((n) => ({ a: props.selected as string, b: n, edge: edgeKey(props.selected as string, n) }))

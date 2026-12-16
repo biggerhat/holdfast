@@ -177,7 +177,12 @@ class SiegeController extends Controller
         $engine = $this->games->engine($game);
         assert($engine instanceof SiegeEngine);
 
-        return Inertia::render('Siege/Play', ['siege' => $this->views->for($game, $engine, $seat->number)]);
+        return Inertia::render('Siege/Play', [
+            'siege' => $this->views->for($game, $engine, $seat->number),
+            // the map and the structure list never change during a siege: sent once, not with every action
+            'board' => Inertia::once(fn () => $this->views->board($engine)),
+            'catalogue' => Inertia::once(fn () => $this->views->catalogue($engine)),
+        ]);
     }
 
     /** A finished siege's result, for anyone with the link (nothing private on it). */

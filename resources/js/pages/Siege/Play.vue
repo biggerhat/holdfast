@@ -7,7 +7,7 @@ const AIM: Record<string, { name: string; text: string }> = {
     weakest: { name: 'Frailest', text: 'The one with the least health left: finish them off.' },
     flyers: { name: 'Fliers first', text: 'Fliers if there are any, then the nearest.' },
 };
-const isShooter = (kind: StructureKind) => kind === 'post' || props.siege.catalogue[kind].levels[0]?.every !== undefined;
+const isShooter = (kind: StructureKind) => kind === 'post' || props.catalogue[kind].levels[0]?.every !== undefined;
 const TRAIT: Record<string, string> = {
     leap: 'vaults barricades',
     fly: 'flies',
@@ -35,13 +35,13 @@ import SiegeBoard from '@/components/siege/SiegeBoard.vue';
 import { useGameSync } from '@/composables/useGameSync';
 import { play, soundOn } from '@/lib/sound';
 import SiteLayout from '@/components/site/SiteLayout.vue';
-import type { SiegeState, StructureKind } from '@/types/siege';
+import type { SiegeBoardData, SiegeCatalogue, SiegeState, StructureKind } from '@/types/siege';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 defineOptions({ layout: SiteLayout });
 
-const props = defineProps<{ siege: SiegeState }>();
+const props = defineProps<{ siege: SiegeState; board: SiegeBoardData; catalogue: SiegeCatalogue }>();
 const page = usePage();
 const error = computed(() => (page.props.errors as Record<string, string> | undefined)?.action ?? null);
 
@@ -53,7 +53,7 @@ const measureHeader = () => (headerH.value = Math.round(document.querySelector('
 const picking = ref(false);
 /** a barricade stands on the edge between two tiles: the edge picked, or a standing barricade */
 const edge = ref<[string, string] | null>(null);
-const board = ref<InstanceType<typeof SiegeBoard> | null>(null);
+const boardView = ref<InstanceType<typeof SiegeBoard> | null>(null);
 /** what the enemy has in mind, drawn on the board: nothing, the routes each kind will take, or what every tile costs them */
 const overlay = ref<'off' | 'routes' | 'cost'>('off');
 const overlayKind = ref('walk');
@@ -117,13 +117,13 @@ const send = (action: Record<string, string | null>, after?: () => void) => {
 };
 
 // what stands on the selected tile
-const tile = computed(() => props.siege.board.tiles.find((t) => t.hex === selected.value) ?? null);
+const tile = computed(() => props.board.tiles.find((t) => t.hex === selected.value) ?? null);
 const structure = computed(() => props.siege.structures.find((s) => s.hex === selected.value) ?? null);
 const isPartner = computed(() => selected.value !== null && props.siege.partner?.hex === selected.value);
 const isChampion = computed(() => selected.value !== null && props.siege.champion_hex === selected.value);
 const ALL_KINDS: StructureKind[] = ['tower', 'post', 'frost', 'mortar', 'arc', 'oil', 'moat', 'depot', 'mine'];
 const KINDS = computed(() => ALL_KINDS.filter((k) => !props.siege.allowed || props.siege.allowed.includes(k)));
-const cost = (kind: StructureKind, level = 1) => props.siege.catalogue[kind].levels[level - 1]?.cost ?? 0;
+const cost = (kind: StructureKind, level = 1) => props.catalogue[kind].levels[level - 1]?.cost ?? 0;
 const PERK_TEXT: Record<string, string> = {
     slow: 'Slows what it hits to half speed for two seconds.',
     blast: 'Hits the target and everyone beside it.',
@@ -149,7 +149,7 @@ const hideGuide = () => {
 };
 const showGuide = computed(() => !guideHidden.value && props.siege.wave === 0 && !props.siege.finished);
 const levelText = (kind: StructureKind, level: number) => {
-    const l = props.siege.catalogue[kind].levels[level - 1];
+    const l = props.catalogue[kind].levels[level - 1];
     if (!l) return '';
     if (l.damage !== undefined && l.range !== undefined)
         return `${l.damage} damage, range ${l.range}, every ${(l.every! / 10).toFixed(1)}s${l.hp ? `, ${l.hp} health` : ''}`;
@@ -294,7 +294,7 @@ const warnText = (w: { kind: string; count: number; tile: string | null; seconds
           : `${w.count} Catapult${w.count > 1 ? 's' : ''} will shell the knot of towers around ${w.tile ?? 'your defences'}.`;
 const small = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches;
 watch(picking, (on) => {
-    if (on && selected.value && small()) board.value?.focusOn(selected.value);
+    if (on && selected.value && small()) boardView.value?.focusOn(selected.value);
 });
 const wallsFull = computed(() => props.siege.barricades.length >= props.siege.max_barricades);
 </script>
@@ -441,10 +441,11 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
             </div>
             <div class="rounded-sm border border-slate-800 bg-slate-950 p-1">
                 <SiegeBoard
-                    ref="board"
+                    ref="boardView"
                     :overlay="overlay"
                     :overlay-kind="overlayKind"
                     :siege="siege"
+                    :board="board"
                     :selected="selected"
                     :edge="edgeId"
                     :picking="picking"
@@ -667,7 +668,7 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         Barricade
                         <span class="text-slate-400">{{ siege.barricades.length }} of {{ siege.max_barricades }} standing</span>
                     </p>
-                    <p class="text-slate-300">{{ siege.catalogue.barricade.text }}</p>
+                    <p class="text-slate-300">{{ catalogue.barricade.text }}</p>
                     <p v-if="standing" class="mt-1 text-slate-200" data-testid="siege-wall-hp">
                         Level {{ standing.level }} · {{ standing.hp }} / {{ standing.max_hp }} health
                     </p>
@@ -737,16 +738,16 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                 </template>
                 <template v-else-if="structure">
                     <p class="font-semibold">
-                        {{ siege.catalogue[structure.kind].name }}
-                        <span v-if="siege.catalogue[structure.kind].levels.length > 1" class="text-slate-400">level {{ structure.level }}</span>
+                        {{ catalogue[structure.kind].name }}
+                        <span v-if="catalogue[structure.kind].levels.length > 1" class="text-slate-400">level {{ structure.level }}</span>
                     </p>
-                    <p class="text-slate-300">{{ siege.catalogue[structure.kind].text }}</p>
+                    <p class="text-slate-300">{{ catalogue[structure.kind].text }}</p>
                     <p class="mt-1 text-slate-200">{{ levelText(structure.kind, structure.level) }}</p>
                     <p v-if="structure.max_hp" class="text-slate-300" data-testid="siege-structure-hp">
                         {{ structure.hp }} / {{ structure.max_hp }} health<template v-if="structure.hp < structure.max_hp"> · worn</template>
                     </p>
-                    <p v-if="PERK_TEXT[siege.catalogue[structure.kind].levels[structure.level - 1]?.perk ?? '']" class="text-xs text-slate-300">
-                        {{ PERK_TEXT[siege.catalogue[structure.kind].levels[structure.level - 1]?.perk ?? ''] }}
+                    <p v-if="PERK_TEXT[catalogue[structure.kind].levels[structure.level - 1]?.perk ?? '']" class="text-xs text-slate-300">
+                        {{ PERK_TEXT[catalogue[structure.kind].levels[structure.level - 1]?.perk ?? ''] }}
                     </p>
                     <div v-if="isShooter(structure.kind)" class="mt-2" data-testid="siege-aim">
                         <p class="text-xs text-slate-300">Aims at</p>
@@ -773,7 +774,7 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                     </div>
                     <div class="mt-2 flex flex-wrap gap-2">
                         <button
-                            v-if="structure.level < siege.catalogue[structure.kind].levels.length"
+                            v-if="structure.level < catalogue[structure.kind].levels.length"
                             type="button"
                             class="min-h-10 rounded-sm border border-amber-500 px-3 text-amber-100 disabled:opacity-50"
                             :disabled="busy || siege.gold < cost(structure.kind, structure.level + 1)"
@@ -850,11 +851,11 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                             type="button"
                             class="min-h-12 rounded-sm border border-slate-600 px-2 py-1 text-left hover:border-amber-400 disabled:opacity-50 max-lg:min-h-11 max-lg:text-xs"
                             :disabled="busy || siege.gold < cost(k)"
-                            :title="siege.catalogue[k].text"
+                            :title="catalogue[k].text"
                             :data-testid="`siege-build-${k}`"
                             @click="send({ type: 'build', kind: k, hex: selected })"
                         >
-                            <span class="block font-semibold">{{ siege.catalogue[k].name }}</span>
+                            <span class="block font-semibold">{{ catalogue[k].name }}</span>
                             <span class="block text-xs text-amber-200">{{ cost(k) }} gold</span>
                         </button>
                     </div>
