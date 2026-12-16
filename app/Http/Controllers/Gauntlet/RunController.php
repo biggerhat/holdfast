@@ -72,10 +72,11 @@ class RunController extends Controller
             'uuid' => $game->uuid,
             'deadline' => $game->turn_deadline?->toIso8601String(),
             'run' => $this->views->for($run),
-            'units' => $this->views->catalogue(),
-            'traitInfo' => $this->views->traitNames(),
-            'picks' => $this->views->picks(app(Picks::class)),
-            'cells' => $this->cells(),
+            // the reference data never changes while a run is played, so it is sent once, not with every action
+            'units' => Inertia::once(fn () => $this->views->catalogue()),
+            'traitInfo' => Inertia::once(fn () => $this->views->traitNames()),
+            'picks' => Inertia::once(fn () => $this->views->picks(app(Picks::class))),
+            'cells' => Inertia::once(fn () => Arena::standard()->cellList()),
             // the last fight is large, so it comes only when asked for (after "ready", or to watch it again)
             'lastFight' => Inertia::optional(fn () => $this->lastFight($game)),
         ]);
@@ -130,13 +131,5 @@ class RunController extends Controller
         }
 
         return $data;
-    }
-
-    /** @return list<array{key: string, q: int, r: int, terrain: string}> */
-    private function cells(): array
-    {
-        $map = Arena::standard();
-
-        return array_map(fn ($hex) => ['key' => $hex->key(), 'q' => $hex->q, 'r' => $hex->r, 'terrain' => $map->terrainAt($hex)->value], $map->grid->cells());
     }
 }

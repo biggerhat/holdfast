@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Game\Board\HexMap;
 use App\Game\Gauntlet\Battle\Arena;
 use App\Game\Gauntlet\Battle\Battle;
 use App\Game\Gauntlet\Battle\BoardSpec;
@@ -77,7 +76,7 @@ class GauntletController extends Controller
         // each Commander's units, cheapest first, so the start page can show what a theme brings
         $units = collect(UnitRegistry::default()->units())->sortBy('tier')->groupBy('theme', preserveKeys: true)->map(fn ($list) => $list->keys()->values()->all())->all();
 
-        return Inertia::render('Gauntlet/Index', ['last' => Game::playableRun($request->cookie('gauntlet_run')), 'picks' => $views->picks($picks), 'themeUnits' => $units, 'units' => $views->catalogue(), 'daily' => $this->daily($request)]);
+        return Inertia::render('Gauntlet/Index', ['last' => Game::playableRun($request->cookie('gauntlet_run')), 'picks' => $views->picks($picks), 'themeUnits' => $units, 'units' => Inertia::once(fn () => $views->catalogue()), 'daily' => $this->daily($request)]);
     }
 
     /** @return array<string, mixed> the day's run as the start page shows it, and how the signed-in player fared in it */
@@ -126,18 +125,12 @@ class GauntletController extends Controller
             'a' => $a,
             'b' => $b,
             'wallSpec' => $walls,
-            'cells' => $this->cells($map),
+            'cells' => $map->cellList(),
             'walls' => $map->walls(),
             'setup' => $result?->setup ?? [],
             'events' => $result?->events ?? [],
             'summary' => $result?->summary(),
             'error' => $error,
         ]);
-    }
-
-    /** @return list<array{key: string, q: int, r: int, terrain: string}> */
-    private function cells(HexMap $map): array
-    {
-        return array_map(fn ($hex) => ['key' => $hex->key(), 'q' => $hex->q, 'r' => $hex->r, 'terrain' => $map->terrainAt($hex)->value], $map->grid->cells());
     }
 }
