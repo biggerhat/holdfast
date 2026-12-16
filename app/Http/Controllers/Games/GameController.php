@@ -15,6 +15,7 @@ use App\Services\Game\SeatResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Inertia\OnceProp;
 use Inertia\Response;
 
 class GameController extends Controller
@@ -84,6 +85,12 @@ class GameController extends Controller
         ]);
     }
 
+    /** Every card, once per page load: the cards never change during a match, so updates do not resend them. */
+    private function cardList(): OnceProp
+    {
+        return Inertia::once(fn () => array_map(fn ($c) => $c->toArray(), $this->registry->cards()));
+    }
+
     private function nameOf(string $kind, string $id): string
     {
         foreach ($this->registry->componentSummaries($kind) as $c) {
@@ -105,6 +112,7 @@ class GameController extends Controller
 
         return Inertia::render('Games/Show', [
             'game' => $this->views->for($game, $seat),
+            'cards' => $this->cardList(),
             'catalogue' => [
                 'champions' => $this->registry->componentSummaries('champions'),
                 'coaches' => $this->registry->componentSummaries('coaches'),
@@ -115,7 +123,6 @@ class GameController extends Controller
                 'champions' => $this->registry->componentDetails('champions'),
                 'coaches' => $this->registry->componentDetails('coaches'),
                 'sponsors' => $this->registry->componentDetails('sponsors'),
-                'cards' => array_map(fn ($c) => $c->toArray(), $this->registry->cards()),
             ] : null,
             'links' => [
                 'invite' => route('games.join', $game),
@@ -138,6 +145,7 @@ class GameController extends Controller
 
         return Inertia::render('Games/Show', [
             'game' => $this->views->for($game, null),
+            'cards' => $this->cardList(),
             'catalogue' => ['champions' => [], 'coaches' => [], 'sponsors' => []],
             'preview' => null,
             'links' => ['invite' => route('games.join', $game), 'rejoin' => null, 'watch' => route('games.watch', $game)],

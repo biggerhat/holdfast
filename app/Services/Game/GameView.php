@@ -163,7 +163,6 @@ class GameView
                 'round_limit' => $m->rules->roundLimit,
                 'overload_from' => $m->rules->overloadFromRound,
             ],
-            'cards' => array_map(fn ($c) => $c->toArray(), $this->registry->cards()),
             'pending' => $m->pending === null ? null : [
                 'stage' => $m->stage(),
                 'source' => $m->pending['source'],

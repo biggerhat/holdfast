@@ -146,7 +146,6 @@ export interface MatchState {
         round_limit: number;
         overload_from: number;
     };
-    cards: Record<string, CardDef>;
     /** An open response window: a card was played and `responder` may answer it. */
     pending: {
         stage: 'respond' | 'struggle';
@@ -270,7 +269,6 @@ export interface Preview {
     champions: PreviewPack[];
     coaches: PreviewPack[];
     sponsors: PreviewPack[];
-    cards: Record<string, CardDef>;
 }
 
 export interface Catalogue {
