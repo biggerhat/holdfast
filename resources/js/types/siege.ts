@@ -157,13 +157,6 @@ export interface SiegeState {
         upgrade: number | null;
     }[];
     max_barricades: number;
-    board: {
-        tiles: { hex: string; terrain: string; buildable: boolean }[];
-        walls: string[];
-        spawns: string[];
-        core: string;
-    };
-    catalogue: Record<StructureKind, { name: string; text: string; levels: SiegeLevel[]; max?: number | null }>;
     next: {
         wave: number;
         lanes: number[];
@@ -218,3 +211,14 @@ export interface SiegeResult {
     boons: string[];
     advice: string[];
 }
+
+/** The map as the page draws it: it never changes during a siege, so it comes once with the page, not with each update. */
+export interface SiegeBoardData {
+    tiles: { hex: string; terrain: string; buildable: boolean }[];
+    walls: string[];
+    spawns: string[];
+    core: string;
+}
+
+/** What each structure kind is and costs, also sent once. */
+export type SiegeCatalogue = Record<StructureKind, { name: string; text: string; levels: SiegeLevel[]; max?: number | null }>;

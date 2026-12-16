@@ -30,20 +30,28 @@ final class SiegeView
     /** @return array<string, mixed> */
     private function build(Game $game, SiegeEngine $e, ?int $seat): array
     {
-        $other = $e->actor === 1 ? 2 : 1;
-        $partner = $e->seats()[$other] ?? null;
-        $last = $e->last;
-        if ($last !== null && $e->actor === 2) {
-            // the replay's numbers at the top are this defender's own
-            $last['before']['gold'] = $last['before']['gold2'] ?? $last['before']['gold'];
-            $last['earned'] = $last['earned2'] ?? $last['earned'];
-            $last['income'] = $last['income2'] ?? $last['income'];
-        }
-        $rules = $e->rules();
-        $map = $e->map();
         $next = $e->isFinished() ? null : $e->nextWave();
-        $paths = $e->paths();
-        $forecast = $next === null ? ['routes' => [], 'flow' => []] : $e->forecast();
+
+        return [
+            ...$this->progress($game, $e, $seat),
+            ...$this->defenders($e),
+            ...$this->defences($e),
+            'next' => $next === null ? null : $this->scout($e, $next),
+            'last' => $this->lastWave($e),
+            'tick_ms' => 100,
+        ];
+    }
+
+    /**
+     * Where the siege stands: the wave, lives, gold and the rules it is played under.
+     *
+     * @return array<string, mixed>
+     */
+    private function progress(Game $game, SiegeEngine $e, ?int $seat): array
+    {
+        $rules = $e->rules();
+        $boon = fn (string $id) => ['id' => $id, 'name' => $rules->d['boons'][$id]['name'], 'text' => $rules->d['boons'][$id]['text']];
+        $week = $e->weekly === null ? null : Weekly::challenge($e->weekly);
 
         return [
             'uuid' => $game->uuid,
@@ -55,64 +63,170 @@ final class SiegeView
             'endless' => $e->endless,
             'coop' => $e->coop ? ['present' => $e->present, 'ready' => $e->ready, 'you' => $seat ?? 1, 'invite' => $e->present < 2 ? route('siege.join', $game) : null] : null,
             'allowed' => $rules->d['allowed_kinds'] ?? null,
-            'twist' => $e->weekly === null ? null : ['week' => $e->weekly, 'name' => Weekly::challenge($e->weekly)['name'], 'text' => Weekly::challenge($e->weekly)['text']],
+            'twist' => $week === null ? null : ['week' => $e->weekly, 'name' => $week['name'], 'text' => $week['text']],
             'daily' => $e->daily,
-            'boons' => array_map(fn (string $id) => ['id' => $id, 'name' => $rules->d['boons'][$id]['name'], 'text' => $rules->d['boons'][$id]['text']], $e->boons),
-            'offer' => $e->offer === null ? null : array_map(fn (string $id) => ['id' => $id, 'name' => $rules->d['boons'][$id]['name'], 'text' => $rules->d['boons'][$id]['text']], $e->offer),
+            'boons' => array_map($boon, $e->boons),
+            'offer' => $e->offer === null ? null : array_map($boon, $e->offer),
             'skip_gold' => (int) ($rules->d['boon_skip_gold'] ?? 0),
             'held' => $e->held(),
             'lives' => $e->lives,
             'max_lives' => (int) $rules->d['lives'],
             'gold' => $e->gold,
             'kills' => $e->kills,
+        ];
+    }
+
+    /**
+     * Your Champion, and your partner's in a co-op siege.
+     *
+     * @return array<string, mixed>
+     */
+    private function defenders(SiegeEngine $e): array
+    {
+        $rules = $e->rules();
+        $partner = $e->seats()[$e->actor === 1 ? 2 : 1] ?? null;
+        [$mine, $theirs] = $e->actor === 2 ? ['champion2', 'champion'] : ['champion', 'champion2'];
+
+        return [
             'champion' => ['id' => $e->champion, 'name' => $this->championName($e->champion), ...$rules->champion($e->champion)],
             'champion_hex' => $e->championHex,
-            'champion_target' => $e->targets[$e->actor === 2 ? 'champion2' : 'champion'] ?? 'first',
-            'partner' => $partner === null ? null : ['id' => $partner['champion'], 'name' => $this->championName($partner['champion']), 'hex' => $partner['hex'], 'gold' => $partner['gold'], 'target' => $e->targets[$e->actor === 2 ? 'champion' : 'champion2'] ?? 'first'],
+            'champion_target' => $e->targets[$mine] ?? 'first',
+            'partner' => $partner === null ? null : [
+                'id' => $partner['champion'], 'name' => $this->championName($partner['champion']), 'hex' => $partner['hex'],
+                'gold' => $partner['gold'], 'target' => $e->targets[$theirs] ?? 'first',
+            ],
             'targeting' => $rules->d['targeting'],
             'armed' => $e->armed,
             'ability_cd' => $e->abilityCd,
-            'barricades' => array_map(fn (string $edge, array $b) => [
-                'edge' => $edge, 'refund' => $e->refund($b['spent']), 'level' => (int) ($b['level'] ?? 1), 'max_level' => $rules->maxLevel('barricade'),
+        ];
+    }
+
+    /**
+     * What stands on the map and how worn it is: structures, barricades, rubble and where enemies have died.
+     *
+     * @return array<string, mixed>
+     */
+    private function defences(SiegeEngine $e): array
+    {
+        $rules = $e->rules();
+        $maxBarricadeLevel = $rules->maxLevel('barricade');
+
+        $barricade = function (string $edge, array $b) use ($e, $rules, $maxBarricadeLevel) {
+            $level = (int) ($b['level'] ?? 1);
+
+            return [
+                'edge' => $edge, 'refund' => $e->refund($b['spent']), 'level' => $level, 'max_level' => $maxBarricadeLevel,
                 'hp' => $e->hpOf($edge, true), 'max_hp' => $e->maxHp($edge, true), 'repair' => $e->repairCost($edge),
-                'upgrade' => ($b['level'] ?? 1) < $rules->maxLevel('barricade') ? (int) $rules->level('barricade', ($b['level'] ?? 1) + 1)['cost'] : null,
-            ], array_keys($e->barricades), array_values($e->barricades)),
+                'upgrade' => $level < $maxBarricadeLevel ? (int) $rules->level('barricade', $level + 1)['cost'] : null,
+            ];
+        };
+        $structure = fn (string $hex, array $s) => [
+            'hex' => $hex, 'kind' => $s['kind'], 'level' => $s['level'], 'refund' => $e->refund($s['spent']), 'target' => $e->targets[$hex] ?? 'first',
+            'owner' => $s['owner'] ?? 1, 'hp' => $e->hpOf($hex), 'max_hp' => $e->maxHp($hex), 'repair' => $e->repairCost($hex),
+        ];
+
+        return [
+            'barricades' => array_map($barricade, array_keys($e->barricades), array_values($e->barricades)),
             'rubble' => array_map(fn (string $key, int $n) => ['key' => $key, 'waves' => $n], array_keys($e->rubble), array_values($e->rubble)),
             'deaths' => $e->deaths,
             'repair_all' => array_sum(array_map(fn (string $k) => $e->repairCost($k), array_keys($e->wear))),
             'max_barricades' => $e->maxBarricades(),
-            'structures' => array_map(fn (string $hex, array $s) => ['hex' => $hex, 'kind' => $s['kind'], 'level' => $s['level'], 'refund' => $e->refund($s['spent']), 'target' => $e->targets[$hex] ?? 'first', 'owner' => $s['owner'] ?? 1, 'hp' => $e->hpOf($hex), 'max_hp' => $e->maxHp($hex), 'repair' => $e->repairCost($hex)], array_keys($e->structures), array_values($e->structures)),
-            'board' => [
-                'tiles' => array_map(fn ($h) => ['hex' => $h->key(), 'terrain' => $map->board->terrainAt($h)->value, 'buildable' => $map->buildable($h)], $map->board->grid->cells()),
-                'walls' => $map->board->walls(),
-                'spawns' => array_map(fn ($h) => $h->key(), $map->spawns()),
-                'core' => SiegeMap::core()->key(),
-            ],
-            'catalogue' => collect($rules->d['structures'])->map(fn (array $s, string $kind) => ['name' => $kind === 'post' ? $this->championName($e->champion).' Post' : $s['name'], 'text' => $s['text'], 'levels' => $s['levels'], 'max' => $s['max'] ?? null])->all(),
-            'next' => $next === null ? null : [
-                'wave' => $e->wave + 1,
-                'lanes' => $next['lanes'],
-                'boss' => collect($next['enemies'])->firstWhere('boss', true)['name'] ?? null,
-                'mutator' => $next['mutator'] === null ? null : ['id' => $next['mutator'], 'name' => $rules->d['mutators'][$next['mutator']]['name'], 'text' => $rules->d['mutators'][$next['mutator']]['text']],
-                'groups' => collect($next['enemies'])->groupBy('unit')->map(fn ($g) => [
-                    'unit' => $g[0]['unit'], 'name' => $g[0]['name'], 'tier' => $g[0]['tier'], 'boss' => $g[0]['boss'], 'count' => count($g), 'kind' => $g[0]['kind'] ?? 'walk', 'perk' => $g[0]['perk'] ?? null,
-                    // what the scout reports on each kind: its health and armour, how fast it walks (tiles a second) and what it costs if it gets through
-                    'hp' => $g[0]['hp'], 'armor' => $g[0]['armor'], 'speed' => round(10 / max(1, $g[0]['move']), 1), 'leak' => SiegeRules::leakCost($g[0]['tier'], $g[0]['boss']),
-                ])->values()->all(),
-                'total_hp' => array_sum(array_column($next['enemies'], 'hp')),
-                'at_stake' => array_sum(array_map(fn (array $en) => SiegeRules::leakCost($en['tier'], $en['boss']), $next['enemies'])),
-                'count' => count($next['enemies']),
-                // a look one wave further on: where they come from and whether a boss leads them
-                'after' => ($ahead = $e->waveAfter()) === null ? null : ['wave' => $e->wave + 2, 'lanes' => $ahead['lanes'], 'boss' => collect($ahead['enemies'])->firstWhere('boss', true)['name'] ?? null, 'mutator' => $ahead['mutator'] === null ? null : $rules->d['mutators'][$ahead['mutator']]['name'], 'count' => count($ahead['enemies'])],
-                'paths' => array_map(fn (int $lane) => $paths[$lane], $next['lanes']),
-                // how each kind of walker will come at it as things stand: its route, the first wall or tower it would have to break, and what the way costs
-                'routes' => $forecast['routes'],
-                'flow' => $forecast['flow'],
-                'special' => $e->specialWarnings($next),
-            ],
-            'last' => $last,
-            'tick_ms' => 100,
+            'structures' => array_map($structure, array_keys($e->structures), array_values($e->structures)),
         ];
+    }
+
+    /**
+     * The map as the page draws it. It never changes during a siege, so the page gets it once.
+     *
+     * @return array{tiles: list<array<string, mixed>>, walls: list<string>, spawns: list<string>, core: string}
+     */
+    public function board(SiegeEngine $e): array
+    {
+        $map = $e->map();
+
+        return [
+            'tiles' => array_map(fn ($h) => ['hex' => $h->key(), 'terrain' => $map->board->terrainAt($h)->value, 'buildable' => $map->buildable($h)], $map->board->grid->cells()),
+            'walls' => $map->board->walls(),
+            'spawns' => array_map(fn ($h) => $h->key(), $map->spawns()),
+            'core' => SiegeMap::core()->key(),
+        ];
+    }
+
+    /**
+     * What each structure kind is and costs (a Post is named after the Champion). Also sent once.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function catalogue(SiegeEngine $e): array
+    {
+        return collect($e->rules()->d['structures'])->map(fn (array $s, string $kind) => [
+            'name' => $kind === 'post' ? $this->championName($e->champion).' Post' : $s['name'],
+            'text' => $s['text'], 'levels' => $s['levels'], 'max' => $s['max'] ?? null,
+        ])->all();
+    }
+
+    /**
+     * The scout report on the coming wave and the one after it, and how the enemy will come at what you have built.
+     *
+     * @param  array<string, mixed>  $next
+     * @return array<string, mixed>
+     */
+    private function scout(SiegeEngine $e, array $next): array
+    {
+        $rules = $e->rules();
+        $paths = $e->paths();
+        $forecast = $e->forecast();
+        $mutator = fn (?string $id) => $id === null ? null : ['id' => $id, 'name' => $rules->d['mutators'][$id]['name'], 'text' => $rules->d['mutators'][$id]['text']];
+        $boss = fn (array $wave) => collect($wave['enemies'])->firstWhere('boss', true)['name'] ?? null;
+        $leak = fn (array $enemy) => SiegeRules::leakCost($enemy['tier'], $enemy['boss']);
+
+        $groups = collect($next['enemies'])->groupBy('unit')->map(fn ($g) => [
+            'unit' => $g[0]['unit'], 'name' => $g[0]['name'], 'tier' => $g[0]['tier'], 'boss' => $g[0]['boss'], 'count' => count($g),
+            'kind' => $g[0]['kind'] ?? 'walk', 'perk' => $g[0]['perk'] ?? null,
+            // what the scout reports on each kind: its health and armour, how fast it walks (tiles a second) and what it costs if it gets through
+            'hp' => $g[0]['hp'], 'armor' => $g[0]['armor'], 'speed' => round(10 / max(1, $g[0]['move']), 1), 'leak' => $leak($g[0]),
+        ])->values()->all();
+
+        // a look one wave further on: where they come from and whether a boss leads them
+        $ahead = $e->waveAfter();
+        $after = $ahead === null ? null : [
+            'wave' => $e->wave + 2, 'lanes' => $ahead['lanes'], 'boss' => $boss($ahead),
+            'mutator' => $ahead['mutator'] === null ? null : $rules->d['mutators'][$ahead['mutator']]['name'], 'count' => count($ahead['enemies']),
+        ];
+
+        return [
+            'wave' => $e->wave + 1,
+            'lanes' => $next['lanes'],
+            'boss' => $boss($next),
+            'mutator' => $mutator($next['mutator']),
+            'groups' => $groups,
+            'total_hp' => array_sum(array_column($next['enemies'], 'hp')),
+            'at_stake' => array_sum(array_map($leak, $next['enemies'])),
+            'count' => count($next['enemies']),
+            'after' => $after,
+            'paths' => array_map(fn (int $lane) => $paths[$lane], $next['lanes']),
+            // how each kind of walker will come at it as things stand: its route, the first wall or tower it would have to break, and what the way costs
+            'routes' => $forecast['routes'],
+            'flow' => $forecast['flow'],
+            'special' => $e->specialWarnings($next),
+        ];
+    }
+
+    /**
+     * The last wave's replay. In a co-op siege the numbers at the top are the viewing defender's own.
+     *
+     * @return ?array<string, mixed>
+     */
+    private function lastWave(SiegeEngine $e): ?array
+    {
+        $last = $e->last;
+        if ($last !== null && $e->actor === 2) {
+            $last['before']['gold'] = $last['before']['gold2'] ?? $last['before']['gold'];
+            $last['earned'] = $last['earned2'] ?? $last['earned'];
+            $last['income'] = $last['income2'] ?? $last['income'];
+        }
+
+        return $last;
     }
 
     /**
