@@ -12,6 +12,8 @@ import type { Difficulty } from '@/types/gauntlet';
 import type { SharedData } from '@/types';
 import { computed, reactive, ref, watch } from 'vue';
 
+defineOptions({ layout: SiteLayout });
+
 interface Pick {
     id: string;
     name: string;
@@ -68,179 +70,174 @@ const start = () => router.post(route('gauntlet.runs.start'), { ...chosen, turn_
 <template>
     <Head title="Gauntlet" />
     <PageMeta :description="gameByKey('gauntlet')!.tagline + ' An auto-battler set on Moor, solo or at a table with friends.'" />
-    <SiteLayout>
-        <div class="mx-auto max-w-4xl space-y-8 px-4 py-10 pb-44 sm:pb-28">
-            <header>
-                <p class="text-sm uppercase tracking-[0.3em] text-fuchsia-300">Solo auto-battler</p>
-                <h1 class="mt-1 text-4xl font-bold uppercase tracking-wider">Gauntlet</h1>
-                <p class="mt-3 max-w-2xl text-lg text-slate-300">
-                    Buy and merge units, set them on your half of the hex board and watch them fight on their own. Thirty rounds; lose a fight and you
-                    lose health. It is the Galaxy Entertainment Network's Proving Grounds: Champions lead companies of their own people, and all of
-                    Moor is watching.
-                    <Link :href="route('gauntlet.rules')" class="text-fuchsia-300 underline">How it works</Link>
-                    ·
-                    <Link :href="route('gauntlet.units')" class="text-fuchsia-300 underline">Units and traits</Link>
-                </p>
-            </header>
-            <div class="flex flex-wrap items-center gap-4">
-                <Link
-                    v-if="last"
-                    :href="route('gauntlet.runs.show', last)"
-                    class="rounded-sm border border-fuchsia-400 px-4 py-2 text-sm font-bold uppercase tracking-wide text-fuchsia-200 hover:bg-fuchsia-400/10"
-                    data-testid="continue-run"
-                >
-                    Continue your last run
-                </Link>
-                <Link
-                    :href="route('gauntlet.tables.index')"
-                    class="rounded-sm border border-slate-600 px-4 py-2 text-sm font-bold uppercase tracking-wide text-slate-200 hover:bg-slate-800"
-                    data-testid="tables-link"
-                >
-                    Play with friends
-                </Link>
-                <Link
-                    :href="route('gauntlet.leaderboard')"
-                    class="text-sm text-slate-300 underline hover:text-fuchsia-300"
-                    data-testid="leaderboard-link"
-                    >Best runs</Link
-                >
-            </div>
+    <div class="mx-auto max-w-4xl space-y-8 px-4 py-10 pb-44 sm:pb-28">
+        <header>
+            <p class="text-sm uppercase tracking-[0.3em] text-fuchsia-300">Solo auto-battler</p>
+            <h1 class="mt-1 text-4xl font-bold uppercase tracking-wider">Gauntlet</h1>
+            <p class="mt-3 max-w-2xl text-lg text-slate-300">
+                Buy and merge units, set them on your half of the hex board and watch them fight on their own. Thirty rounds; lose a fight and you
+                lose health. It is the Galaxy Entertainment Network's Proving Grounds: Champions lead companies of their own people, and all of Moor
+                is watching.
+                <Link :href="route('gauntlet.rules')" class="text-fuchsia-300 underline">How it works</Link>
+                ·
+                <Link :href="route('gauntlet.units')" class="text-fuchsia-300 underline">Units and traits</Link>
+            </p>
+        </header>
+        <div class="flex flex-wrap items-center gap-4">
+            <Link
+                v-if="last"
+                :href="route('gauntlet.runs.show', last)"
+                class="rounded-sm border border-fuchsia-400 px-4 py-2 text-sm font-bold uppercase tracking-wide text-fuchsia-200 hover:bg-fuchsia-400/10"
+                data-testid="continue-run"
+            >
+                Continue your last run
+            </Link>
+            <Link
+                :href="route('gauntlet.tables.index')"
+                class="rounded-sm border border-slate-600 px-4 py-2 text-sm font-bold uppercase tracking-wide text-slate-200 hover:bg-slate-800"
+                data-testid="tables-link"
+            >
+                Play with friends
+            </Link>
+            <Link :href="route('gauntlet.leaderboard')" class="text-sm text-slate-300 underline hover:text-fuchsia-300" data-testid="leaderboard-link"
+                >Best runs</Link
+            >
+        </div>
 
-            <section class="rounded-lg border border-fuchsia-400/60 bg-fuchsia-950/20 p-4" aria-labelledby="daily-title" data-testid="daily">
-                <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div class="min-w-0">
-                        <h2 id="daily-title" class="text-sm font-bold uppercase tracking-wider text-fuchsia-300">
-                            Daily run <span class="font-normal normal-case tracking-normal text-slate-300">· {{ dailyDate }}</span>
-                        </h2>
-                        <p class="mt-1 text-slate-100">
-                            <span class="font-bold">{{ nameOf('commanders', daily.picks.commander) }}</span> ·
-                            {{ nameOf('coaches', daily.picks.coach) }} · {{ nameOf('sponsors', daily.picks.sponsor) }}
-                        </p>
-                        <p class="mt-1 text-sm text-slate-300">
-                            <span class="font-bold text-fuchsia-200">{{ daily.modifier.name }}</span> · {{ daily.modifier.text }}
-                        </p>
-                        <p class="mt-1 text-xs text-slate-400">
-                            Everyone plays the same team, shops and table today (Normal).
-                            {{ signedIn ? 'You get one try.' : "Sign in to get a place on the day's board." }}
-                            <Link
-                                :href="route('gauntlet.leaderboard', { board: 'today' })"
-                                class="underline hover:text-fuchsia-300"
-                                data-testid="daily-board"
-                                >Today's board<template v-if="daily.players"> ({{ daily.players }})</template></Link
-                            >
-                        </p>
-                    </div>
-                    <p v-if="daily.played?.finished" class="text-sm text-slate-200" data-testid="daily-done">
-                        {{ daily.played.won ? 'Won' : `Fell in round ${daily.played.rounds}` }} today.
-                        <Link :href="route('gauntlet.runs.show', daily.played.uuid)" class="underline hover:text-fuchsia-300">See it</Link>
+        <section class="rounded-lg border border-fuchsia-400/60 bg-fuchsia-950/20 p-4" aria-labelledby="daily-title" data-testid="daily">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <h2 id="daily-title" class="text-sm font-bold uppercase tracking-wider text-fuchsia-300">
+                        Daily run <span class="font-normal normal-case tracking-normal text-slate-300">· {{ dailyDate }}</span>
+                    </h2>
+                    <p class="mt-1 text-slate-100">
+                        <span class="font-bold">{{ nameOf('commanders', daily.picks.commander) }}</span> ·
+                        {{ nameOf('coaches', daily.picks.coach) }} · {{ nameOf('sponsors', daily.picks.sponsor) }}
                     </p>
-                    <Link
-                        v-else-if="daily.played"
-                        :href="route('gauntlet.runs.show', daily.played.uuid)"
-                        class="rounded-sm bg-fuchsia-400 px-4 py-2 text-sm font-bold uppercase tracking-wide text-slate-950 hover:bg-fuchsia-300"
-                        data-testid="daily-continue"
-                        >Continue today's run</Link
-                    >
-                    <button
-                        v-else
-                        type="button"
-                        class="rounded-sm bg-fuchsia-400 px-4 py-2 text-sm font-bold uppercase tracking-wide text-slate-950 hover:bg-fuchsia-300"
-                        data-testid="daily-start"
-                        @click="playDaily"
-                    >
-                        Play today's run
-                    </button>
-                </div>
-            </section>
-
-            <section class="space-y-5" aria-label="Choose your team">
-                <fieldset v-for="g in groups" :key="g.key" class="space-y-2">
-                    <legend class="text-sm font-bold uppercase tracking-wider text-slate-300">
-                        {{ g.title }} <span class="font-normal normal-case tracking-normal text-slate-400">· {{ g.note }}</span>
-                    </legend>
-                    <div class="grid gap-2 sm:grid-cols-2">
-                        <label
-                            v-for="(p, n) in g.list"
-                            :key="p.id"
-                            class="flex cursor-pointer gap-3 rounded-sm border px-3 py-2 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-fuchsia-300"
-                            :class="chosen[g.key] === p.id ? 'border-fuchsia-400 bg-fuchsia-400/10' : 'border-slate-700 hover:bg-slate-900'"
+                    <p class="mt-1 text-sm text-slate-300">
+                        <span class="font-bold text-fuchsia-200">{{ daily.modifier.name }}</span> · {{ daily.modifier.text }}
+                    </p>
+                    <p class="mt-1 text-xs text-slate-400">
+                        Everyone plays the same team, shops and table today (Normal).
+                        {{ signedIn ? 'You get one try.' : "Sign in to get a place on the day's board." }}
+                        <Link
+                            :href="route('gauntlet.leaderboard', { board: 'today' })"
+                            class="underline hover:text-fuchsia-300"
+                            data-testid="daily-board"
+                            >Today's board<template v-if="daily.players"> ({{ daily.players }})</template></Link
                         >
-                            <input v-model="chosen[g.key]" type="radio" class="sr-only" :name="g.key" :value="p.id" :data-pick="`${g.key}:${p.id}`" />
-                            <ChampionPortrait
-                                v-if="g.key !== 'sponsor'"
-                                :id="p.id"
-                                :colour="SEAT_COLOURS[n % SEAT_COLOURS.length]"
-                                :size="56"
-                                class="h-14 w-14 shrink-0 rounded-sm"
-                            />
-                            <ChampionEmblem v-else :id="p.id" colour="#475569" :size="56" class="shrink-0" />
-                            <span class="min-w-0 flex-1">
-                                <span class="font-bold text-slate-100">{{ p.name }}</span>
-                                <span class="block text-slate-300">{{ p.text }}</span>
-                                <span v-if="g.key === 'commander'" class="mt-1 flex flex-wrap gap-1.5" :aria-label="`${p.name}'s units`">
-                                    <span
-                                        v-for="u in themeUnits[p.id] ?? []"
-                                        :key="u"
-                                        class="inline-flex items-center gap-1 rounded-sm bg-slate-900 px-1.5 py-0.5 text-[11px]"
-                                        :class="TIER_TEXT[units[u].tier]"
-                                        ><UnitIcon :id="u" :size="14" />{{ units[u].name }}</span
-                                    >
-                                </span>
-                            </span>
-                        </label>
-                    </div>
-                </fieldset>
-            </section>
-        </div>
-
-        <!-- the choice and the button stay in reach however long the list is -->
-        <div class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-700 bg-slate-950/95 backdrop-blur" data-testid="start-bar">
-            <div class="mx-auto grid max-w-4xl grid-cols-2 items-center gap-2 px-4 py-3 sm:flex sm:gap-3">
-                <p class="hidden min-w-0 flex-1 truncate text-sm text-slate-300 sm:block" data-testid="team-summary">
-                    <span class="text-slate-400">Your team:</span>
-                    {{ nameOf('commanders', chosen.commander) }} · {{ nameOf('coaches', chosen.coach) }} · {{ nameOf('sponsors', chosen.sponsor) }}
+                    </p>
+                </div>
+                <p v-if="daily.played?.finished" class="text-sm text-slate-200" data-testid="daily-done">
+                    {{ daily.played.won ? 'Won' : `Fell in round ${daily.played.rounds}` }} today.
+                    <Link :href="route('gauntlet.runs.show', daily.played.uuid)" class="underline hover:text-fuchsia-300">See it</Link>
                 </p>
-                <label class="flex min-w-0 items-center gap-2 text-sm text-slate-300">
-                    <span class="shrink-0">Table</span>
-                    <select
-                        v-model="difficulty"
-                        class="min-w-0 flex-1 rounded-sm border border-slate-600 bg-slate-900 px-2 py-1.5"
-                        data-testid="difficulty"
-                        :title="DIFFICULTY_LABEL[difficulty]"
-                    >
-                        <option v-for="(label, key) in DIFFICULTY_LABEL" :key="key" :value="key" :title="label">{{ DIFFICULTY_SHORT[key] }}</option>
-                    </select>
-                </label>
-                <label class="flex min-w-0 items-center gap-2 text-sm text-slate-300">
-                    <span class="shrink-0">Pace</span>
-                    <select
-                        v-model.number="turnHours"
-                        class="min-w-0 flex-1 rounded-sm border border-slate-600 bg-slate-900 px-2 py-1.5"
-                        data-testid="pace"
-                    >
-                        <option :value="0">Live</option>
-                        <option :value="24">Daily</option>
-                        <option :value="72">Relaxed</option>
-                    </select>
-                </label>
-                <button
-                    type="button"
-                    class="whitespace-nowrap rounded-sm border border-slate-600 px-3 py-2 text-sm uppercase hover:bg-slate-800"
-                    data-testid="shuffle"
-                    @click="shuffle"
+                <Link
+                    v-else-if="daily.played"
+                    :href="route('gauntlet.runs.show', daily.played.uuid)"
+                    class="rounded-sm bg-fuchsia-400 px-4 py-2 text-sm font-bold uppercase tracking-wide text-slate-950 hover:bg-fuchsia-300"
+                    data-testid="daily-continue"
+                    >Continue today's run</Link
                 >
-                    Pick for me
-                </button>
                 <button
+                    v-else
                     type="button"
-                    class="whitespace-nowrap rounded-sm bg-fuchsia-400 px-6 py-2 font-bold uppercase tracking-wide text-slate-950 hover:bg-fuchsia-300"
-                    data-testid="start-run"
-                    @click="start"
+                    class="rounded-sm bg-fuchsia-400 px-4 py-2 text-sm font-bold uppercase tracking-wide text-slate-950 hover:bg-fuchsia-300"
+                    data-testid="daily-start"
+                    @click="playDaily"
                 >
-                    Start a run
+                    Play today's run
                 </button>
-                <p class="col-span-2 text-xs text-slate-400 sm:hidden">{{ DIFFICULTY_LABEL[difficulty] }}</p>
             </div>
+        </section>
+
+        <section class="space-y-5" aria-label="Choose your team">
+            <fieldset v-for="g in groups" :key="g.key" class="space-y-2">
+                <legend class="text-sm font-bold uppercase tracking-wider text-slate-300">
+                    {{ g.title }} <span class="font-normal normal-case tracking-normal text-slate-400">· {{ g.note }}</span>
+                </legend>
+                <div class="grid gap-2 sm:grid-cols-2">
+                    <label
+                        v-for="(p, n) in g.list"
+                        :key="p.id"
+                        class="flex cursor-pointer gap-3 rounded-sm border px-3 py-2 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-fuchsia-300"
+                        :class="chosen[g.key] === p.id ? 'border-fuchsia-400 bg-fuchsia-400/10' : 'border-slate-700 hover:bg-slate-900'"
+                    >
+                        <input v-model="chosen[g.key]" type="radio" class="sr-only" :name="g.key" :value="p.id" :data-pick="`${g.key}:${p.id}`" />
+                        <ChampionPortrait
+                            v-if="g.key !== 'sponsor'"
+                            :id="p.id"
+                            :colour="SEAT_COLOURS[n % SEAT_COLOURS.length]"
+                            :size="56"
+                            class="h-14 w-14 shrink-0 rounded-sm"
+                        />
+                        <ChampionEmblem v-else :id="p.id" colour="#475569" :size="56" class="shrink-0" />
+                        <span class="min-w-0 flex-1">
+                            <span class="font-bold text-slate-100">{{ p.name }}</span>
+                            <span class="block text-slate-300">{{ p.text }}</span>
+                            <span v-if="g.key === 'commander'" class="mt-1 flex flex-wrap gap-1.5" :aria-label="`${p.name}'s units`">
+                                <span
+                                    v-for="u in themeUnits[p.id] ?? []"
+                                    :key="u"
+                                    class="inline-flex items-center gap-1 rounded-sm bg-slate-900 px-1.5 py-0.5 text-[11px]"
+                                    :class="TIER_TEXT[units[u].tier]"
+                                    ><UnitIcon :id="u" :size="14" />{{ units[u].name }}</span
+                                >
+                            </span>
+                        </span>
+                    </label>
+                </div>
+            </fieldset>
+        </section>
+    </div>
+
+    <!-- the choice and the button stay in reach however long the list is -->
+    <div class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-700 bg-slate-950/95 backdrop-blur" data-testid="start-bar">
+        <div class="mx-auto grid max-w-4xl grid-cols-2 items-center gap-2 px-4 py-3 sm:flex sm:gap-3">
+            <p class="hidden min-w-0 flex-1 truncate text-sm text-slate-300 sm:block" data-testid="team-summary">
+                <span class="text-slate-400">Your team:</span>
+                {{ nameOf('commanders', chosen.commander) }} · {{ nameOf('coaches', chosen.coach) }} · {{ nameOf('sponsors', chosen.sponsor) }}
+            </p>
+            <label class="flex min-w-0 items-center gap-2 text-sm text-slate-300">
+                <span class="shrink-0">Table</span>
+                <select
+                    v-model="difficulty"
+                    class="min-w-0 flex-1 rounded-sm border border-slate-600 bg-slate-900 px-2 py-1.5"
+                    data-testid="difficulty"
+                    :title="DIFFICULTY_LABEL[difficulty]"
+                >
+                    <option v-for="(label, key) in DIFFICULTY_LABEL" :key="key" :value="key" :title="label">{{ DIFFICULTY_SHORT[key] }}</option>
+                </select>
+            </label>
+            <label class="flex min-w-0 items-center gap-2 text-sm text-slate-300">
+                <span class="shrink-0">Pace</span>
+                <select
+                    v-model.number="turnHours"
+                    class="min-w-0 flex-1 rounded-sm border border-slate-600 bg-slate-900 px-2 py-1.5"
+                    data-testid="pace"
+                >
+                    <option :value="0">Live</option>
+                    <option :value="24">Daily</option>
+                    <option :value="72">Relaxed</option>
+                </select>
+            </label>
+            <button
+                type="button"
+                class="whitespace-nowrap rounded-sm border border-slate-600 px-3 py-2 text-sm uppercase hover:bg-slate-800"
+                data-testid="shuffle"
+                @click="shuffle"
+            >
+                Pick for me
+            </button>
+            <button
+                type="button"
+                class="whitespace-nowrap rounded-sm bg-fuchsia-400 px-6 py-2 font-bold uppercase tracking-wide text-slate-950 hover:bg-fuchsia-300"
+                data-testid="start-run"
+                @click="start"
+            >
+                Start a run
+            </button>
+            <p class="col-span-2 text-xs text-slate-400 sm:hidden">{{ DIFFICULTY_LABEL[difficulty] }}</p>
         </div>
-    </SiteLayout>
+    </div>
 </template>

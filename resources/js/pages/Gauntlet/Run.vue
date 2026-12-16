@@ -27,6 +27,8 @@ import { Head, router, usePage } from '@inertiajs/vue3';
 import { useMediaQuery } from '@vueuse/core';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
+defineOptions({ layout: SiteLayout });
+
 const props = defineProps<{
     uuid: string;
     /** when the round's clock runs out, for a paced run */
@@ -468,361 +470,344 @@ const showGuide = computed(() => !guideHidden.value && !over.value && props.run.
 
 <template>
     <Head title="Gauntlet run" />
-    <SiteLayout>
-        <h1 class="sr-only">Your Gauntlet run</h1>
-        <div
-            class="mx-auto max-w-[90rem] space-y-3 px-3 py-3 sm:px-4"
-            :class="[
-                busy ? 'cursor-wait' : '',
-                drag ? 'select-none' : '',
-                !over && stage === 'off' && !fighting ? (shopOpen && wide ? 'pb-80' : 'pb-28') : 'pb-6',
-            ]"
-            :aria-busy="busy"
-            @pointerdown="onPointerDown"
-        >
-            <RunHud :run="run" :deadline="table ? null : deadline" :over="over" />
-            <div v-if="!over" class="flex justify-end">
-                <QuitButton
-                    :uuid="uuid"
-                    :what="
-                        table
-                            ? 'You are out of this table and finish where it stands; the others play on. Your units go back to the shared pool.'
-                            : 'Your run ends here, as a loss.'
-                    "
-                    class="self-end"
-                />
-            </div>
-            <TableBar v-if="table" :table="table" :deadline="deadline" :phase="run.phase" @unready="send({ type: 'unready' })" />
-            <RunOver
-                v-if="over"
-                :run="run"
+    <h1 class="sr-only">Your Gauntlet run</h1>
+    <div
+        class="mx-auto max-w-[90rem] space-y-3 px-3 py-3 sm:px-4"
+        :class="[
+            busy ? 'cursor-wait' : '',
+            drag ? 'select-none' : '',
+            !over && stage === 'off' && !fighting ? (shopOpen && wide ? 'pb-80' : 'pb-28') : 'pb-6',
+        ]"
+        :aria-busy="busy"
+        @pointerdown="onPointerDown"
+    >
+        <RunHud :run="run" :deadline="table ? null : deadline" :over="over" />
+        <div v-if="!over" class="flex justify-end">
+            <QuitButton
                 :uuid="uuid"
-                :units="units"
-                :team="team"
-                :table="!!table"
-                :rematch="table?.rematch"
-                @watch-again="watchAgain"
-                @stats="statsOpen = true"
+                :what="
+                    table
+                        ? 'You are out of this table and finish where it stands; the others play on. Your units go back to the shared pool.'
+                        : 'Your run ends here, as a loss.'
+                "
+                class="self-end"
             />
-
-            <section v-if="showGuide" class="rounded-lg border border-fuchsia-400/50 bg-fuchsia-400/10 p-3 text-sm" data-testid="guide">
-                <div class="flex items-start justify-between gap-3">
-                    <h2 class="font-bold text-fuchsia-200">Your first round</h2>
-                    <button
-                        type="button"
-                        class="min-h-8 px-2 text-xs uppercase text-slate-300 underline hover:text-white"
-                        data-testid="hide-guide"
-                        @click="hideGuide"
-                    >
-                        Got it
-                    </button>
-                </div>
-                <ol class="mt-1 list-decimal space-y-0.5 pl-5 text-slate-200">
-                    <li><strong>Buy</strong> units from the shop (the number is their cost in gold).</li>
-                    <li><strong>Place</strong> them: click a bench unit, then a lit tile on your side (double-click to place it at once).</li>
-                    <li>
-                        Press <strong>Fight</strong>. The fight plays itself; lose and you lose health. Three copies of a unit merge into a stronger
-                        one.
-                    </li>
-                </ol>
-            </section>
-            <p
-                v-if="notice"
-                class="rounded-sm border border-amber-300/60 bg-amber-300/10 px-3 py-2 text-sm text-amber-100"
-                role="status"
-                aria-live="polite"
-                data-testid="notice"
-            >
-                {{ notice }}
-            </p>
-
-            <div class="grid gap-4 lg:grid-cols-[12rem_minmax(0,1fr)_17rem] xl:grid-cols-[14rem_minmax(0,1fr)_19rem]">
-                <!-- wide screens: the trait tracker in its own column beside the board -->
-                <aside v-if="wide" class="space-y-1" aria-label="Traits on your board">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Traits</h2>
-                    <TraitStrip :run="run" :trait-info="traitInfo" vertical />
-                    <ItemTray
-                        v-if="stage === 'off' && !fighting"
-                        class="pt-3"
-                        :run="run"
-                        :selected-item="selectedItem"
-                        :unit="selectedUnit"
-                        :unit-name="selectedUnit ? name(selectedUnit.unit) : null"
-                        :disabled="frozen || busy"
-                        @pick="(i) => ((selectedItem = selectedItem === i ? null : i), (selected = null))"
-                        @sell="(i) => send({ type: 'sell_item', item: i }, { after: clear })"
-                        @unequip="(slot) => selected && send({ type: 'unequip', from: selected, itemSlot: slot })"
-                    />
-                </aside>
-                <section class="min-w-0 space-y-3">
-                    <p
-                        v-if="run.boss && !over"
-                        class="rounded-sm border border-fuchsia-400/60 bg-fuchsia-400/10 px-3 py-2 text-sm text-fuchsia-100"
-                        data-testid="boss-banner"
-                    >
-                        <strong>{{ run.opponent }}.</strong> {{ run.boss.text }} Beat it for a relic.
-                        <span v-if="run.boss.flavor" class="mt-1 block italic text-fuchsia-200/90">{{ run.boss.flavor }}</span>
-                    </p>
-                    <FightStage
-                        v-if="stage !== 'off' && lastFight"
-                        :fight="lastFight"
-                        :verdict="verdict"
-                        :revealed="revealed"
-                        :cells="cells"
-                        :themes="themes"
-                        :replay="replay"
-                        @continue="leaveStage"
-                        @stats="statsOpen = true"
-                    />
-                    <p v-else-if="fighting" class="text-sm text-slate-300" data-testid="fight-loading">Setting up the fight…</p>
-                    <div
-                        v-if="stage === 'off' && !fighting"
-                        class="mx-auto aspect-[8/9] w-full rounded-lg border border-slate-800 bg-slate-950"
-                        :style="{ maxWidth: boardWidth }"
-                        data-testid="arena"
-                    >
-                        <ReplayBoard
-                            :cells="cells"
-                            :walls="run.walls"
-                            :units="boardUnits"
-                            :floaters="[]"
-                            :strikes="[]"
-                            :themes="themes"
-                            :glide-ms="200"
-                            :highlight="over ? new Set() : highlight"
-                            :selected="picked"
-                            :bars="false"
-                            @hex="onHex"
-                        />
-                    </div>
-                    <TraitStrip v-if="!wide" :run="run" :trait-info="traitInfo" />
-                    <p v-if="stage === 'off' && !fighting" class="text-sm text-slate-300" data-testid="placement">
-                        <span class="hud-num font-bold" :class="placed < run.boardSize ? 'text-amber-200' : 'text-slate-100'"
-                            >{{ placed }}/{{ run.boardSize }}</span
-                        >
-                        units placed<span class="text-slate-400"> · your side is the lower, cyan half</span>.
-                        <span v-if="surplus" class="text-amber-200" data-testid="surplus"
-                            >{{ surplus }} over the limit: bench {{ surplus === 1 ? 'one' : surplus }} to fight.</span
-                        >
-                        <span v-if="run.round <= 2" class="text-slate-400"
-                            >Drag a unit, or pick it up and then choose a tile or bench slot. Drop one on the shop or the bar below to sell it.</span
-                        >
-                    </p>
-                    <p
-                        v-if="error"
-                        class="rounded-sm border border-rose-500/50 bg-rose-500/10 px-3 py-2 text-rose-200"
-                        role="alert"
-                        data-testid="error"
-                    >
-                        {{ error }}
-                    </p>
-
-                    <BenchStrip
-                        v-if="stage === 'off' && !fighting"
-                        :run="run"
-                        :units="units"
-                        :selected="selected"
-                        @bench="onBench"
-                        @quick="quickPlace"
-                    />
-
-                    <ItemTray
-                        v-if="!wide && stage === 'off' && !fighting"
-                        :run="run"
-                        :selected-item="selectedItem"
-                        :unit="selectedUnit"
-                        :unit-name="selectedUnit ? name(selectedUnit.unit) : null"
-                        :disabled="frozen || busy"
-                        @pick="(i) => ((selectedItem = selectedItem === i ? null : i), (selected = null))"
-                        @sell="(i) => send({ type: 'sell_item', item: i }, { after: clear })"
-                        @unequip="(slot) => selected && send({ type: 'unequip', from: selected, itemSlot: slot })"
-                    />
-                    <p v-if="readyWarnings.length && !over && stage === 'off'" class="text-sm text-amber-200" data-testid="ready-warnings">
-                        Before you fight: {{ readyWarnings.join('; ') }}.
-                    </p>
-                </section>
-
-                <RunSidebar
-                    :selected-unit="selectedUnit"
-                    :run="run"
-                    :units="units"
-                    :trait-info="traitInfo"
-                    :picks="picks"
-                    :team="team"
-                    :over="over"
-                    :hidden-result="fighting && !revealed"
-                    @scout="scouting = $event"
-                />
-            </div>
         </div>
-
-        <RelicDialog
-            v-if="run.offer && !over && stage === 'off' && !fighting"
-            :offer="run.offer"
-            :skip-gold="run.skipGold"
-            :augment="run.offerAugment"
-            :busy="busy"
-            @take="(index) => send({ type: 'relic', index })"
-            @skip="send({ type: 'skip_relic' })"
-        />
-
-        <EventDialog
-            v-if="run.event && !run.offer && !over && stage === 'off' && !fighting"
-            :event="run.event"
-            :busy="busy"
-            @choose="(index) => send({ type: 'event', index })"
-        />
-
-        <ScoutDialog
-            v-if="scouting !== null && run.scout[scouting]"
-            :name="run.standings.find((s) => s.id === scouting)?.name ?? ''"
-            :seen="run.scout[scouting]"
-            :round="run.round"
-            :cells="cells"
-            :units="units"
-            :trait-info="traitInfo"
-            :themes="themes"
-            :item-names="itemNames"
-            @close="scouting = null"
-        />
-        <UnitStatsDialog v-if="statsOpen" :stats="run.unitStats" :units="units" @close="statsOpen = false" />
-
-        <UnitDialog
-            v-if="inspecting && units[inspecting]"
-            :unit="units[inspecting]"
-            :trait-names="traitNames"
-            :badge="`Tier ${units[inspecting].tier}`"
-            :commander="commanderName(units[inspecting].theme)"
-            @close="inspecting = null"
-        />
-
-        <ShopDialog
-            v-if="shopOpen && !wide && !over && !run.offer && !run.event && stage === 'off' && !fighting"
+        <TableBar v-if="table" :table="table" :deadline="deadline" :phase="run.phase" @unready="send({ type: 'unready' })" />
+        <RunOver
+            v-if="over"
             :run="run"
+            :uuid="uuid"
             :units="units"
-            :trait-info="traitInfo"
-            :over="frozen"
-            @close="shopOpen = false"
-            @inspect="(unit) => (inspecting = unit)"
-            @buy="(slot) => send({ type: 'buy', slot })"
-            @reroll="send({ type: 'reroll' })"
-            @lock="send({ type: 'lock_shop' })"
-            @xp="send({ type: 'buy_xp' })"
+            :team="team"
+            :table="!!table"
+            :rematch="table?.rematch"
+            @watch-again="watchAgain"
+            @stats="statsOpen = true"
         />
 
-        <div
-            v-if="drag"
-            class="pointer-events-none fixed z-40 rounded-sm border border-white bg-slate-900/90 px-2 py-1 text-xs text-slate-100"
-            :style="{ left: `${drag.x + 12}px`, top: `${drag.y + 12}px` }"
-            aria-hidden="true"
+        <section v-if="showGuide" class="rounded-lg border border-fuchsia-400/50 bg-fuchsia-400/10 p-3 text-sm" data-testid="guide">
+            <div class="flex items-start justify-between gap-3">
+                <h2 class="font-bold text-fuchsia-200">Your first round</h2>
+                <button
+                    type="button"
+                    class="min-h-8 px-2 text-xs uppercase text-slate-300 underline hover:text-white"
+                    data-testid="hide-guide"
+                    @click="hideGuide"
+                >
+                    Got it
+                </button>
+            </div>
+            <ol class="mt-1 list-decimal space-y-0.5 pl-5 text-slate-200">
+                <li><strong>Buy</strong> units from the shop (the number is their cost in gold).</li>
+                <li><strong>Place</strong> them: click a bench unit, then a lit tile on your side (double-click to place it at once).</li>
+                <li>
+                    Press <strong>Fight</strong>. The fight plays itself; lose and you lose health. Three copies of a unit merge into a stronger one.
+                </li>
+            </ol>
+        </section>
+        <p
+            v-if="notice"
+            class="rounded-sm border border-amber-300/60 bg-amber-300/10 px-3 py-2 text-sm text-amber-100"
+            role="status"
+            aria-live="polite"
+            data-testid="notice"
         >
-            {{ drag.label }}
-        </div>
+            {{ notice }}
+        </p>
 
-        <!-- the things you reach for stay at the bottom of the screen, on every screen; on a wide one the shop docks above them.
-             The bar (and the docked shop) is where a dragged unit is dropped to sell it. -->
-        <div
-            v-if="!over && stage === 'off' && !fighting"
-            class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-700 bg-slate-950/95 backdrop-blur"
-            :class="drag ? 'ring-2 ring-inset ring-amber-300/70' : ''"
-            data-testid="action-bar"
-            data-sell-zone
-        >
-            <div class="mx-auto max-w-[90rem] px-3 py-2 sm:px-4">
-                <ShopDialog
-                    v-if="shopOpen && wide && !run.offer && !run.event"
-                    docked
+        <div class="grid gap-4 lg:grid-cols-[12rem_minmax(0,1fr)_17rem] xl:grid-cols-[14rem_minmax(0,1fr)_19rem]">
+            <!-- wide screens: the trait tracker in its own column beside the board -->
+            <aside v-if="wide" class="space-y-1" aria-label="Traits on your board">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Traits</h2>
+                <TraitStrip :run="run" :trait-info="traitInfo" vertical />
+                <ItemTray
+                    v-if="stage === 'off' && !fighting"
+                    class="pt-3"
                     :run="run"
-                    :units="units"
-                    :trait-info="traitInfo"
-                    :over="frozen"
-                    class="mb-2"
-                    @close="shopOpen = false"
-                    @inspect="(unit) => (inspecting = unit)"
-                    @buy="(slot) => send({ type: 'buy', slot })"
-                    @reroll="send({ type: 'reroll' })"
-                    @lock="send({ type: 'lock_shop' })"
-                    @xp="send({ type: 'buy_xp' })"
+                    :selected-item="selectedItem"
+                    :unit="selectedUnit"
+                    :unit-name="selectedUnit ? name(selectedUnit.unit) : null"
+                    :disabled="frozen || busy"
+                    @pick="(i) => ((selectedItem = selectedItem === i ? null : i), (selected = null))"
+                    @sell="(i) => send({ type: 'sell_item', item: i }, { after: clear })"
+                    @unequip="(slot) => selected && send({ type: 'unequip', from: selected, itemSlot: slot })"
                 />
-                <p v-if="drag" class="mb-1 text-center text-xs font-bold uppercase tracking-wider text-amber-200">Drop here to sell</p>
-                <p v-else-if="selectedUnit" class="mb-1 flex items-center justify-between gap-2 text-xs text-slate-200" data-testid="selected-line">
-                    <span class="min-w-0 truncate"
-                        ><strong>{{ name(selectedUnit.unit) }}</strong> <span class="text-amber-300">{{ starText(selectedUnit.star) }}</span> ·
-                        {{ units[selectedUnit.unit].stats.hp }} hp · {{ units[selectedUnit.unit].stats.attack }} atk</span
-                    >
-                    <span class="hidden text-slate-400 lg:inline">S sells · Esc lets go</span>
+            </aside>
+            <section class="min-w-0 space-y-3">
+                <p
+                    v-if="run.boss && !over"
+                    class="rounded-sm border border-fuchsia-400/60 bg-fuchsia-400/10 px-3 py-2 text-sm text-fuchsia-100"
+                    data-testid="boss-banner"
+                >
+                    <strong>{{ run.opponent }}.</strong> {{ run.boss.text }} Beat it for a relic.
+                    <span v-if="run.boss.flavor" class="mt-1 block italic text-fuchsia-200/90">{{ run.boss.flavor }}</span>
                 </p>
-                <div class="flex items-center gap-2">
-                    <span class="hud-num text-lg text-amber-300" aria-label="Gold">{{ run.gold }}g</span>
-                    <button
-                        type="button"
-                        class="rounded-sm border px-3 py-2 text-xs font-bold uppercase disabled:opacity-40 sm:text-sm"
-                        :class="
-                            shopOpen && wide ? 'border-amber-300 bg-amber-300 text-slate-950' : 'border-amber-300 text-amber-200 hover:bg-slate-800'
-                        "
-                        :disabled="busy || waiting || !!run.offer || !!run.event"
-                        :aria-pressed="wide ? shopOpen : undefined"
-                        data-testid="open-shop"
-                        @click="shopOpen = !shopOpen"
-                    >
-                        Shop<span class="hidden sm:inline"> · B</span>
-                    </button>
-                    <button
-                        type="button"
-                        class="rounded-sm border border-slate-600 px-3 py-2 text-xs font-bold uppercase text-slate-200 hover:bg-slate-800 sm:text-sm"
-                        data-testid="open-stats"
-                        @click="statsOpen = true"
-                    >
-                        Stats
-                    </button>
-                    <button
-                        type="button"
-                        class="rounded-sm border border-slate-600 px-2.5 py-2 text-slate-200 hover:bg-slate-800"
-                        :aria-pressed="soundOn"
-                        :title="soundOn ? 'Sound on (M)' : 'Sound off (M)'"
-                        data-testid="sound"
-                        @click="soundOn = !soundOn"
-                    >
-                        <span class="sr-only">Sound</span>
-                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none" />
-                            <template v-if="soundOn">
-                                <path d="M16 9a4 4 0 0 1 0 6" />
-                                <path d="M18.5 6.5a8 8 0 0 1 0 11" />
-                            </template>
-                            <path v-else d="M16 9l5 6M21 9l-5 6" />
-                        </svg>
-                    </button>
-                    <button
-                        type="button"
-                        class="rounded-sm border border-slate-600 px-3 py-2 text-xs font-bold uppercase text-slate-200 hover:bg-slate-800 disabled:opacity-40 sm:text-sm"
-                        :disabled="!selectedUnit || busy"
-                        data-testid="sell"
-                        @click="selected && send({ type: 'sell', from: selected }, { after: clear })"
-                    >
-                        Sell{{ selectedUnit ? ` · ${sellValue}g` : '' }}
-                    </button>
-                    <button
-                        v-if="run.history.length"
-                        type="button"
-                        class="hidden text-sm text-slate-300 underline hover:text-cyan-300 sm:inline"
-                        @click="watchAgain"
-                    >
-                        Watch last fight
-                    </button>
-                    <span class="ml-auto hidden text-xs text-slate-400 xl:inline">{{ table ? 'Shift+F readies' : 'Shift+F fights' }}</span>
-                    <button
-                        type="button"
-                        class="ml-auto rounded-sm bg-fuchsia-400 px-6 py-2 text-sm font-bold uppercase tracking-wide text-slate-950 hover:bg-fuchsia-300 disabled:opacity-40 xl:ml-0"
-                        :disabled="busy || (!waiting && (!!run.offer || !!run.event || surplus > 0))"
-                        :title="surplus ? `Bench ${surplus} unit${surplus === 1 ? '' : 's'} first` : undefined"
-                        data-testid="ready"
-                        @click="waiting ? send({ type: 'unready' }) : ready()"
-                    >
-                        {{ waiting ? 'Take back' : surplus > 0 ? `Bench ${surplus}` : table ? 'Ready' : 'Fight' }}
-                    </button>
+                <FightStage
+                    v-if="stage !== 'off' && lastFight"
+                    :fight="lastFight"
+                    :verdict="verdict"
+                    :revealed="revealed"
+                    :cells="cells"
+                    :themes="themes"
+                    :replay="replay"
+                    @continue="leaveStage"
+                    @stats="statsOpen = true"
+                />
+                <p v-else-if="fighting" class="text-sm text-slate-300" data-testid="fight-loading">Setting up the fight…</p>
+                <div
+                    v-if="stage === 'off' && !fighting"
+                    class="mx-auto aspect-[8/9] w-full rounded-lg border border-slate-800 bg-slate-950"
+                    :style="{ maxWidth: boardWidth }"
+                    data-testid="arena"
+                >
+                    <ReplayBoard
+                        :cells="cells"
+                        :walls="run.walls"
+                        :units="boardUnits"
+                        :floaters="[]"
+                        :strikes="[]"
+                        :themes="themes"
+                        :glide-ms="200"
+                        :highlight="over ? new Set() : highlight"
+                        :selected="picked"
+                        :bars="false"
+                        @hex="onHex"
+                    />
                 </div>
+                <TraitStrip v-if="!wide" :run="run" :trait-info="traitInfo" />
+                <p v-if="stage === 'off' && !fighting" class="text-sm text-slate-300" data-testid="placement">
+                    <span class="hud-num font-bold" :class="placed < run.boardSize ? 'text-amber-200' : 'text-slate-100'"
+                        >{{ placed }}/{{ run.boardSize }}</span
+                    >
+                    units placed<span class="text-slate-400"> · your side is the lower, cyan half</span>.
+                    <span v-if="surplus" class="text-amber-200" data-testid="surplus"
+                        >{{ surplus }} over the limit: bench {{ surplus === 1 ? 'one' : surplus }} to fight.</span
+                    >
+                    <span v-if="run.round <= 2" class="text-slate-400"
+                        >Drag a unit, or pick it up and then choose a tile or bench slot. Drop one on the shop or the bar below to sell it.</span
+                    >
+                </p>
+                <p v-if="error" class="rounded-sm border border-rose-500/50 bg-rose-500/10 px-3 py-2 text-rose-200" role="alert" data-testid="error">
+                    {{ error }}
+                </p>
+
+                <BenchStrip v-if="stage === 'off' && !fighting" :run="run" :units="units" :selected="selected" @bench="onBench" @quick="quickPlace" />
+
+                <ItemTray
+                    v-if="!wide && stage === 'off' && !fighting"
+                    :run="run"
+                    :selected-item="selectedItem"
+                    :unit="selectedUnit"
+                    :unit-name="selectedUnit ? name(selectedUnit.unit) : null"
+                    :disabled="frozen || busy"
+                    @pick="(i) => ((selectedItem = selectedItem === i ? null : i), (selected = null))"
+                    @sell="(i) => send({ type: 'sell_item', item: i }, { after: clear })"
+                    @unequip="(slot) => selected && send({ type: 'unequip', from: selected, itemSlot: slot })"
+                />
+                <p v-if="readyWarnings.length && !over && stage === 'off'" class="text-sm text-amber-200" data-testid="ready-warnings">
+                    Before you fight: {{ readyWarnings.join('; ') }}.
+                </p>
+            </section>
+
+            <RunSidebar
+                :selected-unit="selectedUnit"
+                :run="run"
+                :units="units"
+                :trait-info="traitInfo"
+                :picks="picks"
+                :team="team"
+                :over="over"
+                :hidden-result="fighting && !revealed"
+                @scout="scouting = $event"
+            />
+        </div>
+    </div>
+
+    <RelicDialog
+        v-if="run.offer && !over && stage === 'off' && !fighting"
+        :offer="run.offer"
+        :skip-gold="run.skipGold"
+        :augment="run.offerAugment"
+        :busy="busy"
+        @take="(index) => send({ type: 'relic', index })"
+        @skip="send({ type: 'skip_relic' })"
+    />
+
+    <EventDialog
+        v-if="run.event && !run.offer && !over && stage === 'off' && !fighting"
+        :event="run.event"
+        :busy="busy"
+        @choose="(index) => send({ type: 'event', index })"
+    />
+
+    <ScoutDialog
+        v-if="scouting !== null && run.scout[scouting]"
+        :name="run.standings.find((s) => s.id === scouting)?.name ?? ''"
+        :seen="run.scout[scouting]"
+        :round="run.round"
+        :cells="cells"
+        :units="units"
+        :trait-info="traitInfo"
+        :themes="themes"
+        :item-names="itemNames"
+        @close="scouting = null"
+    />
+    <UnitStatsDialog v-if="statsOpen" :stats="run.unitStats" :units="units" @close="statsOpen = false" />
+
+    <UnitDialog
+        v-if="inspecting && units[inspecting]"
+        :unit="units[inspecting]"
+        :trait-names="traitNames"
+        :badge="`Tier ${units[inspecting].tier}`"
+        :commander="commanderName(units[inspecting].theme)"
+        @close="inspecting = null"
+    />
+
+    <ShopDialog
+        v-if="shopOpen && !wide && !over && !run.offer && !run.event && stage === 'off' && !fighting"
+        :run="run"
+        :units="units"
+        :trait-info="traitInfo"
+        :over="frozen"
+        @close="shopOpen = false"
+        @inspect="(unit) => (inspecting = unit)"
+        @buy="(slot) => send({ type: 'buy', slot })"
+        @reroll="send({ type: 'reroll' })"
+        @lock="send({ type: 'lock_shop' })"
+        @xp="send({ type: 'buy_xp' })"
+    />
+
+    <div
+        v-if="drag"
+        class="pointer-events-none fixed z-40 rounded-sm border border-white bg-slate-900/90 px-2 py-1 text-xs text-slate-100"
+        :style="{ left: `${drag.x + 12}px`, top: `${drag.y + 12}px` }"
+        aria-hidden="true"
+    >
+        {{ drag.label }}
+    </div>
+
+    <!-- the things you reach for stay at the bottom of the screen, on every screen; on a wide one the shop docks above them.
+             The bar (and the docked shop) is where a dragged unit is dropped to sell it. -->
+    <div
+        v-if="!over && stage === 'off' && !fighting"
+        class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-700 bg-slate-950/95 backdrop-blur"
+        :class="drag ? 'ring-2 ring-inset ring-amber-300/70' : ''"
+        data-testid="action-bar"
+        data-sell-zone
+    >
+        <div class="mx-auto max-w-[90rem] px-3 py-2 sm:px-4">
+            <ShopDialog
+                v-if="shopOpen && wide && !run.offer && !run.event"
+                docked
+                :run="run"
+                :units="units"
+                :trait-info="traitInfo"
+                :over="frozen"
+                class="mb-2"
+                @close="shopOpen = false"
+                @inspect="(unit) => (inspecting = unit)"
+                @buy="(slot) => send({ type: 'buy', slot })"
+                @reroll="send({ type: 'reroll' })"
+                @lock="send({ type: 'lock_shop' })"
+                @xp="send({ type: 'buy_xp' })"
+            />
+            <p v-if="drag" class="mb-1 text-center text-xs font-bold uppercase tracking-wider text-amber-200">Drop here to sell</p>
+            <p v-else-if="selectedUnit" class="mb-1 flex items-center justify-between gap-2 text-xs text-slate-200" data-testid="selected-line">
+                <span class="min-w-0 truncate"
+                    ><strong>{{ name(selectedUnit.unit) }}</strong> <span class="text-amber-300">{{ starText(selectedUnit.star) }}</span> ·
+                    {{ units[selectedUnit.unit].stats.hp }} hp · {{ units[selectedUnit.unit].stats.attack }} atk</span
+                >
+                <span class="hidden text-slate-400 lg:inline">S sells · Esc lets go</span>
+            </p>
+            <div class="flex items-center gap-2">
+                <span class="hud-num text-lg text-amber-300" aria-label="Gold">{{ run.gold }}g</span>
+                <button
+                    type="button"
+                    class="rounded-sm border px-3 py-2 text-xs font-bold uppercase disabled:opacity-40 sm:text-sm"
+                    :class="shopOpen && wide ? 'border-amber-300 bg-amber-300 text-slate-950' : 'border-amber-300 text-amber-200 hover:bg-slate-800'"
+                    :disabled="busy || waiting || !!run.offer || !!run.event"
+                    :aria-pressed="wide ? shopOpen : undefined"
+                    data-testid="open-shop"
+                    @click="shopOpen = !shopOpen"
+                >
+                    Shop<span class="hidden sm:inline"> · B</span>
+                </button>
+                <button
+                    type="button"
+                    class="rounded-sm border border-slate-600 px-3 py-2 text-xs font-bold uppercase text-slate-200 hover:bg-slate-800 sm:text-sm"
+                    data-testid="open-stats"
+                    @click="statsOpen = true"
+                >
+                    Stats
+                </button>
+                <button
+                    type="button"
+                    class="rounded-sm border border-slate-600 px-2.5 py-2 text-slate-200 hover:bg-slate-800"
+                    :aria-pressed="soundOn"
+                    :title="soundOn ? 'Sound on (M)' : 'Sound off (M)'"
+                    data-testid="sound"
+                    @click="soundOn = !soundOn"
+                >
+                    <span class="sr-only">Sound</span>
+                    <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none" />
+                        <template v-if="soundOn">
+                            <path d="M16 9a4 4 0 0 1 0 6" />
+                            <path d="M18.5 6.5a8 8 0 0 1 0 11" />
+                        </template>
+                        <path v-else d="M16 9l5 6M21 9l-5 6" />
+                    </svg>
+                </button>
+                <button
+                    type="button"
+                    class="rounded-sm border border-slate-600 px-3 py-2 text-xs font-bold uppercase text-slate-200 hover:bg-slate-800 disabled:opacity-40 sm:text-sm"
+                    :disabled="!selectedUnit || busy"
+                    data-testid="sell"
+                    @click="selected && send({ type: 'sell', from: selected }, { after: clear })"
+                >
+                    Sell{{ selectedUnit ? ` · ${sellValue}g` : '' }}
+                </button>
+                <button
+                    v-if="run.history.length"
+                    type="button"
+                    class="hidden text-sm text-slate-300 underline hover:text-cyan-300 sm:inline"
+                    @click="watchAgain"
+                >
+                    Watch last fight
+                </button>
+                <span class="ml-auto hidden text-xs text-slate-400 xl:inline">{{ table ? 'Shift+F readies' : 'Shift+F fights' }}</span>
+                <button
+                    type="button"
+                    class="ml-auto rounded-sm bg-fuchsia-400 px-6 py-2 text-sm font-bold uppercase tracking-wide text-slate-950 hover:bg-fuchsia-300 disabled:opacity-40 xl:ml-0"
+                    :disabled="busy || (!waiting && (!!run.offer || !!run.event || surplus > 0))"
+                    :title="surplus ? `Bench ${surplus} unit${surplus === 1 ? '' : 's'} first` : undefined"
+                    data-testid="ready"
+                    @click="waiting ? send({ type: 'unready' }) : ready()"
+                >
+                    {{ waiting ? 'Take back' : surplus > 0 ? `Bench ${surplus}` : table ? 'Ready' : 'Fight' }}
+                </button>
             </div>
         </div>
-    </SiteLayout>
+    </div>
 </template>

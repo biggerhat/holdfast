@@ -5,7 +5,8 @@ import { computed, ref, watch } from 'vue';
 
 const page = usePage();
 const user = computed(() => (page.props.auth as { user?: { name: string } | null } | undefined)?.user ?? null);
-const here = (name: string) => !!route().current(name);
+// the layout now outlives page visits, so reading the URL here is what makes every "is this page current" check re-run on a visit
+const here = (name: string) => page.url !== null && !!route().current(name);
 // a world link stays lit on its own sub-pages (a Champion's profile under Characters)
 const inWorld = (name: string) => here(name) || here(`${name}.*`);
 
@@ -34,6 +35,7 @@ const worldClass = (name: string) => (inWorld(name) ? 'bg-slate-800 text-white' 
                     <Link
                         v-for="l in WORLD_LINKS"
                         :key="l.name"
+                        prefetch
                         :href="route(l.name)"
                         class="rounded-sm px-3 py-1 text-sm uppercase tracking-wide hover:bg-slate-800"
                         :class="worldClass(l.name)"
@@ -103,6 +105,7 @@ const worldClass = (name: string) => (inWorld(name) ? 'bg-slate-800 text-white' 
                     <Link
                         v-for="l in game.links"
                         :key="l.name"
+                        prefetch
                         :href="route(l.name)"
                         class="inline-flex min-h-8 shrink-0 items-center rounded-sm px-3 text-xs uppercase tracking-wide hover:bg-slate-800"
                         :class="here(l.name) ? 'bg-slate-900 text-white' : 'text-slate-300'"

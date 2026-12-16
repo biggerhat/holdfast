@@ -6,6 +6,8 @@ import type { SiegeResult } from '@/types/siege';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
+defineOptions({ layout: SiteLayout });
+
 const props = defineProps<{ result: SiegeResult }>();
 
 const headline = computed(() =>
@@ -31,83 +33,75 @@ const share = async () => {
 <template>
     <Head :title="`Siege · ${result.champion}, ${result.held} waves`" />
     <PageMeta :description="summary" />
-    <SiteLayout>
-        <div class="mx-auto max-w-3xl space-y-6 px-4 py-8" data-testid="siege-result">
-            <header>
-                <p class="text-sm uppercase tracking-wide text-amber-300">
-                    Siege<template v-if="result.daily"> · daily {{ result.daily }}</template>
-                </p>
-                <h1 class="mt-1 text-3xl font-bold" :class="result.won ? 'text-emerald-300' : 'text-slate-50'">{{ headline }}</h1>
-                <p class="mt-2 text-slate-300">{{ summary }}</p>
-                <div class="mt-3 flex flex-wrap gap-2">
-                    <button
-                        type="button"
-                        class="min-h-10 rounded-sm border border-amber-400 px-4 text-amber-100 hover:bg-amber-400/15"
-                        data-testid="siege-share"
-                        @click="share"
+    <div class="mx-auto max-w-3xl space-y-6 px-4 py-8" data-testid="siege-result">
+        <header>
+            <p class="text-sm uppercase tracking-wide text-amber-300">
+                Siege<template v-if="result.daily"> · daily {{ result.daily }}</template>
+            </p>
+            <h1 class="mt-1 text-3xl font-bold" :class="result.won ? 'text-emerald-300' : 'text-slate-50'">{{ headline }}</h1>
+            <p class="mt-2 text-slate-300">{{ summary }}</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+                <button
+                    type="button"
+                    class="min-h-10 rounded-sm border border-amber-400 px-4 text-amber-100 hover:bg-amber-400/15"
+                    data-testid="siege-share"
+                    @click="share"
+                >
+                    {{ copied ? 'Copied!' : 'Copy a link to share' }}
+                </button>
+                <Link :href="route('siege.index')" class="inline-flex min-h-10 items-center rounded-sm border border-slate-600 px-4 text-slate-100"
+                    >Play a siege</Link
+                >
+            </div>
+        </header>
+
+        <section v-if="result.credit.length" aria-label="Who did the work">
+            <h2 class="text-lg font-semibold uppercase tracking-wide">Who did the work</h2>
+            <ul class="mt-2 space-y-2" data-testid="siege-credit">
+                <li v-for="c in result.credit" :key="c.name">
+                    <div class="flex justify-between gap-2 text-sm">
+                        <span>{{ c.name }}</span>
+                        <span class="text-amber-200">{{ c.damage.toLocaleString() }} damage · {{ c.pct }}%</span>
+                    </div>
+                    <div class="mt-1 h-2 rounded-sm bg-slate-800" role="presentation">
+                        <div class="h-2 rounded-sm bg-amber-400" :style="{ width: `${Math.max(2, c.pct)}%` }"></div>
+                    </div>
+                </li>
+            </ul>
+        </section>
+
+        <section v-if="result.history.length" aria-label="Wave by wave">
+            <h2 class="text-lg font-semibold uppercase tracking-wide">Wave by wave</h2>
+            <ol class="mt-2 grid gap-1 text-sm" data-testid="siege-history">
+                <li v-for="h in result.history" :key="h.wave" class="flex items-center gap-2">
+                    <span class="w-16 shrink-0 text-slate-300">Wave {{ h.wave }}</span>
+                    <span class="flex h-3 min-w-0 flex-1 rounded-sm bg-slate-800" role="presentation">
+                        <span v-if="h.lives_lost" class="h-3 rounded-sm bg-rose-500" :style="{ width: `${(h.lives_lost / worst) * 100}%` }"></span>
+                    </span>
+                    <span class="w-40 shrink-0 text-right text-slate-300"
+                        >{{ h.lives_lost ? `−${h.lives_lost} ${h.lives_lost === 1 ? 'life' : 'lives'}` : 'held' }}
+                        <span v-if="h.mutator" class="text-fuchsia-200">· {{ h.mutator }}</span></span
                     >
-                        {{ copied ? 'Copied!' : 'Copy a link to share' }}
-                    </button>
-                    <Link
-                        :href="route('siege.index')"
-                        class="inline-flex min-h-10 items-center rounded-sm border border-slate-600 px-4 text-slate-100"
-                        >Play a siege</Link
-                    >
-                </div>
-            </header>
+                </li>
+            </ol>
+        </section>
 
-            <section v-if="result.credit.length" aria-label="Who did the work">
-                <h2 class="text-lg font-semibold uppercase tracking-wide">Who did the work</h2>
-                <ul class="mt-2 space-y-2" data-testid="siege-credit">
-                    <li v-for="c in result.credit" :key="c.name">
-                        <div class="flex justify-between gap-2 text-sm">
-                            <span>{{ c.name }}</span>
-                            <span class="text-amber-200">{{ c.damage.toLocaleString() }} damage · {{ c.pct }}%</span>
-                        </div>
-                        <div class="mt-1 h-2 rounded-sm bg-slate-800" role="presentation">
-                            <div class="h-2 rounded-sm bg-amber-400" :style="{ width: `${Math.max(2, c.pct)}%` }"></div>
-                        </div>
-                    </li>
-                </ul>
-            </section>
+        <section v-if="result.leaked.length" aria-label="What got through">
+            <h2 class="text-lg font-semibold uppercase tracking-wide">What got through in the last wave</h2>
+            <ul class="mt-2 flex flex-wrap gap-2 text-sm">
+                <li v-for="l in result.leaked" :key="l.name" class="flex items-center gap-1 rounded-sm border border-slate-700 px-2 py-1">
+                    <UnitIcon :id="l.unit" :size="16" /> {{ l.count }}× {{ l.name }}
+                </li>
+            </ul>
+        </section>
 
-            <section v-if="result.history.length" aria-label="Wave by wave">
-                <h2 class="text-lg font-semibold uppercase tracking-wide">Wave by wave</h2>
-                <ol class="mt-2 grid gap-1 text-sm" data-testid="siege-history">
-                    <li v-for="h in result.history" :key="h.wave" class="flex items-center gap-2">
-                        <span class="w-16 shrink-0 text-slate-300">Wave {{ h.wave }}</span>
-                        <span class="flex h-3 min-w-0 flex-1 rounded-sm bg-slate-800" role="presentation">
-                            <span
-                                v-if="h.lives_lost"
-                                class="h-3 rounded-sm bg-rose-500"
-                                :style="{ width: `${(h.lives_lost / worst) * 100}%` }"
-                            ></span>
-                        </span>
-                        <span class="w-40 shrink-0 text-right text-slate-300"
-                            >{{ h.lives_lost ? `−${h.lives_lost} ${h.lives_lost === 1 ? 'life' : 'lives'}` : 'held' }}
-                            <span v-if="h.mutator" class="text-fuchsia-200">· {{ h.mutator }}</span></span
-                        >
-                    </li>
-                </ol>
-            </section>
+        <section v-if="result.advice.length" aria-label="What to try next">
+            <h2 class="text-lg font-semibold uppercase tracking-wide">What to try next</h2>
+            <ul class="mt-2 list-disc space-y-1 pl-5 text-slate-200" data-testid="siege-advice">
+                <li v-for="a in result.advice" :key="a">{{ a }}</li>
+            </ul>
+        </section>
 
-            <section v-if="result.leaked.length" aria-label="What got through">
-                <h2 class="text-lg font-semibold uppercase tracking-wide">What got through in the last wave</h2>
-                <ul class="mt-2 flex flex-wrap gap-2 text-sm">
-                    <li v-for="l in result.leaked" :key="l.name" class="flex items-center gap-1 rounded-sm border border-slate-700 px-2 py-1">
-                        <UnitIcon :id="l.unit" :size="16" /> {{ l.count }}× {{ l.name }}
-                    </li>
-                </ul>
-            </section>
-
-            <section v-if="result.advice.length" aria-label="What to try next">
-                <h2 class="text-lg font-semibold uppercase tracking-wide">What to try next</h2>
-                <ul class="mt-2 list-disc space-y-1 pl-5 text-slate-200" data-testid="siege-advice">
-                    <li v-for="a in result.advice" :key="a">{{ a }}</li>
-                </ul>
-            </section>
-
-            <p v-if="result.boons.length" class="text-sm text-slate-300">Boons taken: {{ result.boons.join(', ') }}.</p>
-        </div>
-    </SiteLayout>
+        <p v-if="result.boons.length" class="text-sm text-slate-300">Boons taken: {{ result.boons.join(', ') }}.</p>
+    </div>
 </template>
