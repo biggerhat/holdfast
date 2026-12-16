@@ -1477,6 +1477,101 @@ def standard_bearer():
     return r, {'scale': 3.0, 'target': 1.25}
 
 
+TIMBER, TIMBER_D, IRON = '#6b4f38/cloth', '#3f2e22/cloth', '#4b4f57/metal'
+
+
+def siege_tower():
+    # a wheeled timber tower plated in iron, with a hinged ramp at the front that drops across a wall
+    r = flier(0.3)
+    j = r.j
+    t = j['torso']
+    mirror(lambda s: part('cyl', t, (s * 0.5, -0.3, -0.04), (0.34, 0.34, 0.1), rot=(0, 90, 0), m=TIMBER_D, verts=12))   # wheels
+    mirror(lambda s: part('cyl', t, (s * 0.5, 0.3, -0.04), (0.34, 0.34, 0.1), rot=(0, 90, 0), m=TIMBER_D, verts=12))
+    mirror(lambda s: part('cyl', t, (s * 0.56, -0.3, -0.04), (0.1, 0.1, 0.04), rot=(0, 90, 0), m=IRON, verts=8))
+    part('box', t, (0, 0, 0.18), (0.9, 0.9, 0.2), m=TIMBER_D)                                                    # the base
+    part('frustum', t, (0, 0.04, 0.95), (0.7, 0.7, 1.4), m=TIMBER, verts=4)                                      # the tower
+    for z in (0.5, 0.9, 1.3):
+        part('box', t, (0, 0.04, z), (0.86, 0.86, 0.05), m=IRON)                                                 # iron bands
+    mirror(lambda s: part('box', t, (s * 0.31, 0.04, 0.95), (0.04, 0.7, 1.3), rot=(0, 0, 0), m=TIMBER_D))
+    part('box', t, (0, 0.04, 1.68), (0.84, 0.84, 0.1), m=TIMBER_D)                                              # the fighting platform
+    for x in (-0.38, 0.0, 0.38):
+        part('box', t, (x, -0.38, 1.82), (0.18, 0.06, 0.2), m=IRON)                                              # crenels
+    part('box', t, (0, -0.37, 1.2), (0.34, 0.03, 0.4), m=TIMBER_D)                                                # the ramp's door
+    part('box', t, (0, -0.375, 1.2), (0.3, 0.02, 0.03), m='accent')
+    rod(t, (0.3, 0.3, 1.74), (0.3, 0.3, 2.3), 0.02, m=TIMBER_D, verts=5)                                          # a pennant
+    part('box', t, (0.3, 0.2, 2.18), (0.02, 0.2, 0.2), m='accent', bevel=0)
+    ramp = r.add_joint('ramp', 'torso', (0, -0.4, 1.0))
+    part('box', ramp, (0, -0.02, 0.2), (0.4, 0.04, 0.4), m=TIMBER)
+    part('box', ramp, (0, -0.045, 0.2), (0.4, 0.02, 0.04), m='accent', bevel=0)
+    r.fx['dock'] = [part('ring', j['root'], (0, -0.9, 0.03), (0.9, 0.9, 0.9), m='accent', minor=0.05, verts=24)]
+    static_moves(r)
+    r.overrides['move'] = lambda rig, t: rig.pose({'torso': (0.015 * math.sin(TAU * t * 2), 0.01 * math.sin(TAU * t), 0)},
+                                                  hips=(0, 0, 0.012 * math.sin(TAU * t * 4)))
+    r.attack = lambda rig, t: keyed(rig, t, [
+        (0.0, {}), (0.3, {'rots': {'ramp': 0.1}}), (0.55, {'rots': {'ramp': -1.5}, 'fx': {'dock': 0.5}}),
+        (0.75, {'rots': {'ramp': -1.5}, 'fx': {'dock': 1.1}}), (1.0, {}),
+    ])
+    return r, {'scale': 3.6, 'target': 1.5}
+
+
+def tunneler():
+    # a boring machine: a banded body of dull plate with a big conical drill at the front that spins up to attack
+    r = flier(0.34)
+    j = r.j
+    t = j['torso']
+    mirror(lambda s: part('box', t, (s * 0.36, 0.05, -0.12), (0.2, 1.0, 0.3), m=WDARK))                        # treads
+    part('cyl', t, (0, 0.1, 0.22), (0.62, 0.62, 0.9), rot=(90, 0, 0), m=IRON, verts=14)                       # the body
+    for y in (-0.15, 0.1, 0.35):
+        part('cyl', t, (0, y, 0.22), (0.66, 0.66, 0.05), rot=(90, 0, 0), m='accent', verts=14, bevel=0)
+    part('box', t, (0, 0.52, 0.34), (0.36, 0.22, 0.34), m=WPLATE)                                              # the cab
+    part('box', t, (0, 0.405, 0.38), (0.22, 0.02, 0.08), m='accent')
+    part('cyl', t, (0, 0.62, 0.62), (0.08, 0.08, 0.3), m=WDARK, verts=6)                                       # exhaust
+    d = r.add_joint('drill', 'torso', (0, -0.42, 0.22))
+    part('cone', d, (0, -0.32, 0), (0.58, 0.58, 0.72), rot=(90, 0, 0), m='#8a8f98/metal', verts=12, base=True)
+    for k in range(3):
+        part('box', d, (0, -0.2 - k * 0.14, 0), (0.62 - k * 0.14, 0.03, 0.03), m=WDARK, bevel=0)
+    r.tick.append(spin('drill', 3, axis=1))
+    r.fx['dust'] = [part('ring', j['root'], (0, -0.85, 0.03), (0.8, 0.8, 0.8), m='accent', minor=0.05, verts=24)]
+    static_moves(r)
+    r.overrides['move'] = lambda rig, t: rig.pose({'torso': (0.02 * math.sin(TAU * t * 3), 0, 0)}, hips=(0, 0, 0.02 * math.sin(TAU * t * 6)))
+    r.attack = lambda rig, t: keyed(rig, t, [
+        (0.0, {}), (0.3, {'hips': (0, 0.1, 0)}), (0.5, {'hips': (0, -0.3, 0), 'fx': {'dust': 0.6}}),
+        (0.7, {'hips': (0, -0.3, 0), 'fx': {'dust': 1.1}}), (1.0, {}),
+    ])
+    return r, {'scale': 3.0, 'target': 1.25}
+
+
+def catapult():
+    # a timber throwing machine on four wheels: a long arm with a sling cup, wound back and released
+    r = flier(0.28)
+    j = r.j
+    t = j['torso']
+    for x in (-0.46, 0.46):
+        for y in (-0.38, 0.38):
+            part('cyl', t, (x, y, -0.02), (0.3, 0.3, 0.08), rot=(0, 90, 0), m=TIMBER_D, verts=12)
+    part('box', t, (0, 0, 0.14), (0.8, 1.1, 0.14), m=TIMBER)                                                    # the frame
+    mirror(lambda s: part('box', t, (s * 0.3, 0.05, 0.5), (0.1, 0.1, 0.66), rot=(0, 0, 0), m=TIMBER_D))          # uprights
+    part('cyl', t, (0, 0.05, 0.78), (0.1, 0.1, 0.8), rot=(0, 90, 0), m=IRON, verts=8)                           # the axle
+    part('box', t, (0, 0.38, 0.28), (0.3, 0.1, 0.16), m=TIMBER_D)                                               # the winch
+    part('cyl', t, (0, 0.46, 0.34), (0.12, 0.12, 0.34), rot=(0, 90, 0), m=IRON, verts=8)
+    part('box', t, (0, -0.4, 0.26), (0.6, 0.06, 0.2), m=TIMBER_D)                                               # the stop beam
+    part('box', t, (0, 0.0, 0.2), (0.5, 0.02, 0.04), m='accent', bevel=0)
+    a = r.add_joint('arm', 'torso', (0, 0.05, 0.78))
+    part('box', a, (0, 0.34, 0.0), (0.1, 0.9, 0.1), rot=(0, 0, 0), m=TIMBER)                                    # the arm, pointing back at rest
+    part('box', a, (0, 0.8, 0.0), (0.2, 0.14, 0.2), m=IRON)                                                       # its weight
+    part('cyl', a, (0, -0.2, 0.0), (0.3, 0.3, 0.12), rot=(0, 0, 0), m=IRON, verts=10)                           # the cup
+    part('ball', a, (0, -0.2, 0.1), (0.2, 0.2, 0.2), m='accent', outline=0.005)                                  # a glowing shot in it
+    r.fx['flash'] = [part('ball', j['root'], (0, -1.1, 1.1), (0.34, 0.34, 0.34), m='accent', outline=0)]
+    static_moves(r)
+    r.overrides['move'] = lambda rig, t: rig.pose({'torso': (0.015 * math.sin(TAU * t * 2), 0, 0)}, hips=(0, 0, 0.012 * math.sin(TAU * t * 4)))
+    r.set_rest(arm=(0.9, 0, 0))
+    r.attack = lambda rig, t: keyed(rig, t, [
+        (0.0, {}), (0.3, {'rots': {'arm': 0.15}}), (0.45, {'rots': {'arm': -1.4}, 'fx': {'flash': 1.0}}),
+        (0.6, {'rots': {'arm': -1.6}, 'fx': {'flash': 0.5}}), (1.0, {}),
+    ])
+    return r, {'scale': 3.2, 'target': 1.2}
+
+
 UNITS = {
     'scout-rifle': scout_rifle, 'ram-frame': ram_frame, 'husk': husk, 'gnat-swarm': gnat_swarm,
     'bulwark-turret': bulwark_turret, 'sapper': sapper, 'siege-crawler': siege_crawler, 'citadel-cannon': citadel_cannon, 'barricade': barricade,
@@ -1490,4 +1585,5 @@ UNITS = {
     'glider': glider, 'ace': ace, 'skiff-pilot': skiff_pilot, 'storm-lancer': storm_lancer, 'gunship': gunship, 'drone-carrier': drone_carrier,
     'drone': drone_unit,
     'field-medic': field_medic, 'standard-bearer': standard_bearer,
+    'siege-tower': siege_tower, 'tunneler': tunneler, 'catapult': catapult,
 }

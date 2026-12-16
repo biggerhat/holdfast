@@ -3,7 +3,7 @@
     blender -b --factory-startup -P tools/sprites/props.py -- --out resources/art [--only tower,wall] [--samples 64]
 
 Writes, under OUT:
-  structures/<tower|depot|frost|mortar|arc|post>.webp and <kind>-glow.webp   built by a player; the glow mask takes the owner's colour
+  structures/<tower|depot|frost|mortar|arc|post|oil|moat>.webp and <kind>-glow.webp   built by a player; the glow mask takes the owner's colour
   drone.webp and drone-glow.webp                        the Swarmkeeper's drones; the glow takes the owner's colour
   wall.webp                                             a wall on a tile edge (map walls and Barricades), seen from
                                                         straight above so the board can turn it to any edge
@@ -122,6 +122,30 @@ def post(r):
     part('ball', r, (0.3, 0.28, 1.62), (0.06, 0.06, 0.06), m='accent', outline=0)
 
 
+def oil(r):
+    """Boils what hammers at a wall beside it: an iron cauldron on a fire pit, the oil lit in the owner's colour."""
+    part('cyl', r, (0, 0, 0.06), (0.9, 0.9, 0.12), m=MET2, verts=8)
+    for k in range(6):
+        a = math.radians(k * 60)
+        part('box', r, (0.32 * math.cos(a), 0.32 * math.sin(a), 0.2), (0.16, 0.16, 0.18), rot=(0, 0, k * 60), m='#5a5448/metal')   # a ring of stones
+    part('ball', r, (0, 0, 0.22), (0.3, 0.3, 0.16), m='#f59e0b/glow', outline=0)                                                   # embers
+    part('ball', r, (0, 0, 0.62), (0.62, 0.62, 0.52), m='#262b33/metal', smooth=True)                                              # the cauldron
+    part('cyl', r, (0, 0, 0.86), (0.56, 0.56, 0.05), m=MET, verts=16)
+    part('cyl', r, (0, 0, 0.885), (0.44, 0.44, 0.03), m='accent', verts=16, bevel=0)                                                # the oil
+    mirror(lambda s: rod(r, (s * 0.3, 0, 0.84), (s * 0.34, 0, 1.12), 0.02, m=MET, verts=5))                                          # the lifting bar
+    rod(r, (-0.34, 0, 1.12), (0.34, 0, 1.12), 0.025, m=MET, verts=5)
+    part('cone', r, (0.12, 0.1, 0.9), (0.12, 0.12, 0.3), m='#f59e0b/glow', verts=5, base=True, outline=0)                          # a lick of fire
+
+
+def moat(r):
+    """A ditch on the tile: a stone-lipped trench full of dark water."""
+    part('cyl', r, (0, 0, 0.03), (1.5, 1.5, 0.06), m='#3b3f46/metal', verts=6)
+    part('cyl', r, (0, 0, 0.065), (1.18, 1.18, 0.02), m='#0e2a3a/metal', verts=6, bevel=0)
+    part('cyl', r, (0, 0, 0.08), (1.1, 1.1, 0.02), m='accent', verts=6, bevel=0)
+    for k in range(3):
+        part('cyl', r, (0.18 * (k - 1), 0.1 * (1 - k % 2), 0.1), (0.5 - 0.1 * k, 0.5 - 0.1 * k, 0.012), m='#8fd3f4/glow', verts=12, bevel=0)
+
+
 def mine(r):
     part('cyl', r, (0, 0, 0.04), (0.5, 0.5, 0.08), m=MET2, verts=16)
     part('cyl', r, (0, 0, 0.1), (0.34, 0.34, 0.06), m=PLATE, verts=16)
@@ -153,10 +177,10 @@ def drone(r):
 # kind -> (builder, camera ortho scale, target height, size in px, glow mask?)
 PIECES = {'tower': (tower, 1.9, 0.75, 192, True), 'depot': (depot, 1.6, 0.35, 192, True),
           'frost': (frost, 1.9, 0.75, 192, True), 'mortar': (mortar, 1.7, 0.5, 192, True), 'arc': (arc, 1.9, 0.75, 192, True),
-          'post': (post, 1.9, 0.8, 192, True),
+          'post': (post, 1.9, 0.8, 192, True), 'oil': (oil, 1.7, 0.5, 192, True), 'moat': (moat, 2.1, 0.05, 192, True),
           'drone': (drone, 1.2, 0.55, 128, True), 'mine': (mine, 0.8, 0.1, 128, False), 'snare': (snare, 0.85, 0.1, 128, False)}
 PATHS = {'tower': 'structures/tower', 'depot': 'structures/depot', 'frost': 'structures/frost', 'mortar': 'structures/mortar', 'arc': 'structures/arc',
-         'post': 'structures/post', 'drone': 'drone', 'mine': 'traps/mine', 'snare': 'traps/snare'}
+         'post': 'structures/post', 'oil': 'structures/oil', 'moat': 'structures/moat', 'drone': 'drone', 'mine': 'traps/mine', 'snare': 'traps/snare'}
 
 
 def save_webp(px, path, s):
