@@ -70,4 +70,4 @@ Units also have a rendered profile picture, `resources/art/units/<unit id>/portr
 
 ## Card illustrations (flat)
 
-`python3 tools/card-art/make.py` draws them: each card is a function in that file that returns a few flat SVG shapes (three tones of one palette, the card frame's colour as a pool behind the subject), on a shared panel. `node tools/card-art/preview.mjs OUT.png` makes a contact sheet to look at (it needs Playwright's Chromium: set `CHROME`). A card without a file keeps its icon. To add one, write its function and add it to `CARDS`.
+`python3 tools/card-art/make.py` draws them: `tools/card-art/kit.py` holds the shapes and small figures, `cards/<group>.py` one function per card (`@card('id')`, returning a few flat SVG shapes). The pool of light behind the subject is the card frame's colour; the details use the tone of the character, coach or sponsor that plays it (`TONES` in `make.py`). `node tools/card-art/preview.mjs OUT.png` makes a contact sheet to look at (it needs Playwright's Chromium: set `CHROME`). A card without a file keeps its icon. To add one, write its function in the group's file and register it with `@card('id')`.
