@@ -24,6 +24,15 @@ traps (`traps/`) and the wall. Pieces that belong to a player also get a `-glow`
 the board. Materials ending in `/glow` are fixed-colour lights (terrain signatures, the wall's rail, trap lights);
 `'accent'` is the part that takes the owner's colour.
 
+## Card illustrations (on the cards)
+
+    blender -b --factory-startup -P tools/sprites/cards.py -- --out resources/art/cards [--only ram,shockwave]
+
+Writes `resources/art/cards/<card id>.webp`, 640 x 400 (the card's 8:5 picture window). Each card is a small diorama
+(`CARDS` maps a card id to its builder and glow colour) on a dark floor with a ring of the card's frame colour: cyan for
+actions, magenta for reactions, green for items. A card with no file keeps its game-icons.net icon, so cards can be
+illustrated a few at a time. Twelve are done (a pilot); add a function and a `CARDS` entry for the next.
+
 ## Champion sprites (on the Holdfast board)
 
     blender -b --factory-startup -P tools/sprites/render.py -- --board --aim --out resources/art/champions [--only aeronaut]
