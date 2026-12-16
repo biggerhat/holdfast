@@ -75,7 +75,7 @@
                     "id": "file-rootwarden",
                     "title": "Abandoned claim town, survey",
                     "unlock": { "pick": { "role": "champion", "id": "rootwarden" } },
-                    "text": "Frontier Extraction wrote this town off as dead ground the year after the Lapse. A later survey found forest where the shale had been, and a single grafted resident who answered questions before they were asked. The survey team left early. Helix has since asked three times to buy the town."
+                    "text": "Frontier Extraction wrote this town off as dead ground the year after the Lapse. A later survey found forest where the shale had been, and a single grafted resident who answered questions before they were asked. At its edge the survey found a claim beacon that had been crossed by roots, not by feet, and had registered the crossing. The survey team left early. Helix has since asked three times to buy the town."
                 },
                 {
                     "id": "file-swarmkeeper",
@@ -129,7 +129,7 @@
                     "id": "dossier-machine-oracle",
                     "title": "A question it will not answer",
                     "unlock": { "pick": { "role": "coach", "id": "machine-oracle" } },
-                    "text": "Asked why the Gate went dark, the Machine Oracle returns the same answer every time: \"I have run it. You do not want me to say.\" It ran the Claims Office for years. It resigned the week after the Lapse."
+                    "text": "Asked why the Gate went dark, the Machine Oracle returns the same answer every time: \"I have run it. You do not want me to say.\" It ran the Claims Office for years. It resigned the week after the Lapse. The Anchors still send it their maintenance logs, and it will not say where it forwards them."
                 }
             ]
         },
