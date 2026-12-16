@@ -40,10 +40,27 @@ trait StartsSoloGames
                 // the day's seed, team and table, and no rating: the table is the same for everyone who plays the day
                 [$seed, $picks, $difficulty] = [Daily::seed($daily), Daily::picks($daily), Daily::DIFFICULTY];
             }
-            $run = RunEngine::start($seed ?? random_int(1, PHP_INT_MAX >> 16), app(UnitRegistry::class), $picks, app(GhostBook::class), lobby: true, rating: $daily === null ? GauntletResult::rating($user?->id) : null, difficulty: $difficulty);
+            $run = RunEngine::start(
+                $seed ?? random_int(1, PHP_INT_MAX >> 16),
+                app(UnitRegistry::class),
+                $picks,
+                app(GhostBook::class),
+                lobby: true,
+                rating: $daily === null ? GauntletResult::rating($user?->id) : null,
+                difficulty: $difficulty,
+            );
             $run->daily = $daily;
-            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => 1, 'game_type' => Game::TYPE_GAUNTLET, 'state' => $run->toArray(), 'version' => 1,
-                'turn_hours' => $turnHours, 'turn_deadline' => $turnHours > 0 ? now()->addHours($turnHours) : null, 'deadline_actor' => $turnHours > 0 ? $run->turnNumber() * 4 + $run->awaitedSeat() * 2 : null]);
+            $game = Game::create([
+                'uuid' => (string) Str::uuid(),
+                'status' => Game::ACTIVE,
+                'max_players' => 1,
+                'game_type' => Game::TYPE_GAUNTLET,
+                'state' => $run->toArray(),
+                'version' => 1,
+                'turn_hours' => $turnHours,
+                'turn_deadline' => $turnHours > 0 ? now()->addHours($turnHours) : null,
+                'deadline_actor' => $turnHours > 0 ? $run->turnNumber() * 4 + $run->awaitedSeat() * 2 : null,
+            ]);
 
             return [$game, $this->addSeat($game, 1, $name, $user)];
         });
@@ -58,7 +75,16 @@ trait StartsSoloGames
     {
         return DB::transaction(function () use ($name, $user, $champion) {
             $engine = new ExpeditionEngine(random_int(1, 2_000_000_000), $champion, app(UnitRegistry::class));
-            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => 1, 'game_type' => Game::TYPE_EXPEDITION, 'state' => $engine->toArray(), 'version' => 1, 'map' => 'classic', 'mode' => 'standard']);
+            $game = Game::create([
+                'uuid' => (string) Str::uuid(),
+                'status' => Game::ACTIVE,
+                'max_players' => 1,
+                'game_type' => Game::TYPE_EXPEDITION,
+                'state' => $engine->toArray(),
+                'version' => 1,
+                'map' => 'classic',
+                'mode' => 'standard',
+            ]);
             $seat = $this->addSeat($game, 1, $name, $user);
             $seat->update(['champion' => $champion]);
 
@@ -107,8 +133,23 @@ trait StartsSoloGames
             $siege->daily = $daily;
             $siege->weekly = $weekly;
             $siege->coop = $coop;
-            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::ACTIVE, 'max_players' => $coop ? 2 : 1, 'game_type' => Game::TYPE_SIEGE, 'state' => $siege->toArray(), 'version' => 1,
-                'map' => 'classic', 'mode' => $coop ? 'coop' : ($daily !== null ? 'daily' : ($weekly !== null ? 'weekly' : ($endless ? 'endless' : 'standard')))]);
+            $mode = match (true) {
+                $coop => 'coop',
+                $daily !== null => 'daily',
+                $weekly !== null => 'weekly',
+                $endless => 'endless',
+                default => 'standard',
+            };
+            $game = Game::create([
+                'uuid' => (string) Str::uuid(),
+                'status' => Game::ACTIVE,
+                'max_players' => $coop ? 2 : 1,
+                'game_type' => Game::TYPE_SIEGE,
+                'state' => $siege->toArray(),
+                'version' => 1,
+                'map' => 'classic',
+                'mode' => $mode,
+            ]);
             $seat = $this->addSeat($game, 1, $name, $user);
             $seat->update(['champion' => $champion]);
 
@@ -146,13 +187,33 @@ trait StartsSoloGames
     public function startSkirmish(string $name, ?User $user, array $team, string $opponent): array
     {
         return DB::transaction(function () use ($name, $user, $team, $opponent) {
-            $game = Game::create(['uuid' => (string) Str::uuid(), 'status' => Game::LOBBY, 'max_players' => 2, 'game_type' => Game::TYPE_SKIRMISH, 'state' => ['lobby' => [1 => $team]], 'version' => 1, 'map' => 'classic', 'mode' => 'standard']);
+            $game = Game::create([
+                'uuid' => (string) Str::uuid(),
+                'status' => Game::LOBBY,
+                'max_players' => 2,
+                'game_type' => Game::TYPE_SKIRMISH,
+                'state' => ['lobby' => [1 => $team]],
+                'version' => 1,
+                'map' => 'classic',
+                'mode' => 'standard',
+            ]);
             $seat = $this->addSeat($game, 1, $name, $user);
             if ($opponent !== 'friend') {
                 $others = array_values(array_diff(SkirmishRules::default()->championIds(), $team));
                 shuffle($others);
-                $botTeam = array_slice(count($others) >= 3 ? $others : SkirmishRules::default()->championIds(), 0, SkirmishRules::default()->teamSize());
-                Seat::create(['game_id' => $game->id, 'number' => 2, 'name' => 'Bot', 'token' => Str::random(48), 'is_bot' => true, 'bot_level' => $opponent, 'champion' => $botTeam[0], 'coach' => '', 'sponsor' => '']);
+                $rules = SkirmishRules::default();
+                $botTeam = array_slice(count($others) >= 3 ? $others : $rules->championIds(), 0, $rules->teamSize());
+                Seat::create([
+                    'game_id' => $game->id,
+                    'number' => 2,
+                    'name' => 'Bot',
+                    'token' => Str::random(48),
+                    'is_bot' => true,
+                    'bot_level' => $opponent,
+                    'champion' => $botTeam[0],
+                    'coach' => '',
+                    'sponsor' => '',
+                ]);
                 $this->beginSkirmish($game, [1 => $team, 2 => $botTeam]);
             }
 
