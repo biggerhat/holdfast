@@ -237,12 +237,12 @@ VESH_SKIN = '#7d8a98/cloth'
 
 
 def vesh_rig():
-    """A Vesh (docs/LORE.md) stands a head taller than a human, with longer limbs."""
+    """A Tessel (docs/LORE.md) stands a head taller than a human, with longer limbs."""
     return Rig(hip_height=0.96, shoulder_x=0.25, shoulder_z=0.58, hip_x=0.11, thigh=0.48, upper_arm=0.31, neck_z=0.72)
 
 
 def vesh(r, suit, legs=None, glove='#15141c/cloth', boot='#2a2e35/cloth', skin=VESH_SKIN, eyes='accent'):
-    """A Vesh body: gaunt, grey, four eyes and a crested skull; returns the head joint."""
+    """A Tessel body: gaunt, grey, four eyes and a crested skull; returns the head joint."""
     human_body(r, GAUNT, suit, glove, skin, fore_len=0.29, legs=legs)
     boots(r, 0.12, 0.24, 0.1, boot, cuff=boot)
     h = r.j['head']
@@ -674,7 +674,7 @@ def cutpurse():
 
 
 def backstabber():
-    # a Vesh working off a tide-house debt: low and coiled, the house's bone-white mask (four eye slits for four eyes),
+    # a Tessel working off a tide-house debt: low and coiled, the house's bone-white mask (four eye slits for four eyes),
     # two long reverse-grip knives and a red scarf streaming behind
     r = vesh_rig()
     j = r.j
@@ -760,7 +760,7 @@ def smoke_dancer():
 
 
 def nightblade():
-    # a Vesh blade-master (docs/LORE.md), the tallest of the Shades: unmasked, four eyes burning under a crested hood,
+    # a Tessel blade-master (docs/LORE.md), the tallest of the Shades: unmasked, four eyes burning under a crested hood,
     # bone spurs on the hood, a long tattered cloak and a two-handed energy greatsword
     r = Rig(hip_height=1.04, shoulder_x=0.28, shoulder_z=0.62, hip_x=0.12, thigh=0.52, upper_arm=0.33, neck_z=0.76)
     j = r.j

@@ -79,7 +79,7 @@ def saboteur():
     return r, FRAME
 
 
-# ---------------------------------------------------------------- Gravimetrist: a Vesh tide-house engineer who feels the Anchors
+# ---------------------------------------------------------------- Gravimetrist: a Tessel tide-house engineer who feels the Anchors
 def gravimetrist():
     r = _rig(hip_height=0.95, shoulder_x=0.25, shoulder_z=0.58, thigh=0.48, upper_arm=0.32, neck_z=0.72)
     j = r.j

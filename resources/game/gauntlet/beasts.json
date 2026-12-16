@@ -1,7 +1,7 @@
 [
     {
         "id": "ironhide",
-        "name": "Ironhide",
+        "name": "Shalehide",
         "flavor": "A grazer from the shale shelf that ate the slag heaps until its hide set like the rock. GEN caught it with a crane and has never found a weapon that dents it twice.",
         "theme": "beast",
         "tier": 5,
@@ -49,7 +49,7 @@
     },
     {
         "id": "swarm-mother",
-        "name": "The Swarm Mother",
+        "name": "The Mothersong",
         "flavor": "A wild Choir queen that never answered to anyone. GEN keeps her in a cage under the arena and opens it for the ratings; her brood was born in there.",
         "theme": "beast",
         "tier": 5,
@@ -147,7 +147,7 @@
     {
         "id": "veilstalker",
         "name": "The Veilstalker",
-        "flavor": "It lives half a step out of the world, where the Vesh go when they fold. GEN only sees it on camera when it wants to be seen, which is when it is already eating.",
+        "flavor": "It lives half a step out of the world, where the Tessel go when they fold. GEN only sees it on camera when it wants to be seen, which is when it is already eating.",
         "theme": "beast",
         "tier": 5,
         "traits": ["shade", "skirmisher", "organic"],

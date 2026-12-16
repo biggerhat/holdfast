@@ -39,7 +39,7 @@
                 "Ram covers up to 3 hexes in a straight line, claiming as it goes: the Juggernaut's way of being where the fight is.",
                 "Hull Plating and Field Repair turn a turn of standing still into territory and Health."
             ],
-            "lore": "The frame is older than the colony that built it: Anchorwright work, refitted. Its pilot, last of the Gate's marshals, bolted herself into it the day the convoys stopped coming, and has not climbed out since. She still files every claim in the Concord's name. The servos still hum when the Gate is under threat.",
+            "lore": "The frame is older than the colony that built it: Anchorwright work, refitted. Its pilot, last of the Gate's marshals, bolted herself into it the day the convoys stopped coming, and has not climbed out since. She still files every claim in the Concord's name. The servos still hum when the Gate is under threat. The frame does not need her to move. Only she knows where it was heading.",
             "quote": "\"You can have the ground when the frame stops moving.\"",
             "veteran": {
                 "name": "Forced March",
@@ -88,7 +88,7 @@
                 "Bear Trap watches the lanes you can't cover: an enemy that steps on it stops moving for the turn.",
                 "10 Health means a Power Struggle you lose can be the whole game: keep Energy back for Reactions."
             ],
-            "lore": "A licensed tracker who spent a decade collecting on warrants across the frontier worlds, always from a kilometer out. The Silence stranded her on Moor with one warrant still open, so she works the Claims Office bounties while she hunts it. She has never needed to see your face to know where you'll be standing. She just waits for you to settle, and then she collects.",
+            "lore": "A licensed tracker who spent a decade collecting on warrants across the frontier worlds, always from a kilometer out. The Lapse stranded her on Moor with one warrant still open, so she works the Claims Office bounties while she hunts it. She has never needed to see your face to know where you'll be standing. She just waits for you to settle, and then she collects.",
             "quote": "\"Take your time. I have all of it.\"",
             "veteran": {
                 "name": "Dead Calm",
@@ -139,8 +139,8 @@
                 "Scorched Earth erases tiles around a hex within 3: break up a rival's territory in one card.",
                 "Low Range 1 means you must get close, so choose your targets."
             ],
-            "lore": "Nobody knows the Shade's real name, which is the point. They are a Vesh: tall, grey and four-eyed under the hood, out of a tide-house they left owing a debt no one will name. Licensed couriers lose cargo in the dark between claim stakes, and the Shade is usually the one who found the gap first.",
-            "quote": "\"Blink, and I was never here.\"",
+            "lore": "Nobody knows the Shade's real name, which is the point. They are a Tessel, out of a tide-house they left owing a debt no one will name, and they feel every weight on a board the way their people feel gravity. Licensed couriers lose cargo in the dark between claim stakes, and the Shade is usually the one who found the gap first.",
+            "quote": "\"Check your ledger. I'm in it somewhere.\"",
             "veteran": {
                 "name": "Fleet of Foot",
                 "text": "+1 Speed.",
@@ -190,7 +190,7 @@
                 "Event Horizon pulls everyone within 2 inward: a great opening move against a crowd.",
                 "Anchor and Phase Shift stop you being moved: the same tricks work on you."
             ],
-            "lore": "A deep-field engineer whose drive core cracked and never healed. The core was cut from an Anchor, and now gravity bends around him like a weight he can lift but not put down. The Vesh cross the street when they see him coming. He treats the whole board as one slope, and everyone on it as something that can roll.",
+            "lore": "A deep-field engineer whose drive core cracked and never healed. The core was cut from an Anchor, and now gravity bends around him like a weight he can lift but not put down. The Tessel cross the street when they see him coming. He treats the whole board as one slope, and everyone on it as something that can roll.",
             "quote": "\"Everything falls toward something. I choose what.\"",
             "veteran": {
                 "name": "Heavy Hand",
@@ -243,7 +243,7 @@
                 "Last Stand costs 3 Energy, so keep some in the bank on the opponent's turn when you are low on Health."
             ],
             "lore": "She was on the first claim party to die, and the first to come back: an Echo, played back by the Anchor that saw her fall. The Holdfast keeps no record of how many times it has happened since. She does not talk about the pattern, or about the clinics that sell the same trick, only about the debts.",
-            "quote": "\"I've already died for this ground. Try again.\"",
+            "quote": "\"Last time, you went left.\"",
             "veteran": {
                 "name": "Back From Worse",
                 "text": "Heals 3.",
@@ -288,7 +288,7 @@
                 "Overgrowth turns your ground into Forest: 3 to enter for most enemies, 1 for you. Grow a thicket across the lane they need.",
                 "Enemies that flip or neutralise a tile in the middle of your chain cut off everything beyond it: Graviton's Undertow is your nemesis."
             ],
-            "lore": "A grafter who seeded a dying claim town with Understory, the root mind under Moor's shale, and it learned faster than she did. Now the roots run under every tile she holds, and they answer to her, or she to them. She no longer needs to stand near what she touches.",
+            "lore": "A grafter who seeded a dying claim town with Understory, the root mind under Moor's shale, and it learned faster than she did. Now the roots run under every tile she holds, and they answer to her, or she to them. The Understory has begun filing claims of its own, and nobody can say whether she taught it to. She no longer needs to stand near what she touches.",
             "quote": "\"Everything I've rooted is already in reach.\"",
             "veteran": {
                 "name": "Deep Roots",
@@ -429,7 +429,7 @@
                 "Command Post raises your hand size, and later spends its charge for three cards.",
                 "Press the Attack both hurts every adjacent enemy and draws: play it when they are crowded."
             ],
-            "lore": "Orders carry further than bullets, and the Commander's carry farthest of all. She was a Concord officer when the Silence fell, and she still runs the Holdfast militia as if the Concord were coming back. Every turn she gives, someone moves, someone claims, and the line grows.",
+            "lore": "Orders carry further than bullets, and the Commander's carry farthest of all. She was a Concord officer when the Lapse fell, and she still runs the Holdfast militia as if the Concord were coming back. Every turn she gives, someone moves, someone claims, and the line grows.",
             "quote": "\"One more hex. Then one more.\""
         },
         {
@@ -477,7 +477,7 @@
                 "Anchor and Counterweight stop you being pulled, pushed or swapped by the gravity decks.",
                 "Pair with a Champion that plays big cards at close range: you buy the turn they need."
             ],
-            "lore": "A Vesh tide-house engineer who has spent forty years calibrating the Anchors and keeping things where they belong. They can feel every Anchor on Moor straining, and they do not like what they feel. In a pinch, the same instruments will keep people where they belong too.",
+            "lore": "A Tessel tide-house engineer who has spent forty years calibrating the Anchors and keeping things where they belong. They can feel every Anchor on Moor straining, and they do not like what they feel. In a pinch, the same instruments will keep people where they belong too.",
             "quote": "\"Balance is a matter of applying the right force.\""
         },
         {
@@ -554,7 +554,7 @@
                 "One forecast waits at a time, and it pays only for the next enemy turn. Probability Wave draws 3 if one is waiting.",
                 "Foresight and Divination let you see what you draw next, and put a poor card at the bottom."
             ],
-            "lore": "A defence-grid brain that survived its own colony by running every possible tomorrow. It once ran arbitration for the Claims Office, and it knows something about the Silence that it will not say. It no longer predicts to win. It predicts to be unsurprised.",
+            "lore": "A defence-grid brain that survived its own colony by running every possible tomorrow. It once ran arbitration for the Claims Office, and it knows something about the Lapse that it will not say: it knows where the Anchors' maintenance logs go. It no longer predicts to win. It predicts to be unsurprised.",
             "quote": "\"I have already seen what you are about to do. It doesn't end well for you.\""
         }
     ],
@@ -579,7 +579,7 @@
             "tips": [
                 "Helix equipment gains 1 charge at the start of each of your turns, with no Energy needed: the sooner you play it, the sooner it pays.",
                 "Growth Catalyst gives every piece of equipment 2 charge: play it with two or three grafts in play.",
-                "Your item slots are shared with drones and everything else: a Symbiote is cheap, a Neural Booster is a long-term investment.",
+                "Your item slots are shared with drones and everything else: a Grafted Bond is cheap, a Neural Booster is a long-term investment.",
                 "Cellular Surge, Stim Injectors and Adaptive Response turn small hits and small gains into Energy."
             ],
             "lore": "Helix sells the future one cell at a time, cultured from the Understory under Moor's shale. The first dose is always free, and the contract is written into the genome.",
@@ -664,12 +664,12 @@
                 "Sabotage and Burn Notice destroy gear outright when taking it is not an option.",
                 "Cover Story punishes whoever hits you. The Ledger always has something on them."
             ],
-            "lore": "No one outside the Vesh tide-houses knows who runs the Ledger, and the houses trade debts older than the colony's banks. Everyone knows what it costs to be on the wrong page.",
+            "lore": "No one outside the Tessel tide-houses knows who runs the Ledger, and the houses trade debts older than the colony's banks. Everyone knows what it costs to be on the wrong page.",
             "quote": "\"You'll never miss it. You'll never see it again, either.\""
         },
         {
             "id": "prometheus-initiative",
-            "name": "Prometheus Initiative",
+            "name": "Latchkey Initiative",
             "archetype": "Research Foundation",
             "cards": {
                 "excavation": 3,
@@ -690,7 +690,7 @@
                 "Alien Reactor and Unstable Core gain charge each turn and pay off in one burst. Unstable Core's burst hurts anyone next to you.",
                 "Containment Field and your wards keep you alive until the relics land."
             ],
-            "lore": "Prometheus was founded to study what the Anchorwrights left behind. It has since stopped asking whether it should, and it means to wake the Gate Anchor and open the Gate again, whatever that does to Moor.",
+            "lore": "Latchkey was founded to study what the Anchorwrights left behind. It has since stopped asking whether it should, and it means to wake the Gate Anchor and open the Gate again, whatever that does to Moor.",
             "quote": "\"It was already here. We only needed to turn it on.\""
         },
         {
@@ -714,7 +714,7 @@
                 "Ratings Boost pays for every card played this turn: save it for a big turn.",
                 "Dramatic Comeback keeps you alive on the last Health, and pays for the drama."
             ],
-            "lore": "GEN has never started a war. It has simply broadcast every one of them from the Holdfast's last working uplink, and it runs the Gauntlet's Proving Grounds to make sure the ratings stay up.",
+            "lore": "GEN has never started a war. It has simply broadcast every one of them from the Holdfast's last working uplink, which may be the one thing on Moor still receiving from beyond the Gate, and it runs the Gauntlet's Proving Grounds to make sure the ratings stay up.",
             "quote": "\"If it isn't on camera, did it even happen?\""
         }
     ]

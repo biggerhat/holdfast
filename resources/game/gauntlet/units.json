@@ -981,7 +981,7 @@
     {
         "id": "smoke-dancer",
         "name": "Smoke Dancer",
-        "flavor": "She trained in the Holdfast's dance halls before the Silence. The smoke was her idea, and so was the exit.",
+        "flavor": "She trained in the Holdfast's dance halls before the Lapse. The smoke was her idea, and so was the exit.",
         "theme": "shade",
         "tier": 3,
         "traits": ["shade", "support"],
@@ -1050,7 +1050,7 @@
     {
         "id": "nightblade",
         "name": "Nightblade",
-        "flavor": "A Vesh blade-master, taller than anyone in the room, who left their tide-house the same night the Shade did.",
+        "flavor": "A Tessel blade-master, taller than anyone in the room, who left their tide-house the same night the Shade did.",
         "theme": "shade",
         "tier": 4,
         "traits": ["shade", "skirmisher"],
@@ -1650,7 +1650,7 @@
     },
     {
         "id": "swarm-queen",
-        "name": "Swarm Queen",
+        "name": "Choir Matron",
         "flavor": "A Choir queen who chose to follow the Swarmkeeper. Her brood follows her, and the sky follows her brood.",
         "theme": "swarmkeeper",
         "tier": 4,
@@ -1980,7 +1980,7 @@
     {
         "id": "gunship",
         "name": "Gunship",
-        "flavor": "A cargo lifter from the convoy days, bought at a Silence auction and armed by the Aeronaut's crew.",
+        "flavor": "A cargo lifter from the convoy days, bought at a Lapse auction and armed by the Aeronaut's crew.",
         "theme": "aeronaut",
         "tier": 3,
         "traits": ["flight", "ranged", "machine"],

@@ -43,16 +43,24 @@ export default async function ({ a, b, base, OUT }) {
     expect((await a.textContent('[data-testid="table-waiting"]')).includes('Bo'), 'Ada is told they are waiting for Bo');
     await b.waitForFunction(() => document.querySelector('[data-testid="table-bar"]')?.textContent.includes('ready'));
     expect((await b.locator('[data-testid="fight"]').count()) === 0, 'no fight while Bo has not readied');
-    // taking it back reopens the shop
+    // taking it back reopens the shop. The page ignores a click while its last action is still in flight (aria-busy), and
+    // "waiting" shows a moment before that ends, so wait for it or the click is dropped.
+    await a.waitForSelector('[aria-busy="false"]');
     await a.click('[data-testid="unready"]');
     await a.waitForFunction(() => !document.querySelector('[data-testid="table-waiting"]'));
+    await a.waitForSelector('[aria-busy="false"]');
     await a.click('[data-testid="ready"]');
     await a.waitForSelector('[data-testid="table-waiting"]');
     ok('ready can be taken back, and the others see who is waiting');
 
     await b.click('[data-testid="ready"]');
-    await Promise.all([a.waitForSelector('[data-testid="fight"]'), b.waitForSelector('[data-testid="fight"]')]);
-    expect((await a.locator('[data-testid="fight-result"]').count()) === 0, 'no verdict while the fight plays');
+    // each page is checked the moment its own fight opens: Ada's can open (and, on a slow runner, end) before Bo's does
+    await Promise.all(
+        [a, b].map(async (p) => {
+            await p.waitForSelector('[data-testid="fight"]');
+            expect((await p.locator('[data-testid="fight-result"]').count()) === 0, 'no verdict while the fight plays');
+        }),
+    );
     await a.screenshot({ path: `${OUT}/gauntlet-table-fight.png` });
     for (const p of [a, b]) {
         await p.click('[data-testid="skip-fight"]');

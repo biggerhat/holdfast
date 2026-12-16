@@ -337,7 +337,7 @@ def human_head(h, skin, hair, eyes='dark'):
 
 
 def vesh_head(h, skin, eyes='accent'):
-    """A Vesh head (docs/LORE.md): a long skull swept back into a crest, no nose but two slits, four eyes (a large
+    """A Tessel head (docs/LORE.md): a long skull swept back into a crest, no nose but two slits, four eyes (a large
     upper pair and a small lower pair) and a narrow mouth."""
     part('ball', h, (0, 0.0, 0.16), (0.19, 0.24, 0.3), m=skin, smooth=True, outline=0.012)                 # long skull
     part('ball', h, (0, 0.09, 0.27), (0.12, 0.2, 0.16), rot=(-30, 0, 0), m=skin, smooth=True, outline=0.01)   # swept crest
@@ -348,9 +348,9 @@ def vesh_head(h, skin, eyes='accent'):
         part('box', h, (s * 0.012, -0.112, 0.098), (0.006, 0.01, 0.02), m='#3a4048/cloth', bevel=0, outline=0)       # nose slits
 
 
-# ---------------------------------------------------------------- Shade: a Vesh infiltrator, hooded and masked, with arm blades
+# ---------------------------------------------------------------- Shade: a Tessel infiltrator, hooded and masked, with arm blades
 def shade():
-    # a Vesh (docs/LORE.md): taller and longer-limbed than a human, grey skin, four eyes under the hood
+    # a Tessel (docs/LORE.md): taller and longer-limbed than a human, grey skin, four eyes under the hood
     r = Rig(hip_height=0.94, shoulder_x=0.24, shoulder_z=0.56, hip_x=0.11, thigh=0.47, upper_arm=0.31, neck_z=0.7)
     j = r.j
     SUIT, WRAP, ARMOR, MASK = '#22202f/cloth', '#302d40/cloth', '#48445f/metal', '#64607e/metal'

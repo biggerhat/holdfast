@@ -60,7 +60,7 @@ export default async function ({ a, base, OUT }) {
     await a.waitForSelector('[data-stash="0"]');
     if (!(await a.locator('[data-testid="shop-dialog"]').count())) await a.keyboard.press('b');
     await a.waitForSelector('[data-testid="shop-spoils"] [data-spoil]');
-    expect(/ironhide/i.test(await a.locator('[data-testid="shop-spoils"]').innerText()), 'the shop names what dropped the spoils');
+    expect(/shalehide/i.test(await a.locator('[data-testid="shop-spoils"]').innerText()), 'the shop names what dropped the spoils');
     ok('the shop shows the items a fight dropped');
     await a.click('[data-testid="shop-done"]');
     await a.waitForFunction(() => !document.querySelector('[data-testid="shop-dialog"]'));

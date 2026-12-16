@@ -75,7 +75,7 @@ def quad_moves(r, names, stride=0.35, bob=0.03, heavy=False):
     r.overrides.update({'idle': idle, 'move': move, 'hit': hurt})
 
 
-# ---------------------------------------------------------------- Ironhide: a shale-plated grazer
+# ---------------------------------------------------------------- Shalehide: a shale-plated grazer
 def ironhide():
     HIDE, PLATE, DARK, HORN = '#4a4642/cloth', '#6f6a62/metal', '#24221f/cloth', '#cfc6b0/cloth'
     r = body_rig(0.72)
@@ -110,7 +110,7 @@ def ironhide():
     return r, frame(r)
 
 
-# ---------------------------------------------------------------- The Swarm Mother: a wild Choir queen
+# ---------------------------------------------------------------- The Mothersong: a wild Choir queen
 def swarm_mother():
     CHITIN, SHELL, WING, LEG = '#2b3a2a/metal', '#46603f/metal', '#9fb4a8/cloth', '#1d261c/metal'
     r = body_rig(0.95)
