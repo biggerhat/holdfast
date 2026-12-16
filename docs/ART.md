@@ -17,7 +17,7 @@ The game draws everything procedurally (SVG) by default. Put an image in `resour
 | Trap (as its owner sees it) | `resources/art/traps/<mine\|snare>.png` | Square, about 128 x 128, transparent; drawn inside the trap's ring |
 | Wall (map walls and Barricades) | `resources/art/wall.png` | 4 : 1 (for example 256 x 64), seen from straight above with its length along the width; the wall itself about 78% of the width. The board turns it to lie along each walled edge |
 | Card icon (the default picture on every card) | `resources/art/card-icons/<card id>.svg` | White shape on a black square, 512 x 512 (the game-icons.net format). It is drawn in the card's colour, so it must be white on black |
-| Card illustration | `resources/art/cards/<card id>.png` | 8 : 5 (for example 640 x 400). The frame, cost, name and text stay in code |
+| Card illustration | `resources/art/cards/<card id>.png` (or `.webp`) | 8 : 5 (for example 640 x 400). The frame, cost, name and text stay in code |
 
 Accepted formats: `png`, `webp`, `jpg`, `avif`, `svg`. Use WebP or PNG; keep each file under about 150 KB (the whole set is bundled and served from the site).
 
