@@ -17,7 +17,7 @@ The game draws everything procedurally (SVG) by default. Put an image in `resour
 | Trap (as its owner sees it) | `resources/art/traps/<mine\|snare>.png` | Square, about 128 x 128, transparent; drawn inside the trap's ring |
 | Wall (map walls and Barricades) | `resources/art/wall.png` | 4 : 1 (for example 256 x 64), seen from straight above with its length along the width; the wall itself about 78% of the width. The board turns it to lie along each walled edge |
 | Card icon (the default picture on every card) | `resources/art/card-icons/<card id>.svg` | White shape on a black square, 512 x 512 (the game-icons.net format). It is drawn in the card's colour, so it must be white on black |
-| Card illustration | `resources/art/cards/<card id>.png` (or `.webp`) | 8 : 5 (for example 640 x 400). The frame, cost, name and text stay in code |
+| Card illustration | `resources/art/cards/<card id>.svg` (or `.png`/`.webp`) | 8 : 5 (for example 640 x 400). The frame, cost, name and text stay in code |
 
 Accepted formats: `png`, `webp`, `jpg`, `avif`, `svg`. Use WebP or PNG; keep each file under about 150 KB (the whole set is bundled and served from the site).
 
@@ -67,3 +67,7 @@ Units also have a rendered profile picture, `resources/art/units/<unit id>/portr
 
 - Coach portraits are Blender busts like the Champions': `tools/sprites/coaches.py` builds them (lore in `docs/LORE.md`, section 7) and `~/tools/blender -b --factory-startup -P tools/sprites/profile.py -- --coaches --out resources/art/coaches` renders them.
 - Sponsor logos are SVGs drawn by hand, `resources/art/sponsors/<id>/emblem.svg`: a square, full-bleed badge on the company's own colour, bold enough to read at 32px once `ChampionEmblem` crops it to a circle.
+
+## Card illustrations (flat)
+
+`python3 tools/card-art/make.py` draws them: each card is a function in that file that returns a few flat SVG shapes (three tones of one palette, the card frame's colour as a pool behind the subject), on a shared panel. `node tools/card-art/preview.mjs OUT.png` makes a contact sheet to look at (it needs Playwright's Chromium: set `CHROME`). A card without a file keeps its icon. To add one, write its function and add it to `CARDS`.
