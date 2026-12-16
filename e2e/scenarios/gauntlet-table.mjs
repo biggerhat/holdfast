@@ -57,8 +57,13 @@ export default async function ({ a, b, base, OUT }) {
     // each page is checked the moment its own fight opens: Ada's can open (and, on a slow runner, end) before Bo's does
     await Promise.all(
         [a, b].map(async (p) => {
-            await p.waitForSelector('[data-testid="fight"]');
-            expect((await p.locator('[data-testid="fight-result"]').count()) === 0, 'no verdict while the fight plays');
+            // look for the verdict in the same browser-side step that first sees the fight, so a fast replay cannot end between two calls
+            await p.waitForFunction(() => {
+                if (!document.querySelector('[data-testid="fight"]')) return false;
+                window.__verdictAtOpen = !!document.querySelector('[data-testid="fight-result"]');
+                return true;
+            });
+            expect((await p.evaluate(() => window.__verdictAtOpen)) === false, 'no verdict while the fight plays');
         }),
     );
     await a.screenshot({ path: `${OUT}/gauntlet-table-fight.png` });
