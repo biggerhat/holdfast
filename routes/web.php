@@ -1,6 +1,6 @@
 <?php
 
-use App\Game\Cards\CardRegistry;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Expedition\ExpeditionController;
 use App\Http\Controllers\Games\GameActionController;
 use App\Http\Controllers\Games\GameController;
@@ -8,18 +8,13 @@ use App\Http\Controllers\Games\PuzzleController;
 use App\Http\Controllers\Gauntlet\RunController as GauntletRunController;
 use App\Http\Controllers\Gauntlet\TableController as GauntletTableController;
 use App\Http\Controllers\GauntletController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\ReferenceController;
 use App\Http\Controllers\Siege\SiegeController;
 use App\Http\Controllers\Skirmish\SkirmishController;
 use App\Http\Controllers\StatsController;
-use App\Models\Game;
-use App\Models\GauntletResult;
-use App\Models\Seat;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::get('/', [ReferenceController::class, 'home'])->name('home');
 Route::get('/holdfast', [ReferenceController::class, 'holdfast'])->name('holdfast.index');
@@ -31,16 +26,7 @@ Route::get('/characters/{champion}', [ReferenceController::class, 'character'])-
 Route::get('/play', [ReferenceController::class, 'play'])->name('play');
 Route::get('/cards', [ReferenceController::class, 'cards'])->name('cards');
 Route::get('/players/{user}', [PlayerController::class, 'show'])->whereNumber('user')->name('players.show');
-Route::get('/health', function () {
-    $tick = Cache::get('holdfast.async_tick_at');
-    $slow = Game::query()->where('status', Game::ACTIVE)->where('turn_hours', '>', 0)->count();
-    $overdue = Game::query()->where('status', Game::ACTIVE)->where('turn_hours', '>', 0)->where('turn_deadline', '<', now()->subMinutes(15))->count();
-    $age = $tick === null ? null : now()->timestamp - $tick;
-    // the scheduler matters only while slow games exist: it is what plays on for anyone who ran out of time
-    $ok = $slow === 0 || ($age !== null && $age < 900 && $overdue === 0);
-
-    return response()->json(['ok' => $ok, 'slow_games' => $slow, 'overdue' => $overdue, 'scheduler_seconds_ago' => $age], $ok ? 200 : 503);
-})->name('health');
+Route::get('/health', HealthController::class)->name('health');
 Route::get('/stats', StatsController::class)->name('stats');
 Route::get('/gauntlet', [GauntletController::class, 'index'])->name('gauntlet.index');
 Route::get('/gauntlet/rules', [GauntletController::class, 'rules'])->name('gauntlet.rules');
@@ -121,50 +107,7 @@ Route::prefix('/games/{game:uuid}')->name('games.')->group(function () {
     Route::post('/quit', [GameActionController::class, 'quit'])->name('quit')->middleware('throttle:30,1,games-quit');
 });
 
-Route::get('dashboard', function (Request $request) {
-    // puzzles have their own page (with what you have solved): they would bury the real matches here
-    $matches = Seat::query()->where('user_id', $request->user()->id)->whereHas('game', fn ($q) => $q->where('game_type', Game::TYPE_HOLDFAST)->whereNull('puzzle'))->with('game')->latest('id')->limit(30)->get()
-        ->map(fn (Seat $s) => [
-            'uuid' => $s->game->uuid,
-            'status' => $s->game->status,
-            'practice' => (bool) $s->game->practice,
-            'result' => $s->game->status === Game::FINISHED ? ($s->game->seatWon($s->number) ? 'won' : 'lost') : null,
-            'your_move' => $s->game->status === Game::ACTIVE && $s->game->deadline_actor !== null && intdiv($s->game->deadline_actor, 2) === $s->number,
-            'slow' => $s->game->turn_hours > 0,
-            'champion' => $s->champion,
-            'map' => $s->game->map,
-            'when' => $s->game->updated_at?->diffForHumans(),
-        ])->all();
-
-    // how this player has done with each Champion, from finished matches against people
-    $record = [];
-    Seat::query()->where('user_id', $request->user()->id)->whereHas('game', fn ($q) => $q->where('game_type', Game::TYPE_HOLDFAST))->with('game')->get()
-        ->filter(fn (Seat $s) => $s->game->status === Game::FINISHED && ! $s->game->practice)
-        ->each(function (Seat $s) use (&$record) {
-            $record[$s->champion] ??= ['champion' => $s->champion, 'games' => 0, 'wins' => 0];
-            $record[$s->champion]['games']++;
-            $record[$s->champion]['wins'] += $s->game->seatWon($s->number) ? 1 : 0;
-        });
-    usort($record, fn ($a, $b) => $b['games'] <=> $a['games']);
-    $u = $request->user();
-
-    // the other games: Skirmish, Expedition and Siege, newest first
-    $routes = [Game::TYPE_SKIRMISH => 'skirmish.show', Game::TYPE_EXPEDITION => 'expedition.show', Game::TYPE_SIEGE => 'siege.show', Game::TYPE_TABLE => 'gauntlet.tables.show'];
-    $others = Seat::query()->where('user_id', $request->user()->id)->whereHas('game', fn ($q) => $q->whereIn('game_type', array_keys($routes)))->with('game')->latest('id')->limit(12)->get()
-        ->map(fn (Seat $s) => [
-            'type' => $s->game->game_type,
-            'href' => route($routes[$s->game->game_type], $s->game),
-            'status' => $s->game->status,
-            'result' => $s->game->status === Game::FINISHED ? ($s->game->winner_seat === $s->number ? 'won' : ($s->game->winner_seat === null && $s->game->game_type === Game::TYPE_SKIRMISH ? 'draw' : 'lost')) : null,
-            'score' => $s->game->game_type === Game::TYPE_SIEGE ? $s->game->score : null,
-            // a Gauntlet table: where you finished of the eight
-            'place' => $s->game->game_type === Game::TYPE_TABLE && $s->game->status === Game::FINISHED ? collect($s->game->state['entrants'] ?? [])->firstWhere('seat', $s->number)['placement'] ?? null : null,
-            'champion' => $s->game->game_type === Game::TYPE_SKIRMISH ? null : $s->champion,
-            'when' => $s->game->updated_at?->diffForHumans(),
-        ])->all();
-
-    return Inertia::render('Dashboard', ['others' => $others, 'matches' => $matches, 'record' => array_values($record), 'names' => collect(CardRegistry::default()->componentSummaries('champions'))->pluck('name', 'id'), 'rating' => ['value' => $u->rating, 'games' => $u->rated_games, 'wins' => $u->rated_wins], 'gauntlet' => GauntletResult::summary($u->id, 5, true)]);
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
 
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';

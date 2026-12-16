@@ -504,8 +504,3 @@ parameters:
 			count: 1
 			path: app/Services/Game/GameView.php
 
-		-
-			message: '#^Parameter \#1 \$array \(list\<array\{champion\: string, games\: int\<1, max\>, wins\: int\<0, max\>\}\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: routes/web.php
