@@ -39,6 +39,10 @@
             {
                 "tag": "Screen",
                 "text": "Siege on a phone: the build menu is a sheet above a bottom bar that always has Send it, lives and gold stay under the header, the board zooms (buttons or pinch) and pans without picking tiles by accident, and barricade edges are big enough to tap, with the board zoomed in on the tile when you place one."
+            },
+            {
+                "tag": "Screen",
+                "text": "The card an opponent just played now appears over the board instead of covering the score strip and the instruction banner."
             }
         ]
     },
