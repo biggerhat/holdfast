@@ -5,6 +5,10 @@
         "summary": "Walls and towers are no longer a stop sign: the enemy prices them and breaks through where it is cheapest. And the board and build menus now work by touch.",
         "items": [
             {
+                "tag": "Screen",
+                "text": "A Siege Champion no longer jerks between its attack and its stance. When a shot killed its target the Champion used to drop out of the swing for a moment (about one shot in three); it now keeps aiming where the target stood, and the shot line still reaches it."
+            },
+            {
                 "tag": "Rules",
                 "text": "Walls, towers and every other building now have Health. The enemy counts a wall or tower in its way as a price (how long it would take to break down) and, once the waves learn to read it, the fire it would walk through. If walking round costs more than breaking through, it stops and attacks what stands in its way. Walling the core in, or funnelling everything down one lane, is no longer an automatic win."
             },
