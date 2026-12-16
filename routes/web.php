@@ -24,15 +24,15 @@ Route::get('/rules', [ReferenceController::class, 'rules'])->name('rules');
 Route::get('/characters', [ReferenceController::class, 'characters'])->name('characters');
 Route::get('/characters/{champion}', [ReferenceController::class, 'character'])->name('characters.show')->where('champion', '[a-z-]+');
 Route::get('/play', [ReferenceController::class, 'play'])->name('play');
-Route::get('/cards', [ReferenceController::class, 'cards'])->name('cards');
-Route::get('/players/{user}', [PlayerController::class, 'show'])->whereNumber('user')->name('players.show');
+Route::get('/cards', [ReferenceController::class, 'cards'])->name('cards')->middleware('throttle:60,1,pages');
+Route::get('/players/{user}', [PlayerController::class, 'show'])->whereNumber('user')->name('players.show')->middleware('throttle:60,1,pages');
 Route::get('/health', HealthController::class)->name('health');
-Route::get('/stats', StatsController::class)->name('stats');
+Route::get('/stats', StatsController::class)->name('stats')->middleware('throttle:60,1,pages');
 Route::get('/gauntlet', [GauntletController::class, 'index'])->name('gauntlet.index');
 Route::get('/gauntlet/rules', [GauntletController::class, 'rules'])->name('gauntlet.rules');
 Route::get('/gauntlet/units', [GauntletController::class, 'units'])->name('gauntlet.units');
-Route::get('/gauntlet/leaderboard', [GauntletController::class, 'leaderboard'])->name('gauntlet.leaderboard');
-Route::get('/gauntlet/replay', [GauntletController::class, 'replay'])->name('gauntlet.replay');
+Route::get('/gauntlet/leaderboard', [GauntletController::class, 'leaderboard'])->name('gauntlet.leaderboard')->middleware('throttle:60,1,pages');
+Route::get('/gauntlet/replay', [GauntletController::class, 'replay'])->name('gauntlet.replay')->middleware('throttle:30,1,replay');
 Route::post('/gauntlet/runs', [GauntletRunController::class, 'start'])->name('gauntlet.runs.start')->middleware('throttle:20,1,gauntlet-start');
 Route::post('/gauntlet/daily', [GauntletRunController::class, 'daily'])->name('gauntlet.daily')->middleware('throttle:20,1,gauntlet-start');
 // finished runs as data, for balance questions after the fact (read only; nothing about who played)
@@ -55,7 +55,7 @@ Route::prefix('/gauntlet/tables/{game:uuid}')->name('gauntlet.tables.')->group(f
 });
 Route::get('/updates', [ReferenceController::class, 'updates'])->name('updates');
 Route::get('/lore', [ReferenceController::class, 'lore'])->name('lore');
-Route::get('/archive', [ReferenceController::class, 'archive'])->name('archive');
+Route::get('/archive', [ReferenceController::class, 'archive'])->name('archive')->middleware('throttle:60,1,pages');
 Route::get('/credits', [ReferenceController::class, 'credits'])->name('credits');
 Route::get('/cards/{card}/print', [ReferenceController::class, 'printCard'])->name('cards.print');
 

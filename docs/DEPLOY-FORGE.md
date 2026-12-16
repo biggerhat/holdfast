@@ -108,7 +108,7 @@ Games created with a Daily or Relaxed pace give each decision 24 or 72 hours. Tw
 
 ### Monitoring
 
-`GET /health` returns JSON and a 503 when it matters: while slow games exist, it fails if the scheduler has not run `holdfast:async-tick` in 15 minutes or a game is more than 15 minutes past its deadline. Point an uptime monitor (Forge's, or any free one) at it alongside Laravel's own `/up`. Set `LOG_CHANNEL` and a mail address for errors, or add an error tracker such as Sentry, so a failure in the autopilot is not silent.
+`GET /health` returns JSON and a 503 when it matters: while slow games exist, it fails if the scheduler has not run `holdfast:async-tick` in 15 minutes or a game is more than 15 minutes past its deadline. Point an uptime monitor (Forge's, or any free one) at it alongside Laravel's own `/up`. Set `LOG_STACK=daily` and `LOG_LEVEL=warning` (the default `single` file at `debug` grows without limit and buries real errors), `LOG_CHANNEL` and a mail address for errors, or add an error tracker such as Sentry, so a failure in the autopilot is not silent.
 
 ## After upgrading Laravel or Inertia
 
