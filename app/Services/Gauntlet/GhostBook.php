@@ -59,7 +59,10 @@ final class GhostBook implements OpponentSource
     {
         return [
             'label' => $this->label($pick),
-            'units' => array_map(fn (array $u) => ['unit' => $u['unit'], 'hex' => self::mirror($u['hex']), 'star' => $u['star']] + (($u['items'] ?? []) === [] ? [] : ['items' => $u['items']]), $pick->units),
+            'units' => array_map(
+                fn (array $u) => ['unit' => $u['unit'], 'hex' => self::mirror($u['hex']), 'star' => $u['star']] + (($u['items'] ?? []) === [] ? [] : ['items' => $u['items']]),
+                $pick->units,
+            ),
             'walls' => array_map(self::mirrorEdge(...), $pick->walls),
             'ghost' => $pick->id,
         ];

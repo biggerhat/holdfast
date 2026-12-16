@@ -53,7 +53,13 @@ class GauntletController extends Controller
         // each Commander's units, cheapest first, so the start page can show what a theme brings
         $units = collect(UnitRegistry::default()->units())->sortBy('tier')->groupBy('theme', preserveKeys: true)->map(fn ($list) => $list->keys()->values()->all())->all();
 
-        return Inertia::render('Gauntlet/Index', ['last' => Game::playableRun($request->cookie('gauntlet_run')), 'picks' => $views->picks($picks), 'themeUnits' => $units, 'units' => Inertia::once(fn () => $views->catalogue()), 'daily' => $this->daily($request)]);
+        return Inertia::render('Gauntlet/Index', [
+            'last' => Game::playableRun($request->cookie('gauntlet_run')),
+            'picks' => $views->picks($picks),
+            'themeUnits' => $units,
+            'units' => Inertia::once(fn () => $views->catalogue()),
+            'daily' => $this->daily($request),
+        ]);
     }
 
     /** @return array<string, mixed> the day's run as the start page shows it, and how the signed-in player fared in it */
@@ -98,7 +104,10 @@ class GauntletController extends Controller
 
         return Inertia::render('Gauntlet/Replay', [
             // the beasts too, so a boss's headliner can be tried on the bench
-            'units' => array_values(array_map(fn (array $u) => ['id' => $u['id'], 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits']], [...$registry->units(), ...$registry->beasts()])),
+            'units' => array_values(array_map(
+                fn (array $u) => ['id' => $u['id'], 'name' => $u['name'], 'tier' => $u['tier'], 'theme' => $u['theme'], 'traits' => $u['traits']],
+                [...$registry->units(), ...$registry->beasts()],
+            )),
             'a' => $a,
             'b' => $b,
             'wallSpec' => $walls,

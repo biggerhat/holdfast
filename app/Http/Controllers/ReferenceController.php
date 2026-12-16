@@ -28,7 +28,11 @@ class ReferenceController extends Controller
             'champions' => $this->cast(),
             'lore' => [
                 'intro' => $lore['intro'],
-                'sections' => collect($lore['sections'])->map(fn (array $s) => ['id' => $s['id'], 'title' => $s['title'], 'lead' => $s['paragraphs'][0] ?? (isset($s['entries'][0]) ? "{$s['entries'][0]['name']}: {$s['entries'][0]['text']}" : null)])->values(),
+                'sections' => collect($lore['sections'])->map(fn (array $s) => [
+                    'id' => $s['id'],
+                    'title' => $s['title'],
+                    'lead' => $s['paragraphs'][0] ?? (isset($s['entries'][0]) ? "{$s['entries'][0]['name']}: {$s['entries'][0]['text']}" : null),
+                ])->values(),
             ],
             'news' => array_map(fn (array $e) => array_intersect_key($e, array_flip(['date', 'title', 'summary'])), array_slice($this->updateEntries(), 0, 3)),
             'lastRun' => Game::playableRun($request->cookie('gauntlet_run')),
@@ -105,7 +109,11 @@ class ReferenceController extends Controller
 
         return Inertia::render('Rules', ['rules' => [
             'startingHand' => $r->startingHand, 'maxHandSize' => $r->maxHandSize, 'startingEnergy' => $r->startingEnergy, 'lateSeatTiles' => $r->lateSeatTiles,
-            'energyPerTurn' => $r->energyPerTurn, 'energyCap' => $r->energyCap, 'victoryPercent' => $r->victoryTerritoryPercent, 'roundLimit' => $r->roundLimit, 'overloadFrom' => $r->overloadFromRound,
+            'energyPerTurn' => $r->energyPerTurn,
+            'energyCap' => $r->energyCap,
+            'victoryPercent' => $r->victoryTerritoryPercent,
+            'roundLimit' => $r->roundLimit,
+            'overloadFrom' => $r->overloadFromRound,
             'respawnPercent' => (int) round($r->respawnHealthFraction * 100), 'reactorEnergy' => $r->reactorEnergy, 'wellEnergy' => $r->wellEnergy,
             'commsRadius' => $r->commsRadius, 'mineDamage' => $r->mineDamage, 'equipmentSlots' => $r->equipmentSlots,
             'collisionDamage' => $r->collisionDamage, 'tilesLostPerDeath' => $r->tilesLostPerDeath,

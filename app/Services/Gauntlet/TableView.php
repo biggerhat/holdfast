@@ -66,7 +66,7 @@ final class TableView
             // once it is over: whether a friend has already opened the next one ('join') or you would be the first ('new')
             'rematch' => $t->over ? ($rematch ? 'join' : 'new') : null,
             'shopSeconds' => $t->shopSeconds,
-            'people' => array_values(array_map(fn (array $r) => ['id' => $r['id'], 'name' => $r['name'], 'doing' => $r['doing'], 'you' => $r['you']], array_filter($rows, fn (array $r) => $r['kind'] === 'human'))),
+            'people' => $this->people(array_values(array_filter($rows, fn (array $r) => $r['kind'] === 'human'))),
             // who the others are waiting for
             'waitingOn' => array_values(array_map(fn (array $r) => $r['name'], array_filter($rows, fn (array $r) => in_array($r['doing'], ['shopping', 'watching'], true) && ! $r['you']))),
         ];
@@ -119,5 +119,16 @@ final class TableView
                 'picks' => $viewer?->number === $s->number ? ['commander' => $s->champion, 'coach' => $s->coach, 'sponsor' => $s->sponsor] : null,
             ])->all(),
         ];
+    }
+
+    /**
+     * One line per person in the table's rows, as the lobby and the watch page list them.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function people(array $rows): array
+    {
+        return array_map(fn (array $r) => ['id' => $r['id'], 'name' => $r['name'], 'doing' => $r['doing'], 'you' => $r['you']], $rows);
     }
 }
