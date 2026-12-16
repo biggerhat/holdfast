@@ -9,6 +9,8 @@ import type { SkirmishChampion, SkirmishLog, SkirmishPiece, SkirmishState } from
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
+defineOptions({ layout: SiteLayout });
+
 const props = defineProps<{ skirmish: SkirmishState; joinable: boolean; champions: SkirmishChampion[] }>();
 const page = usePage();
 const errors = computed(() => (page.props.errors ?? {}) as Record<string, string>);
@@ -121,160 +123,156 @@ const status = computed(() => {
 
 <template>
     <Head :title="myTurn ? '● Your move · Skirmish' : 'Skirmish'" />
-    <SiteLayout>
-        <div v-if="joinable" class="mx-auto max-w-6xl px-4 py-10" data-testid="skirmish-join">
-            <h1 class="text-3xl font-bold uppercase tracking-wide">{{ name(1) }} wants a skirmish</h1>
-            <p class="mt-2 text-slate-300">Pick your three Champions and take the other side.</p>
-            <label class="mt-6 block max-w-sm text-sm text-slate-300"
-                >Your name
-                <input
-                    v-model="joinName"
-                    maxlength="40"
-                    class="mt-1 block w-full rounded-sm border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100"
-                    data-testid="skirmish-join-name"
-                />
-            </label>
-            <div class="mt-6"><TeamPicker v-model="team" :champions="champions" :size="3" /></div>
-            <p v-if="errors.team" class="mt-3 text-rose-300" role="alert">{{ errors.team }}</p>
-            <button
-                type="button"
-                class="mt-6 min-h-11 rounded-sm border border-violet-400 bg-violet-400/15 px-6 py-2 font-semibold uppercase tracking-wide text-violet-100 disabled:opacity-50"
-                :disabled="team.length !== 3"
-                data-testid="skirmish-join-go"
-                @click="join"
-            >
-                Join
+    <div v-if="joinable" class="mx-auto max-w-6xl px-4 py-10" data-testid="skirmish-join">
+        <h1 class="text-3xl font-bold uppercase tracking-wide">{{ name(1) }} wants a skirmish</h1>
+        <p class="mt-2 text-slate-300">Pick your three Champions and take the other side.</p>
+        <label class="mt-6 block max-w-sm text-sm text-slate-300"
+            >Your name
+            <input
+                v-model="joinName"
+                maxlength="40"
+                class="mt-1 block w-full rounded-sm border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100"
+                data-testid="skirmish-join-name"
+            />
+        </label>
+        <div class="mt-6"><TeamPicker v-model="team" :champions="champions" :size="3" /></div>
+        <p v-if="errors.team" class="mt-3 text-rose-300" role="alert">{{ errors.team }}</p>
+        <button
+            type="button"
+            class="mt-6 min-h-11 rounded-sm border border-violet-400 bg-violet-400/15 px-6 py-2 font-semibold uppercase tracking-wide text-violet-100 disabled:opacity-50"
+            :disabled="team.length !== 3"
+            data-testid="skirmish-join-go"
+            @click="join"
+        >
+            Join
+        </button>
+    </div>
+
+    <div v-else-if="skirmish.status === 'lobby'" class="mx-auto max-w-2xl px-4 py-16 text-center" data-testid="skirmish-lobby">
+        <h1 class="text-3xl font-bold uppercase tracking-wide">Waiting for your friend</h1>
+        <p class="mt-3 text-slate-300">Send them this link. The skirmish begins as soon as they pick their three.</p>
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <code class="max-w-full truncate rounded-sm bg-slate-900 px-3 py-2 text-sm text-violet-200" data-testid="skirmish-invite">{{
+                skirmish.invite
+            }}</code>
+            <button type="button" class="min-h-10 rounded-sm border border-slate-600 px-3 text-slate-200" @click="copyInvite">
+                {{ copied ? 'Copied' : 'Copy' }}
             </button>
         </div>
+    </div>
 
-        <div v-else-if="skirmish.status === 'lobby'" class="mx-auto max-w-2xl px-4 py-16 text-center" data-testid="skirmish-lobby">
-            <h1 class="text-3xl font-bold uppercase tracking-wide">Waiting for your friend</h1>
-            <p class="mt-3 text-slate-300">Send them this link. The skirmish begins as soon as they pick their three.</p>
-            <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
-                <code class="max-w-full truncate rounded-sm bg-slate-900 px-3 py-2 text-sm text-violet-200" data-testid="skirmish-invite">{{
-                    skirmish.invite
-                }}</code>
-                <button type="button" class="min-h-10 rounded-sm border border-slate-600 px-3 text-slate-200" @click="copyInvite">
-                    {{ copied ? 'Copied' : 'Copy' }}
-                </button>
-            </div>
-        </div>
-
-        <div v-else-if="m" class="mx-auto grid max-w-6xl gap-4 px-3 py-4 lg:grid-cols-[1fr_20rem]">
-            <h1 class="sr-only">Skirmish: {{ name(1) }} against {{ name(2) }}</h1>
-            <section class="min-w-0">
-                <div class="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                    <span
-                        >Round <b class="text-lg text-violet-200" data-testid="skirmish-round">{{ m.round }}</b> / {{ skirmish.round_limit }}</span
-                    >
-                    <span
-                        v-if="m.round >= skirmish.overload_from"
-                        class="rounded bg-rose-900 px-2 py-0.5 text-xs uppercase tracking-wide text-rose-100"
-                        >Overload: more than {{ skirmish.overload_radius }} from the core hurts</span
-                    >
-                    <span class="font-semibold" :class="myTurn ? 'text-violet-200' : 'text-slate-300'" data-testid="skirmish-status" role="status">{{
-                        status
-                    }}</span>
-                    <QuitButton
-                        v-if="!m.finished && skirmish.you !== null && skirmish.status === 'active'"
-                        :uuid="skirmish.uuid"
-                        what="The other side wins the skirmish."
-                        class="ml-auto"
-                    />
-                </div>
-                <div class="rounded-sm border border-slate-800 bg-slate-950 p-1">
-                    <SkirmishBoard
-                        :board="skirmish.board"
-                        :pieces="pieces"
-                        :selected="selected"
-                        :reach="reach"
-                        :targets="targets"
-                        :last-move="lastMove"
-                        :log="m?.log ?? []"
-                        @tile="onTile"
-                    />
-                </div>
-                <div v-if="myTurn" class="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                    <button
-                        v-if="chosen && opts && chosen.ability"
-                        type="button"
-                        class="min-h-10 rounded-sm border px-3 disabled:opacity-50"
-                        :class="aiming ? 'border-amber-400 bg-amber-400/15 text-amber-100' : 'border-slate-600 text-slate-100'"
-                        :disabled="busy || opts.ability === null"
-                        :title="chosen.ability.text"
-                        data-testid="skirmish-ability"
-                        @click="useAbility"
-                    >
-                        {{ chosen.ability.name
-                        }}{{ chosen.cd > 0 ? ` (rests ${chosen.cd})` : chosen.ability.target === 'self' ? '' : aiming ? ': pick a target' : '' }}
-                    </button>
-                    <button
-                        type="button"
-                        class="min-h-10 rounded-sm border border-slate-600 px-3 text-slate-100"
-                        :disabled="busy"
-                        data-testid="skirmish-end"
-                        @click="endTurn"
-                    >
-                        End turn (E)
-                    </button>
-                    <span class="text-slate-400">Cyan tiles: walk there. Red rings: {{ aiming ? 'aim the ability' : 'attack' }}.</span>
-                </div>
-                <p v-if="errors.action" class="mt-2 text-rose-300" role="alert" data-testid="skirmish-error">{{ errors.action }}</p>
-            </section>
-
-            <aside class="flex min-w-0 flex-col gap-3 text-sm">
-                <section v-if="result" class="rounded-sm border border-violet-600 bg-violet-950/40 p-3" data-testid="skirmish-result">
-                    <h2 class="text-lg font-bold">{{ result }}</h2>
-                    <Link :href="route('skirmish.index')" class="text-violet-300 underline underline-offset-4">Another skirmish</Link>
-                </section>
-                <section
-                    v-for="seat in [1, 2]"
-                    :key="seat"
-                    class="rounded-sm border bg-slate-900/60 p-3"
-                    :class="m.active === seat && !m.finished ? 'border-sky-500' : 'border-slate-800'"
+    <div v-else-if="m" class="mx-auto grid max-w-6xl gap-4 px-3 py-4 lg:grid-cols-[1fr_20rem]">
+        <h1 class="sr-only">Skirmish: {{ name(1) }} against {{ name(2) }}</h1>
+        <section class="min-w-0">
+            <div class="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                <span
+                    >Round <b class="text-lg text-violet-200" data-testid="skirmish-round">{{ m.round }}</b> / {{ skirmish.round_limit }}</span
                 >
-                    <h2 class="flex items-center gap-2 font-semibold">
-                        <span class="inline-block size-3 rounded-full" :style="{ background: seatColour(seat) }" aria-hidden="true" />
-                        {{ name(seat) }}<span v-if="seat === skirmish.you && name(seat) !== 'You'" class="text-slate-400">(you)</span>
-                    </h2>
-                    <ul class="mt-2 space-y-2">
-                        <li
-                            v-for="p in pieces.filter((x) => x.seat === seat)"
-                            :key="p.i"
-                            :class="p.hex === null ? 'opacity-50' : ''"
-                            :data-testid="`skirmish-piece-${p.i}`"
-                        >
-                            <div class="flex justify-between gap-2">
-                                <span class="font-medium" :class="selected === p.i ? 'text-yellow-200' : ''">{{ p.name }}</span>
-                                <span>{{ p.hex === null ? 'fallen' : `${p.hp} / ${p.max}` }}</span>
-                            </div>
-                            <p class="text-xs text-slate-400">
-                                {{ p.ability.name }}: {{ p.cd > 0 ? `rests ${p.cd} more turn${p.cd === 1 ? '' : 's'}` : 'ready' }}
-                                <template v-if="p.used_last && p.hex !== null"> · acted last turn</template>
-                                <template v-if="p.rooted"> · held by roots</template>
-                            </p>
-                        </li>
-                    </ul>
-                </section>
-                <section class="rounded-sm border border-slate-800 bg-slate-900/60 p-3">
-                    <h2 class="font-semibold">What happened</h2>
-                    <ol class="mt-1 max-h-60 space-y-0.5 overflow-y-auto text-slate-300" data-testid="skirmish-log">
-                        <li v-for="(l, i) in log" :key="i">
-                            <span class="text-slate-400">R{{ l.round }}</span> {{ line(l) }}
-                        </li>
-                    </ol>
-                </section>
-                <details class="rounded-sm border border-slate-800 p-3 text-slate-300">
-                    <summary class="cursor-pointer text-slate-200">Rules</summary>
-                    <p class="mt-1">
-                        On your turn use one Champion, not the one you used last turn (unless it is your last). It may walk up to its Speed (Forest
-                        costs 2, walls and Mountains stop it), then attack an enemy in range and in sight, or use its ability, which then rests. A
-                        Champion that ends its turn on the Reactor Core heals {{ skirmish.core_heal }}. From round {{ skirmish.overload_from }},
-                        Champions more than {{ skirmish.overload_radius }} tiles from the core take 1 damage at the start of their side's turn. After
-                        round {{ skirmish.round_limit }}, more Champions standing wins, then more Health.
-                    </p>
-                </details>
-            </aside>
-        </div>
-    </SiteLayout>
+                <span v-if="m.round >= skirmish.overload_from" class="rounded bg-rose-900 px-2 py-0.5 text-xs uppercase tracking-wide text-rose-100"
+                    >Overload: more than {{ skirmish.overload_radius }} from the core hurts</span
+                >
+                <span class="font-semibold" :class="myTurn ? 'text-violet-200' : 'text-slate-300'" data-testid="skirmish-status" role="status">{{
+                    status
+                }}</span>
+                <QuitButton
+                    v-if="!m.finished && skirmish.you !== null && skirmish.status === 'active'"
+                    :uuid="skirmish.uuid"
+                    what="The other side wins the skirmish."
+                    class="ml-auto"
+                />
+            </div>
+            <div class="rounded-sm border border-slate-800 bg-slate-950 p-1">
+                <SkirmishBoard
+                    :board="skirmish.board"
+                    :pieces="pieces"
+                    :selected="selected"
+                    :reach="reach"
+                    :targets="targets"
+                    :last-move="lastMove"
+                    :log="m?.log ?? []"
+                    @tile="onTile"
+                />
+            </div>
+            <div v-if="myTurn" class="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                <button
+                    v-if="chosen && opts && chosen.ability"
+                    type="button"
+                    class="min-h-10 rounded-sm border px-3 disabled:opacity-50"
+                    :class="aiming ? 'border-amber-400 bg-amber-400/15 text-amber-100' : 'border-slate-600 text-slate-100'"
+                    :disabled="busy || opts.ability === null"
+                    :title="chosen.ability.text"
+                    data-testid="skirmish-ability"
+                    @click="useAbility"
+                >
+                    {{ chosen.ability.name
+                    }}{{ chosen.cd > 0 ? ` (rests ${chosen.cd})` : chosen.ability.target === 'self' ? '' : aiming ? ': pick a target' : '' }}
+                </button>
+                <button
+                    type="button"
+                    class="min-h-10 rounded-sm border border-slate-600 px-3 text-slate-100"
+                    :disabled="busy"
+                    data-testid="skirmish-end"
+                    @click="endTurn"
+                >
+                    End turn (E)
+                </button>
+                <span class="text-slate-400">Cyan tiles: walk there. Red rings: {{ aiming ? 'aim the ability' : 'attack' }}.</span>
+            </div>
+            <p v-if="errors.action" class="mt-2 text-rose-300" role="alert" data-testid="skirmish-error">{{ errors.action }}</p>
+        </section>
+
+        <aside class="flex min-w-0 flex-col gap-3 text-sm">
+            <section v-if="result" class="rounded-sm border border-violet-600 bg-violet-950/40 p-3" data-testid="skirmish-result">
+                <h2 class="text-lg font-bold">{{ result }}</h2>
+                <Link :href="route('skirmish.index')" class="text-violet-300 underline underline-offset-4">Another skirmish</Link>
+            </section>
+            <section
+                v-for="seat in [1, 2]"
+                :key="seat"
+                class="rounded-sm border bg-slate-900/60 p-3"
+                :class="m.active === seat && !m.finished ? 'border-sky-500' : 'border-slate-800'"
+            >
+                <h2 class="flex items-center gap-2 font-semibold">
+                    <span class="inline-block size-3 rounded-full" :style="{ background: seatColour(seat) }" aria-hidden="true" />
+                    {{ name(seat) }}<span v-if="seat === skirmish.you && name(seat) !== 'You'" class="text-slate-400">(you)</span>
+                </h2>
+                <ul class="mt-2 space-y-2">
+                    <li
+                        v-for="p in pieces.filter((x) => x.seat === seat)"
+                        :key="p.i"
+                        :class="p.hex === null ? 'opacity-50' : ''"
+                        :data-testid="`skirmish-piece-${p.i}`"
+                    >
+                        <div class="flex justify-between gap-2">
+                            <span class="font-medium" :class="selected === p.i ? 'text-yellow-200' : ''">{{ p.name }}</span>
+                            <span>{{ p.hex === null ? 'fallen' : `${p.hp} / ${p.max}` }}</span>
+                        </div>
+                        <p class="text-xs text-slate-400">
+                            {{ p.ability.name }}: {{ p.cd > 0 ? `rests ${p.cd} more turn${p.cd === 1 ? '' : 's'}` : 'ready' }}
+                            <template v-if="p.used_last && p.hex !== null"> · acted last turn</template>
+                            <template v-if="p.rooted"> · held by roots</template>
+                        </p>
+                    </li>
+                </ul>
+            </section>
+            <section class="rounded-sm border border-slate-800 bg-slate-900/60 p-3">
+                <h2 class="font-semibold">What happened</h2>
+                <ol class="mt-1 max-h-60 space-y-0.5 overflow-y-auto text-slate-300" data-testid="skirmish-log">
+                    <li v-for="(l, i) in log" :key="i">
+                        <span class="text-slate-400">R{{ l.round }}</span> {{ line(l) }}
+                    </li>
+                </ol>
+            </section>
+            <details class="rounded-sm border border-slate-800 p-3 text-slate-300">
+                <summary class="cursor-pointer text-slate-200">Rules</summary>
+                <p class="mt-1">
+                    On your turn use one Champion, not the one you used last turn (unless it is your last). It may walk up to its Speed (Forest costs
+                    2, walls and Mountains stop it), then attack an enemy in range and in sight, or use its ability, which then rests. A Champion that
+                    ends its turn on the Reactor Core heals {{ skirmish.core_heal }}. From round {{ skirmish.overload_from }}, Champions more than
+                    {{ skirmish.overload_radius }} tiles from the core take 1 damage at the start of their side's turn. After round
+                    {{ skirmish.round_limit }}, more Champions standing wins, then more Health.
+                </p>
+            </details>
+        </aside>
+    </div>
 </template>
