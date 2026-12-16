@@ -120,4 +120,14 @@ class HexMap
             throw new InvalidArgumentException("Hex {$hex->key()} is not on the board.");
         }
     }
+
+    /**
+     * Every tile as the pages draw it.
+     *
+     * @return list<array{key: string, q: int, r: int, terrain: string}>
+     */
+    public function cellList(): array
+    {
+        return array_map(fn (Hex $hex) => ['key' => $hex->key(), 'q' => $hex->q, 'r' => $hex->r, 'terrain' => $this->terrainAt($hex)->value], $this->grid->cells());
+    }
 }

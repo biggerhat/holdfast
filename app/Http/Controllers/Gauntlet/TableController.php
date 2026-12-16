@@ -94,10 +94,10 @@ class TableController extends Controller
             'deadline' => $game->status === Game::ACTIVE && ! $t->over ? $this->deadlineOf($t) : null,
             'run' => $this->views->run($t, $seat->number),
             'table' => $this->views->table($t, $seat->number, isset($game->state['rematch'])),
-            'units' => $this->runs->catalogue(),
-            'traitInfo' => $this->runs->traitNames(),
-            'picks' => $this->runs->picks($picks),
-            'cells' => $this->cells(),
+            'units' => Inertia::once(fn () => $this->runs->catalogue()),
+            'traitInfo' => Inertia::once(fn () => $this->runs->traitNames()),
+            'picks' => Inertia::once(fn () => $this->runs->picks($picks)),
+            'cells' => Inertia::once(fn () => Arena::standard()->cellList()),
             'lastFight' => Inertia::optional(fn () => $this->lastFight($game, $seat)),
         ]);
     }
@@ -218,13 +218,5 @@ class TableController extends Controller
     private function lastFight(Game $game, Seat $seat): ?array
     {
         return $game->events()->where('type', 'fight')->where('data->seat', $seat->number)->orderByDesc('id')->first()?->data;
-    }
-
-    /** @return list<array{key: string, q: int, r: int, terrain: string}> */
-    private function cells(): array
-    {
-        $map = Arena::standard();
-
-        return array_map(fn ($hex) => ['key' => $hex->key(), 'q' => $hex->q, 'r' => $hex->r, 'terrain' => $map->terrainAt($hex)->value], $map->grid->cells());
     }
 }
