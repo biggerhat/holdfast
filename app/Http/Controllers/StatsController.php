@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Game\GameData;
 use App\Models\Game;
 use App\Models\Seat;
 use App\Models\User;
@@ -61,7 +62,7 @@ class StatsController extends Controller
     private function names(): array
     {
         $out = [];
-        $data = json_decode((string) file_get_contents(resource_path('game/components.json')), true);
+        $data = GameData::read('components');
         foreach (['champions', 'coaches', 'sponsors'] as $kind) {
             foreach ($data[$kind] as $c) {
                 $out[$c['id']] = $c['name'];

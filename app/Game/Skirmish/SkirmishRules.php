@@ -2,6 +2,8 @@
 
 namespace App\Game\Skirmish;
 
+use App\Game\GameData;
+
 /** Skirmish's numbers and board (`resources/game/skirmish.json`): read from here, never copied into a page. */
 final class SkirmishRules
 {
@@ -12,7 +14,7 @@ final class SkirmishRules
 
     public static function default(): self
     {
-        return self::$default ??= new self(json_decode((string) file_get_contents(resource_path('game/skirmish.json')), true, flags: JSON_THROW_ON_ERROR));
+        return self::$default ??= new self(GameData::read('skirmish'));
     }
 
     /** @return array{hp: int, speed: int, range: int, attack: int, ability: array<string, mixed>, passive: ?string} */

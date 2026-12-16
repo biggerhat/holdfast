@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Game\Cards\CardRegistry;
+use App\Game\GameData;
 use App\Game\Gauntlet\Run\Picks;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Rules\RuleSet;
@@ -48,7 +49,7 @@ class ReferenceController extends Controller
         abort_if($index === false, 404);
         $c = $all[$index];
         $commander = collect($picks->all('commanders'))->firstWhere('id', $champion);
-        $siege = json_decode((string) file_get_contents(resource_path('game/siege.json')), true, flags: JSON_THROW_ON_ERROR)['champions'][$champion] ?? null;
+        $siege = GameData::read('siege')['champions'][$champion] ?? null;
         $skirmish = SkirmishRules::default()->d['champions'][$champion] ?? null;
         $neighbour = fn (int $i) => ['id' => $all[($i + $all->count()) % $all->count()]['id'], 'name' => $all[($i + $all->count()) % $all->count()]['name']];
 
@@ -78,13 +79,13 @@ class ReferenceController extends Controller
     /** @return array{intro: string, sections: list<array<string, mixed>>} */
     private function loreData(): array
     {
-        return json_decode((string) file_get_contents(resource_path('game/lore.json')), true, flags: JSON_THROW_ON_ERROR);
+        return GameData::read('lore');
     }
 
     /** @return list<array<string, mixed>> newest first */
     private function updateEntries(): array
     {
-        $entries = json_decode((string) file_get_contents(resource_path('game/updates.json')), true);
+        $entries = GameData::read('updates');
         usort($entries, fn ($a, $b) => strcmp($b['date'], $a['date']));
 
         return $entries;
@@ -171,12 +172,12 @@ class ReferenceController extends Controller
     /** Who made the art and under what licence (the card icons from game-icons.net need a credit). */
     public function credits(): Response
     {
-        $data = json_decode((string) file_get_contents(resource_path('game/card_icon_credits.json')), true);
+        $data = GameData::read('card_icon_credits');
         $cards = $this->cardMap();
         $count = [];
-        $unitIcons = json_decode((string) file_get_contents(resource_path('game/unit_icon_credits.json')), true)['icons'];
-        $traitIcons = json_decode((string) file_get_contents(resource_path('game/trait_icon_credits.json')), true)['icons'];
-        $itemIcons = json_decode((string) file_get_contents(resource_path('game/item_icon_credits.json')), true)['icons'];
+        $unitIcons = GameData::read('unit_icon_credits')['icons'];
+        $traitIcons = GameData::read('trait_icon_credits')['icons'];
+        $itemIcons = GameData::read('item_icon_credits')['icons'];
         foreach ([...$data['icons'], ...$unitIcons, ...$traitIcons, ...$itemIcons] as $icon) {
             $count[$icon['author']] = ($count[$icon['author']] ?? 0) + 1;
         }
