@@ -47,6 +47,10 @@
             {
                 "tag": "Screen",
                 "text": "The match screen fits the window: the scoreboard is one line shorter and the hand's cards size to the window's height, so on a normal laptop screen the whole hand is in view and the board gets whatever is left (more on a tall screen)."
+            },
+            {
+                "tag": "Screen",
+                "text": "On a phone, the match's Copy link, Sound and Rules buttons are easier to tap, the Keys button is hidden (there is no keyboard), and a played card's pop-up is smaller."
             }
         ]
     },

@@ -696,7 +696,7 @@ const viewCard = ref<CardDef | null>(null);
                 <button
                     v-if="watchLink && you !== null"
                     type="button"
-                    class="hover:text-slate-100 hover:underline"
+                    class="inline-flex min-h-8 items-center hover:text-slate-100 hover:underline"
                     title="Anyone with this link can watch, without seeing any hands"
                     @click="copyWatch"
                 >
@@ -704,17 +704,29 @@ const viewCard = ref<CardDef | null>(null);
                 </button>
                 <button
                     type="button"
-                    class="hover:text-slate-100 hover:underline"
+                    class="inline-flex min-h-8 items-center hover:text-slate-100 hover:underline"
                     :aria-pressed="sound"
                     title="A short beep when it is your move and this tab is in the background"
                     @click="toggleSound"
                 >
                     Sound {{ sound ? 'on' : 'off' }}
                 </button>
-                <button type="button" class="hover:text-slate-100 hover:underline" data-testid="quick-rules-open" @click="rulesOpen = true">
+                <button
+                    type="button"
+                    class="inline-flex min-h-8 items-center hover:text-slate-100 hover:underline"
+                    data-testid="quick-rules-open"
+                    @click="rulesOpen = true"
+                >
                     Rules
                 </button>
-                <button type="button" class="hover:text-slate-100 hover:underline" aria-keyshortcuts="?" @click="helpOpen = true">Keys (?)</button>
+                <button
+                    type="button"
+                    class="hidden min-h-8 items-center hover:text-slate-100 hover:underline md:inline-flex"
+                    aria-keyshortcuts="?"
+                    @click="helpOpen = true"
+                >
+                    Keys (?)
+                </button>
             </span>
         </header>
         <ScoreStrip :match="m" :seats="game.seats" :you="you" />
