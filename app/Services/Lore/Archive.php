@@ -3,6 +3,7 @@
 namespace App\Services\Lore;
 
 use App\Game\Cards\CardRegistry;
+use App\Game\GameData;
 use App\Models\Game;
 use App\Models\GauntletResult;
 use App\Models\Seat;
@@ -27,7 +28,7 @@ final class Archive
 
     public static function default(): self
     {
-        return new self(json_decode((string) file_get_contents(resource_path('game/archive.json')), true, flags: JSON_THROW_ON_ERROR), CardRegistry::default());
+        return new self(GameData::read('archive'), CardRegistry::default());
     }
 
     /** @return list<array{id: string, title: string, text: string, unlock: array<string, mixed>}> */

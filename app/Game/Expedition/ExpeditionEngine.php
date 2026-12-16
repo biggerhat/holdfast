@@ -5,6 +5,7 @@ namespace App\Game\Expedition;
 use App\Game\Contracts\GameEngine;
 use App\Game\Engine\Event;
 use App\Game\Engine\RuleViolation;
+use App\Game\GameData;
 use App\Game\Gauntlet\Run\Rand;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Skirmish\SkirmishBot;
@@ -57,7 +58,7 @@ final class ExpeditionEngine implements GameEngine
 
     public function __construct(public readonly int $seed, public readonly string $champion, private readonly UnitRegistry $units)
     {
-        $this->r = json_decode((string) file_get_contents(resource_path('game/expedition.json')), true, flags: JSON_THROW_ON_ERROR);
+        $this->r = GameData::read('expedition');
         $c = SkirmishRules::default()->champion($champion);
         $this->map = ExpeditionMap::generate($seed, $this->r);
         $this->gold = (int) $this->r['start_gold'];

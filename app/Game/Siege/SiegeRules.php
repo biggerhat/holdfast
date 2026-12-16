@@ -2,6 +2,8 @@
 
 namespace App\Game\Siege;
 
+use App\Game\GameData;
+
 /** Siege's numbers (`resources/game/siege.json`): read from here, never copied into a page. */
 final class SiegeRules
 {
@@ -12,7 +14,7 @@ final class SiegeRules
 
     public static function default(): self
     {
-        return self::$default ??= new self(json_decode((string) file_get_contents(resource_path('game/siege.json')), true, flags: JSON_THROW_ON_ERROR));
+        return self::$default ??= new self(GameData::read('siege'));
     }
 
     /** The same rules with some numbers changed (for tuning and tests). @param  array<string, mixed>  $changes */

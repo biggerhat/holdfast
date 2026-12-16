@@ -2,6 +2,7 @@
 
 namespace App\Game\Puzzles;
 
+use App\Game\GameData;
 use App\Game\Gauntlet\Run\Rand;
 
 /** Every Holdfast puzzle (`resources/game/puzzles.json`), in the order they are shown: easiest first. */
@@ -14,7 +15,7 @@ final class PuzzleBook
 
     public static function default(): self
     {
-        return self::$default ??= new self(array_map(fn (array $d) => new Puzzle($d), json_decode((string) file_get_contents(resource_path('game/puzzles.json')), true, flags: JSON_THROW_ON_ERROR)));
+        return self::$default ??= new self(array_map(fn (array $d) => new Puzzle($d), GameData::read('puzzles')));
     }
 
     /** @return list<Puzzle> */
