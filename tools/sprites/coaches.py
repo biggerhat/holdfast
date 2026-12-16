@@ -83,7 +83,7 @@ def saboteur():
 def gravimetrist():
     r = _rig(hip_height=0.95, shoulder_x=0.25, shoulder_z=0.58, thigh=0.48, upper_arm=0.32, neck_z=0.72)
     j = r.j
-    ROBE, MANTLE, BRASS, SKIN = '#173a3f/cloth', '#24585c/cloth', '#a88a52/metal', '#7d8a98/cloth'
+    ROBE, MANTLE, BRASS, SKIN = '#173a3f/cloth', '#24585c/cloth', '#a88a52/metal', '#5f8f8a/cloth'
     human_body(r, GAUNT, ROBE, '#1d2026/cloth', SKIN, fore_len=0.29, legs=ROBE)
     boots(r, 0.12, 0.23, 0.1, '#1d2026/metal')
     t = j['torso']

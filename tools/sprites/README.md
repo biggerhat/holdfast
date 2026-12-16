@@ -74,5 +74,5 @@ each its own shape (a hat, a cape, a sack, antlers, an orbit, a robe) rather tha
   the mask; `'#rrggbb/cloth'` is matte, `'#rrggbb/metal'` shinier.
 - **Style:** people, not robots: visible faces and hair, matte cloth, metal only for armour and weapons. The Juggernaut's
   mech frame and the Revenant's skull stay mechanical on purpose.
-- **Aliens:** the Shade is a Tessel (`vesh_head`: a long crested skull, four eyes, no nose; a taller, longer-limbed rig
-  and grey skin), hooded and masked. See `docs/LORE.md` for what each people looks like.
+- **Aliens:** the Shade is a Tessel (`vesh_head`: a broad low dome, two big wide-set eyes with slit pupils, a row of brow pits and two
+  plumb-lines hanging from the skull, no nose; a taller, longer-limbed rig and sea-green skin), hooded and masked. See `docs/LORE.md` for what each people looks like.

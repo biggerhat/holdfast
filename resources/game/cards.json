@@ -1365,7 +1365,7 @@
             }
         ],
         "text": "Jump to an open hex within 2. Spoils: Heal 1.",
-        "flavor": "Four eyes see the gaps in a crowd that two never will.",
+        "flavor": "A Tessel's brow pits find the gaps in a crowd that eyes never will.",
         "pitch": 2,
         "range": 2,
         "struggle_win": {

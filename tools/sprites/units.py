@@ -233,7 +233,7 @@ def person(r, preset, suit, skin, hair='#1d1817/cloth', legs=None, glove='#24262
     return h
 
 
-VESH_SKIN = '#7d8a98/cloth'
+VESH_SKIN = '#5f8f8a/cloth'
 
 
 def vesh_rig():
@@ -242,7 +242,7 @@ def vesh_rig():
 
 
 def vesh(r, suit, legs=None, glove='#15141c/cloth', boot='#2a2e35/cloth', skin=VESH_SKIN, eyes='accent'):
-    """A Tessel body: gaunt, grey, four eyes and a crested skull; returns the head joint."""
+    """A Tessel body: gaunt, sea-green, two wide eyes and plumb-lines hanging from the skull; returns the head joint."""
     human_body(r, GAUNT, suit, glove, skin, fore_len=0.29, legs=legs)
     boots(r, 0.12, 0.24, 0.1, boot, cuff=boot)
     h = r.j['head']
@@ -674,7 +674,7 @@ def cutpurse():
 
 
 def backstabber():
-    # a Tessel working off a tide-house debt: low and coiled, the house's bone-white mask (four eye slits for four eyes),
+    # a Tessel working off a tide-house debt: low and coiled, the house's bone-white mask (two eye slits and a row of brow pits),
     # two long reverse-grip knives and a red scarf streaming behind
     r = vesh_rig()
     j = r.j
@@ -682,9 +682,10 @@ def backstabber():
     h = vesh(r, SH_SUIT, legs=SH_SUIT)
     vesh_hood(h, SH_WRAP)
     part('ball', h, (0, -0.075, 0.13), (0.17, 0.1, 0.17), m='#e4ded0/cloth', smooth=True, outline=0.008)        # the white mask
-    for s in (1, -1):                                                                                           # four eye slits
-        part('box', h, (s * 0.05, -0.17, 0.18), (0.055, 0.01, 0.014), rot=(0, 0, -14 * s), m='accent', outline=0)
-        part('box', h, (s * 0.043, -0.17, 0.135), (0.035, 0.01, 0.011), rot=(0, 0, -14 * s), m='accent', outline=0)
+    for s in (1, -1):                                                                                           # two wide eye slits
+        part('box', h, (s * 0.075, -0.17, 0.165), (0.07, 0.01, 0.016), rot=(0, 0, -14 * s), m='accent', outline=0)
+    for k in range(5):                                                                                          # and the brow's pits
+        part('ball', h, ((k - 2) * 0.04, -0.17, 0.235), (0.011, 0.01, 0.011), m='accent', outline=0)
     t = j['torso']
     part('ring', t, (0, 0, 0.56), (0.24, 0.22, 0.16), m=RED, minor=0.24)
     for k, ln in ((0, 0.75), (1, 0.6)):                                                                     # the scarf's tails
@@ -760,7 +761,7 @@ def smoke_dancer():
 
 
 def nightblade():
-    # a Tessel blade-master (docs/LORE.md), the tallest of the Shades: unmasked, four eyes burning under a crested hood,
+    # a Tessel blade-master (docs/LORE.md), the tallest of the Shades: unmasked, two big eyes burning under a hood,
     # bone spurs on the hood, a long tattered cloak and a two-handed energy greatsword
     r = Rig(hip_height=1.04, shoulder_x=0.28, shoulder_z=0.62, hip_x=0.12, thigh=0.52, upper_arm=0.33, neck_z=0.76)
     j = r.j

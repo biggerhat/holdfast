@@ -337,24 +337,28 @@ def human_head(h, skin, hair, eyes='dark'):
 
 
 def vesh_head(h, skin, eyes='accent'):
-    """A Tessel head (docs/LORE.md): a long skull swept back into a crest, no nose but two slits, four eyes (a large
-    upper pair and a small lower pair) and a narrow mouth."""
-    part('ball', h, (0, 0.0, 0.16), (0.19, 0.24, 0.3), m=skin, smooth=True, outline=0.012)                 # long skull
-    part('ball', h, (0, 0.09, 0.27), (0.12, 0.2, 0.16), rot=(-30, 0, 0), m=skin, smooth=True, outline=0.01)   # swept crest
-    part('ball', h, (0, -0.05, 0.06), (0.11, 0.12, 0.12), m=skin, smooth=True, outline=0.0)               # narrow jaw
+    """A Tessel head (docs/LORE.md): a broad, low dome with no nose and no ears, two big wide-set eyes with a slit pupil, a row
+    of small sensing pits along the brow and two weighted plumb-lines hanging from the back of the skull, the organ that feels
+    which way is down. The mouth is a vertical seam between two jaw plates."""
+    part('ball', h, (0, 0.02, 0.15), (0.23, 0.22, 0.2), m=skin, smooth=True, outline=0.012)               # broad low dome
+    part('ball', h, (0, -0.045, 0.06), (0.12, 0.1, 0.11), m=skin, smooth=True, outline=0.0)               # narrow chin
     for s in (1, -1):
-        part('ball', h, (s * 0.05, -0.104, 0.18), (0.055, 0.018, 0.026), rot=(0, s * 22, 0), m=eyes, outline=0)      # upper eyes
-        part('ball', h, (s * 0.042, -0.106, 0.135), (0.036, 0.014, 0.017), rot=(0, s * 22, 0), m=eyes, outline=0)    # lower eyes
-        part('box', h, (s * 0.012, -0.112, 0.098), (0.006, 0.01, 0.02), m='#3a4048/cloth', bevel=0, outline=0)       # nose slits
+        part('ball', h, (s * 0.108, -0.05, 0.15), (0.048, 0.06, 0.082), rot=(0, 0, s * 12), m='#10151c/metal', smooth=True, outline=0.006)   # wide-set eyes
+        part('box', h, (s * 0.112, -0.093, 0.15), (0.012, 0.01, 0.06), rot=(0, 0, s * 12), m=eyes, bevel=0, outline=0)                      # slit pupils
+        part('box', h, (s * 0.02, -0.1, 0.055), (0.012, 0.02, 0.075), m='#10151c/cloth', bevel=0, outline=0)                               # the mouth seam
+        rod(h, (s * 0.2, 0.03, 0.12), (s * 0.215, 0.0, -0.17), 0.016, m='#3f6b68/cloth', verts=6)                                          # plumb-lines
+        part('ball', h, (s * 0.215, 0.0, -0.2), (0.055, 0.055, 0.07), m='accent', outline=0)                                                  # their weights
+    for k in range(5):                                                                                   # the brow's sensing pits
+        part('ball', h, ((k - 2) * 0.045, -0.088 - 0.006 * (2 - abs(k - 2)) * 0, 0.235 - 0.008 * abs(k - 2)), (0.011, 0.01, 0.011), m='accent', outline=0)
 
 
 # ---------------------------------------------------------------- Shade: a Tessel infiltrator, hooded and masked, with arm blades
 def shade():
-    # a Tessel (docs/LORE.md): taller and longer-limbed than a human, grey skin, four eyes under the hood
+    # a Tessel (docs/LORE.md): taller and longer-limbed than a human, sea-green skin, two wide eyes under the hood
     r = Rig(hip_height=0.94, shoulder_x=0.24, shoulder_z=0.56, hip_x=0.11, thigh=0.47, upper_arm=0.31, neck_z=0.7)
     j = r.j
     SUIT, WRAP, ARMOR, MASK = '#22202f/cloth', '#302d40/cloth', '#48445f/metal', '#64607e/metal'
-    SKIN = '#7d8a98/cloth'
+    SKIN = '#5f8f8a/cloth'
     human_body(r, GAUNT, SUIT, '#15141c/cloth', SKIN, fore_len=0.29, legs=WRAP)
     boots(r, 0.12, 0.23, 0.1, ARMOR)
     hp = j['hips']
