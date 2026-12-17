@@ -57,7 +57,7 @@ final class SiegeView
             'uuid' => $game->uuid,
             'version' => $game->version,
             'finished' => $e->isFinished(),
-            'won' => $e->winnerSeat() === 1,
+            'won' => in_array($seat ?? 1, $e->winningSeats(), true),
             'wave' => $e->wave,
             'waves' => $rules->waves(),
             'endless' => $e->endless,
@@ -70,7 +70,9 @@ final class SiegeView
                 'host' => ($seat ?? 1) === 1,
                 'invite' => $e->hasRoom() ? route('siege.join', $game) : null,
                 'radius' => $e->rules()->radiusFor($e->present),
+                'min' => $e->lapse ? (int) $e->rules()->d['lapse']['min_seats'] : 1,
             ] : null,
+            'lapse' => $e->lapse ? $this->lapse($e, $seat ?? 1) : null,
             'allowed' => $rules->d['allowed_kinds'] ?? null,
             'twist' => $week === null ? null : ['week' => $e->weekly, 'name' => $week['name'], 'text' => $week['text']],
             'daily' => $e->daily,
@@ -108,6 +110,8 @@ final class SiegeView
                 'gold' => $d['gold'],
                 'target' => $e->targets[$e->championKey($number)] ?? 'first',
                 'ready' => in_array($number, $e->ready, true),
+                'out' => isset($e->out[$number]),
+                'role' => $e->out[$number] ?? ($e->isFinished() ? ($e->roles[$number] ?? null) : null),
             ];
         }
 
@@ -234,6 +238,30 @@ final class SiegeView
     }
 
     /**
+     * What a Lapse tells one seat: their own role, the other plants if they are one, how the table has voted, and what a plant has done to them.
+     * Nobody is told another seat's role until it is voted out (or the siege ends).
+     *
+     * @return array<string, mixed>
+     */
+    private function lapse(SiegeEngine $e, int $seat): array
+    {
+        $role = $e->roles[$seat] ?? null;
+
+        return [
+            'you' => $role,
+            'plants' => $role === 'plant' ? array_keys(array_filter($e->roles, fn (string $r) => $r === 'plant')) : null,
+            'out' => $e->out,
+            'ballots' => $e->ballots,
+            'sabotage' => $role === 'plant' && ! isset($e->out[$seat]) && ! in_array($seat, $e->sabotaged, true),
+            'jammed' => $role === 'plant' ? array_keys($e->jammed) : [],
+            'skimmed' => $e->skims[$seat] ?? 0,
+            'skim_gold' => (int) $e->rules()->d['lapse']['skim_gold'],
+            'expel_bonus' => (int) $e->rules()->d['lapse']['expel_bonus'],
+            'out_of_it' => isset($e->out[$seat]),
+        ];
+    }
+
+    /**
      * The last wave's replay. In a co-op siege the numbers at the top are the viewing defender's own.
      *
      * @return ?array<string, mixed>
@@ -273,7 +301,11 @@ final class SiegeView
             'uuid' => $game->uuid,
             'who' => $game->seats->first()?->user->name ?? 'A defender',
             'champion' => $this->championName($e->champion),
-            'won' => $e->winnerSeat() === 1,
+            'won' => $e->lapse ? $e->side() === 'defenders' : $e->winnerSeat() === 1,
+            'lapse' => $e->lapse ? [
+                'side' => $e->side(),
+                'roles' => collect($e->roles)->map(fn (string $role, int $seat) => ['player' => (string) ($game->seats->firstWhere('number', $seat)->name ?? ''), 'champion' => $this->championName($e->seats()[$seat]['champion']), 'role' => $role, 'out' => isset($e->out[$seat])])->values()->all(),
+            ] : null,
             'held' => $e->held(),
             'waves' => $rules->waves(),
             'endless' => $e->endless,
@@ -283,7 +315,7 @@ final class SiegeView
             'history' => array_map(fn (array $h) => [...$h, 'mutator' => $h['mutator'] === null ? null : ($mutators[$h['mutator']]['name'] ?? null)], $e->history),
             'leaked' => $leaked->groupBy('name')->map(fn ($g, string $n) => ['name' => $n, 'unit' => $g[0]['unit'], 'count' => count($g), 'kind' => $g[0]['kind']])->values()->all(),
             'boons' => array_map(fn (string $id) => $rules->d['boons'][$id]['name'], $e->boons),
-            'advice' => $e->winnerSeat() === 1 ? [] : $this->advice($e, $leaked, $credit->all()),
+            'advice' => $e->lapse || $e->winnerSeat() === 1 ? [] : $this->advice($e, $leaked, $credit->all()),
         ];
     }
 

@@ -60,6 +60,9 @@ export interface SiegeWave {
     earned: number;
     income: number;
     life_back: number;
+    /** the structures a plant held back (the table is not told who), and who was voted out this wave */
+    jammed?: string[];
+    expelled?: { seat: number; role: string } | null;
     ticks: number;
     lanes: number[];
     /** [tick, name, radius, the Champion's tile] for every ability that went off */
@@ -104,6 +107,26 @@ export interface SiegePartner {
     gold: number;
     target: string;
     ready: boolean;
+    /** voted out or left, and the role that gave away (everyone is told when the siege is over) */
+    out: boolean;
+    role: string | null;
+}
+
+/** What a Lapse tells one seat: nobody else's role is in it */
+export interface SiegeLapse {
+    you: 'defender' | 'plant' | null;
+    /** the plants' seats, told to a plant only */
+    plants: number[] | null;
+    out: Record<string, string>;
+    /** seat -> the seat they would expel, this wave */
+    ballots: Record<string, number>;
+    /** a plant that has not sabotaged this wave */
+    sabotage: boolean;
+    jammed: string[];
+    skimmed: number;
+    skim_gold: number;
+    expel_bonus: number;
+    out_of_it: boolean;
 }
 
 export interface SiegeState {
@@ -130,10 +153,21 @@ export interface SiegeState {
     twist: { week: string; name: string; text: string } | null;
     daily: string | null;
     /** a co-op siege: who is here, who is ready, which seat you are, the invite link while a seat is free, and the board's size for the defenders so far */
-    coop: { present: number; max: number; open: boolean; ready: number[]; you: number; host: boolean; invite: string | null; radius: number } | null;
+    coop: {
+        present: number;
+        max: number;
+        min: number;
+        open: boolean;
+        ready: number[];
+        you: number;
+        host: boolean;
+        invite: string | null;
+        radius: number;
+    } | null;
     version: number;
     champion_hex: string | null;
     champion_target: string;
+    lapse: SiegeLapse | null;
     /** the other defenders' Champions, in a co-op siege */
     partners: SiegePartner[];
     /** what a shooter can be set to aim at first, in the order to list them */
@@ -210,6 +244,7 @@ export interface SiegeState {
 
 export interface SiegeResult {
     uuid: string;
+    lapse: { side: 'defenders' | 'plants' | null; roles: { player: string; champion: string; role: string; out: boolean }[] } | null;
     who: string;
     champion: string;
     won: boolean;

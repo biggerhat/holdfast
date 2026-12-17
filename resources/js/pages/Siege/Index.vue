@@ -42,6 +42,10 @@ const playCoop = () => {
     busy.value = true;
     router.post(route('siege.coop'), { champion: chosen.value }, { onFinish: () => (busy.value = false) });
 };
+const playLapse = () => {
+    busy.value = true;
+    router.post(route('siege.lapse'), { champion: chosen.value }, { onFinish: () => (busy.value = false) });
+};
 const playWeekly = () => {
     busy.value = true;
     router.post(route('siege.weekly'), { champion: chosen.value }, { onFinish: () => (busy.value = false) });
@@ -126,6 +130,24 @@ const start = () => {
                 @click="playCoop"
             >
                 Open a co-op siege
+            </button>
+        </section>
+
+        <section class="mt-6 rounded-sm border border-rose-500/50 bg-rose-500/5 p-4" data-testid="siege-lapse" aria-label="The Lapse">
+            <h2 class="text-lg font-semibold uppercase tracking-wide">The Lapse</h2>
+            <p class="mt-1 text-sm text-slate-300">
+                Four to eight defenders hold the core, and one or two of them are secretly plants who want it to fall. Plants can jam a tower or skim
+                a purse. Defenders vote one out before each wave, and everyone learns what the one who goes was. Hold every wave and the defenders
+                win; let the core fall, or outnumber them, and the plants do.
+            </p>
+            <button
+                type="button"
+                class="mt-3 min-h-11 rounded-sm border border-rose-400 px-4 py-2 font-semibold uppercase tracking-wide text-rose-100 hover:bg-rose-400/15 disabled:opacity-50"
+                :disabled="busy"
+                data-testid="siege-lapse-begin"
+                @click="playLapse"
+            >
+                Open a Lapse
             </button>
         </section>
 

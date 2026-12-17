@@ -86,6 +86,9 @@ class Game extends Model
     /** Whether this seat won, counting the whole winning team in a team game. */
     public function seatWon(int $seat): bool
     {
+        if ($this->game_type === self::TYPE_SIEGE && isset($this->state['winners'])) {
+            return in_array($seat, $this->state['winners'], true);   // a siege can be won by several seats (the whole table, or one side of a Lapse)
+        }
         if ($this->winner_seat === null) {
             return false;
         }

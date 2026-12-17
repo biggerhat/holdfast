@@ -94,6 +94,27 @@ final class SiegeEngine implements GameEngine
     /** @var list<int> the seats that are ready for the next wave */
     public array $ready = [];
 
+    /** The Lapse (`GameService::startSiege(lapse: true)`): a co-op siege in which some of the defenders are secretly plants who want the core to fall. */
+    public bool $lapse = false;
+
+    /** @var array<int, string> seat => `defender` or `plant`, drawn when the host begins and told only to the seat itself */
+    public array $roles = [];
+
+    /** @var array<int, string> the seats that were voted out or left, with the role that gave away (the table is told at once) */
+    public array $out = [];
+
+    /** @var array<int, int> seat => the seat they would expel: counted when the wave is sent, and every wave starts afresh */
+    public array $ballots = [];
+
+    /** @var array<string, true> structures a plant has jammed: they hold their fire in the next wave */
+    public array $jammed = [];
+
+    /** @var list<int> the plants that have already sabotaged since the last wave (each gets one go a wave) */
+    public array $sabotaged = [];
+
+    /** @var array<int, int> victim seat => gold a plant skimmed from them since the last wave: told only to the victim */
+    public array $skims = [];
+
     /** @var array<string, string> who each shooter aims at (`siege.json` `targeting`), by its tile; `champion` for the Champion; a missing one is the default, `first` */
     public array $targets = [];
 
@@ -165,7 +186,7 @@ final class SiegeEngine implements GameEngine
 
     public function isFinished(): bool
     {
-        return $this->lives <= 0 || (! $this->endless && $this->wave >= $this->rules->waves());
+        return $this->lives <= 0 || (! $this->endless && $this->wave >= $this->rules->waves()) || $this->plantsWin();
     }
 
     public function turnNumber(): int
@@ -175,7 +196,7 @@ final class SiegeEngine implements GameEngine
 
     public function winnerSeat(): ?int
     {
-        return $this->isFinished() && $this->lives > 0 ? 1 : null;
+        return $this->winningSeats()[0] ?? null;
     }
 
     /** Waves held so far: the score. */
@@ -215,7 +236,7 @@ final class SiegeEngine implements GameEngine
     /** The most defenders a co-op siege seats. */
     public function maxSeats(): int
     {
-        return (int) ($this->rules->d['coop']['max_seats'] ?? 2);
+        return (int) ($this->rules->d[$this->lapse ? 'lapse' : 'coop']['max_seats'] ?? 2);
     }
 
     /** Whether another defender may still take a seat: while the siege is open, or (as before it had a lobby) while the second seat is empty. */
@@ -250,13 +271,177 @@ final class SiegeEngine implements GameEngine
         if (! $this->open) {
             throw new RuleViolation('The siege has begun.');
         }
+        $min = $this->lapse ? (int) $this->rules->d['lapse']['min_seats'] : 1;
+        if ($this->present < $min) {
+            throw new RuleViolation("The Lapse needs at least {$min} defenders.");
+        }
         $this->open = false;
+        if ($this->lapse) {
+            $this->drawRoles();
+        }
         $radius = $this->rules->radiusFor($this->present);
         if ($radius !== $this->map->radius) {
             $this->map = new SiegeMap($radius);
         }
 
         return [new Event('begun', ['defenders' => $this->present, 'radius' => $radius])];
+    }
+
+    /** Deal the plants: a few of the defenders, drawn at random, told only to themselves. */
+    private function drawRoles(): void
+    {
+        $seats = range(1, $this->present);
+        for ($i = count($seats) - 1; $i > 0; $i--) {
+            $j = random_int(0, $i);
+            [$seats[$i], $seats[$j]] = [$seats[$j], $seats[$i]];
+        }
+        $plants = (int) ($this->rules->d['lapse']['plants'][$this->present] ?? 1);
+        foreach ($seats as $i => $seat) {
+            $this->roles[$seat] = $i < $plants ? 'plant' : 'defender';
+        }
+        ksort($this->roles);
+    }
+
+    /** @return list<int> the seats still at the table: not voted out and not gone */
+    public function activeSeats(): array
+    {
+        return array_values(array_filter(range(1, $this->present), fn (int $seat) => ! isset($this->out[$seat])));
+    }
+
+    /** @return list<int> the seats of one role that are still at the table */
+    private function activeWith(string $role): array
+    {
+        return array_values(array_filter($this->activeSeats(), fn (int $seat) => ($this->roles[$seat] ?? 'defender') === $role));
+    }
+
+    /** The plants win once they are as many as the defenders left. */
+    public function plantsWin(): bool
+    {
+        return $this->lapse && $this->roles !== [] && count($this->activeWith('plant')) >= count($this->activeWith('defender'));
+    }
+
+    /** @return ?string who won, `defenders` or `plants`, once it is over (a Lapse only) */
+    public function side(): ?string
+    {
+        if (! $this->lapse || ! $this->isFinished()) {
+            return null;
+        }
+
+        return $this->lives > 0 && ! $this->plantsWin() ? 'defenders' : 'plants';
+    }
+
+    /** @return list<int> the seats that won, once it is over: the winning side in a Lapse, everyone when the core held */
+    public function winningSeats(): array
+    {
+        if (! $this->isFinished()) {
+            return [];
+        }
+        if ($this->lapse) {
+            $side = $this->side() === 'plants' ? 'plant' : 'defender';
+
+            return array_values(array_filter(range(1, $this->present), fn (int $seat) => ($this->roles[$seat] ?? 'defender') === $side));
+        }
+
+        return $this->lives > 0 ? range(1, $this->present) : [];
+    }
+
+    /** Name the seat you would expel when the wave is sent (0 takes the vote back). @return list<Event> */
+    private function vote(int $seat, int $target): array
+    {
+        $this->needLapse();
+        if ($target === 0) {
+            unset($this->ballots[$seat]);
+        } elseif ($target === $seat || ! in_array($target, $this->activeSeats(), true)) {
+            throw new RuleViolation('Vote for another defender at the table.');
+        } else {
+            $this->ballots[$seat] = $target;
+        }
+
+        return [new Event('voted', [])];
+    }
+
+    /** A plant holds a tower's fire for the next wave. @return list<Event> */
+    private function jam(int $seat, Hex $hex): array
+    {
+        $this->plantsOnly($seat);
+        $s = $this->structures[$hex->key()] ?? null;
+        if ($s === null || ! in_array($s['kind'], ['post', ...array_keys(array_filter($this->rules->d['structures'], fn (array $x) => isset($x['levels'][0]['every'])))], true)) {
+            throw new RuleViolation('Only a tower that shoots can be jammed.');
+        }
+        $this->jammed[$hex->key()] = true;
+        $this->sabotaged[] = $seat;
+
+        return [new Event('noted', [])];
+    }
+
+    /** A plant takes gold from another defender's purse. @return list<Event> */
+    private function skim(int $seat, int $victim): array
+    {
+        $this->plantsOnly($seat);
+        if ($victim === $seat || ! in_array($victim, $this->activeSeats(), true)) {
+            throw new RuleViolation('Pick another defender at the table.');
+        }
+        $this->flush();
+        $took = min((int) $this->rules->d['lapse']['skim_gold'], $this->seatData[$victim]['gold']);
+        $this->seatData[$victim]['gold'] -= $took;
+        $this->seatData[$seat]['gold'] += $took;
+        $this->load();
+        $this->skims[$victim] = ($this->skims[$victim] ?? 0) + $took;
+        $this->sabotaged[] = $seat;
+
+        return [new Event('noted', [])];
+    }
+
+    private function needLapse(): void
+    {
+        if (! $this->lapse || $this->open) {
+            throw new RuleViolation('There is nothing to do that with.');
+        }
+    }
+
+    private function plantsOnly(int $seat): void
+    {
+        $this->needLapse();
+        if (($this->roles[$seat] ?? null) !== 'plant') {
+            throw new RuleViolation('There is nothing to do that with.');
+        }
+        if (in_array($seat, $this->sabotaged, true)) {
+            throw new RuleViolation('You have done enough for one wave.');
+        }
+    }
+
+    /**
+     * The wave is sent: whoever more than half the table named is voted out (the role they had is told to everyone).
+     *
+     * @return ?array{seat: int, role: string}
+     */
+    private function expel(): ?array
+    {
+        $active = $this->activeSeats();
+        $counts = array_count_values(array_filter($this->ballots, fn (int $by) => in_array($by, $active, true), ARRAY_FILTER_USE_KEY));
+        $this->ballots = [];
+        arsort($counts);
+        $target = (int) (array_key_first($counts) ?? 0);
+        if ($target === 0 || count($active) >= $counts[$target] * 2) {
+            return null;
+        }
+
+        return $this->leave($target);
+    }
+
+    /** A defender goes: voted out, or left. Their Champion comes off the board; what they built keeps shooting. @return array{seat: int, role: string} */
+    private function leave(int $seat): array
+    {
+        $role = $this->roles[$seat] ?? 'defender';
+        $this->out[$seat] = $role;
+        $this->flush();
+        $this->seatData[$seat]['hex'] = null;
+        $this->seatData[$seat]['armed'] = false;
+        $this->load();
+        $this->ballots = array_filter($this->ballots, fn (int $for, int $by) => $by !== $seat && $for !== $seat, ARRAY_FILTER_USE_BOTH);
+        $this->ready = array_values(array_diff($this->ready, [$seat]));
+
+        return ['seat' => $seat, 'role' => $role];
     }
 
     /** The key a shooter's aim is kept under: a tile, or `champion` / `champion2` / `champion3`... for each defender's Champion. */
@@ -273,6 +458,10 @@ final class SiegeEngine implements GameEngine
 
     private function mine(int $seat): bool
     {
+        if (isset($this->out[$seat])) {
+            return false;
+        }
+
         return $seat === 1 || ($this->coop && $seat >= 2 && $seat <= $this->present);
     }
 
@@ -319,6 +508,9 @@ final class SiegeEngine implements GameEngine
             'set_target' => $this->setTarget($this->hex($action), (string) ($action['mode'] ?? '')),
             'start_wave' => $this->ready($seat),
             'begin' => $this->begin($seat),
+            'vote' => $this->vote($seat, (int) ($action['seat'] ?? 0)),
+            'jam' => $this->jam($seat, $this->hex($action)),
+            'skim' => $this->skim($seat, (int) ($action['seat'] ?? 0)),
             default => throw new RuleViolation('Unknown action.'),
         };
     }
@@ -331,6 +523,12 @@ final class SiegeEngine implements GameEngine
         }
         if ($this->isFinished()) {
             throw new RuleViolation('The siege is over.');
+        }
+        if ($this->lapse && ! $this->open) {
+            // one defender leaving the table does not end it for the rest
+            $this->leave($seat);
+
+            return [new Event('left', ['seat' => $seat])];
         }
         $this->lives = 0;
 
@@ -781,7 +979,7 @@ final class SiegeEngine implements GameEngine
     /** @return list<Event> alone, the wave goes at once; with others, when all are ready (any other change takes the readiness back) */
     private function ready(int $seat): array
     {
-        if (! $this->coop || $this->present < 2) {
+        if (! $this->coop || count($this->activeSeats()) < 2) {
             return $this->startWave();
         }
         if ($this->offer !== null) {
@@ -790,7 +988,7 @@ final class SiegeEngine implements GameEngine
         if (! in_array($seat, $this->ready, true)) {
             $this->ready[] = $seat;
         }
-        if (count($this->ready) < $this->present) {
+        if (count(array_intersect($this->ready, $this->activeSeats())) < count($this->activeSeats())) {
             return [new Event('ready', ['seat' => $seat])];
         }
 
@@ -803,6 +1001,20 @@ final class SiegeEngine implements GameEngine
             throw new RuleViolation('Choose a boon first (or leave them).');
         }
         $this->ready = [];
+        $this->skims = [];
+        $expelled = $this->lapse ? $this->expel() : null;
+        if ($expelled !== null && $expelled['role'] === 'plant') {
+            // the table got one: every defender still here is paid for it
+            $this->flush();
+            foreach ($this->activeWith('defender') as $seat) {
+                $this->seatData[$seat]['gold'] += (int) $this->rules->d['lapse']['expel_bonus'];
+            }
+            $this->load();
+        }
+        if ($this->isFinished()) {
+            // the table has voted out too many of its own: the plants have won before the wave comes
+            return [new Event('expelled', $expelled ?? [])];
+        }
         $n = $this->wave + 1;
         $wave = $this->nextWave();
         $mines = [];
@@ -817,7 +1029,11 @@ final class SiegeEngine implements GameEngine
         $slow = $this->boon('enemy_slow_pct');
         $enemies = $slow === 0 ? $wave['enemies'] : array_map(fn (array $en) => [...$en, 'move' => $this->pct($en['move'], $slow)], $wave['enemies']);
         $world = $this->world();
-        $r = WaveSim::run($this->map, $this->blocked(), $this->defenders(), $mines, $enemies, (int) $this->rules->d['spawn_every'], $this->reaped, $this->edges(), $this->rules->d, null, $world);
+        $jammed = array_keys($this->jammed);
+        $shooters = array_values(array_filter($this->defenders(), fn (array $d) => ! isset($this->jammed[$d['hex']])));
+        $this->jammed = [];
+        $this->sabotaged = [];
+        $r = WaveSim::run($this->map, $this->blocked(), $shooters, $mines, $enemies, (int) $this->rules->d['spawn_every'], $this->reaped, $this->edges(), $this->rules->d, null, $world);
         // what fell, as it stood (the page draws it standing until the tick it falls)
         $fallen = [];
         foreach ($r['destroyed'] as [$at, $key, $type]) {
@@ -884,18 +1100,18 @@ final class SiegeEngine implements GameEngine
         $this->maybeOffer($n);
         $held = $this->lives > 0;
         // the bounty is shared between the defenders, the wave's bonus and a Depot's income are each one's own
-        $seats = array_keys($seatNow);
+        $seats = $this->lapse ? $this->activeSeats() : array_keys($seatNow);
         // the walls cost to keep up: a gold for every few barricades standing (the siege splits it between the defenders)
         $upkeepEvery = (int) ($this->rules->d['pathing']['upkeep_every'] ?? 0);
         $upkeep = $upkeepEvery > 0 ? (int) ceil(intdiv(count($this->barricades) + count($r['wrecked']), $upkeepEvery) / count($seats)) : 0;
-        $earned = [];
+        $earned = array_fill_keys(array_keys($seatNow), 0);
         foreach ($seats as $i => $seat) {
             $share = intdiv($r['bounty'], count($seats)) + ($i === 0 ? $r['bounty'] % count($seats) : 0);
             $earned[$seat] = $share + ($held ? max(0, (int) $this->rules->d['wave_bonus'] + $income[$seat] + $this->boon('income') - $upkeep) : 0);
             $this->seatData[$seat]['gold'] += $earned[$seat];
         }
         $this->load();
-        $this->last = [...$r, 'wave' => $n, 'before' => $before, 'earned' => $earned[1], 'earned_by' => $earned, 'income' => $held ? $income[1] : 0, 'income_by' => $held ? $income : null, 'life_back' => $lifeBack, 'lanes' => $wave['lanes'], 'mutator' => $wave['mutator'], 'fallen' => $fallen, 'max' => $world['max']];
+        $this->last = [...$r, 'wave' => $n, 'before' => $before, 'earned' => $earned[1], 'earned_by' => $earned, 'income' => $held ? $income[1] : 0, 'income_by' => $held ? $income : null, 'life_back' => $lifeBack, 'jammed' => $jammed, 'expelled' => $expelled, 'lanes' => $wave['lanes'], 'mutator' => $wave['mutator'], 'fallen' => $fallen, 'max' => $world['max']];
 
         return [new Event('wave', ['wave' => $n, 'kills' => $r['kills'], 'leaked' => $r['leaked'], 'lives' => $this->lives, 'gold' => $this->seats()[1]['gold']])];
     }
@@ -1044,7 +1260,7 @@ final class SiegeEngine implements GameEngine
 
         return [
             'seed' => $this->seed, 'champion' => $this->seats()[1]['champion'], 'wave' => $this->wave, 'lives' => $this->lives, 'gold' => $this->seatData[1]['gold'],
-            'endless' => $this->endless, 'armed' => $this->seatData[1]['armed'], 'ability_cd' => $this->seatData[1]['cd'], 'partners' => array_diff_key($this->seatData, [1 => true]), 'boons' => $this->boons, 'offer' => $this->offer, 'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->seatData[1]['hex'], 'last' => $this->last, 'daily' => $this->daily, 'weekly' => $this->weekly, 'coop' => $this->coop, 'present' => $this->present, 'open' => $this->open, 'radius' => $this->map->radius, 'ready' => $this->ready, 'targets' => $this->targets, 'credit' => $this->credit, 'history' => $this->history, 'wear' => $this->wear, 'rubble' => $this->rubble, 'deaths' => $this->deaths,
+            'endless' => $this->endless, 'armed' => $this->seatData[1]['armed'], 'ability_cd' => $this->seatData[1]['cd'], 'partners' => array_diff_key($this->seatData, [1 => true]), 'boons' => $this->boons, 'offer' => $this->offer, 'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->seatData[1]['hex'], 'last' => $this->last, 'daily' => $this->daily, 'weekly' => $this->weekly, 'coop' => $this->coop, 'present' => $this->present, 'open' => $this->open, 'lapse' => $this->lapse, 'roles' => $this->roles, 'out' => $this->out, 'ballots' => $this->ballots, 'jammed' => $this->jammed, 'sabotaged' => $this->sabotaged, 'skims' => $this->skims, 'winners' => $this->winningSeats(), 'radius' => $this->map->radius, 'ready' => $this->ready, 'targets' => $this->targets, 'credit' => $this->credit, 'history' => $this->history, 'wear' => $this->wear, 'rubble' => $this->rubble, 'deaths' => $this->deaths,
         ];
     }
 
@@ -1066,6 +1282,13 @@ final class SiegeEngine implements GameEngine
         $e->coop = (bool) ($d['coop'] ?? false);
         $e->present = (int) ($d['present'] ?? 1);
         $e->open = (bool) ($d['open'] ?? false);
+        $e->lapse = (bool) ($d['lapse'] ?? false);
+        $e->roles = array_map('strval', array_combine(array_map('intval', array_keys($d['roles'] ?? [])), $d['roles'] ?? []));
+        $e->out = array_map('strval', array_combine(array_map('intval', array_keys($d['out'] ?? [])), $d['out'] ?? []));
+        $e->ballots = array_map('intval', array_combine(array_map('intval', array_keys($d['ballots'] ?? [])), $d['ballots'] ?? []));
+        $e->jammed = $d['jammed'] ?? [];
+        $e->sabotaged = $d['sabotaged'] ?? [];
+        $e->skims = array_map('intval', array_combine(array_map('intval', array_keys($d['skims'] ?? [])), $d['skims'] ?? []));
         if (isset($d['radius']) && (int) $d['radius'] !== $e->map->radius) {
             $e->map = new SiegeMap((int) $d['radius']);
         }

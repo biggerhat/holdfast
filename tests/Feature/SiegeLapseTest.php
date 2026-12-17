@@ -1,0 +1,182 @@
+<?php
+
+use App\Game\Engine\RuleViolation;
+use App\Game\Gauntlet\UnitRegistry;
+use App\Game\Siege\SiegeEngine;
+use App\Game\Siege\SiegeRules;
+use App\Models\Game;
+use App\Models\User;
+use App\Services\Game\GameService;
+use Inertia\Testing\AssertableInertia as Assert;
+
+/** A Lapse of $seats defenders, begun, with the roles fixed: seats in $plants are plants. */
+function lapseEngine(int $seats = 5, array $plants = [3]): SiegeEngine
+{
+    $e = new SiegeEngine(3, 'warden', UnitRegistry::default(), SiegeRules::default());
+    $e->coop = true;
+    $e->lapse = true;
+    $e->open = true;
+    for ($i = 2; $i <= $seats; $i++) {
+        $e->join();
+    }
+    $e->act(1, ['type' => 'begin']);
+    $e->roles = array_combine(range(1, $seats), array_map(fn (int $s) => in_array($s, $plants, true) ? 'plant' : 'defender', range(1, $seats)));
+
+    return $e;
+}
+
+/** Everyone still at the table sends the wave. */
+function sendWave(SiegeEngine $e): void
+{
+    foreach ($e->activeSeats() as $seat) {
+        $e->act($seat, ['type' => 'start_wave']);
+    }
+}
+
+it('needs four defenders, deals the plants at random and keeps the roles when saved', function () {
+    $e = new SiegeEngine(3, 'warden', UnitRegistry::default(), SiegeRules::default());
+    $e->coop = $e->lapse = $e->open = true;
+    $e->join();
+    expect(fn () => $e->act(1, ['type' => 'begin']))->toThrow(RuleViolation::class, 'at least 4');
+    foreach ([4 => 1, 5 => 1, 6 => 2, 8 => 2] as $seats => $plants) {
+        $t = new SiegeEngine(3, 'warden', UnitRegistry::default(), SiegeRules::default());
+        $t->coop = $t->lapse = $t->open = true;
+        for ($i = 2; $i <= $seats; $i++) {
+            $t->join();
+        }
+        $t->act(1, ['type' => 'begin']);
+        expect(array_count_values($t->roles)['plant'])->toBe($plants)->and($t->roles)->toHaveCount($seats);
+    }
+    $again = SiegeEngine::fromArray($t->toArray(), UnitRegistry::default());
+    expect($again->roles)->toBe($t->roles)->and($again->lapse)->toBeTrue()->and($again->map()->radius)->toBe(9);
+});
+
+it('expels whoever more than half the table names, and tells everyone what they were', function () {
+    $e = lapseEngine(5, [3]);
+    $gold = $e->seats()[1]['gold'];
+    foreach ([1, 2, 4] as $by) {
+        $e->act($by, ['type' => 'vote', 'seat' => 3]);
+    }
+    sendWave($e);
+    expect($e->out)->toBe([3 => 'plant'])->and($e->activeSeats())->toBe([1, 2, 4, 5])->and($e->ballots)->toBe([]);
+    expect($e->last['expelled'])->toBe(['seat' => 3, 'role' => 'plant']);
+    // the table is paid for catching one
+    expect($e->seats()[1]['gold'])->toBeGreaterThanOrEqual($gold + (int) $e->rules()->d['lapse']['expel_bonus']);
+    // the one who went can do nothing more
+    expect(fn () => $e->act(3, ['type' => 'start_wave']))->toThrow(RuleViolation::class, 'not your');
+});
+
+it('expels nobody on a split table, and counts every wave afresh', function () {
+    $e = lapseEngine(5, [3]);
+    $e->act(1, ['type' => 'vote', 'seat' => 2]);
+    $e->act(2, ['type' => 'vote', 'seat' => 1]);
+    $e->act(4, ['type' => 'vote', 'seat' => 2]);   // two of five: not more than half
+    sendWave($e);
+    expect($e->out)->toBe([])->and($e->ballots)->toBe([]);
+    expect(fn () => $e->act(1, ['type' => 'vote', 'seat' => 1]))->toThrow(RuleViolation::class, 'another');
+    $e->act(1, ['type' => 'vote', 'seat' => 2]);
+    $e->act(1, ['type' => 'vote', 'seat' => 0]);
+    expect($e->ballots)->toBe([]);
+});
+
+it('gives the siege to the plants once they are as many as the defenders left', function () {
+    $e = lapseEngine(4, [4]);   // three defenders and a plant
+    foreach ([1, 3, 4] as $by) {
+        $e->act($by, ['type' => 'vote', 'seat' => 2]);
+    }
+    sendWave($e);   // a defender is voted out: two against one
+    expect($e->out)->toBe([2 => 'defender'])->and($e->isFinished())->toBeFalse();
+    foreach ([1, 4] as $by) {
+        $e->act($by, ['type' => 'vote', 'seat' => 3]);
+    }
+    sendWave($e);   // two voters of three: a majority, and one defender against one plant
+    expect($e->isFinished())->toBeTrue()->and($e->side())->toBe('plants')->and($e->winningSeats())->toBe([4])->and($e->winnerSeat())->toBe(4);
+});
+
+it('gives it to the defenders, every one of them, when the core holds', function () {
+    $e = lapseEngine(5, [3]);
+    $e->wave = $e->rules()->waves();
+    expect($e->isFinished())->toBeTrue()->and($e->side())->toBe('defenders')->and($e->winningSeats())->toBe([1, 2, 4, 5]);
+    $dead = lapseEngine(5, [3]);
+    $dead->lives = 0;
+    expect($dead->side())->toBe('plants')->and($dead->winningSeats())->toBe([3]);
+});
+
+it('lets a plant jam one tower a wave, quietly, and only a plant', function () {
+    $e = lapseEngine(5, [3]);
+    $e->gold = 200;
+    $e->act(1, ['type' => 'build', 'kind' => 'tower', 'hex' => '2,1']);
+    expect(fn () => $e->act(2, ['type' => 'jam', 'hex' => '2,1']))->toThrow(RuleViolation::class);
+    $e->act(1, ['type' => 'place', 'hex' => '1,-2']);
+    $e->act(3, ['type' => 'jam', 'hex' => '2,1']);
+    expect($e->jammed)->toBe(['2,1' => true]);
+    expect(fn () => $e->act(3, ['type' => 'jam', 'hex' => '2,1']))->toThrow(RuleViolation::class, 'enough');
+    expect(fn () => $e->act(3, ['type' => 'jam', 'hex' => '0,3']))->toThrow(RuleViolation::class);
+    $e->ready = [];
+    sendWave($e);
+    // it held its fire, and the table is told only that a tower went quiet
+    expect($e->credit['tower'] ?? 0)->toBe(0)->and($e->last['jammed'])->toBe(['2,1'])->and($e->jammed)->toBe([])->and($e->sabotaged)->toBe([]);
+    // the next wave it shoots again
+    $e->act(3, ['type' => 'jam', 'hex' => '2,1']);
+    expect($e->sabotaged)->toBe([3]);
+});
+
+it('does not let a jam take back the others\' readiness', function () {
+    $e = lapseEngine(5, [3]);
+    $e->gold = 100;
+    $e->act(1, ['type' => 'build', 'kind' => 'tower', 'hex' => '2,1']);
+    $e->act(2, ['type' => 'start_wave']);
+    $e->act(3, ['type' => 'jam', 'hex' => '2,1']);
+    expect($e->ready)->toBe([2]);
+});
+
+it('lets a plant skim gold from another defender, and tells only the victim', function () {
+    $e = lapseEngine(5, [3]);
+    [$victim, $thief] = [$e->seats()[2]['gold'], $e->seats()[3]['gold']];
+    $e->act(3, ['type' => 'skim', 'seat' => 2]);
+    $took = (int) $e->rules()->d['lapse']['skim_gold'];
+    expect($e->seats()[2]['gold'])->toBe($victim - $took)->and($e->seats()[3]['gold'])->toBe($thief + $took)->and($e->skims)->toBe([2 => $took]);
+    expect(fn () => $e->act(3, ['type' => 'skim', 'seat' => 4]))->toThrow(RuleViolation::class, 'enough');
+    expect(fn () => $e->act(1, ['type' => 'skim', 'seat' => 2]))->toThrow(RuleViolation::class);
+});
+
+it('lets a defender leave without ending the siege for the rest', function () {
+    $e = lapseEngine(5, [3]);
+    $e->quit(2);
+    expect($e->isFinished())->toBeFalse()->and($e->out)->toBe([2 => 'defender'])->and($e->activeSeats())->toBe([1, 3, 4, 5]);
+    sendWave($e);
+    expect($e->wave)->toBe(1);
+});
+
+it('is played through the pages: your own role only, and the plants know each other', function () {
+    $users = collect(['Ada', 'Bo', 'Cy', 'Di'])->map(fn (string $n) => User::factory()->create(['name' => $n]));
+    $this->actingAs($users[0])->post(route('siege.lapse'), ['champion' => 'warden'])->assertRedirect();
+    $game = Game::query()->latest('id')->firstOrFail();
+    expect($game->mode)->toBe('lapse')->and($game->max_players)->toBe(8);
+    foreach ([1, 2, 3] as $i) {
+        auth()->logout();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($users[$i])->post(route('siege.join.store', $game), ['name' => $users[$i]->name, 'champion' => 'marksman'])->assertRedirect();
+    }
+    $this->actingAs($users[1])->post(route('siege.actions', $game), ['type' => 'begin'])->assertSessionHasErrors();
+    $this->actingAs($users[0])->post(route('siege.actions', $game), ['type' => 'begin'])->assertSessionHasNoErrors();
+    $roles = $game->fresh()->state['roles'];
+    expect($roles)->toHaveCount(4)->and(array_count_values($roles)['plant'])->toBe(1);
+    foreach ($users as $i => $u) {
+        $seat = $i + 1;
+        $this->actingAs($u)->get(route('siege.show', $game))->assertInertia(function (Assert $p) use ($roles, $seat) {
+            $p->where('siege.lapse.you', $roles[$seat]);
+            // nobody else's role is in the page, and a defender is not told who the plant is
+            $p->where('siege.lapse.plants', $roles[$seat] === 'plant' ? [$seat] : null);
+            $p->where('siege.partners.0.role', null)->where('siege.partners.1.role', null)->where('siege.partners.2.role', null);
+        });
+    }
+});
+
+it('counts a won Lapse for every seat on the winning side', function () {
+    $e = lapseEngine(5, [3]);
+    $e->wave = $e->rules()->waves();
+    $game = new Game(['game_type' => Game::TYPE_SIEGE, 'state' => $e->toArray()]);
+    expect($game->seatWon(1))->toBeTrue()->and($game->seatWon(5))->toBeTrue()->and($game->seatWon(3))->toBeFalse();
+    expect(app(GameService::class))->not->toBeNull();
+});

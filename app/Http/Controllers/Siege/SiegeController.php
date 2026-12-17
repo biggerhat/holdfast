@@ -69,17 +69,27 @@ class SiegeController extends Controller
         return redirect()->route('siege.show', $game);
     }
 
+    /** Open The Lapse: a co-op siege of four to eight in which some defenders are secretly plants. */
+    public function startLapse(Request $request): RedirectResponse
+    {
+        $chosen = $request->validate(['champion' => ['required', Rule::in(SiegeRules::default()->championIds())]]);
+        [$game, $seat] = $this->games->startSiege($request->user()->name ?? 'You', $request->user(), $chosen['champion'], lapse: true);
+        $this->seats->remember($game, $seat);
+
+        return redirect()->route('siege.show', $game);
+    }
+
     /** The page a defender lands on from the invite link. */
     public function joinForm(Request $request, Game $game): Response|RedirectResponse
     {
-        abort_unless($game->game_type === Game::TYPE_SIEGE && $game->mode === 'coop', 404);
+        abort_unless($game->game_type === Game::TYPE_SIEGE && in_array($game->mode, ['coop', 'lapse'], true), 404);
         if ($this->seats->resolve($request, $game) !== null) {
             return redirect()->route('siege.show', $game);
         }
         $host = $game->seats()->where('number', 1)->first();
 
         return Inertia::render('Siege/Join', [
-            'uuid' => $game->uuid, 'host' => $host->name ?? 'Someone',
+            'uuid' => $game->uuid, 'host' => $host->name ?? 'Someone', 'lapse' => $game->mode === 'lapse',
             'open' => $game->status === Game::ACTIVE && $game->seats()->count() < $game->max_players && (($game->state['open'] ?? false) || $game->seats()->count() < 2),
             'wave' => (int) ($game->state['wave'] ?? 0),
             'name' => $request->user()->name ?? '',
@@ -91,7 +101,7 @@ class SiegeController extends Controller
     public function join(Request $request, Game $game): RedirectResponse
     {
         $data = $request->validate(['name' => ['required', 'string', 'max:30'], 'champion' => ['required', Rule::in(SiegeRules::default()->championIds())]]);
-        abort_unless($game->game_type === Game::TYPE_SIEGE && $game->mode === 'coop', 404);
+        abort_unless($game->game_type === Game::TYPE_SIEGE && in_array($game->mode, ['coop', 'lapse'], true), 404);
         $seat = $this->games->joinSiege($game, $data['name'], $request->user(), $data['champion']);
         if ($seat === null) {
             return back()->withErrors(['name' => 'That siege is full, or has already begun.']);

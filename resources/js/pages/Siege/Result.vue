@@ -11,7 +11,11 @@ defineOptions({ layout: SiteLayout });
 const props = defineProps<{ result: SiegeResult }>();
 
 const headline = computed(() =>
-    props.result.won ? 'The core held through every wave' : `The core fell after ${props.result.held} wave${props.result.held === 1 ? '' : 's'}`,
+    props.result.lapse
+        ? `The Lapse: the ${props.result.lapse.side === 'plants' ? 'plants' : 'defenders'} won after ${props.result.held} wave${props.result.held === 1 ? '' : 's'}`
+        : props.result.won
+          ? 'The core held through every wave'
+          : `The core fell after ${props.result.held} wave${props.result.held === 1 ? '' : 's'}`,
 );
 const summary = computed(
     () =>
@@ -91,6 +95,19 @@ const share = async () => {
             <ul class="mt-2 flex flex-wrap gap-2 text-sm">
                 <li v-for="l in result.leaked" :key="l.name" class="flex items-center gap-1 rounded-sm border border-slate-700 px-2 py-1">
                     <UnitIcon :id="l.unit" :size="16" /> {{ l.count }}× {{ l.name }}
+                </li>
+            </ul>
+        </section>
+
+        <section v-if="result.lapse" aria-label="Who was who" data-testid="siege-roles">
+            <h2 class="text-lg font-semibold">{{ result.lapse.side === 'plants' ? 'The plants won' : 'The defenders won' }}</h2>
+            <ul class="mt-2 space-y-1 text-slate-200">
+                <li v-for="r in result.lapse.roles" :key="r.player + r.champion">
+                    <span class="font-semibold">{{ r.player }}</span> · {{ r.champion }} ·
+                    <span :class="r.role === 'plant' ? 'text-rose-300' : 'text-emerald-300'">{{
+                        r.role === 'plant' ? 'a plant' : 'a defender'
+                    }}</span>
+                    <span v-if="r.out" class="text-slate-400"> (voted out or gone)</span>
                 </li>
             </ul>
         </section>

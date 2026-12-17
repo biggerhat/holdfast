@@ -227,6 +227,16 @@ const readyLabel = computed(() => {
     return waitingFor.value === 1 ? 'Waiting for 1 more…' : `Waiting for ${waitingFor.value} more…`;
 });
 const begin = () => send({ type: 'begin' });
+/** The Lapse: your role, the vote and a plant's sabotage. A defender voted out or gone watches. */
+const lapse = computed(() => props.siege.lapse);
+const isPlant = computed(() => lapse.value?.you === 'plant');
+const idle = computed(() => lobby.value || !!lapse.value?.out_of_it);
+const votesFor = (seat: number) => Object.values(lapse.value?.ballots ?? {}).filter((s) => s === seat).length;
+const myVote = computed(() => lapse.value?.ballots[String(props.siege.coop?.you)] ?? 0);
+const vote = (seat: number) => send({ type: 'vote', seat: String(myVote.value === seat ? 0 : seat) });
+const skim = (seat: number) => send({ type: 'skim', seat: String(seat) });
+const SHOOTERS = ['tower', 'post', 'frost', 'mortar', 'arc'];
+const roleName = (r: string | null) => (r === 'plant' ? 'a plant' : r === 'defender' ? 'a defender' : null);
 const inviteCopied = ref(false);
 const copyInvite = async () => {
     try {
@@ -250,7 +260,7 @@ const onKey = (e: KeyboardEvent) => {
         else selected.value = null;
     }
     if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey) soundOn.value = !soundOn.value;
-    if (e.key === ' ' && !replaying.value && !props.siege.finished && !lobby.value) {
+    if (e.key === ' ' && !replaying.value && !props.siege.finished && !idle.value) {
         e.preventDefault();
         startWave();
     }
@@ -278,6 +288,12 @@ const shown = computed(() =>
 );
 const report = computed(() => (!replaying.value && props.siege.last ? props.siege.last : null));
 const over = computed(() => props.siege.finished && !replaying.value);
+/** who the last wave's vote sent away: a name, or "You" */
+const expelledWho = computed(() => {
+    const gone = report.value?.expelled;
+    if (!gone) return '';
+    return props.siege.partners.find((p) => p.seat === gone.seat)?.player || (gone.seat === props.siege.coop?.you ? 'You' : 'A defender');
+});
 const LANE_NAMES = ['north-east', 'east', 'south', 'south-west', 'west', 'north'];
 const pick = (hex: string) => {
     if (replaying.value) return;
@@ -361,6 +377,9 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                 data-testid="siege-coop-panel"
             >
                 <p v-if="lobby" class="font-semibold text-amber-100">
+                    <template v-if="lapse"
+                        >The Lapse needs {{ siege.coop.min }} to {{ siege.coop.max }} defenders, and some of them are not what they seem.
+                    </template>
                     Gathering defenders: {{ siege.coop.present }} of {{ siege.coop.max }}. The board is laid out when the host begins, and grows with
                     the number who came (this many: radius {{ siege.coop.radius }}).
                 </p>
@@ -373,12 +392,75 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         <span class="font-semibold text-amber-200">You</span> · {{ siege.champion.name }} · {{ siege.gold }} gold
                         <span v-if="!lobby && iAmReady" class="text-emerald-300">✓ ready</span>
                     </li>
-                    <li v-for="p in siege.partners" :key="p.seat">
+                    <li v-for="p in siege.partners" :key="p.seat" :class="{ 'opacity-60': p.out }">
                         <span class="font-semibold text-fuchsia-200">{{ p.player || `Defender ${p.seat}` }}</span> · {{ p.name }}
-                        <template v-if="!lobby">· {{ p.gold }} gold</template>
+                        <template v-if="!lobby && !p.out">· {{ p.gold }} gold</template>
                         <span v-if="!lobby && p.ready" class="text-emerald-300">✓ ready</span>
+                        <span v-if="p.role" class="text-amber-200" :data-testid="`siege-role-${p.seat}`">
+                            · {{ p.out ? 'out' : '' }} {{ roleName(p.role) }}
+                        </span>
+                        <template v-if="lapse && !lobby && !p.out && !lapse.out_of_it && !over">
+                            <button
+                                type="button"
+                                class="ml-1 min-h-8 rounded-sm border px-2 text-xs"
+                                :class="myVote === p.seat ? 'border-rose-400 bg-rose-400/20 text-rose-100' : 'border-slate-600 text-slate-200'"
+                                :disabled="busy"
+                                :data-testid="`siege-vote-${p.seat}`"
+                                @click="vote(p.seat)"
+                            >
+                                {{ myVote === p.seat ? 'Voted out' : 'Vote out'
+                                }}<template v-if="votesFor(p.seat)"> · {{ votesFor(p.seat) }}</template>
+                            </button>
+                            <button
+                                v-if="isPlant && lapse.sabotage"
+                                type="button"
+                                class="ml-1 min-h-8 rounded-sm border border-rose-500/70 px-2 text-xs text-rose-200"
+                                :disabled="busy"
+                                :data-testid="`siege-skim-${p.seat}`"
+                                @click="skim(p.seat)"
+                            >
+                                Skim {{ lapse.skim_gold }}
+                            </button>
+                        </template>
                     </li>
                 </ul>
+                <div
+                    v-if="lapse && !lobby"
+                    class="mt-2 rounded-sm border px-3 py-2"
+                    :class="isPlant ? 'border-rose-500/60 bg-rose-500/10 text-rose-100' : 'border-slate-600 bg-slate-950/50 text-slate-200'"
+                    data-testid="siege-role"
+                >
+                    <template v-if="lapse.out_of_it">You are out of the siege. You can watch it to the end.</template>
+                    <template v-else-if="isPlant">
+                        <p class="font-semibold">You are a plant.</p>
+                        <p>
+                            Let the core fall, and do not get caught: you win when the plants are as many as the defenders left. Once a wave you may
+                            jam a tower (it holds its fire; the table is only told that one went quiet) or skim {{ lapse.skim_gold }} gold from a
+                            defender.
+                            <template v-if="lapse.plants && lapse.plants.length > 1">
+                                The other plant{{ lapse.plants.length > 2 ? 's are' : ' is' }}
+                                {{
+                                    lapse.plants
+                                        .filter((s) => s !== siege.coop!.you)
+                                        .map((s) => siege.partners.find((p) => p.seat === s)?.player || `defender ${s}`)
+                                        .join(', ')
+                                }}.
+                            </template>
+                        </p>
+                    </template>
+                    <template v-else>
+                        <p class="font-semibold">You are a defender.</p>
+                        <p>
+                            Some of you are plants. Watch what is built and who loses gold, and vote one out before you send a wave: more than half
+                            the table names them and they are out, and everyone learns what they were. Catch a plant and every defender is paid
+                            {{ lapse.expel_bonus }} gold.
+                        </p>
+                    </template>
+                    <p v-if="lapse.skimmed" class="mt-1 text-amber-200" data-testid="siege-skimmed">
+                        Someone skimmed {{ lapse.skimmed }} gold from your purse.
+                    </p>
+                    <p v-if="isPlant && lapse.jammed.length" class="mt-1">You have jammed {{ lapse.jammed.join(', ') }} for the next wave.</p>
+                </div>
                 <template v-if="siege.coop.invite">
                     <p class="mt-2 text-slate-200">Send this link to the others:</p>
                     <div class="mt-1 flex flex-wrap items-center gap-2">
@@ -400,13 +482,16 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         v-if="siege.coop.host"
                         type="button"
                         class="min-h-10 rounded-sm border border-amber-400 bg-amber-400/15 px-4 font-semibold uppercase tracking-wide text-amber-100 hover:bg-amber-400/25 disabled:opacity-50"
-                        :disabled="busy"
+                        :disabled="busy || siege.coop.present < siege.coop.min"
                         data-testid="siege-begin"
                         @click="begin"
                     >
                         Begin the siege ({{ siege.coop.present }} {{ siege.coop.present === 1 ? 'defender' : 'defenders' }})
                     </button>
                     <p v-else class="text-slate-300">Waiting for the host to begin…</p>
+                    <p v-if="siege.coop.host && siege.coop.present < siege.coop.min" class="mt-1 text-slate-300">
+                        {{ siege.coop.min - siege.coop.present }} more needed before you can begin.
+                    </p>
                 </div>
             </section>
             <p
@@ -571,6 +656,14 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                     >. +{{ report.earned }} gold<template v-if="report.income"> ({{ report.income }} from Depots)</template>.
                     <template v-if="report.life_back"> The Revenant reaped {{ report.life_back }} back.</template>
                 </p>
+                <p v-if="report.jammed?.length" class="text-rose-200" data-testid="siege-jammed">
+                    {{ report.jammed.length === 1 ? 'A tower went quiet' : `${report.jammed.length} towers went quiet` }} at
+                    {{ report.jammed.join(', ') }}.
+                </p>
+                <p v-if="report.expelled" class="text-amber-200" data-testid="siege-expelled">
+                    {{ expelledWho }}
+                    was voted out, and was {{ roleName(report.expelled.role) }}.
+                </p>
                 <button type="button" class="mt-1 text-amber-300 hover:underline" data-testid="siege-watch" @click="watchWave">Watch it again</button>
             </section>
 
@@ -580,7 +673,7 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                     <button
                         type="button"
                         class="min-h-10 rounded-sm border border-amber-400 bg-amber-400/15 px-4 font-semibold uppercase tracking-wide text-amber-100 hover:bg-amber-400/25 disabled:opacity-50"
-                        :disabled="busy || !!siege.offer || iAmReady || lobby"
+                        :disabled="busy || !!siege.offer || iAmReady || idle"
                         data-testid="siege-start"
                         @click="startWave"
                     >
@@ -684,7 +777,7 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
             </section>
 
             <section
-                v-if="!replaying && !over && !lobby"
+                v-if="!replaying && !over && !idle"
                 class="rounded-sm border border-slate-800 bg-slate-900/60 p-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-16 max-lg:z-30 max-lg:max-h-[42vh] max-lg:overflow-y-auto max-lg:rounded-b-none max-lg:border-amber-500/60 max-lg:bg-slate-950 max-lg:shadow-[0_-8px_24px_rgba(0,0,0,0.6)]"
                 :class="{ 'max-lg:hidden': !sheetOpen }"
                 data-testid="siege-tile"
@@ -838,6 +931,17 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         >
                             Sell · +{{ structure.refund }}
                         </button>
+                        <button
+                            v-if="isPlant && lapse?.sabotage && SHOOTERS.includes(structure.kind)"
+                            type="button"
+                            class="min-h-10 rounded-sm border border-rose-500/70 px-3 text-rose-200"
+                            :disabled="busy"
+                            data-testid="siege-jam"
+                            @click="send({ type: 'jam', hex: selected })"
+                        >
+                            Jam it
+                            <span class="block text-xs text-rose-300/80">It holds its fire next wave</span>
+                        </button>
                     </div>
                 </template>
                 <template v-else-if="partnerHere">
@@ -960,7 +1064,7 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
         </aside>
     </div>
     <div
-        v-if="!over && !lobby"
+        v-if="!over && !idle"
         class="fixed inset-x-0 bottom-0 z-40 flex h-16 items-center gap-2 border-t border-slate-700 bg-slate-950/95 px-3 lg:hidden"
         data-testid="siege-bar"
     >
@@ -1001,7 +1105,7 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
             <button
                 type="button"
                 class="min-h-11 rounded-sm border border-amber-400 bg-amber-400/15 px-4 font-semibold uppercase tracking-wide text-amber-100 disabled:opacity-50"
-                :disabled="busy || !!siege.offer || iAmReady || lobby"
+                :disabled="busy || !!siege.offer || iAmReady || idle"
                 data-testid="siege-start-bar"
                 @click="startWave"
             >
