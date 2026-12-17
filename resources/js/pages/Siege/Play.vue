@@ -416,7 +416,7 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                     </li>
                     <li v-for="p in siege.partners" :key="p.seat" :class="{ 'opacity-60': p.out }">
                         <span class="font-semibold text-fuchsia-200">{{ p.player || `Defender ${p.seat}` }}</span> · {{ p.name }}
-                        <template v-if="!lobby && !p.out">· {{ p.gold }} gold</template>
+                        <template v-if="!lobby && !p.out && p.gold !== null">· {{ p.gold }} gold</template>
                         <span v-if="!lobby && p.ready" class="text-emerald-300">✓ ready</span>
                         <span v-if="p.role" class="text-amber-200" :data-testid="`siege-role-${p.seat}`">
                             · {{ p.out ? 'out' : '' }} {{ roleName(p.role) }}
