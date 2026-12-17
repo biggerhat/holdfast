@@ -33,12 +33,12 @@ function sendWave(SiegeEngine $e): void
     }
 }
 
-it('needs four defenders, deals the plants at random and keeps the roles when saved', function () {
+it('needs three defenders, deals the plants at random and keeps the roles when saved', function () {
     $e = new SiegeEngine(3, 'warden', UnitRegistry::default(), SiegeRules::default());
     $e->coop = $e->lapse = $e->open = true;
     $e->join();
-    expect(fn () => $e->act(1, ['type' => 'begin']))->toThrow(RuleViolation::class, 'at least 4');
-    foreach ([4 => 1, 5 => 1, 6 => 2, 8 => 2] as $seats => $plants) {
+    expect(fn () => $e->act(1, ['type' => 'begin']))->toThrow(RuleViolation::class, 'at least 3');
+    foreach ([3 => 1, 4 => 1, 5 => 2, 6 => 2, 8 => 3] as $seats => $plants) {
         $t = new SiegeEngine(3, 'warden', UnitRegistry::default(), SiegeRules::default());
         $t->coop = $t->lapse = $t->open = true;
         for ($i = 2; $i <= $seats; $i++) {

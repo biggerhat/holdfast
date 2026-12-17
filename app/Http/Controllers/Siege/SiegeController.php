@@ -69,7 +69,7 @@ class SiegeController extends Controller
         return redirect()->route('siege.show', $game);
     }
 
-    /** Open The Lapse: a co-op siege of four to eight in which some defenders are secretly plants. */
+    /** Open The Lapse: a co-op siege of three to eight in which some defenders are secretly plants. */
     public function startLapse(Request $request): RedirectResponse
     {
         $chosen = $request->validate(['champion' => ['required', Rule::in(SiegeRules::default()->championIds())]]);

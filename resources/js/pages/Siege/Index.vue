@@ -136,9 +136,9 @@ const start = () => {
         <section class="mt-6 rounded-sm border border-rose-500/50 bg-rose-500/5 p-4" data-testid="siege-lapse" aria-label="The Lapse">
             <h2 class="text-lg font-semibold uppercase tracking-wide">The Lapse</h2>
             <p class="mt-1 text-sm text-slate-300">
-                Four to eight defenders hold the core, and one or two of them are secretly plants who want it to fall. Plants can jam a tower or skim
-                a purse. Defenders vote one out before each wave, and everyone learns what the one who goes was. Hold every wave and the defenders
-                win; let the core fall, or outnumber them, and the plants do.
+                Three to eight defenders hold the core, and one to three of them are secretly plants who want it to fall. Plants can jam a tower or
+                skim a purse. Defenders vote one out before each wave, and everyone learns what the one who goes was. Hold every wave and the
+                defenders win; let the core fall, or outnumber them, and the plants do.
             </p>
             <button
                 type="button"
