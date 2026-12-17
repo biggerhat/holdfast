@@ -140,10 +140,6 @@ const paths = computed(() =>
 const champ = computed(() =>
     props.siege.champion_hex ? { c: at(props.siege.champion_hex), hex: props.siege.champion_hex, art: spriteArt(props.siege.champion.id) } : null,
 );
-/** the other defender's Champion, in a co-op siege */
-const partner = computed(() =>
-    props.siege.partner?.hex ? { c: at(props.siege.partner.hex), hex: props.siege.partner.hex, art: spriteArt(props.siege.partner.id) } : null,
-);
 
 // the figures breathe and walk on a 10 fps clock of their own (still with reduced motion); a Champion's attack frames come from the replay
 const SPRITE = SIZE * 3.4;
@@ -163,7 +159,8 @@ const walkSheet = (w: { art?: { turned: string[] }; sliding: boolean; face: { ke
     return (turned.length ? `${action}-${w.face.key}` : action) as SpriteSheet;
 };
 const SIDE = '#fb7185';
-const PARTNER = '#e879f9';
+/** the other defenders of a co-op siege each wear a colour of their own */
+const PARTNER_COLOURS = ['#e879f9', '#34d399', '#fb923c', '#a78bfa', '#f472b6'];
 const CHAMPION = '#fbbf24';
 
 /** where a replayed enemy is at a tick (sliding between tiles), and which way it faces */
@@ -272,7 +269,15 @@ const frameFor = (c: Figure | null): { sheet: SpriteSheet; frame: number; flip: 
     return { sheet: 'idle', frame: beat.value % SPRITE_FRAMES.idle, flip: facing };
 };
 const championFrame = computed(() => frameFor(champ.value));
-const partnerFrame = computed(() => frameFor(partner.value));
+/** the other defenders' Champions that stand on the board, drawn like yours */
+const partners = computed(() =>
+    props.siege.partners
+        .filter((p) => p.hex)
+        .map((p, i) => {
+            const figure = { c: at(p.hex!), hex: p.hex!, art: spriteArt(p.id) };
+            return { ...figure, seat: p.seat, name: p.name, colour: PARTNER_COLOURS[i % PARTNER_COLOURS.length], frame: frameFor(figure) };
+        }),
+);
 /** the rings of the Champions' abilities, for a moment after they go off */
 const abilityRings = computed(() =>
     (props.replay?.abilities ?? (props.replay?.ability ? [props.replay.ability] : []))
@@ -714,31 +719,37 @@ const wallColour = (f: number) => (f > 0.66 ? '#f59e0b' : f > 0.33 ? '#ea580c' :
                     <text text-anchor="middle" dy="5" font-size="14" fill="#fde68a">{{ siege.champion.name[0] }}</text>
                 </template>
             </g>
-            <g v-if="partner" :transform="`translate(${partner.c.x},${partner.c.y})`" pointer-events="none" data-testid="siege-partner">
-                <template v-if="partner.art">
+            <g
+                v-for="p in partners"
+                :key="`partner${p.seat}`"
+                :transform="`translate(${p.c.x},${p.c.y})`"
+                pointer-events="none"
+                data-testid="siege-partner"
+            >
+                <template v-if="p.art">
                     <ellipse
                         :cy="SIZE * 0.35"
                         :rx="SIZE * 0.45"
                         :ry="SIZE * 0.18"
                         fill="#05080f"
                         fill-opacity="0.75"
-                        :stroke="PARTNER"
+                        :stroke="p.colour"
                         stroke-width="2"
                     />
                     <g :transform="`translate(0 ${SIZE * 0.35})`">
                         <SpriteFigure
-                            :art="partner.art"
-                            :sheet="partnerFrame.sheet"
-                            :frame="partnerFrame.frame"
-                            :flip="partnerFrame.flip"
-                            :colour="PARTNER"
+                            :art="p.art"
+                            :sheet="p.frame.sheet"
+                            :frame="p.frame.frame"
+                            :flip="p.frame.flip"
+                            :colour="p.colour"
                             :size="SPRITE"
                         />
                     </g>
                 </template>
                 <template v-else>
-                    <circle r="17" fill="#0f172a" :stroke="PARTNER" stroke-width="2" />
-                    <text text-anchor="middle" dy="5" font-size="14" fill="#fde68a">{{ siege.partner!.name[0] }}</text>
+                    <circle r="17" fill="#0f172a" :stroke="p.colour" stroke-width="2" />
+                    <text text-anchor="middle" dy="5" font-size="14" fill="#fde68a">{{ p.name[0] }}</text>
                 </template>
             </g>
             <circle

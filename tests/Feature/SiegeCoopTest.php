@@ -2,6 +2,8 @@
 
 use App\Game\Engine\RuleViolation;
 use App\Game\Gauntlet\UnitRegistry;
+use App\Game\Hex\Hex;
+use App\Game\Hex\HexGrid;
 use App\Game\Siege\SiegeEngine;
 use App\Game\Siege\SiegeRules;
 use App\Models\Game;
@@ -56,7 +58,7 @@ it('starts a co-op siege, lets a second person join from the link, and keeps oth
     $host = User::factory()->create(['name' => 'Ada']);
     $this->actingAs($host)->post(route('siege.coop'), ['champion' => 'marksman'])->assertRedirect();
     $game = Game::query()->latest('id')->firstOrFail();
-    expect($game->mode)->toBe('coop')->and($game->max_players)->toBe(2);
+    expect($game->mode)->toBe('coop')->and($game->max_players)->toBe(6);
     $this->actingAs($host)->get(route('siege.show', $game))->assertInertia(fn (Assert $p) => $p->where('siege.coop.present', 1)->where('siege.coop.you', 1)->where('siege.coop.invite', route('siege.join', $game)));
     auth()->logout();
     $this->app['auth']->forgetGuards();
@@ -65,10 +67,14 @@ it('starts a co-op siege, lets a second person join from the link, and keeps oth
     $this->actingAs($guest)->get(route('siege.join', $game))->assertInertia(fn (Assert $p) => $p->component('Siege/Join')->where('host', 'Ada')->where('open', true));
     $this->actingAs($guest)->post(route('siege.join.store', $game), ['name' => 'Bo', 'champion' => 'aeronaut'])->assertRedirect(route('siege.show', $game));
     expect($game->fresh()->seats)->toHaveCount(2)->and($game->fresh()->state['present'])->toBe(2);
+    // nobody builds until the host begins
+    $this->actingAs($guest)->post(route('siege.actions', $game), ['type' => 'place', 'hex' => '3,0'])->assertSessionHasErrors();
+    $this->actingAs($guest)->post(route('siege.actions', $game), ['type' => 'begin'])->assertSessionHasErrors();
+    $this->actingAs($host)->post(route('siege.actions', $game), ['type' => 'begin'])->assertSessionHasNoErrors();
     $this->actingAs($guest)->get(route('siege.show', $game))->assertInertia(fn (Assert $p) => $p->where('siege.coop.you', 2)->where('siege.coop.invite', null));
     $this->actingAs($guest)->post(route('siege.actions', $game), ['type' => 'place', 'hex' => '3,0'])->assertSessionHasNoErrors();
-    $this->actingAs($host)->get(route('siege.show', $game))->assertInertia(fn (Assert $p) => $p->where('siege.champion_hex', null)->where('siege.partner.hex', '3,0'));
-    // a third person cannot take a seat, and a solo siege has no invite page
+    $this->actingAs($host)->get(route('siege.show', $game))->assertInertia(fn (Assert $p) => $p->where('siege.champion_hex', null)->where('siege.partners.0.hex', '3,0'));
+    // once it has begun a third person cannot take a seat, and a solo siege has no invite page
     $third = User::factory()->create();
     $this->actingAs($third)->post(route('siege.join.store', $game), ['name' => 'Cy', 'champion' => 'warden'])->assertSessionHasErrors('name');
     $this->actingAs($host)->post(route('siege.start'), ['champion' => 'warden']);
@@ -135,14 +141,85 @@ it('shares a wave\'s bounty, pays each their own bonus and Depot income, and tel
     $depot = (int) $e->rules()->level('depot', 1)['income'];
     $bounty = $e->last['bounty'];
     expect($e->seats()[1]['gold'] - $g1)->toBe(intdiv($bounty, 2) + $bounty % 2 + $bonus + $depot)->and($e->seats()[2]['gold'] - $g2)->toBe(intdiv($bounty, 2) + $bonus);
-    expect($e->last['earned'])->toBe($e->seats()[1]['gold'] - $g1)->and($e->last['earned2'])->toBe($e->seats()[2]['gold'] - $g2);
+    expect($e->last['earned'])->toBe($e->seats()[1]['gold'] - $g1)->and($e->last['earned_by'][2])->toBe($e->seats()[2]['gold'] - $g2);
 });
 
 it('loads a co-op siege saved before the partner had their own Champion', function () {
     $e = coopEngine();
     $e->join('graviton');
     $old = $e->toArray();
-    unset($old['partner']);
+    unset($old['partners']);
     $again = SiegeEngine::fromArray($old, UnitRegistry::default());
     expect($again->present)->toBe(2)->and($again->seatData[2]['champion'])->toBe('warden')->and($again->seatData[2]['hex'])->toBeNull();
 });
+
+it('keeps a lobby open until the host begins, then lays the board out for the defenders who came', function (int $defenders, int $radius) {
+    $e = coopEngine();
+    $e->open = true;
+    for ($i = 2; $i <= $defenders; $i++) {
+        $e->join();
+    }
+    expect(fn () => $e->act(1, ['type' => 'place', 'hex' => '3,0']))->toThrow(RuleViolation::class, 'not begun');
+    if ($defenders > 1) {
+        expect(fn () => $e->act(2, ['type' => 'begin']))->toThrow(RuleViolation::class, 'host');
+    }
+    $e->act(1, ['type' => 'begin']);
+    expect($e->open)->toBeFalse()->and($e->map()->radius)->toBe($radius);
+    expect(fn () => $e->act(1, ['type' => 'begin']))->toThrow(RuleViolation::class, 'begun');
+    $e->act($defenders, ['type' => 'place', 'hex' => '3,0']);
+    // saved and loaded, it keeps its size
+    expect(SiegeEngine::fromArray($e->toArray(), UnitRegistry::default())->map()->radius)->toBe($radius);
+})->with([[1, 6], [3, 6], [4, 6], [5, 7], [6, 8]]);
+
+it('seats up to six defenders, each with their own Champion, purse and aim, and no more', function () {
+    $e = coopEngine();
+    $e->open = true;
+    foreach (['marksman', 'shade', 'graviton', 'revenant', 'rootwarden'] as $c) {
+        $e->join($c);
+    }
+    expect($e->present)->toBe(6)->and($e->hasRoom())->toBeFalse();
+    expect(fn () => $e->join())->toThrow(RuleViolation::class);
+    $e->act(1, ['type' => 'begin']);
+    $free = collect(HexGrid::hexagon(3)->cells())->filter(fn (Hex $h) => $h->distanceTo(new Hex(0, 0)) >= 2 && $e->map()->buildable($h))->map(fn (Hex $h) => $h->key())->take(6)->values();
+    foreach ($free as $i => $hex) {
+        $e->act($i + 1, ['type' => 'place', 'hex' => $hex]);
+        $e->act($i + 1, ['type' => 'set_target', 'hex' => $hex, 'mode' => 'last']);
+    }
+    expect(collect($e->defenders())->where('champion', true))->toHaveCount(6)
+        ->and(array_keys($e->targets))->toBe(['champion', 'champion2', 'champion3', 'champion4', 'champion5', 'champion6']);
+    $again = SiegeEngine::fromArray($e->toArray(), UnitRegistry::default());
+    expect($again->seats())->toBe($e->seats())->and($again->present)->toBe(6);
+    // everyone must be ready for the wave to go
+    foreach (range(1, 5) as $seat) {
+        $e->act($seat, ['type' => 'start_wave']);
+    }
+    expect($e->wave)->toBe(0);
+    $e->act(6, ['type' => 'start_wave']);
+    expect($e->wave)->toBe(1);
+});
+
+it('makes the enemy tougher for every defender beyond two', function () {
+    $hp = function (int $defenders): int {
+        $e = coopEngine();
+        $e->open = true;
+        for ($i = 2; $i <= $defenders; $i++) {
+            $e->join();
+        }
+
+        return array_sum(array_column($e->nextWave()['enemies'], 'hp'));
+    };
+    expect($hp(2))->toBe($hp(1))->and($hp(4))->toBeGreaterThan($hp(2))->and($hp(6))->toBeGreaterThan($hp(4));
+});
+
+it('keeps every lane open to the core on every board size', function (int $defenders) {
+    $e = coopEngine();
+    $e->open = true;
+    for ($i = 2; $i <= $defenders; $i++) {
+        $e->join();
+    }
+    $e->act(1, ['type' => 'begin']);
+    $map = $e->map();
+    foreach ($map->spawns() as $corner) {
+        expect($map->distances($e->blocked(), $e->edges())[$corner->key()] ?? null)->not->toBeNull();
+    }
+})->with([1, 5, 6]);

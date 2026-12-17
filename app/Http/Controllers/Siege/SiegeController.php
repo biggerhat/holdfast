@@ -59,7 +59,7 @@ class SiegeController extends Controller
         return redirect()->route('siege.show', $game);
     }
 
-    /** Begin a co-op siege: it starts at once, and the partner joins from the link on the page. */
+    /** Open a co-op siege: the others join from the link on the page, and the host begins it when they are in. */
     public function startCoop(Request $request): RedirectResponse
     {
         $chosen = $request->validate(['champion' => ['required', Rule::in(SiegeRules::default()->championIds())]]);
@@ -69,7 +69,7 @@ class SiegeController extends Controller
         return redirect()->route('siege.show', $game);
     }
 
-    /** The page a partner lands on from the invite link. */
+    /** The page a defender lands on from the invite link. */
     public function joinForm(Request $request, Game $game): Response|RedirectResponse
     {
         abort_unless($game->game_type === Game::TYPE_SIEGE && $game->mode === 'coop', 404);
@@ -80,7 +80,7 @@ class SiegeController extends Controller
 
         return Inertia::render('Siege/Join', [
             'uuid' => $game->uuid, 'host' => $host->name ?? 'Someone',
-            'open' => $game->status === Game::ACTIVE && $game->seats()->count() < 2,
+            'open' => $game->status === Game::ACTIVE && $game->seats()->count() < $game->max_players && (($game->state['open'] ?? false) || $game->seats()->count() < 2),
             'wave' => (int) ($game->state['wave'] ?? 0),
             'name' => $request->user()->name ?? '',
             'champions' => array_map(fn (array $c) => ['id' => $c['id'], 'name' => $c['name'], 'text' => $c['text']], $this->views->champions()),
@@ -94,7 +94,7 @@ class SiegeController extends Controller
         abort_unless($game->game_type === Game::TYPE_SIEGE && $game->mode === 'coop', 404);
         $seat = $this->games->joinSiege($game, $data['name'], $request->user(), $data['champion']);
         if ($seat === null) {
-            return back()->withErrors(['name' => 'That siege already has two defenders.']);
+            return back()->withErrors(['name' => 'That siege is full, or has already begun.']);
         }
         $this->seats->remember($game, $seat);
 

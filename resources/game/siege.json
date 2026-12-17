@@ -1,5 +1,10 @@
 {
     "radius": 6,
+    "coop": {
+        "max_seats": 6,
+        "radius": { "1": 6, "2": 6, "3": 6, "4": 6, "5": 7, "6": 8 },
+        "extra_hp_pct": 20
+    },
     "waves": 20,
     "lives": 20,
     "gold": 30,

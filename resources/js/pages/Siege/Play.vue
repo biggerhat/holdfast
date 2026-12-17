@@ -119,7 +119,7 @@ const send = (action: Record<string, string | null>, after?: () => void) => {
 // what stands on the selected tile
 const tile = computed(() => props.board.tiles.find((t) => t.hex === selected.value) ?? null);
 const structure = computed(() => props.siege.structures.find((s) => s.hex === selected.value) ?? null);
-const isPartner = computed(() => selected.value !== null && props.siege.partner?.hex === selected.value);
+const partnerHere = computed(() => (selected.value === null ? null : (props.siege.partners.find((p) => p.hex === selected.value) ?? null)));
 const isChampion = computed(() => selected.value !== null && props.siege.champion_hex === selected.value);
 const ALL_KINDS: StructureKind[] = ['tower', 'post', 'frost', 'mortar', 'arc', 'oil', 'moat', 'depot', 'mine'];
 const KINDS = computed(() => ALL_KINDS.filter((k) => !props.siege.allowed || props.siege.allowed.includes(k)));
@@ -206,7 +206,7 @@ const skip = () => {
     replaying.value = false;
     cancelAnimationFrame(raf);
 };
-// co-op: the partner's moves arrive by the game's channel, and a wave either of you sends is watched by both
+// co-op: the others' moves arrive by the game's channel, and a wave any of you sends is watched by all
 if (props.siege.coop) useGameSync(props.siege.uuid, () => props.siege.version, ['siege']);
 const startWave = () => {
     play('horn');
@@ -219,6 +219,14 @@ watch(
     },
 );
 const iAmReady = computed(() => !!props.siege.coop && props.siege.coop.ready.includes(props.siege.coop.you));
+/** a co-op siege is in its lobby until the host begins it: nobody builds, and the board is laid out for who came */
+const lobby = computed(() => !!props.siege.coop?.open);
+const waitingFor = computed(() => (props.siege.coop ? props.siege.coop.present - props.siege.coop.ready.length : 0));
+const readyLabel = computed(() => {
+    if (!iAmReady.value) return props.siege.coop && props.siege.coop.present > 1 ? 'Ready' : 'Send it';
+    return waitingFor.value === 1 ? 'Waiting for 1 more…' : `Waiting for ${waitingFor.value} more…`;
+});
+const begin = () => send({ type: 'begin' });
 const inviteCopied = ref(false);
 const copyInvite = async () => {
     try {
@@ -242,7 +250,7 @@ const onKey = (e: KeyboardEvent) => {
         else selected.value = null;
     }
     if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey) soundOn.value = !soundOn.value;
-    if (e.key === ' ' && !replaying.value && !props.siege.finished) {
+    if (e.key === ' ' && !replaying.value && !props.siege.finished && !lobby.value) {
         e.preventDefault();
         startWave();
     }
@@ -352,8 +360,27 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                 class="mb-2 rounded-sm border border-slate-700 bg-slate-900/60 px-3 py-2 text-sm"
                 data-testid="siege-coop-panel"
             >
+                <p v-if="lobby" class="font-semibold text-amber-100">
+                    Gathering defenders: {{ siege.coop.present }} of {{ siege.coop.max }}. The board is laid out when the host begins, and grows with
+                    the number who came (this many: radius {{ siege.coop.radius }}).
+                </p>
+                <p v-else class="text-slate-200">
+                    Co-op: you share the board and the lives, each with a Champion and a purse of your own.
+                    {{ siege.coop.ready.length }} of {{ siege.coop.present }} ready for the next wave.
+                </p>
+                <ul class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-slate-300" data-testid="siege-defenders">
+                    <li>
+                        <span class="font-semibold text-amber-200">You</span> · {{ siege.champion.name }} · {{ siege.gold }} gold
+                        <span v-if="!lobby && iAmReady" class="text-emerald-300">✓ ready</span>
+                    </li>
+                    <li v-for="p in siege.partners" :key="p.seat">
+                        <span class="font-semibold text-fuchsia-200">{{ p.player || `Defender ${p.seat}` }}</span> · {{ p.name }}
+                        <template v-if="!lobby">· {{ p.gold }} gold</template>
+                        <span v-if="!lobby && p.ready" class="text-emerald-300">✓ ready</span>
+                    </li>
+                </ul>
                 <template v-if="siege.coop.invite">
-                    <p class="text-slate-200">You are defending alone until a partner joins. Send them this link:</p>
+                    <p class="mt-2 text-slate-200">Send this link to the others:</p>
                     <div class="mt-1 flex flex-wrap items-center gap-2">
                         <input
                             :value="siege.coop.invite"
@@ -368,11 +395,19 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         </button>
                     </div>
                 </template>
-                <p v-else class="text-slate-200">
-                    Co-op: you and your partner share the board and the lives, each with a Champion and a purse of their own. Their
-                    {{ siege.partner?.name }} has {{ siege.partner?.gold }} gold. {{ siege.coop.ready.length }} of {{ siege.coop.present }} ready for
-                    the next wave.
-                </p>
+                <div v-if="lobby" class="mt-2">
+                    <button
+                        v-if="siege.coop.host"
+                        type="button"
+                        class="min-h-10 rounded-sm border border-amber-400 bg-amber-400/15 px-4 font-semibold uppercase tracking-wide text-amber-100 hover:bg-amber-400/25 disabled:opacity-50"
+                        :disabled="busy"
+                        data-testid="siege-begin"
+                        @click="begin"
+                    >
+                        Begin the siege ({{ siege.coop.present }} {{ siege.coop.present === 1 ? 'defender' : 'defenders' }})
+                    </button>
+                    <p v-else class="text-slate-300">Waiting for the host to begin…</p>
+                </div>
             </section>
             <p
                 v-if="siege.twist"
@@ -545,11 +580,11 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                     <button
                         type="button"
                         class="min-h-10 rounded-sm border border-amber-400 bg-amber-400/15 px-4 font-semibold uppercase tracking-wide text-amber-100 hover:bg-amber-400/25 disabled:opacity-50"
-                        :disabled="busy || !!siege.offer || iAmReady"
+                        :disabled="busy || !!siege.offer || iAmReady || lobby"
                         data-testid="siege-start"
                         @click="startWave"
                     >
-                        {{ iAmReady ? 'Waiting for your partner…' : siege.coop && siege.coop.present > 1 ? 'Ready (Space)' : 'Send it (Space)' }}
+                        {{ iAmReady ? readyLabel : `${readyLabel} (Space)` }}
                     </button>
                 </div>
                 <p class="mt-1 text-slate-300">
@@ -649,7 +684,7 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
             </section>
 
             <section
-                v-if="!replaying && !over"
+                v-if="!replaying && !over && !lobby"
                 class="rounded-sm border border-slate-800 bg-slate-900/60 p-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-16 max-lg:z-30 max-lg:max-h-[42vh] max-lg:overflow-y-auto max-lg:rounded-b-none max-lg:border-amber-500/60 max-lg:bg-slate-950 max-lg:shadow-[0_-8px_24px_rgba(0,0,0,0.6)]"
                 :class="{ 'max-lg:hidden': !sheetOpen }"
                 data-testid="siege-tile"
@@ -805,8 +840,10 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         </button>
                     </div>
                 </template>
-                <template v-else-if="isPartner && siege.partner">
-                    <p class="font-semibold">{{ siege.partner.name }} <span class="text-fuchsia-200">(your partner's Champion)</span></p>
+                <template v-else-if="partnerHere">
+                    <p class="font-semibold">
+                        {{ partnerHere.name }} <span class="text-fuchsia-200">({{ partnerHere.player || 'another defender' }}'s Champion)</span>
+                    </p>
                     <p class="text-slate-300">They move it and arm its ability; you cannot. It shoots with the rest.</p>
                 </template>
                 <template v-else-if="isChampion">
@@ -923,7 +960,7 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
         </aside>
     </div>
     <div
-        v-if="!over"
+        v-if="!over && !lobby"
         class="fixed inset-x-0 bottom-0 z-40 flex h-16 items-center gap-2 border-t border-slate-700 bg-slate-950/95 px-3 lg:hidden"
         data-testid="siege-bar"
     >
@@ -964,11 +1001,11 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
             <button
                 type="button"
                 class="min-h-11 rounded-sm border border-amber-400 bg-amber-400/15 px-4 font-semibold uppercase tracking-wide text-amber-100 disabled:opacity-50"
-                :disabled="busy || !!siege.offer || iAmReady"
+                :disabled="busy || !!siege.offer || iAmReady || lobby"
                 data-testid="siege-start-bar"
                 @click="startWave"
             >
-                {{ iAmReady ? 'Waiting…' : siege.coop && siege.coop.present > 1 ? 'Ready' : 'Send it' }}
+                {{ iAmReady ? 'Waiting…' : readyLabel }}
             </button>
         </template>
     </div>
