@@ -10,7 +10,7 @@
             },
             {
                 "tag": "Balance",
-                "text": "Swarmkeeper Speed 5 to 4 and Overclock's extra movement 3 to 2: Speed is shared with the swarm, and with the Speed cards it was moving too far."
+                "text": "Swarmkeeper Speed 5 to 4 (Health 11 to 13 to make up for it) and Overclock's extra movement 3 to 2: Speed is shared with the swarm, and with the Speed cards it was moving too far."
             },
             {
                 "tag": "Screen",
@@ -31,6 +31,10 @@
             {
                 "tag": "Screen",
                 "text": "Every status on a player (Veiled, Rooted, Silenced, Flies, Forecast and the rest) has a tooltip, and the same words are underlined in card text."
+            },
+            {
+                "tag": "Rules",
+                "text": "The host can start a match only when every human at the table has pressed ready."
             }
         ]
     },

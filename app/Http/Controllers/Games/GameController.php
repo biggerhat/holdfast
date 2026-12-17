@@ -305,6 +305,10 @@ class GameController extends Controller
     {
         $seat = $this->seats->resolve($request, $game);
         abort_if($seat === null || ! $seat->isHost(), 403);
+        $waiting = $this->games->notReady($game);
+        if ($waiting !== []) {
+            return back()->withErrors(['start' => 'Waiting for '.implode(', ', $waiting).' to be ready.']);
+        }
         try {
             $this->games->start($game);
         } catch (RuleViolation $e) {

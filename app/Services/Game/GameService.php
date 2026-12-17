@@ -120,6 +120,12 @@ class GameService
         });
     }
 
+    /** The people (not bots, not the host) who have not said they are ready: the host's Start waits for them. @return list<string> their names */
+    public function notReady(Game $game): array
+    {
+        return $game->seats()->where('is_bot', false)->where('number', '!=', 1)->where('ready', false)->orderBy('number')->pluck('name')->all();
+    }
+
     /** Host starts the match with whoever has joined (2 to 6 players). */
     public function start(Game $game, ?RuleSet $rules = null): void
     {

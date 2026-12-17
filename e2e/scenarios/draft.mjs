@@ -17,6 +17,8 @@ export default async function ({ a, b, base, OUT }) {
     await a.getByText('Bo', { exact: true }).waitFor();
     ok('both see the draft lobby, with no loadout pickers');
 
+    await b.click('[data-testid="ready-toggle"]');
+    await a.waitForSelector('[data-testid="ready-count"]:has-text("1 of 1")');
     await a.click('text=Start draft');
     await a.waitForSelector('[data-testid="draft"]');
     await b.waitForSelector('[data-testid="draft"]');

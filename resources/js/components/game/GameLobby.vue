@@ -16,9 +16,10 @@ const props = defineProps<{
 const errors = computed(() => usePage().props.errors as Record<string, string>);
 const me = computed(() => props.game.seats.find((s) => s.number === props.game.you));
 const isHost = computed(() => me.value?.is_host ?? false);
-const canStart = computed(() => props.game.seats.length >= 2);
-/** everyone but the host: have they said they are ready? */
+/** everyone but the host: have they said they are ready? (a bot always is) */
 const guests = computed(() => props.game.seats.filter((s) => !s.is_host));
+const waitingFor = computed(() => guests.value.filter((s) => !s.ready).map((s) => s.name));
+const canStart = computed(() => props.game.seats.length >= 2 && waitingFor.value.length === 0);
 const readyCount = computed(() => guests.value.filter((s) => s.ready).length);
 const setReady = (ready: boolean) => router.put(route('games.ready', { game: props.game.uuid }), { ready }, { preserveScroll: true });
 const copied = ref<string | null>(null);
@@ -253,13 +254,16 @@ const start = () => router.post(route('games.start', { game: props.game.uuid }))
         <div v-if="isHost" class="flex items-center gap-3">
             <Button :disabled="!canStart" size="lg" @click="start">{{ game.mode === 'draft' ? 'Start draft' : 'Start match' }}</Button>
             <span
-                v-if="canStart && guests.some((s) => !s.is_bot)"
+                v-if="guests.some((s) => !s.is_bot)"
                 class="text-sm"
                 :class="readyCount === guests.length ? 'text-emerald-300' : 'text-slate-300'"
                 data-testid="ready-count"
                 >{{ readyCount }} of {{ guests.length }} ready</span
             >
-            <span v-if="!canStart" class="text-sm text-slate-400">Waiting for a second player. Add a bot to test on your own.</span>
+            <span v-if="game.seats.length < 2" class="text-sm text-slate-400">Waiting for a second player. Add a bot to test on your own.</span>
+            <span v-else-if="waitingFor.length" class="text-sm text-slate-400" data-testid="waiting-for"
+                >Waiting for {{ waitingFor.join(', ') }} to be ready.</span
+            >
             <span v-if="errors.start" class="text-sm text-rose-400">{{ errors.start }}</span>
         </div>
         <p v-else class="text-sm text-slate-400">Waiting for the host to start.</p>
