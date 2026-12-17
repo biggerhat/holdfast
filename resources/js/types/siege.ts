@@ -168,6 +168,8 @@ export interface SiegeState {
     champion_hex: string | null;
     champion_target: string;
     lapse: SiegeLapse | null;
+    /** the table's log, newest first: what everyone is told */
+    log: { wave: number; text: string }[];
     /** the other defenders' Champions, in a co-op siege */
     partners: SiegePartner[];
     /** what a shooter can be set to aim at first, in the order to list them */

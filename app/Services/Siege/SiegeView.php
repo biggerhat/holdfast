@@ -73,6 +73,7 @@ final class SiegeView
                 'min' => $e->lapse ? (int) $e->rules()->d['lapse']['min_seats'] : 1,
             ] : null,
             'lapse' => $e->lapse ? $this->lapse($e, $seat ?? 1) : null,
+            'log' => $e->coop ? $this->log($game, $e) : [],
             'allowed' => $rules->d['allowed_kinds'] ?? null,
             'twist' => $week === null ? null : ['week' => $e->weekly, 'name' => $week['name'], 'text' => $week['text']],
             'daily' => $e->daily,
@@ -111,7 +112,7 @@ final class SiegeView
                 'target' => $e->targets[$e->championKey($number)] ?? 'first',
                 'ready' => in_array($number, $e->ready, true),
                 'out' => isset($e->out[$number]),
-                'role' => $e->out[$number] ?? ($e->isFinished() ? ($e->roles[$number] ?? null) : null),
+                'role' => $e->lapse ? ($e->out[$number] ?? ($e->isFinished() ? ($e->roles[$number] ?? null) : null)) : null,
             ];
         }
 
@@ -235,6 +236,37 @@ final class SiegeView
             'flow' => $forecast['flow'],
             'special' => $e->specialWarnings($next),
         ];
+    }
+
+    /**
+     * The table's log, newest first: what each wave did, who came and went, what a vote decided, and the towers that went quiet. Only what
+     * everyone is told: never who jammed or skimmed.
+     *
+     * @return list<array{wave: int, text: string}>
+     */
+    private function log(Game $game, SiegeEngine $e): array
+    {
+        $names = $game->seats->pluck('name', 'number');
+        $who = fn (int $seat): string => (string) ($names[$seat] ?? "Defender {$seat}");
+        $role = fn (string $r): string => $r === 'plant' ? 'a plant' : 'a defender';
+        $entries = [];
+        foreach ($e->history as $h) {
+            $text = "{$h['kills']} defeated".($h['leaked'] > 0 ? ", {$h['leaked']} got through (−{$h['lives_lost']} lives)" : '').'.';
+            if (! empty($h['jammed'])) {
+                $text .= ' '.(count($h['jammed']) === 1 ? 'A tower went quiet' : count($h['jammed']).' towers went quiet').' at '.implode(', ', $h['jammed']).'.';
+            }
+            if (! empty($h['expelled'])) {
+                $text .= ' '.$who($h['expelled']['seat']).' was voted out, and was '.$role($h['expelled']['role']).'.';
+            }
+            $entries[] = ['wave' => $h['wave'], 'order' => 1, 'text' => $text];
+        }
+        foreach ($e->notes as $n) {
+            $verb = ['joined' => 'joined the siege', 'left' => 'left the table', 'removed' => 'was taken off the siege by the host'][$n['kind']] ?? $n['kind'];
+            $entries[] = ['wave' => $n['wave'], 'order' => 0, 'text' => $who($n['seat']).' '.$verb.'.'];
+        }
+        usort($entries, fn (array $a, array $b) => [$b['wave'], $b['order']] <=> [$a['wave'], $a['order']]);
+
+        return array_map(fn (array $x) => ['wave' => $x['wave'], 'text' => $x['text']], array_slice($entries, 0, 40));
     }
 
     /**

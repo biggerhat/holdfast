@@ -180,3 +180,26 @@ it('counts a won Lapse for every seat on the winning side', function () {
     expect($game->seatWon(1))->toBeTrue()->and($game->seatWon(5))->toBeTrue()->and($game->seatWon(3))->toBeFalse();
     expect(app(GameService::class))->not->toBeNull();
 });
+
+it('records who came and went, what a wave did and what a vote decided, for the table log', function () {
+    $e = lapseEngine(5, [3]);
+    expect(collect($e->notes)->where('kind', 'joined')->pluck('seat')->all())->toBe([2, 3, 4, 5]);
+    $e->quit(2);
+    expect(end($e->notes))->toBe(['wave' => 0, 'seat' => 2, 'kind' => 'left']);
+    foreach ([1, 4, 5] as $by) {
+        $e->act($by, ['type' => 'vote', 'seat' => 3]);
+    }
+    sendWave($e);
+    expect($e->history[0]['expelled'])->toBe(['seat' => 3, 'role' => 'plant'])->and($e->history[0]['jammed'])->toBe([]);
+});
+
+it('keeps a plant\'s name out of everything the table is told', function () {
+    $e = lapseEngine(6, [3, 4]);
+    $e->gold = 100;
+    $e->act(1, ['type' => 'build', 'kind' => 'tower', 'hex' => '2,1']);
+    $e->act(3, ['type' => 'jam', 'hex' => '2,1']);
+    $e->act(4, ['type' => 'skim', 'seat' => 5]);
+    sendWave($e);
+    $told = json_encode([$e->history, $e->notes, $e->last['jammed'], $e->last['expelled']]);
+    expect($told)->not->toContain('plant')->and($told)->not->toContain('skim')->and($e->history[0]['jammed'])->toBe(['2,1']);
+});

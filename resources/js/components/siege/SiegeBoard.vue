@@ -396,6 +396,11 @@ const breaches = computed(() => {
     }
     return [...seen.entries()].map(([key, v]) => ({ key, ...v }));
 });
+/** towers a plant held back: the ones that went quiet last wave (told to all), and the ones a plant has queued for the next (told to them) */
+const silenced = computed(() => [
+    ...(props.replay ? [] : (props.siege.last?.jammed ?? [])).map((hex) => ({ hex, c: at(hex), queued: false })),
+    ...(props.siege.lapse?.jammed ?? []).map((hex) => ({ hex, c: at(hex), queued: true })),
+]);
 const heat = computed(() => {
     if (props.overlay !== 'cost' || props.replay) return [];
     const f = props.siege.next?.flow?.[props.overlayKind ?? 'walk'] ?? Object.values(props.siege.next?.flow ?? {})[0];
@@ -751,6 +756,24 @@ const wallColour = (f: number) => (f > 0.66 ? '#f59e0b' : f > 0.33 ? '#ea580c' :
                     <circle r="17" fill="#0f172a" :stroke="p.colour" stroke-width="2" />
                     <text text-anchor="middle" dy="5" font-size="14" fill="#fde68a">{{ p.name[0] }}</text>
                 </template>
+            </g>
+            <g
+                v-for="m in silenced"
+                :key="`quiet${m.hex}${m.queued}`"
+                :transform="`translate(${m.c.x + SIZE * 0.55},${m.c.y - SIZE * 0.55})`"
+                pointer-events="none"
+                data-testid="siege-quiet"
+            >
+                <title>{{ m.queued ? 'You have jammed this tower for the next wave' : 'This tower went quiet last wave' }}</title>
+                <circle
+                    r="7.5"
+                    fill="#1c1017"
+                    :stroke="m.queued ? '#fb7185' : '#fda4af'"
+                    stroke-width="1.6"
+                    :stroke-dasharray="m.queued ? '2 2' : undefined"
+                />
+                <line x1="-4" y1="4" x2="4" y2="-4" :stroke="m.queued ? '#fb7185' : '#fda4af'" stroke-width="1.8" stroke-linecap="round" />
+                <path d="M-1 -4 L-3 0 L0 0 L-1 4" fill="none" :stroke="m.queued ? '#fb7185' : '#fda4af'" stroke-width="1.2" stroke-linejoin="round" />
             </g>
             <circle
                 v-for="(ring, ri) in abilityRings"

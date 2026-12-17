@@ -230,10 +230,32 @@ const begin = () => send({ type: 'begin' });
 /** The Lapse: your role, the vote and a plant's sabotage. A defender voted out or gone watches. */
 const lapse = computed(() => props.siege.lapse);
 const isPlant = computed(() => lapse.value?.you === 'plant');
-const idle = computed(() => lobby.value || !!lapse.value?.out_of_it);
+/** voted out or gone: you watch, and can look at any tile, but nothing answers to you */
+const watching = computed(() => !!lapse.value?.out_of_it);
+const idle = computed(() => lobby.value || watching.value);
 const votesFor = (seat: number) => Object.values(lapse.value?.ballots ?? {}).filter((s) => s === seat).length;
 const myVote = computed(() => lapse.value?.ballots[String(props.siege.coop?.you)] ?? 0);
 const vote = (seat: number) => send({ type: 'vote', seat: String(myVote.value === seat ? 0 : seat) });
+/** who the table is naming: each name with the people who voted for them */
+const ballotLines = computed(() => {
+    const name = (seat: number) =>
+        seat === props.siege.coop?.you ? 'You' : props.siege.partners.find((p) => p.seat === seat)?.player || `Defender ${seat}`;
+    const byTarget = new Map<number, number[]>();
+    for (const [by, target] of Object.entries(lapse.value?.ballots ?? {})) byTarget.set(target, [...(byTarget.get(target) ?? []), Number(by)]);
+    return [...byTarget.entries()]
+        .sort((x, y) => y[1].length - x[1].length)
+        .map(([target, voters]) => ({ target, name: name(target), voters: voters.map(name) }));
+});
+/** the host takes a silent defender off a plain co-op siege: the first press asks, the second does it */
+const removing = ref<number | null>(null);
+const removeDefender = (seat: number) => {
+    if (removing.value !== seat) {
+        removing.value = seat;
+        return;
+    }
+    removing.value = null;
+    send({ type: 'remove', seat: String(seat) });
+};
 const skim = (seat: number) => send({ type: 'skim', seat: String(seat) });
 const SHOOTERS = ['tower', 'post', 'frost', 'mortar', 'arc'];
 const roleName = (r: string | null) => (r === 'plant' ? 'a plant' : r === 'defender' ? 'a defender' : null);
@@ -399,6 +421,18 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         <span v-if="p.role" class="text-amber-200" :data-testid="`siege-role-${p.seat}`">
                             · {{ p.out ? 'out' : '' }} {{ roleName(p.role) }}
                         </span>
+                        <span v-else-if="p.out" class="text-slate-400">· off the siege</span>
+                        <button
+                            v-if="!lapse && siege.coop.host && !p.out && !over"
+                            type="button"
+                            class="ml-1 min-h-8 rounded-sm border px-2 text-xs"
+                            :class="removing === p.seat ? 'border-rose-400 bg-rose-400/20 text-rose-100' : 'border-slate-600 text-slate-300'"
+                            :disabled="busy"
+                            :data-testid="`siege-remove-${p.seat}`"
+                            @click="removeDefender(p.seat)"
+                        >
+                            {{ removing === p.seat ? 'Sure? Remove them' : 'Remove' }}
+                        </button>
                         <template v-if="lapse && !lobby && !p.out && !lapse.out_of_it && !over">
                             <button
                                 type="button"
@@ -424,6 +458,21 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                         </template>
                     </li>
                 </ul>
+                <p v-if="lapse && ballotLines.length" class="mt-1 text-slate-300" data-testid="siege-ballots">
+                    Named so far:
+                    <template v-for="(b, i) in ballotLines" :key="b.target">
+                        <span v-if="i"> · </span><span class="font-semibold text-rose-200">{{ b.name }}</span> ← {{ b.voters.join(', ') }}
+                    </template>
+                    (more than half of the table sends one away when the wave goes)
+                </p>
+                <details v-if="siege.log.length" class="mt-2 text-slate-300" data-testid="siege-log">
+                    <summary class="cursor-pointer text-slate-200">Table log</summary>
+                    <ul class="mt-1 space-y-0.5">
+                        <li v-for="(l, i) in siege.log" :key="i">
+                            <span class="text-slate-400">Wave {{ l.wave }}:</span> {{ l.text }}
+                        </li>
+                    </ul>
+                </details>
                 <div
                     v-if="lapse && !lobby"
                     class="mt-2 rounded-sm border px-3 py-2"
@@ -776,11 +825,12 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                 </p>
             </section>
 
-            <section
-                v-if="!replaying && !over && !idle"
+            <fieldset
+                v-if="!replaying && !over && !lobby"
                 class="rounded-sm border border-slate-800 bg-slate-900/60 p-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-16 max-lg:z-30 max-lg:max-h-[42vh] max-lg:overflow-y-auto max-lg:rounded-b-none max-lg:border-amber-500/60 max-lg:bg-slate-950 max-lg:shadow-[0_-8px_24px_rgba(0,0,0,0.6)]"
                 :class="{ 'max-lg:hidden': !sheetOpen }"
                 data-testid="siege-tile"
+                :disabled="watching"
             >
                 <button
                     type="button"
@@ -1035,7 +1085,7 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                     </button>
                 </div>
                 <p v-if="error" class="mt-2 text-rose-300" role="alert" data-testid="siege-error">{{ error }}</p>
-            </section>
+            </fieldset>
 
             <section v-if="siege.boons.length" class="rounded-sm border border-slate-800 bg-slate-900/60 p-3" data-testid="siege-boons">
                 <h2 class="font-semibold">Boons</h2>

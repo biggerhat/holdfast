@@ -48,6 +48,11 @@ export default async function ({ a, b, base }) {
         await page.click(`[data-testid="siege-vote-${plant}"]`);
         await page.waitForSelector(`[data-testid="siege-vote-${plant}"]:has-text("Voted out")`);
     }
+    // the table sees who is naming whom
+    await pages[roles.indexOf('defender')].reload();
+    await pages[roles.indexOf('defender')].waitForSelector('[data-testid="siege-ballots"]');
+    ok('the votes are shown with the names behind them');
+
     // everyone sends the wave, one at a time (each page is current before it clicks): the last one starts it
     for (const [i, page] of pages.entries()) {
         await page.reload();
@@ -62,4 +67,13 @@ export default async function ({ a, b, base }) {
     const told = await defender.textContent('[data-testid="siege-expelled"]');
     expect(told.includes('was a plant'), 'the table is told the one who went was a plant');
     ok('the defenders vote the plant out, and the table learns what they were');
+
+    // the log keeps it, and the one who went can still look at the board but nothing answers to them
+    await defender.waitForSelector('[data-testid="siege-log"]');
+    expect((await defender.textContent('[data-testid="siege-log"]')).includes('was voted out'), 'the table log records the vote');
+    const gone = pages[plant - 1];
+    await gone.reload();
+    await gone.waitForSelector('[data-testid="siege-tile"][disabled]');
+    expect((await gone.locator('[data-testid="siege-start"]').isDisabled()) === true, 'the one who went cannot send a wave');
+    ok('the one who went watches, and the log keeps the vote');
 }

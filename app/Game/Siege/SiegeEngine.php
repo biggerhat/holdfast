@@ -112,6 +112,9 @@ final class SiegeEngine implements GameEngine
     /** @var list<int> the plants that have already sabotaged since the last wave (each gets one go a wave) */
     public array $sabotaged = [];
 
+    /** @var list<array{wave: int, seat: int, kind: string}> who joined and who left the table, and when: told to everyone, like the rest of the table's log */
+    public array $notes = [];
+
     /** @var array<int, int> victim seat => gold a plant skimmed from them since the last wave: told only to the victim */
     public array $skims = [];
 
@@ -121,7 +124,7 @@ final class SiegeEngine implements GameEngine
     /** @var array<string, int> the damage each kind of shooter has dealt over the siege (`champion`, `tower`, `mortar`...), for the result page */
     public array $credit = [];
 
-    /** @var list<array{wave: int, kills: int, leaked: int, lives_lost: int, mutator: ?string}> how every wave went */
+    /** @var list<array{wave: int, kills: int, leaked: int, lives_lost: int, mutator: ?string, jammed?: list<string>, expelled?: ?array{seat: int, role: string}}> how every wave went (the last two are a Lapse's) */
     public array $history = [];
 
     /** @param  bool  $endless  no last wave: it goes on until the core falls, and the waves held are the score */
@@ -255,6 +258,7 @@ final class SiegeEngine implements GameEngine
         $champion = $champion === '' ? $this->seatData[1]['champion'] : $champion;
         $this->rules->champion($champion);
         $seat = ++$this->present;
+        $this->notes[] = ['wave' => $this->wave, 'seat' => $seat, 'kind' => 'joined'];
         $this->ready = [];
         // each defender has their own Champion and purse: the starting gold, and a wave's bonus for every wave already held
         $this->seatData[$seat] = ['champion' => $champion, 'hex' => null, 'gold' => (int) $this->rules->d['gold'] + $this->wave * (int) $this->rules->d['wave_bonus'], 'armed' => false, 'cd' => 0];
@@ -279,7 +283,7 @@ final class SiegeEngine implements GameEngine
         if ($this->lapse) {
             $this->drawRoles();
         }
-        $radius = $this->rules->radiusFor($this->present);
+        $radius = $this->rules->radiusFor(count($this->activeSeats()));
         if ($radius !== $this->map->radius) {
             $this->map = new SiegeMap($radius);
         }
@@ -343,6 +347,21 @@ final class SiegeEngine implements GameEngine
         }
 
         return $this->lives > 0 ? range(1, $this->present) : [];
+    }
+
+    /** The host takes a defender who has gone quiet off a plain co-op siege, so the rest are not held up for ever (a Lapse votes instead). @return list<Event> */
+    private function remove(int $seat, int $target): array
+    {
+        if ($seat !== 1 || $this->lapse || ! $this->coop) {
+            throw new RuleViolation('There is nothing to do that with.');
+        }
+        if ($target === 1 || ! in_array($target, $this->activeSeats(), true)) {
+            throw new RuleViolation('Pick another defender at the table.');
+        }
+        $this->leave($target);
+        $this->notes[] = ['wave' => $this->wave, 'seat' => $target, 'kind' => 'removed'];
+
+        return [new Event('left', ['seat' => $target])];
     }
 
     /** Name the seat you would expel when the wave is sent (0 takes the vote back). @return list<Event> */
@@ -509,6 +528,7 @@ final class SiegeEngine implements GameEngine
             'start_wave' => $this->ready($seat),
             'begin' => $this->begin($seat),
             'vote' => $this->vote($seat, (int) ($action['seat'] ?? 0)),
+            'remove' => $this->remove($seat, (int) ($action['seat'] ?? 0)),
             'jam' => $this->jam($seat, $this->hex($action)),
             'skim' => $this->skim($seat, (int) ($action['seat'] ?? 0)),
             default => throw new RuleViolation('Unknown action.'),
@@ -527,6 +547,7 @@ final class SiegeEngine implements GameEngine
         if ($this->lapse && ! $this->open) {
             // one defender leaving the table does not end it for the rest
             $this->leave($seat);
+            $this->notes[] = ['wave' => $this->wave, 'seat' => $seat, 'kind' => 'left'];
 
             return [new Event('left', ['seat' => $seat])];
         }
@@ -1095,7 +1116,7 @@ final class SiegeEngine implements GameEngine
             $label = in_array($hex, array_column($this->seats(), 'hex'), true) ? 'champion' : ($this->structures[$hex]['kind'] ?? 'tower');
             $this->credit[$label] = ($this->credit[$label] ?? 0) + $dealt;
         }
-        $this->history[] = ['wave' => $n, 'kills' => $r['kills'], 'leaked' => $r['leaked'], 'lives_lost' => $r['lives_lost'], 'mutator' => $wave['mutator']];
+        $this->history[] = ['wave' => $n, 'kills' => $r['kills'], 'leaked' => $r['leaked'], 'lives_lost' => $r['lives_lost'], 'mutator' => $wave['mutator'], 'jammed' => $jammed, 'expelled' => $expelled];
         $this->wave = $n;
         $this->maybeOffer($n);
         $held = $this->lives > 0;
@@ -1260,7 +1281,7 @@ final class SiegeEngine implements GameEngine
 
         return [
             'seed' => $this->seed, 'champion' => $this->seats()[1]['champion'], 'wave' => $this->wave, 'lives' => $this->lives, 'gold' => $this->seatData[1]['gold'],
-            'endless' => $this->endless, 'armed' => $this->seatData[1]['armed'], 'ability_cd' => $this->seatData[1]['cd'], 'partners' => array_diff_key($this->seatData, [1 => true]), 'boons' => $this->boons, 'offer' => $this->offer, 'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->seatData[1]['hex'], 'last' => $this->last, 'daily' => $this->daily, 'weekly' => $this->weekly, 'coop' => $this->coop, 'present' => $this->present, 'open' => $this->open, 'lapse' => $this->lapse, 'roles' => $this->roles, 'out' => $this->out, 'ballots' => $this->ballots, 'jammed' => $this->jammed, 'sabotaged' => $this->sabotaged, 'skims' => $this->skims, 'winners' => $this->winningSeats(), 'radius' => $this->map->radius, 'ready' => $this->ready, 'targets' => $this->targets, 'credit' => $this->credit, 'history' => $this->history, 'wear' => $this->wear, 'rubble' => $this->rubble, 'deaths' => $this->deaths,
+            'endless' => $this->endless, 'armed' => $this->seatData[1]['armed'], 'ability_cd' => $this->seatData[1]['cd'], 'partners' => array_diff_key($this->seatData, [1 => true]), 'boons' => $this->boons, 'offer' => $this->offer, 'reaped' => $this->reaped, 'kills' => $this->kills, 'structures' => $this->structures, 'barricades' => $this->barricades, 'champion_hex' => $this->seatData[1]['hex'], 'last' => $this->last, 'daily' => $this->daily, 'weekly' => $this->weekly, 'coop' => $this->coop, 'present' => $this->present, 'open' => $this->open, 'lapse' => $this->lapse, 'roles' => $this->roles, 'out' => $this->out, 'ballots' => $this->ballots, 'jammed' => $this->jammed, 'sabotaged' => $this->sabotaged, 'skims' => $this->skims, 'notes' => $this->notes, 'winners' => $this->winningSeats(), 'radius' => $this->map->radius, 'ready' => $this->ready, 'targets' => $this->targets, 'credit' => $this->credit, 'history' => $this->history, 'wear' => $this->wear, 'rubble' => $this->rubble, 'deaths' => $this->deaths,
         ];
     }
 
@@ -1288,6 +1309,7 @@ final class SiegeEngine implements GameEngine
         $e->ballots = array_map('intval', array_combine(array_map('intval', array_keys($d['ballots'] ?? [])), $d['ballots'] ?? []));
         $e->jammed = $d['jammed'] ?? [];
         $e->sabotaged = $d['sabotaged'] ?? [];
+        $e->notes = $d['notes'] ?? [];
         $e->skims = array_map('intval', array_combine(array_map('intval', array_keys($d['skims'] ?? [])), $d['skims'] ?? []));
         if (isset($d['radius']) && (int) $d['radius'] !== $e->map->radius) {
             $e->map = new SiegeMap((int) $d['radius']);

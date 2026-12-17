@@ -63,7 +63,7 @@ class SiegeController extends Controller
     public function startCoop(Request $request): RedirectResponse
     {
         $chosen = $request->validate(['champion' => ['required', Rule::in(SiegeRules::default()->championIds())]]);
-        [$game, $seat] = $this->games->startSiege($request->user()->name ?? 'You', $request->user(), $chosen['champion'], coop: true);
+        [$game, $seat] = $this->games->startSiege($request->user()->name ?? 'Host', $request->user(), $chosen['champion'], coop: true);
         $this->seats->remember($game, $seat);
 
         return redirect()->route('siege.show', $game);
@@ -73,7 +73,7 @@ class SiegeController extends Controller
     public function startLapse(Request $request): RedirectResponse
     {
         $chosen = $request->validate(['champion' => ['required', Rule::in(SiegeRules::default()->championIds())]]);
-        [$game, $seat] = $this->games->startSiege($request->user()->name ?? 'You', $request->user(), $chosen['champion'], lapse: true);
+        [$game, $seat] = $this->games->startSiege($request->user()->name ?? 'Host', $request->user(), $chosen['champion'], lapse: true);
         $this->seats->remember($game, $seat);
 
         return redirect()->route('siege.show', $game);
