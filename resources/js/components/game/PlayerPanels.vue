@@ -3,6 +3,7 @@ import KeywordText from '@/components/game/KeywordText.vue';
 import SeatMark from '@/components/game/SeatMark.vue';
 import { Button } from '@/components/ui/button';
 import { useCards } from '@/composables/useCards';
+import { hint } from '@/lib/glossary';
 import type { GameView, MatchState } from '@/types/game';
 import { ref } from 'vue';
 
@@ -89,7 +90,10 @@ const toggleSeat = (seat: number) => {
                     <span :title="`${p.tiles} of ${match.turn.tiles_to_win} tiles needed to win`"
                         >▣ {{ Math.round((p.tiles / match.turn.tiles_to_win) * 100) }}%</span
                     >
-                    <span>⚡ {{ p.energy }}</span>
+                    <span :title="`Energy now${p.energy_income ? `; +${p.energy_income} at the start of each of their turns` : ''}`"
+                        >⚡ {{ p.energy }}<template v-if="p.energy_income"> (+{{ p.energy_income }})</template></span
+                    >
+                    <span title="Speed: movement points each turn">➤ {{ p.speed }}</span>
                     <span>🂠 {{ p.hand_count ?? '?' }}</span>
                     <span v-if="p.equipment.length">⚙ {{ p.equipment.length }}</span>
                 </span>
@@ -99,31 +103,42 @@ const toggleSeat = (seat: number) => {
                 class="mt-2 flex flex-wrap gap-1 text-xs"
                 data-testid="statuses"
             >
-                <span v-if="p.rooted" class="rounded-sm border border-lime-400/40 px-1.5 py-0.5 text-lime-300" title="Cannot walk this turn"
+                <span v-if="p.rooted" class="rounded-sm border border-lime-400/40 px-1.5 py-0.5 text-lime-300" title="Rooted: cannot walk this turn"
                     >Rooted</span
                 >
-                <span
-                    v-if="p.silenced"
-                    class="rounded-sm border border-orange-400/40 px-1.5 py-0.5 text-orange-300"
-                    title="Cannot play Reactions this turn"
+                <span v-if="p.silenced" class="rounded-sm border border-orange-400/40 px-1.5 py-0.5 text-orange-300" :title="hint('Silenced')"
                     >Silenced</span
                 >
-                <span v-if="p.ward" class="rounded-sm border border-sky-400/40 px-1.5 py-0.5 text-sky-300" title="Absorbs the next damage"
+                <span v-if="p.ward" class="rounded-sm border border-sky-400/40 px-1.5 py-0.5 text-sky-300" :title="hint('Ward')"
                     >Ward {{ p.ward }}</span
                 >
-                <span v-if="p.flies" class="rounded-sm border border-slate-400/40 px-1.5 py-0.5 text-slate-200" title="Walks past walls">Flies</span>
-                <span v-if="p.cloaked" class="rounded-sm border border-violet-400/40 px-1.5 py-0.5 text-violet-300">Cloaked</span>
-                <span v-if="p.veiled" class="rounded-sm border border-slate-500 px-1.5 py-0.5 text-slate-300">Veiled</span>
-                <span v-if="p.renown" class="rounded-sm border border-amber-400/40 px-1.5 py-0.5 text-amber-300">★ Renown {{ p.renown }}</span>
-                <span v-if="p.bounty" class="rounded-sm border border-rose-400/40 px-1.5 py-0.5 text-rose-300">Bounty {{ p.bounty }}</span>
-                <span v-if="p.incoming" class="rounded-sm border border-emerald-400/40 px-1.5 py-0.5 text-emerald-300"
+                <span v-if="p.flies" class="rounded-sm border border-slate-400/40 px-1.5 py-0.5 text-slate-200" :title="hint('Flies')">Flies</span>
+                <span v-if="p.cloaked" class="rounded-sm border border-violet-400/40 px-1.5 py-0.5 text-violet-300" :title="hint('Cloaked')"
+                    >Cloaked</span
+                >
+                <span v-if="p.veiled" class="rounded-sm border border-slate-500 px-1.5 py-0.5 text-slate-300" :title="hint('Veiled')">Veiled</span>
+                <span v-if="p.renown" class="rounded-sm border border-amber-400/40 px-1.5 py-0.5 text-amber-300" :title="hint('Renown')"
+                    >★ Renown {{ p.renown }}</span
+                >
+                <span v-if="p.bounty" class="rounded-sm border border-rose-400/40 px-1.5 py-0.5 text-rose-300" :title="hint('Bounty')"
+                    >Bounty {{ p.bounty }}</span
+                >
+                <span
+                    v-if="p.incoming"
+                    class="rounded-sm border border-emerald-400/40 px-1.5 py-0.5 text-emerald-300"
+                    :title="hint('Incoming Energy')"
                     >+{{ p.incoming }} Energy incoming</span
                 >
-                <span v-if="p.forecast" class="rounded-sm border border-cyan-400/40 px-1.5 py-0.5 text-cyan-300">Forecast: {{ p.forecast }}</span>
+                <span v-if="p.forecast" class="rounded-sm border border-cyan-400/40 px-1.5 py-0.5 text-cyan-300" :title="hint('Forecast')"
+                    >Forecast: {{ p.forecast }}</span
+                >
             </p>
             <div v-show="isOpen(p.seat)" data-testid="player-detail">
                 <div class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-slate-300">
-                    <span>⚡ {{ p.energy }}/{{ p.energy_cap ?? match.turn.energy_cap }}</span>
+                    <span
+                        >⚡ {{ p.energy }}/{{ p.energy_cap ?? match.turn.energy_cap
+                        }}<template v-if="p.energy_income"> · +{{ p.energy_income }} a turn</template></span
+                    >
                     <span>▣ {{ p.tiles }}/{{ match.turn.tiles_to_win }} tiles</span>
                     <span>🂠 {{ p.hand_count ?? '?' }}/{{ p.max_hand }} in hand</span>
                     <span>Speed {{ p.speed }}</span>

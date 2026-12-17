@@ -131,6 +131,7 @@ it('gives each responder in a multi-player window a fresh clock', function () {
     [$game, $host] = newGame(3);
     guest()->post(route('games.join.store', $game), ['name' => 'Bo']);
     guest()->post(route('games.join.store', $game), ['name' => 'Cy']);
+    $game->seats()->update(['ready' => true]);
     asSeat($host)->post(route('games.start', $game))->assertSessionHasNoErrors();
     $game->refresh();
 

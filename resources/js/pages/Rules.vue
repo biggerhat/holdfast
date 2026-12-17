@@ -18,6 +18,7 @@ defineProps<{
         roundLimit: number;
         overloadFrom: number;
         respawnPercent: number;
+        respawnSpeedPercent: number;
         reactorEnergy: number;
         wellEnergy: number;
         commsRadius: number;
@@ -357,8 +358,9 @@ const terrain = [
                 <h2 class="text-2xl font-bold text-cyan-300">Being defeated</h2>
                 <p>
                     At 0 Health your Champion falls. If you can pay the tiles it costs and still keep one, you return at an owned tile with
-                    {{ rules.respawnPercent }}% Health. You skip movement that turn and give up {{ rules.tilesLostPerDeath }} tile the first time, and
-                    one more for each further fall. If you cannot pay that and keep a tile, you are out of the match.
+                    {{ rules.respawnPercent }}% Health. You have {{ rules.respawnSpeedPercent }}% of your Speed that turn and give up
+                    {{ rules.tilesLostPerDeath }} tile the first time, and one more for each further fall. If you cannot pay that and keep a tile, you
+                    are out of the match.
                 </p>
             </section>
 

@@ -307,8 +307,8 @@
             "name": "Swarmkeeper",
             "archetype": "Swarm",
             "stats": {
-                "health": 11,
-                "speed": 5,
+                "health": 13,
+                "speed": 4,
                 "range": 1
             },
             "cards": {

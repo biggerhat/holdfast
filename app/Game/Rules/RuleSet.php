@@ -53,8 +53,8 @@ final readonly class RuleSet
         public bool $respawnNeedsTiles = true,
         /** A Champion whose Nth fall this is stays down for good (0 = no limit). */
         public int $maxDeaths = 0,
-        /** A Champion that respawns cannot Move on the turn it returns. */
-        public bool $respawnSkipsMove = true,
+        /** The share of its Speed (percent, rounded up, at least 1 unless 0) a Champion has on the turn it returns; cards can add to it. 0 is none. */
+        public int $respawnSpeedPct = 50,
         /** Lay out terrain and objectives on the board. Off gives a flat, open map. */
         public bool $terrain = true,
         /** Energy the owner of the Reactor Core gains at the start of their turn. */

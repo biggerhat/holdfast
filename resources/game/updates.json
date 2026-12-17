@@ -1,5 +1,44 @@
 [
     {
+        "date": "2026-12-17",
+        "title": "Playtest fixes",
+        "summary": "What the first playtest asked for: a ready button, Energy and Speed on the player list, a clearer map key and a gentler respawn.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "A Champion that respawns can now move on the turn it returns, with half its Speed (rounded up), instead of not at all."
+            },
+            {
+                "tag": "Balance",
+                "text": "Swarmkeeper Speed 5 to 4 (Health 11 to 13 to make up for it) and Overclock's extra movement 3 to 2: Speed is shared with the swarm, and with the Speed cards it was moving too far."
+            },
+            {
+                "tag": "Screen",
+                "text": "The lobby has a ready button for guests, and the host sees how many are ready."
+            },
+            {
+                "tag": "Screen",
+                "text": "Each player's row shows the Energy they gain a turn, e.g. ⚡ 3 (+2), and their Speed."
+            },
+            {
+                "tag": "Screen",
+                "text": "The map key draws each piece with the same art as the board, walls included."
+            },
+            {
+                "tag": "Screen",
+                "text": "Reactions in your hand are greyed out when nothing is asking for one, and cards grow when you hover them."
+            },
+            {
+                "tag": "Screen",
+                "text": "Every status on a player (Veiled, Rooted, Silenced, Flies, Forecast and the rest) has a tooltip, and the same words are underlined in card text."
+            },
+            {
+                "tag": "Rules",
+                "text": "The host can start a match only when every human at the table has pressed ready."
+            }
+        ]
+    },
+    {
         "date": "2026-12-16",
         "title": "Co-op Siege for up to six",
         "summary": "A bigger co-op: more defenders, a bigger board.",

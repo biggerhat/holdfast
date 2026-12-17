@@ -9,6 +9,8 @@ defineEmits<{ pick: []; pitch: [] }>();
 
 /** Unplayable only because of when it is (not your phase, a Reaction, someone else's turn): the card stays readable. */
 const soft = computed(() => !props.options.playable && /phase|Reaction is played|turn|Waiting|struggle|answer/i.test(props.options.reason ?? ''));
+/** a Reaction in your hand when nothing is asking for one: greyed out, so it does not look like something to play now */
+const idleReaction = computed(() => props.card.type === 'reaction' && !props.options.playable);
 
 /** The full-size card, opened by the eye (never by tapping the card, which plays it). */
 const viewing = ref(false);
@@ -25,7 +27,13 @@ const viewing = ref(false);
             :aria-keyshortcuts="hotkey ? String(hotkey) : undefined"
             class="relative block w-full rounded-[3.5cqw] text-left transition disabled:pointer-events-none"
             :class="[
-                options.playable ? 'hover:-translate-y-1' : soft ? 'opacity-85' : 'opacity-50',
+                options.playable
+                    ? 'hover:z-20 hover:-translate-y-2 hover:scale-110'
+                    : idleReaction
+                      ? 'opacity-50 grayscale'
+                      : soft
+                        ? 'opacity-85'
+                        : 'opacity-50',
                 selected ? '-translate-y-2 ring-2 ring-cyan-300' : '',
             ]"
             @click="$emit('pick')"

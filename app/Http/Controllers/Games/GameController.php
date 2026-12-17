@@ -224,6 +224,20 @@ class GameController extends Controller
         return back();
     }
 
+    /** A guest says they are ready (or take it back) while the host waits in the lobby. */
+    public function ready(Request $request, Game $game): RedirectResponse
+    {
+        $seat = $this->seats->resolve($request, $game);
+        abort_if($seat === null, 403);
+        try {
+            $this->games->setReady($seat, $request->boolean('ready'));
+        } catch (RuleViolation $e) {
+            return back()->withErrors(['ready' => $e->getMessage()]);
+        }
+
+        return back();
+    }
+
     public function addBot(Request $request, Game $game): RedirectResponse
     {
         $seat = $this->seats->resolve($request, $game);
@@ -291,6 +305,10 @@ class GameController extends Controller
     {
         $seat = $this->seats->resolve($request, $game);
         abort_if($seat === null || ! $seat->isHost(), 403);
+        $waiting = $this->games->notReady($game);
+        if ($waiting !== []) {
+            return back()->withErrors(['start' => 'Waiting for '.implode(', ', $waiting).' to be ready.']);
+        }
         try {
             $this->games->start($game);
         } catch (RuleViolation $e) {

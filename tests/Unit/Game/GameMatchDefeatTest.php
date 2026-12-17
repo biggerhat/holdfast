@@ -29,7 +29,7 @@ it('defeats a Champion: removed from the board, its tile taken by the killer, a 
         ->and(array_map(fn ($e) => $e->type, $events))->toBe(['damage_dealt', 'champion_defeated']);
 });
 
-it('makes the defeated player respawn first thing on their turn at half Health, then skip Move', function () {
+it('makes the defeated player respawn first thing on their turn at half Health, then move only a little', function () {
     $m = fight();
     $m->board->claim(new Hex(-2, 0), 2);
     $m->dealDamage(2, 99, source: 1); // falls on its start tile (-3,0), which goes neutral
@@ -44,18 +44,18 @@ it('makes the defeated player respawn first thing on their turn at half Health, 
     expect($m->players[2]->hex->key())->toBe('-2,0')
         ->and($m->players[2]->health)->toBe(7) // 14 / 2
         ->and($m->phase)->toBe(Phase::Play)
-        ->and(fn () => $m->move(2, [new Hex(-1, 0)]))->toThrow(RuleViolation::class, 'cannot move this turn');
+        ->and($m->remainingMovement(2))->toBe((int) ceil($m->speedOf(2) / 2));   // back on its feet, not at a run
     $m->endTurn(2);
     expect($m->phase)->toBe(Phase::Play); // back to normal next turn (player 1)
 });
 
-it('can let a Champion move on the turn it returns', function () {
-    $m = fight(['respawnSkipsMove' => false]);
+it('can let a Champion move at full speed on the turn it returns', function () {
+    $m = fight(['respawnSpeedPct' => 100]);
     $m->board->claim(new Hex(-2, 0), 2);
     $m->dealDamage(2, 99, source: 1);
     $m->endTurn(1);
     $m->respawn(2, new Hex(-2, 0));
-    expect($m->phase)->toBe(Phase::Play);
+    expect($m->phase)->toBe(Phase::Play)->and($m->remainingMovement(2))->toBe($m->speedOf(2));
 });
 
 it('does not let a Champion respawn onto an occupied tile', function () {
@@ -162,4 +162,9 @@ it('can turn the cost off', function () {
     $m->board->claim(new Hex(-2, 1), 2);
     $m->dealDamage(2, 99, source: 1);
     expect($m->respawnTileCost(2))->toBe(0);
+});
+
+it('reports the Energy a player gains each turn, for the player panel', function () {
+    $m = fight();
+    expect($m->energyIncomeOf(1))->toBeGreaterThanOrEqual($m->rules->energyPerTurn);
 });

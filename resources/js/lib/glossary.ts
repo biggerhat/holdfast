@@ -29,6 +29,11 @@ export const GLOSSARY: [term: string, definition: string][] = [
     ['Pull', 'Drag a Champion toward the caster in a straight line, stopping beside them.'],
     ['Push', 'Send a Champion away in a straight line; hitting a mountain, wall, the edge or another Champion deals collision damage.'],
     ['Cloaked', 'Can only be targeted from an adjacent tile.'],
+    ['Veiled', 'Hides its hand size and discard pile from the other players.'],
+    ['Rooted', 'Cannot walk this turn.'],
+    ['Silenced', 'Cannot play Reactions this turn.'],
+    ['Flies', 'Walks past walls, paying 1 extra movement for each wall crossed.'],
+    ['Incoming Energy', 'Energy that will be paid out to them at the start of a later turn.'],
     ['Trap', 'A hidden Snare or Static Mine. Triggers once on whoever steps there.'],
     ['Mine', 'A hidden trap that deals damage to the Champion that steps on it.'],
 ];
@@ -76,3 +81,6 @@ export function annotate(text: string): { text: string; hint?: string; bold?: bo
 
     return out;
 }
+
+/** A game word's meaning, for a tooltip on a status chip or a stat. */
+export const hint = (term: string): string => GLOSSARY.find(([t]) => t === term)?.[1] ?? '';

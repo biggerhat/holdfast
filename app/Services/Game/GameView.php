@@ -57,7 +57,7 @@ class GameView
                 'champion_name' => $this->registry->componentName('champions', $s->champion),
                 'coach_name' => $this->registry->componentName('coaches', $s->coach),
                 'sponsor_name' => $this->registry->componentName('sponsors', $s->sponsor),
-                'team' => $game->team_mode ? Game::teamOf($s->number) : null, 'is_host' => $s->isHost(), 'is_bot' => $s->is_bot, 'bot_style' => $s->bot_style, 'bot_level' => $s->bot_level,
+                'team' => $game->team_mode ? Game::teamOf($s->number) : null, 'is_host' => $s->isHost(), 'is_bot' => $s->is_bot, 'ready' => $s->is_bot || $s->ready, 'bot_style' => $s->bot_style, 'bot_level' => $s->bot_level,
             ])->all(),
             'match' => null,
         ];
@@ -115,6 +115,7 @@ class GameView
             'seat' => $p->id,
             'energy' => $p->energy,
             'energy_cap' => $m->energyCapOf($p->id),
+            'energy_income' => $m->energyIncomeOf($p->id),
             'health' => $p->health,
             'max_health' => $p->stats->health,
             'speed' => $m->speedOf($p->id),

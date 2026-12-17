@@ -47,6 +47,8 @@ export async function joinLobby(a, b, base) {
 /** The lobby, then Ada starts the match and both see the board. */
 export async function startMatch(a, b, base) {
     const uuid = await joinLobby(a, b, base);
+    await b.click('[data-testid="ready-toggle"]');
+    await a.waitForSelector('[data-testid="ready-count"]:has-text("1 of 1")');
     await a.click('text=Start match');
     await a.waitForSelector('svg[aria-label="Game board"]');
     await b.waitForSelector('svg[aria-label="Game board"]');

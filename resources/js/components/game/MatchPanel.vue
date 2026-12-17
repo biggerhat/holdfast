@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TerrainSwatch from './TerrainSwatch.vue';
 import QuitButton from '@/components/game/QuitButton.vue';
 import SiteLinks from '@/components/SiteLinks.vue';
 import CardFace from '@/components/game/CardFace.vue';
@@ -453,6 +454,17 @@ const lesson = computed<{ title: string; body: string } | null>(() => {
 
 // the map key floats over the board; once someone closes it, it stays closed
 // the map key starts open on a big screen (until you close it), and closed on a phone, where it would cover the board
+/** the map key: each thing drawn with the art the board uses, in the same order */
+type KeyRow = { terrain: 'mountain' | 'wall' | 'forest' | 'reactor_core' | 'energy_well' | 'comms_array'; name: string; text: string };
+const WALL_ROW: KeyRow = { terrain: 'wall', name: 'Wall', text: 'nothing walks, is pushed or is aimed across it, unless a card pierces walls' };
+const KEY_ROWS: KeyRow[] = [
+    { terrain: 'mountain', name: 'Mountain', text: 'blocks movement and sight' },
+    { terrain: 'forest', name: 'Forest', text: 'costs 2 to enter' },
+    { terrain: 'reactor_core', name: 'Reactor Core', text: 'owner gains 1 Energy a turn' },
+    { terrain: 'energy_well', name: 'Energy Well', text: 'first visit gains 2 Energy' },
+    { terrain: 'comms_array', name: 'Comms Array', text: 'owner sees enemy traps within 3' },
+];
+const terrainKey = computed<KeyRow[]>(() => (m.value.walls.length ? [KEY_ROWS[0], WALL_ROW, ...KEY_ROWS.slice(1)] : KEY_ROWS));
 const keyOpen = ref(
     typeof localStorage === 'undefined' ||
         (localStorage.getItem('holdfast.key') ?? (window.matchMedia('(min-width: 1024px)').matches ? 'open' : 'closed')) === 'open',
@@ -821,15 +833,13 @@ const viewCard = ref<CardDef | null>(null);
                             class="mt-1 space-y-1 rounded border border-slate-700 bg-slate-900/95 p-2 text-slate-300"
                             aria-label="Map key"
                         >
-                            <li><span class="text-slate-100">▲ Mountain</span>: blocks movement and sight</li>
-                            <li v-if="m.walls.length">
-                                <span class="text-amber-200">▬ Wall</span>: nothing walks, is pushed or is aimed across it, unless a card pierces
-                                walls
+                            <li v-for="k in terrainKey" :key="k.terrain" class="flex items-center gap-2">
+                                <TerrainSwatch :terrain="k.terrain" :size="28" />
+                                <span
+                                    ><span class="text-slate-100">{{ k.name }}</span
+                                    >: {{ k.text }}</span
+                                >
                             </li>
-                            <li><span class="text-emerald-400">▲▲ Forest</span>: costs 2 to enter</li>
-                            <li><span class="text-amber-400">◎ Reactor Core</span>: owner gains 1 Energy a turn</li>
-                            <li><span class="text-cyan-400">◆ Energy Well</span>: first visit gains 2 Energy</li>
-                            <li><span class="text-violet-400">⌒ Comms Array</span>: owner sees enemy traps within 3</li>
                         </ul>
                     </div>
                     <HexBoard
@@ -1111,7 +1121,7 @@ const viewCard = ref<CardDef | null>(null);
                             cards[id]?.name ?? id
                         }}</span>
                     </p>
-                    <div v-show="handOpen" class="flex snap-x gap-3 overflow-x-auto pb-2 pt-3">
+                    <div v-show="handOpen" class="flex snap-x gap-3 overflow-x-auto px-2 pb-3 pt-6">
                         <HandCard
                             v-for="(c, hi) in m.mine.hand"
                             :key="c.instance"

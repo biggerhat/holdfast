@@ -47,6 +47,7 @@ function startedGame(): array
     [$game, $host] = newGame();
     guest()->post(route('games.join.store', $game), ['name' => 'Bo']);
     $guest = $game->seats()->where('number', 2)->firstOrFail();
+    $game->seats()->update(['ready' => true]);
     asSeat($host)->post(route('games.start', $game))->assertRedirect();
 
     return [$game->fresh(), $host, $guest];
@@ -86,6 +87,46 @@ it('fills seats in order, then turns people away', function () {
     expect($game->seats()->count())->toBe(2);
 });
 
+it('lets a guest say they are ready in the lobby, and a new pick takes it back', function () {
+    [$game, $host] = newGame(3);
+    guest()->post(route('games.join.store', $game), ['name' => 'Bo']);
+    $bo = $game->seats()->where('number', 2)->firstOrFail();
+    asSeat($bo)->put(route('games.ready', $game), ['ready' => true])->assertRedirect();
+    expect($bo->fresh()->ready)->toBeTrue();
+    asSeat($host)->get(route('games.show', $game))->assertInertia(fn (Assert $p) => $p->where('game.seats.1.ready', true)->where('game.seats.0.ready', false));
+    asSeat($bo)->put(route('games.loadout', $game), ['champion' => 'warden', 'coach' => 'commander', 'sponsor' => 'ironclad-industries'])->assertRedirect();
+    expect($bo->fresh()->ready)->toBeFalse();
+    guest()->put(route('games.ready', $game), ['ready' => true])->assertForbidden();
+    $game->seats()->update(['ready' => true]);
+    asSeat($host)->post(route('games.start', $game))->assertRedirect();
+    asSeat($bo)->put(route('games.ready', $game), ['ready' => true])->assertSessionHasErrors('ready');
+});
+
+it('will not start until every human guest is ready (the host and bots count as ready)', function () {
+    [$game, $host] = newGame(4);
+    guest()->post(route('games.join.store', $game), ['name' => 'Bo']);
+    guest()->post(route('games.join.store', $game), ['name' => 'Cy']);
+    $bo = $game->seats()->where('number', 2)->firstOrFail();
+    $cy = $game->seats()->where('number', 3)->firstOrFail();
+    asSeat($host)->post(route('games.start', $game))->assertSessionHasErrors(['start' => 'Waiting for Bo, Cy to be ready.']);
+    asSeat($bo)->put(route('games.ready', $game), ['ready' => true]);
+    asSeat($host)->post(route('games.start', $game))->assertSessionHasErrors(['start' => 'Waiting for Cy to be ready.']);
+    asSeat($cy)->put(route('games.ready', $game), ['ready' => true]);
+    asSeat($bo)->put(route('games.ready', $game), ['ready' => false]);   // taking it back counts
+    asSeat($host)->post(route('games.start', $game))->assertSessionHasErrors('start');
+    expect($game->fresh()->status)->toBe('lobby');
+    asSeat($bo)->put(route('games.ready', $game), ['ready' => true]);
+    asSeat($host)->post(route('games.start', $game))->assertSessionHasNoErrors();
+    expect($game->fresh()->status)->toBe('active');
+});
+
+it('does not wait for a bot', function () {
+    [$game, $host] = newGame(3);
+    asSeat($host)->post(route('games.bots.store', $game));
+    asSeat($host)->post(route('games.start', $game))->assertSessionHasNoErrors();
+    expect($game->fresh()->status)->toBe('active');
+});
+
 it('does not give one browser a second seat', function () {
     [$game, $host] = newGame(4);
     asSeat($host)->post(route('games.join.store', $game), ['name' => 'Again'])->assertRedirect();
@@ -115,16 +156,20 @@ it('lets a seat pick its loadout in the lobby only with real components', functi
 
 it('only lets the host start, and only with two players', function () {
     [$game, $host] = newGame();
+    $game->seats()->update(['ready' => true]);
     asSeat($host)->post(route('games.start', $game))->assertSessionHasErrors('start');
     guest()->post(route('games.join.store', $game), ['name' => 'Bo']);
     $guest = $game->seats()->where('number', 2)->first();
     asSeat($guest)->post(route('games.start', $game))->assertForbidden();
     expect($game->fresh()->status)->toBe('lobby');
 
+    $game->seats()->update(['ready' => true]);
+
     asSeat($host)->post(route('games.start', $game))->assertSessionHasNoErrors();
     $game->refresh();
     expect($game->status)->toBe('active')->and($game->state)->not->toBeNull()->and($game->version)->toBeGreaterThan(0);
     Event::assertDispatched(GameUpdated::class);
+    $game->seats()->update(['ready' => true]);
     asSeat($host)->post(route('games.start', $game))->assertSessionHasErrors('start'); // cannot start twice
 });
 
@@ -259,6 +304,7 @@ it('starts each seat as the Champion it picked', function () {
     $guest = $game->seats()->where('number', 2)->first();
     asSeat($host)->put(route('games.loadout', $game), ['champion' => 'marksman', 'coach' => 'saboteur', 'sponsor' => 'ironclad-industries'])->assertSessionHasNoErrors();
     asSeat($guest)->put(route('games.loadout', $game), ['champion' => 'shade', 'coach' => 'commander', 'sponsor' => 'ironclad-industries'])->assertSessionHasNoErrors();
+    $game->seats()->update(['ready' => true]);
     asSeat($host)->post(route('games.start', $game))->assertSessionHasNoErrors();
 
     $players = $game->fresh()->state['players'];
@@ -325,6 +371,7 @@ describe('bots', function () {
     it('starts a match with a bot, and the bot takes its turn as soon as the host ends theirs', function () {
         [$game, $host] = newGame();
         asSeat($host)->post(route('games.bots.store', $game), ['style' => 'expand']);
+        $game->seats()->update(['ready' => true]);
         asSeat($host)->post(route('games.start', $game))->assertRedirect()->assertSessionHasNoErrors();
         $game->refresh();
         expect($game->status)->toBe('active')->and($game->state['active'] ?? $game->state['active_index'] ?? 0)->not->toBeNull();
@@ -348,6 +395,7 @@ describe('bots', function () {
     it('keeps playing bots until a person has to answer, and never hangs', function () {
         [$game, $host] = newGame();
         asSeat($host)->post(route('games.bots.store', $game), ['style' => 'rush']);
+        $game->seats()->update(['ready' => true]);
         asSeat($host)->post(route('games.start', $game));
         $service = app(GameService::class);
         for ($i = 0; $i < 60 && $game->fresh()->status === 'active'; $i++) {
@@ -385,6 +433,7 @@ it('has every bot on a big table leave its start tile and grab ground, however f
     foreach (range(1, 4) as $_) {
         asSeat($host)->post(route('games.bots.store', $game), ['style' => 'expand']);
     }
+    $game->seats()->update(['ready' => true]);
     asSeat($host)->post(route('games.start', $game))->assertSessionHasNoErrors();
     $service = app(GameService::class);
     $starts = array_map(fn ($p) => $p->startHex->key(), $service->match($game->fresh())->players);
@@ -409,6 +458,7 @@ describe('paced bots', function () {
         config(['holdfast.bot_delay_ms' => 60000]);
         [$game, $host] = newGame();
         asSeat($host)->post(route('games.bots.store', $game));
+        $game->seats()->update(['ready' => true]);
         asSeat($host)->post(route('games.start', $game));
         asSeat($host)->post(route('games.actions', $game), ['type' => 'end_turn']);
         $service = app(GameService::class);
@@ -441,6 +491,7 @@ describe('paced bots', function () {
         config(['holdfast.bot_delay_ms' => 500]);
         [$game, $host] = newGame();
         asSeat($host)->post(route('games.bots.store', $game));
+        $game->seats()->update(['ready' => true]);
         asSeat($host)->post(route('games.start', $game));
         asSeat($host)->get(route('games.show', $game))->assertInertia(fn (Assert $p) => $p->where('game.bot_turn', false)->where('game.bot_delay_ms', 500));
     });
@@ -453,6 +504,7 @@ it('lets the host pick a board shape for a two-player game, and rejects an unkno
     $host = $game->seats()->firstOrFail();
     expect($game->map)->toBe('ring');
     guest()->post(route('games.join.store', $game), ['name' => 'Bo']);
+    $game->seats()->update(['ready' => true]);
     asSeat($host)->post(route('games.start', $game))->assertSessionHasNoErrors();
     $state = $game->fresh()->state;
     expect($game->fresh()->rules['map'])->toBe('ring')->and(count($state['board']['owners']))->toBe(54);
@@ -465,6 +517,7 @@ it('drafts: the host starts the draft, picks go in a snake with no duplicates, a
     expect($game->mode)->toBe('draft');
     guest()->post(route('games.join.store', $game), ['name' => 'Bo']);
     guest()->post(route('games.join.store', $game), ['name' => 'Cy']);
+    $game->seats()->update(['ready' => true]);
     asSeat($host)->post(route('games.start', $game))->assertSessionHasNoErrors();
     $game->refresh();
     expect($game->status)->toBe('drafting');
@@ -498,6 +551,7 @@ it('lets bots draft on their own and never stalls', function () {
     foreach (range(1, 3) as $i) {
         asSeat($host)->post(route('games.bots.store', $game));
     }
+    $game->seats()->update(['ready' => true]);
     asSeat($host)->post(route('games.start', $game))->assertSessionHasNoErrors();
     $game->refresh();
     // only the host is a person: the bots picked until it was the host's turn, or the draft is over

@@ -19,6 +19,12 @@ export default async function ({ a, b, OUT }) {
     await fitsPhone(a, 'the lobby');
     await a.screenshot({ path: `${OUT}/loadouts-lobby.png` });
 
+    // the host cannot start until the guest says they are ready
+    expect(await a.locator('button:has-text("Start match")').isDisabled(), 'Start waits for Bo');
+    expect((await a.textContent('[data-testid="waiting-for"]')).includes('Bo'), 'the host is told who is not ready');
+    await b.click('[data-testid="ready-toggle"]');
+    await a.waitForSelector('[data-testid="ready-count"]:has-text("1 of 1")');
+    ok('Start waits for the guest to be ready, and says who');
     await a.click('text=Start match');
     await a.waitForSelector('svg[aria-label="Game board"]');
     await b.waitForSelector('svg[aria-label="Game board"]');

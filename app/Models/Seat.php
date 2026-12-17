@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $coach
  * @property string $sponsor
  * @property bool $is_bot
+ * @property bool $ready
  * @property ?string $bot_style
  * @property ?string $bot_level
  */
@@ -25,7 +26,7 @@ class Seat extends Model
 
     protected $hidden = ['token'];
 
-    protected $casts = ['is_bot' => 'boolean'];
+    protected $casts = ['is_bot' => 'boolean', 'ready' => 'boolean'];
 
     /** @return BelongsTo<Game, $this> */
     public function game(): BelongsTo
