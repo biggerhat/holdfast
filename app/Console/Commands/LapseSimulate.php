@@ -123,7 +123,8 @@ class LapseSimulate extends Command
     /** Defenders name a real plant with the `detect` chance, an innocent with the `suspect` chance; plants all name the same defender. @param list<int> $plants @param list<int> $defenders */
     private function vote(SiegeEngine $e, array $plants, array $defenders): void
     {
-        $framed = $defenders === [] ? null : $defenders[array_rand($defenders)];
+        $nameable = array_values(array_diff($defenders, $e->cleared));
+        $framed = $nameable === [] ? null : $nameable[array_rand($nameable)];
         foreach ($plants as $plant) {
             if ($framed !== null) {
                 $e->act($plant, ['type' => 'vote', 'seat' => $framed]);
@@ -132,9 +133,9 @@ class LapseSimulate extends Command
         foreach ($defenders as $d) {
             $roll = mt_rand() / mt_getrandmax();
             if ($plants !== [] && $roll < (float) $this->option('detect')) {
-                $e->act($d, ['type' => 'vote', 'seat' => $plants[array_rand($plants)]]);
+                $e->act($d, ['type' => 'vote', 'seat' => $plants[0]]);   // a table that has spotted one names the same one
             } elseif ($roll < (float) $this->option('detect') + (float) $this->option('suspect')) {
-                $others = array_values(array_diff($defenders, [$d]));
+                $others = array_values(array_diff($nameable, [$d]));
                 if ($others !== []) {
                     $e->act($d, ['type' => 'vote', 'seat' => $others[array_rand($others)]]);
                 }

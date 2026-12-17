@@ -434,7 +434,11 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                             {{ removing === p.seat ? 'Sure? Remove them' : 'Remove' }}
                         </button>
                         <template v-if="lapse && !lobby && !p.out && !lapse.out_of_it && !over">
+                            <span v-if="lapse.cleared.includes(p.seat)" class="ml-1 text-emerald-300" :data-testid="`siege-cleared-${p.seat}`">
+                                · cleared, a defender
+                            </span>
                             <button
+                                v-else
                                 type="button"
                                 class="ml-1 min-h-8 rounded-sm border px-2 text-xs"
                                 :class="myVote === p.seat ? 'border-rose-400 bg-rose-400/20 text-rose-100' : 'border-slate-600 text-slate-200'"
@@ -711,7 +715,8 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                 </p>
                 <p v-if="report.expelled" class="text-amber-200" data-testid="siege-expelled">
                     {{ expelledWho }}
-                    was voted out, and was {{ roleName(report.expelled.role) }}.
+                    <template v-if="report.expelled.cleared">was named, and was cleared: a defender, who stays.</template>
+                    <template v-else>was voted out, and was {{ roleName(report.expelled.role) }}.</template>
                 </p>
                 <button type="button" class="mt-1 text-amber-300 hover:underline" data-testid="siege-watch" @click="watchWave">Watch it again</button>
             </section>

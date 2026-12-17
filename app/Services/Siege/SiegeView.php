@@ -59,7 +59,7 @@ final class SiegeView
             'finished' => $e->isFinished(),
             'won' => in_array($seat ?? 1, $e->winningSeats(), true),
             'wave' => $e->wave,
-            'waves' => $rules->waves(),
+            'waves' => $e->totalWaves(),
             'endless' => $e->endless,
             'coop' => $e->coop ? [
                 'present' => $e->present,
@@ -256,7 +256,7 @@ final class SiegeView
                 $text .= ' '.(count($h['jammed']) === 1 ? 'A tower went quiet' : count($h['jammed']).' towers went quiet').' at '.implode(', ', $h['jammed']).'.';
             }
             if (! empty($h['expelled'])) {
-                $text .= ' '.$who($h['expelled']['seat']).' was voted out, and was '.$role($h['expelled']['role']).'.';
+                $text .= ' '.$who($h['expelled']['seat']).(empty($h['expelled']['cleared']) ? ' was voted out, and was '.$role($h['expelled']['role']).'.' : ' was named, and was cleared: a defender, who stays.');
             }
             $entries[] = ['wave' => $h['wave'], 'order' => 1, 'text' => $text];
         }
@@ -283,6 +283,7 @@ final class SiegeView
             'you' => $role,
             'plants' => $role === 'plant' ? array_keys(array_filter($e->roles, fn (string $r) => $r === 'plant')) : null,
             'out' => $e->out,
+            'cleared' => $e->cleared,
             'ballots' => $e->ballots,
             'sabotage' => $role === 'plant' && ! isset($e->out[$seat]) && ! in_array($seat, $e->sabotaged, true),
             'jammed' => $role === 'plant' ? array_keys($e->jammed) : [],

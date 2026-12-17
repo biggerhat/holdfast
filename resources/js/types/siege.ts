@@ -62,7 +62,7 @@ export interface SiegeWave {
     life_back: number;
     /** the structures a plant held back (the table is not told who), and who was voted out this wave */
     jammed?: string[];
-    expelled?: { seat: number; role: string } | null;
+    expelled?: { seat: number; role: string; cleared?: boolean } | null;
     ticks: number;
     lanes: number[];
     /** [tick, name, radius, the Champion's tile] for every ability that went off */
@@ -118,6 +118,8 @@ export interface SiegeLapse {
     /** the plants' seats, told to a plant only */
     plants: number[] | null;
     out: Record<string, string>;
+    /** defenders the table named by mistake: cleared, and they stay */
+    cleared: number[];
     /** seat -> the seat they would expel, this wave */
     ballots: Record<string, number>;
     /** a plant that has not sabotaged this wave */

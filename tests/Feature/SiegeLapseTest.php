@@ -10,9 +10,9 @@ use App\Services\Game\GameService;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /** A Lapse of $seats defenders, begun, with the roles fixed: seats in $plants are plants. */
-function lapseEngine(int $seats = 5, array $plants = [3]): SiegeEngine
+function lapseEngine(int $seats = 5, array $plants = [3], ?SiegeRules $rules = null): SiegeEngine
 {
-    $e = new SiegeEngine(3, 'warden', UnitRegistry::default(), SiegeRules::default());
+    $e = new SiegeEngine(3, 'warden', UnitRegistry::default(), $rules ?? SiegeRules::default());
     $e->coop = true;
     $e->lapse = true;
     $e->open = true;
@@ -79,23 +79,42 @@ it('expels nobody on a split table, and counts every wave afresh', function () {
     expect($e->ballots)->toBe([]);
 });
 
-it('gives the siege to the plants once they are as many as the defenders left', function () {
-    $e = lapseEngine(4, [4]);   // three defenders and a plant
+it('clears a defender named by mistake instead of removing them, once, and they cannot be named again', function () {
+    $e = lapseEngine(4, [4]);
     foreach ([1, 3, 4] as $by) {
         $e->act($by, ['type' => 'vote', 'seat' => 2]);
     }
-    sendWave($e);   // a defender is voted out: two against one
-    expect($e->out)->toBe([2 => 'defender'])->and($e->isFinished())->toBeFalse();
-    foreach ([1, 4] as $by) {
-        $e->act($by, ['type' => 'vote', 'seat' => 3]);
-    }
-    sendWave($e);   // two voters of three: a majority, and one defender against one plant
-    expect($e->isFinished())->toBeTrue()->and($e->side())->toBe('plants')->and($e->winningSeats())->toBe([4])->and($e->winnerSeat())->toBe(4);
+    sendWave($e);
+    expect($e->out)->toBe([])->and($e->cleared)->toBe([2])->and($e->activeSeats())->toBe([1, 2, 3, 4])
+        ->and($e->history[0]['expelled'])->toBe(['seat' => 2, 'role' => 'defender', 'cleared' => true]);
+    expect(fn () => $e->act(1, ['type' => 'vote', 'seat' => 2]))->toThrow(RuleViolation::class, 'cleared');
+});
+
+it('gives the siege to the plants only once they outnumber the defenders left', function () {
+    $e = lapseEngine(5, [4, 5]);   // three defenders, two plants
+    $e->quit(2);
+    expect($e->isFinished())->toBeFalse();   // two against two is not enough
+    $e->quit(3);
+    expect($e->isFinished())->toBeTrue()->and($e->side())->toBe('plants')->and($e->winningSeats())->toBe([4, 5]);
+});
+
+it('is twelve waves long, and the defenders may win as soon as every plant is out when the rules say so', function () {
+    $e = lapseEngine(5, [3]);
+    expect($e->totalWaves())->toBe(12);
+    $e->wave = 12;
+    expect($e->isFinished())->toBeTrue()->and($e->side())->toBe('defenders');
+    $quick = lapseEngine(5, [3]);
+    $quick->quit(3);
+    expect($quick->isFinished())->toBeFalse();
+    $rules = SiegeRules::default()->with(['lapse' => [...SiegeRules::default()->d['lapse'], 'win_when_plants_caught' => true]]);
+    $e2 = lapseEngine(5, [3], $rules);
+    $e2->quit(3);
+    expect($e2->isFinished())->toBeTrue()->and($e2->side())->toBe('defenders');
 });
 
 it('gives it to the defenders, every one of them, when the core holds', function () {
     $e = lapseEngine(5, [3]);
-    $e->wave = $e->rules()->waves();
+    $e->wave = $e->totalWaves();
     expect($e->isFinished())->toBeTrue()->and($e->side())->toBe('defenders')->and($e->winningSeats())->toBe([1, 2, 4, 5]);
     $dead = lapseEngine(5, [3]);
     $dead->lives = 0;
@@ -175,7 +194,7 @@ it('is played through the pages: your own role only, and the plants know each ot
 
 it('counts a won Lapse for every seat on the winning side', function () {
     $e = lapseEngine(5, [3]);
-    $e->wave = $e->rules()->waves();
+    $e->wave = $e->totalWaves();
     $game = new Game(['game_type' => Game::TYPE_SIEGE, 'state' => $e->toArray()]);
     expect($game->seatWon(1))->toBeTrue()->and($game->seatWon(5))->toBeTrue()->and($game->seatWon(3))->toBeFalse();
     expect(app(GameService::class))->not->toBeNull();
