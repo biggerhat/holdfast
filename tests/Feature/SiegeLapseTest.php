@@ -188,8 +188,16 @@ it('is played through the pages: your own role only, and the plants know each ot
             // nobody else's role is in the page, and a defender is not told who the plant is
             $p->where('siege.lapse.plants', $roles[$seat] === 'plant' ? [$seat] : null);
             $p->where('siege.partners.0.role', null)->where('siege.partners.1.role', null)->where('siege.partners.2.role', null);
+            // nor is anyone's purse but your own: a skim would show in it
+            $p->where('siege.partners.0.gold', null)->where('siege.partners.1.gold', null)->where('siege.partners.2.gold', null);
         });
     }
+    // after a wave, the report carries only the viewer's own numbers, not the table's
+    foreach ($users as $u) {
+        $this->actingAs($u)->post(route('siege.actions', $game), ['type' => 'start_wave'])->assertSessionHasNoErrors();
+    }
+    $json = json_encode($this->actingAs($users[1])->get(route('siege.show', $game))->viewData('page')['props']['siege']);
+    expect($json)->not->toContain('earned_by')->not->toContain('income_by')->not->toContain('"golds"');
 });
 
 it('counts a won Lapse for every seat on the winning side', function () {

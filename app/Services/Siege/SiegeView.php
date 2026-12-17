@@ -108,7 +108,7 @@ final class SiegeView
                 'id' => $d['champion'],
                 'name' => $this->championName($d['champion']),
                 'hex' => $d['hex'],
-                'gold' => $d['gold'],
+                'gold' => $e->lapse ? null : $d['gold'],   // a Lapse hides the others' purses: a skim would show
                 'target' => $e->targets[$e->championKey($number)] ?? 'first',
                 'ready' => in_array($number, $e->ready, true),
                 'out' => isset($e->out[$number]),
@@ -307,6 +307,10 @@ final class SiegeView
             $last['before']['gold'] = $last['before']['golds'][$e->actor] ?? $last['before']['gold2'] ?? $last['before']['gold'];
             $last['earned'] = $last['earned_by'][$e->actor] ?? $last['earned2'] ?? $last['earned'];
             $last['income'] = $last['income_by'][$e->actor] ?? $last['income2'] ?? $last['income'];
+        }
+        if ($last !== null) {
+            // every seat's own numbers were picked above: the table's per-seat purses are nobody else's business
+            unset($last['earned_by'], $last['income_by'], $last['before']['golds'], $last['earned2'], $last['income2'], $last['before']['gold2']);
         }
 
         return $last;
