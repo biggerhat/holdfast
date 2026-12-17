@@ -80,6 +80,7 @@ Route::post('/siege/daily', [SiegeController::class, 'startDaily'])->name('siege
 Route::get('/siege/{game:uuid}', [SiegeController::class, 'show'])->name('siege.show');
 Route::post('/siege/weekly', [SiegeController::class, 'startWeekly'])->name('siege.weekly')->middleware('throttle:20,1,siege-start');
 Route::post('/siege/coop', [SiegeController::class, 'startCoop'])->name('siege.coop')->middleware('throttle:20,1,siege-start');
+Route::post('/siege/lapse', [SiegeController::class, 'startLapse'])->name('siege.lapse')->middleware('throttle:20,1,siege-start');
 Route::get('/siege/{game:uuid}/join', [SiegeController::class, 'joinForm'])->name('siege.join');
 Route::post('/siege/{game:uuid}/join', [SiegeController::class, 'join'])->name('siege.join.store')->middleware('throttle:30,1,siege-join');
 Route::get('/siege/{game:uuid}/result', [SiegeController::class, 'result'])->name('siege.result');

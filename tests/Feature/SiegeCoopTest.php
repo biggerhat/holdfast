@@ -223,3 +223,32 @@ it('keeps every lane open to the core on every board size', function (int $defen
         expect($map->distances($e->blocked(), $e->edges())[$corner->key()] ?? null)->not->toBeNull();
     }
 })->with([1, 5, 6]);
+
+it('lets the host take a silent defender off a plain co-op siege, and nobody else', function () {
+    $e = coopEngine();
+    $e->open = true;
+    foreach (['marksman', 'shade'] as $c) {
+        $e->join($c);
+    }
+    $e->act(1, ['type' => 'begin']);
+    expect(fn () => $e->act(2, ['type' => 'remove', 'seat' => 3]))->toThrow(RuleViolation::class)
+        ->and(fn () => $e->act(1, ['type' => 'remove', 'seat' => 1]))->toThrow(RuleViolation::class);
+    $e->act(1, ['type' => 'start_wave']);
+    $e->act(2, ['type' => 'start_wave']);
+    expect($e->wave)->toBe(0);
+    $e->act(1, ['type' => 'remove', 'seat' => 3]);
+    expect($e->activeSeats())->toBe([1, 2])->and(collect($e->notes)->last()['kind'])->toBe('removed');
+    // the two who are left are ready: the wave goes without the one who was removed
+    $e->act(1, ['type' => 'start_wave']);
+    $e->act(2, ['type' => 'start_wave']);
+    expect($e->wave)->toBe(1);
+    expect(fn () => $e->act(3, ['type' => 'start_wave']))->toThrow(RuleViolation::class, 'not your');
+    // a Lapse has no such door: the table votes
+    $l = coopEngine();
+    $l->lapse = $l->open = true;
+    $l->join();
+    $l->join();
+    $l->join();
+    $l->act(1, ['type' => 'begin']);
+    expect(fn () => $l->act(1, ['type' => 'remove', 'seat' => 3]))->toThrow(RuleViolation::class);
+});

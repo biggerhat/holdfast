@@ -120,9 +120,11 @@ trait StartsSoloGames
      *
      * @return array{0: Game, 1: Seat}
      */
-    public function startSiege(string $name, ?User $user, string $champion, ?int $seed = null, bool $endless = false, ?string $daily = null, ?string $weekly = null, bool $coop = false): array
+    public function startSiege(string $name, ?User $user, string $champion, ?int $seed = null, bool $endless = false, ?string $daily = null, ?string $weekly = null, bool $coop = false, bool $lapse = false): array
     {
-        return DB::transaction(function () use ($name, $user, $champion, $seed, $endless, $daily, $weekly, $coop) {
+        $coop = $coop || $lapse;
+
+        return DB::transaction(function () use ($name, $user, $champion, $seed, $endless, $daily, $weekly, $coop, $lapse) {
             if ($weekly !== null) {
                 $seed = SiegeWeekly::seed($weekly);
             }
@@ -133,8 +135,10 @@ trait StartsSoloGames
             $siege->daily = $daily;
             $siege->weekly = $weekly;
             $siege->coop = $coop;
+            $siege->lapse = $lapse;
             $siege->open = $coop;
             $mode = match (true) {
+                $lapse => 'lapse',
                 $coop => 'coop',
                 $daily !== null => 'daily',
                 $weekly !== null => 'weekly',
@@ -163,7 +167,7 @@ trait StartsSoloGames
     {
         return DB::transaction(function () use ($game, $name, $user, $champion) {
             $locked = Game::query()->lockForUpdate()->find($game->id);
-            if (! $locked || $locked->game_type !== Game::TYPE_SIEGE || $locked->mode !== 'coop' || $locked->status !== Game::ACTIVE) {
+            if (! $locked || $locked->game_type !== Game::TYPE_SIEGE || ! in_array($locked->mode, ['coop', 'lapse'], true) || $locked->status !== Game::ACTIVE) {
                 return null;
             }
             $engine = $this->engine($locked);

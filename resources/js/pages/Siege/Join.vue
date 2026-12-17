@@ -8,6 +8,7 @@ defineOptions({ layout: SiteLayout });
 const props = defineProps<{
     uuid: string;
     host: string;
+    lapse: boolean;
     open: boolean;
     wave: number;
     name: string;
@@ -21,14 +22,17 @@ const submit = () => router.post(route('siege.join.store', { game: props.uuid })
 </script>
 
 <template>
-    <Head title="Join a co-op siege" />
+    <Head :title="lapse ? 'Join a Lapse' : 'Join a co-op siege'" />
     <div class="flex items-center justify-center p-6 py-10">
         <form class="w-full max-w-sm space-y-5 rounded-lg border border-slate-800 bg-slate-900 p-6" data-testid="siege-join" @submit.prevent="submit">
             <h1 class="text-xl font-bold">Defend the core with {{ host }}</h1>
             <p v-if="!open" class="text-sm text-amber-300">This siege is full, has already begun, or is over.</p>
             <template v-else>
                 <p class="text-sm text-slate-300">
-                    You share one board and the same lives, but have your own Champion and your own gold. A wave goes when you are both ready.
+                    You share one board and the same lives, but have your own Champion and your own gold. A wave goes when you are all ready.
+                    <template v-if="lapse"
+                        >Some of you are secretly plants who want the core to fall: you are dealt your part when the host begins.</template
+                    >
                     <template v-if="wave > 0">They are at wave {{ wave + 1 }}.</template>
                 </p>
                 <label class="block text-sm">

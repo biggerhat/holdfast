@@ -20,8 +20,11 @@ final class SiegeBot implements BotDriver
     /** The structures that shoot. */
     public const SHOOTERS = ['tower', 'frost', 'mortar', 'arc'];
 
-    /** @param  string  $level  'normal', 'maze', 'none', 'mix' (every kind of shooter in turn) or 'only-<kind>' (just that shooter) */
-    public function __construct(public readonly string $level = 'normal') {}
+    /**
+     * @param  string  $level  'normal', 'maze', 'none', 'mix' (every kind of shooter in turn) or 'only-<kind>' (just that shooter)
+     * @param  int  $seat  which defender it plays (1 alone; any seat of a co-op siege or a Lapse)
+     */
+    public function __construct(public readonly string $level = 'normal', public readonly int $seat = 1) {}
 
     /** Which shooter to build as the `$n`th. */
     private function shooter(int $n): string
@@ -38,14 +41,17 @@ final class SiegeBot implements BotDriver
         if (! $engine instanceof SiegeEngine || $engine->isFinished()) {
             return false;
         }
+        $engine->actAs($this->seat);
         if ($engine->offer !== null) {
-            array_push($this->events, ...$engine->act(1, ['type' => 'pick_boon', 'boon' => $engine->offer[0]]));
+            array_push($this->events, ...$engine->act($this->seat, ['type' => 'pick_boon', 'boon' => $engine->offer[0]]));
+            $engine->actAs($this->seat);
         }
         $this->spend($engine);
         if (! $engine->armed && $engine->abilityCd === 0 && $engine->championHex !== null && $this->level !== 'none') {
-            array_push($this->events, ...$engine->act(1, ['type' => 'arm_ability']));
+            array_push($this->events, ...$engine->act($this->seat, ['type' => 'arm_ability']));
+            $engine->actAs($this->seat);
         }
-        array_push($this->events, ...$engine->act(1, ['type' => 'start_wave']));
+        array_push($this->events, ...$engine->act($this->seat, ['type' => 'start_wave']));
 
         return true;
     }
@@ -174,11 +180,13 @@ final class SiegeBot implements BotDriver
             return false;
         }
         try {
-            array_push($this->events, ...$e->act(1, $action));
+            array_push($this->events, ...$e->act($this->seat, $action));
 
             return true;
         } catch (RuleViolation) {
             return false;
+        } finally {
+            $e->actAs($this->seat);   // an action puts the live numbers back to the host's: the bot reads its own
         }
     }
 

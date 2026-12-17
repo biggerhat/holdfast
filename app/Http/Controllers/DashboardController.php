@@ -80,7 +80,7 @@ class DashboardController extends Controller
         if ($s->game->status !== Game::FINISHED) {
             return null;
         }
-        if ($s->game->winner_seat === $s->number) {
+        if ($s->game->seatWon($s->number)) {
             return 'won';
         }
 

@@ -26,7 +26,7 @@ final class SiegeBoards
                 'champion' => $this->views->championName((string) $s->champion),
                 'held' => (int) $s->game->score,
                 'finished' => $s->game->status === Game::FINISHED,
-                'won' => $s->game->winner_seat === 1,
+                'won' => $s->game->seatWon($s->number),
                 'endless' => $s->game->mode === 'endless',
             ])->all();
     }

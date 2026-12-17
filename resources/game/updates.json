@@ -7,6 +7,10 @@
             {
                 "tag": "Rules",
                 "text": "Co-op Siege now seats up to six defenders. You open a lobby and send the link; the host begins when everyone is in. The board grows with the number of defenders (radius 6 for up to four, 7 for five, 8 for six) and every enemy is 20% tougher for each defender beyond two. A wave goes when all of them are ready."
+            },
+            {
+                "tag": "Rules",
+                "text": "New: The Lapse, a hidden-traitor Siege for three to eight. One or two defenders are secretly plants who want the core to fall: they can jam a tower for a wave or skim gold from a purse. Before each wave the table votes, and more than half naming someone puts them out and tells everyone what they were. Hold all twelve waves and the defenders win; let the core fall, or outnumber them, and the plants do. A wrong vote only clears the defender, who stays. You can watch once you are out, towers that went quiet are marked on the board, the vote shows who named whom, a table log keeps the story, and in co-op the host can remove a defender who has gone silent."
             }
         ]
     },
