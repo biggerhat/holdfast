@@ -32,10 +32,10 @@ function swarmTable(array $hand = [], array $theirs = [], bool $play = true): Ga
 }
 
 it('shares one movement budget between the Champion and the drones', function () {
-    $m = swarmTable(play: false);                       // Speed 5
+    $m = swarmTable(play: false);                       // Speed 4
     $m->deployDrone(1, new Hex(1, 0));                  // 1
     $m->moveDrone(1, new Hex(1, 0), new Hex(2, 0));     // 1
-    $m->move(1, [new Hex(0, 1), new Hex(-1, 1)]);       // 2
+    $m->move(1, [new Hex(0, 1)]);                       // 1
     expect($m->remainingMovement(1))->toBe(1)->and($m->players[1]->drones)->toBe(['2,0']);
     $m->deployDrone(1, new Hex(2, -1));
     expect(fn () => $m->deployDrone(1, new Hex(3, -1)))->toThrow(RuleViolation::class, 'no movement');

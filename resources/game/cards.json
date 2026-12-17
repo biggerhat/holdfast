@@ -2842,10 +2842,10 @@
         "effects": [
             {
                 "type": "extra_move",
-                "amount": 3
+                "amount": 2
             }
         ],
-        "text": "You have 3 more movement this turn, to spend on your Champion or your drones. Spoils: Heal 1.",
+        "text": "You have 2 more movement this turn, to spend on your Champion or your drones. Spoils: Heal 1.",
         "flavor": "The hum goes up a pitch, and the whole swarm moves faster.",
         "pitch": 2,
         "struggle_win": {

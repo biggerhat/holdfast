@@ -11,6 +11,8 @@ export interface SeatInfo {
     /** In a team game: 1 is Team A, 0 is Team B. */
     team?: number | null;
     is_bot: boolean;
+    /** In the lobby: has said they are ready for the host to start (bots always are). */
+    ready?: boolean;
     bot_style: 'expand' | 'rush' | 'hold' | null;
     bot_level: 'easy' | 'normal' | 'hard' | null;
 }
@@ -46,6 +48,8 @@ export interface PlayerInfo {
     renown?: number;
     bounty?: number;
     energy_cap?: number;
+    /** Energy gained at the start of each of its turns */
+    energy_income?: number;
     incoming?: number;
     forecast?: string | null;
     max_hand: number;

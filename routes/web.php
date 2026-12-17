@@ -98,6 +98,7 @@ Route::prefix('/games/{game:uuid}')->name('games.')->group(function () {
     Route::get('/result', [GameController::class, 'result'])->name('result');
     Route::post('/claim', [GameController::class, 'claim'])->name('claim')->middleware(['auth', 'throttle:30,1,games-claim']);
     Route::put('/loadout', [GameController::class, 'loadout'])->name('loadout')->middleware('throttle:60,1,games-loadout');
+    Route::put('/ready', [GameController::class, 'ready'])->name('ready')->middleware('throttle:60,1,games-ready');
     Route::post('/bots', [GameController::class, 'addBot'])->name('bots.store')->middleware('throttle:30,1,games-bots');
     Route::delete('/bots/{number}', [GameController::class, 'removeBot'])->whereNumber('number')->name('bots.destroy')->middleware('throttle:30,1,games-bots');
     Route::post('/bots/step', [GameController::class, 'stepBot'])->name('bots.step')->middleware('throttle:900,1,games-bot-step');

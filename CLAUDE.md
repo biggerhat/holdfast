@@ -62,6 +62,8 @@
 
 ## Long games and respawning
 
+- A Champion that respawns has `RuleSet::respawnSpeedPct` (50) of its Speed that turn (`respawn()` sets a negative `bonusMovement`; cards can still add), not none (`respawnSkipsMove` is gone). The lobby has a guest `ready` flag (`seats.ready`, `PUT games.ready`, cleared by a new pick); the player rows show `energy_income` (`GameMatch::energyIncomeOf`) and Speed.
+
 - `RuleSet::respawnNeedsTiles` (default true): a fallen Champion that cannot pay the respawn tile cost (`deaths * tilesLostPerDeath`) and keep one tile is out. Also available, off by default: `maxDeaths` (the Nth fall is final) and `respawnDecay` (each respawn returns with that fraction of the last one's Health).
 - `holdfast:simulate` now reports game length (median, p90, % past round 25) and falls per game. 3000 mixed-map games, seed 2000: baseline median 17 rounds, 27.5% run past round 25, 6.0 falls per game. `respawnNeedsTiles` alone: median 14, 12.8% past 25, 4.1 falls. With `tilesLostPerDeath` 2: median 12, 7.1%, 3.0 falls. `maxDeaths` 3/4/5: median 11/13/15, 7.5/9.3/12.3% past 25. `respawnDecay` 0.6: 10.3%. `overloadFromRound` 10: 22.0%. `respawnHealthFraction` 0.3: 17.7%. `tilesLostPerDeath` 2 alone: 25.8%. `roundLimit` 25 only moves the cap.
 - Card text uses two keywords, defined once in `resources/js/lib/glossary.ts` (underlined with a tooltip on cards and listed on the Rules page): **Spoils: Reward.** (capital after the colon) (the `struggle_win` clause, paid when the card is pitched into a winning bid) and **Closer.** (the `ends_turn` flag). Write the keyword, not the long sentence, in new cards.

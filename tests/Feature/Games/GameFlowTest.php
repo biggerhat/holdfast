@@ -86,6 +86,20 @@ it('fills seats in order, then turns people away', function () {
     expect($game->seats()->count())->toBe(2);
 });
 
+it('lets a guest say they are ready in the lobby, and a new pick takes it back', function () {
+    [$game, $host] = newGame(3);
+    guest()->post(route('games.join.store', $game), ['name' => 'Bo']);
+    $bo = $game->seats()->where('number', 2)->firstOrFail();
+    asSeat($bo)->put(route('games.ready', $game), ['ready' => true])->assertRedirect();
+    expect($bo->fresh()->ready)->toBeTrue();
+    asSeat($host)->get(route('games.show', $game))->assertInertia(fn (Assert $p) => $p->where('game.seats.1.ready', true)->where('game.seats.0.ready', false));
+    asSeat($bo)->put(route('games.loadout', $game), ['champion' => 'warden', 'coach' => 'commander', 'sponsor' => 'ironclad-industries'])->assertRedirect();
+    expect($bo->fresh()->ready)->toBeFalse();
+    guest()->put(route('games.ready', $game), ['ready' => true])->assertForbidden();
+    asSeat($host)->post(route('games.start', $game))->assertRedirect();
+    asSeat($bo)->put(route('games.ready', $game), ['ready' => true])->assertSessionHasErrors('ready');
+});
+
 it('does not give one browser a second seat', function () {
     [$game, $host] = newGame(4);
     asSeat($host)->post(route('games.join.store', $game), ['name' => 'Again'])->assertRedirect();

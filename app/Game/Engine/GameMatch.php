@@ -640,7 +640,8 @@ final class GameMatch implements GameEngine
         }
         $p->hex = $hex;
         $p->health = $this->rules->respawnHealth($p->stats->health, $p->deaths);
-        $p->skipMoveThisTurn = $this->rules->respawnSkipsMove;
+        // back on its feet, not at a run: the turn's movement is capped (a negative bonus; cards can still add to it)
+        $this->bonusMovement = $this->rules->respawnSpeedPct >= 100 ? 0 : -($this->speedOf($player) - ($this->rules->respawnSpeedPct <= 0 ? 0 : max(1, (int) ceil($this->speedOf($player) * $this->rules->respawnSpeedPct / 100))));
         $this->phase = Phase::Play;
 
         return [
@@ -884,6 +885,17 @@ final class GameMatch implements GameEngine
         }
 
         return $total;
+    }
+
+    /** Energy a player gains at the start of each turn from the steady sources (the turn's base, income, Depots, the Reactor Core), for display: what `beginTurn` pays out. */
+    public function energyIncomeOf(int $player): int
+    {
+        $core = 0;
+        foreach ($this->board->tilesOf(Terrain::ReactorCore) as $tile) {
+            $core += $this->board->ownerOf($tile) === $player ? $this->rules->reactorEnergy : 0;
+        }
+
+        return $this->rules->energyPerTurn + $this->passive($player, 'income') + $this->depotIncome($player) + $core;
     }
 
     public function speedOf(int $player): int

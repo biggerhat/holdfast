@@ -102,7 +102,20 @@ class GameService
             if (! $game || ! $game->isLobby()) {
                 throw new RuleViolation('The game has already started.');
             }
-            $seat->update(['champion' => $champion, 'coach' => $coach, 'sponsor' => $sponsor]);
+            $seat->update(['champion' => $champion, 'coach' => $coach, 'sponsor' => $sponsor, 'ready' => false]);   // a new pick is a new decision
+            $this->bump($game);
+        });
+    }
+
+    /** A player says they are (or are no longer) ready for the host to start. */
+    public function setReady(Seat $seat, bool $ready): void
+    {
+        DB::transaction(function () use ($seat, $ready) {
+            $game = Game::query()->lockForUpdate()->find($seat->game_id);
+            if (! $game || ! $game->isLobby()) {
+                throw new RuleViolation('The game has already started.');
+            }
+            $seat->update(['ready' => $ready]);
             $this->bump($game);
         });
     }
