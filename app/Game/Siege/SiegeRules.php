@@ -28,6 +28,14 @@ final class SiegeRules
         return (int) $this->d['radius'];
     }
 
+    /** The board's radius for a siege of this many defenders: the table in `coop.radius`, by seats (the last entry holds for more). */
+    public function radiusFor(int $defenders): int
+    {
+        $table = $this->d['coop']['radius'] ?? [];
+
+        return (int) ($table[$defenders] ?? ($table === [] ? $this->radius() : end($table)));
+    }
+
     public function waves(): int
     {
         return (int) $this->d['waves'];

@@ -133,6 +133,7 @@ trait StartsSoloGames
             $siege->daily = $daily;
             $siege->weekly = $weekly;
             $siege->coop = $coop;
+            $siege->open = $coop;
             $mode = match (true) {
                 $coop => 'coop',
                 $daily !== null => 'daily',
@@ -143,7 +144,7 @@ trait StartsSoloGames
             $game = Game::create([
                 'uuid' => (string) Str::uuid(),
                 'status' => Game::ACTIVE,
-                'max_players' => $coop ? 2 : 1,
+                'max_players' => $coop ? $siege->maxSeats() : 1,
                 'game_type' => Game::TYPE_SIEGE,
                 'state' => $siege->toArray(),
                 'version' => 1,
@@ -157,19 +158,22 @@ trait StartsSoloGames
         });
     }
 
-    /** A partner takes the second seat of a co-op siege. Null when it is not one, or is full or over. */
+    /** A defender takes the next seat of a co-op siege. Null when it is not one, or is full or over. */
     public function joinSiege(Game $game, string $name, ?User $user = null, string $champion = ''): ?Seat
     {
         return DB::transaction(function () use ($game, $name, $user, $champion) {
             $locked = Game::query()->lockForUpdate()->find($game->id);
-            if (! $locked || $locked->game_type !== Game::TYPE_SIEGE || $locked->mode !== 'coop' || $locked->status !== Game::ACTIVE || $locked->seats()->count() >= 2) {
+            if (! $locked || $locked->game_type !== Game::TYPE_SIEGE || $locked->mode !== 'coop' || $locked->status !== Game::ACTIVE) {
                 return null;
             }
             $engine = $this->engine($locked);
             assert($engine instanceof SiegeEngine);
-            $seat = $this->addSeat($locked, 2, $name, $user);
-            $engine->join($champion);
-            $seat->update(['champion' => $engine->seats()[2]['champion']]);
+            if (! $engine->hasRoom()) {
+                return null;
+            }
+            $number = $engine->join($champion);
+            $seat = $this->addSeat($locked, $number, $name, $user);
+            $seat->update(['champion' => $engine->seats()[$number]['champion']]);
             $this->save($locked, $engine, []);
             $this->announce($locked->fresh());
 

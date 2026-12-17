@@ -18,7 +18,7 @@ final class SiegeView
     /** @return array<string, mixed> */
     public function for(Game $game, SiegeEngine $e, ?int $seat = null): array
     {
-        // in a co-op siege each defender sees their own Champion, gold and ability; the other's is told apart as `partner`
+        // in a co-op siege each defender sees their own Champion, gold and ability; the others' are told apart as `partners`
         $e->actAs($seat ?? 1);
         try {
             return $this->build($game, $e, $seat);
@@ -34,7 +34,7 @@ final class SiegeView
 
         return [
             ...$this->progress($game, $e, $seat),
-            ...$this->defenders($e),
+            ...$this->defenders($game, $e),
             ...$this->defences($e),
             'next' => $next === null ? null : $this->scout($e, $next),
             'last' => $this->lastWave($e),
@@ -61,7 +61,16 @@ final class SiegeView
             'wave' => $e->wave,
             'waves' => $rules->waves(),
             'endless' => $e->endless,
-            'coop' => $e->coop ? ['present' => $e->present, 'ready' => $e->ready, 'you' => $seat ?? 1, 'invite' => $e->present < 2 ? route('siege.join', $game) : null] : null,
+            'coop' => $e->coop ? [
+                'present' => $e->present,
+                'max' => $e->maxSeats(),
+                'open' => $e->open,
+                'ready' => $e->ready,
+                'you' => $seat ?? 1,
+                'host' => ($seat ?? 1) === 1,
+                'invite' => $e->hasRoom() ? route('siege.join', $game) : null,
+                'radius' => $e->rules()->radiusFor($e->present),
+            ] : null,
             'allowed' => $rules->d['allowed_kinds'] ?? null,
             'twist' => $week === null ? null : ['week' => $e->weekly, 'name' => $week['name'], 'text' => $week['text']],
             'daily' => $e->daily,
@@ -77,24 +86,36 @@ final class SiegeView
     }
 
     /**
-     * Your Champion, and your partner's in a co-op siege.
+     * Your Champion, and the other defenders' in a co-op siege.
      *
      * @return array<string, mixed>
      */
-    private function defenders(SiegeEngine $e): array
+    private function defenders(Game $game, SiegeEngine $e): array
     {
         $rules = $e->rules();
-        $partner = $e->seats()[$e->actor === 1 ? 2 : 1] ?? null;
-        [$mine, $theirs] = $e->actor === 2 ? ['champion2', 'champion'] : ['champion', 'champion2'];
+        $names = $game->seats->pluck('name', 'number');
+        $others = [];
+        foreach ($e->seats() as $number => $d) {
+            if ($number === $e->actor) {
+                continue;
+            }
+            $others[] = [
+                'seat' => $number,
+                'player' => (string) ($names[$number] ?? ''),
+                'id' => $d['champion'],
+                'name' => $this->championName($d['champion']),
+                'hex' => $d['hex'],
+                'gold' => $d['gold'],
+                'target' => $e->targets[$e->championKey($number)] ?? 'first',
+                'ready' => in_array($number, $e->ready, true),
+            ];
+        }
 
         return [
             'champion' => ['id' => $e->champion, 'name' => $this->championName($e->champion), ...$rules->champion($e->champion)],
             'champion_hex' => $e->championHex,
-            'champion_target' => $e->targets[$mine] ?? 'first',
-            'partner' => $partner === null ? null : [
-                'id' => $partner['champion'], 'name' => $this->championName($partner['champion']), 'hex' => $partner['hex'],
-                'gold' => $partner['gold'], 'target' => $e->targets[$theirs] ?? 'first',
-            ],
+            'champion_target' => $e->targets[$e->championKey($e->actor)] ?? 'first',
+            'partners' => $others,
             'targeting' => $rules->d['targeting'],
             'armed' => $e->armed,
             'ability_cd' => $e->abilityCd,
@@ -220,10 +241,11 @@ final class SiegeView
     private function lastWave(SiegeEngine $e): ?array
     {
         $last = $e->last;
-        if ($last !== null && $e->actor === 2) {
-            $last['before']['gold'] = $last['before']['gold2'] ?? $last['before']['gold'];
-            $last['earned'] = $last['earned2'] ?? $last['earned'];
-            $last['income'] = $last['income2'] ?? $last['income'];
+        if ($last !== null && $e->actor !== 1) {
+            // the top numbers are the host's: a defender sees their own (a siege saved with two defenders kept the second's as `gold2`)
+            $last['before']['gold'] = $last['before']['golds'][$e->actor] ?? $last['before']['gold2'] ?? $last['before']['gold'];
+            $last['earned'] = $last['earned_by'][$e->actor] ?? $last['earned2'] ?? $last['earned'];
+            $last['income'] = $last['income_by'][$e->actor] ?? $last['income2'] ?? $last['income'];
         }
 
         return $last;

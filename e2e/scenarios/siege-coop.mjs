@@ -2,8 +2,8 @@ import { expect, fitsPhone, ok } from '../lib.mjs';
 
 export const solo = true;
 
-// Co-op Siege: Ada starts one and sends the link, Bo joins from it; each sees the other's move; a wave goes only when both are ready, and
-// both watch it.
+// Co-op Siege: Ada opens one and sends the link, Bo joins from it, Ada begins; each sees the other's move; a wave goes only when both are
+// ready, and both watch it.
 export default async function ({ a, b, base }) {
     await a.goto(`${base}/siege`);
     await a.waitForSelector('[data-testid="siege-coop-begin"]');
@@ -11,7 +11,7 @@ export default async function ({ a, b, base }) {
     await a.waitForSelector('[data-testid="siege-invite"]');
     const link = await a.inputValue('[data-testid="siege-invite"]');
     expect(link.includes('/join'), 'the page shows a link for the partner');
-    ok('a co-op siege starts at once, with an invite link');
+    ok('a co-op siege opens a lobby with an invite link');
 
     await b.goto(link);
     await b.waitForSelector('[data-testid="siege-join"]');
@@ -20,6 +20,17 @@ export default async function ({ a, b, base }) {
     await b.click('[data-testid="siege-join-go"]');
     await b.waitForSelector('[data-testid="siege-board"]');
     ok('Bo joins from the link and lands on the same board');
+
+    // nobody builds until the host begins: Bo waits, Ada begins
+    expect((await b.locator('[data-testid="siege-begin"]').count()) === 0, 'only the host has the Begin button');
+    await a.reload();
+    await a.waitForSelector('[data-testid="siege-defenders"]');
+    expect((await a.locator('[data-testid="siege-defenders"] li').count()) === 2, 'the lobby lists both defenders');
+    await a.click('[data-testid="siege-begin"]');
+    await a.waitForSelector('[data-testid="siege-begin"]', { state: 'detached' });
+    await b.reload();
+    await b.waitForSelector('[data-testid="siege-board"]');
+    ok('the host begins the siege');
 
     await b.click('[data-hex="3,0"]');
     await b.click('[data-testid="siege-place"]');

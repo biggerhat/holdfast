@@ -93,6 +93,19 @@ export interface SiegeWave {
     ability?: [number, string, number, string?] | null;
 }
 
+export interface SiegePartner {
+    seat: number;
+    /** the player's name */
+    player: string;
+    /** the Champion's id and name */
+    id: string;
+    name: string;
+    hex: string | null;
+    gold: number;
+    target: string;
+    ready: boolean;
+}
+
 export interface SiegeState {
     uuid: string;
     finished: boolean;
@@ -116,13 +129,13 @@ export interface SiegeState {
     /** the weekly siege's twist, if this is one */
     twist: { week: string; name: string; text: string } | null;
     daily: string | null;
-    /** a co-op siege: who is here, who is ready, which seat you are, and the invite link while the second seat is free */
-    coop: { present: number; ready: number[]; you: number; invite: string | null } | null;
+    /** a co-op siege: who is here, who is ready, which seat you are, the invite link while a seat is free, and the board's size for the defenders so far */
+    coop: { present: number; max: number; open: boolean; ready: number[]; you: number; host: boolean; invite: string | null; radius: number } | null;
     version: number;
     champion_hex: string | null;
     champion_target: string;
-    /** the other defender's Champion, in a co-op siege */
-    partner: { id: string; name: string; hex: string | null; gold: number; target: string } | null;
+    /** the other defenders' Champions, in a co-op siege */
+    partners: SiegePartner[];
     /** what a shooter can be set to aim at first, in the order to list them */
     targeting: string[];
     armed: boolean;
