@@ -237,7 +237,11 @@ final class SiegeView
     public function result(Game $game, SiegeEngine $e): array
     {
         $rules = $e->rules();
-        $name = fn (string $kind): string => $kind === 'champion' ? $this->championName($e->champion) : ($kind === 'post' ? $this->championName($e->champion).' Post' : ($rules->d['structures'][$kind]['name'] ?? $kind));
+        $name = fn (string $kind): string => match (true) {
+            $kind === 'champion' => $this->championName($e->champion),
+            $kind === 'post' => $this->championName($e->champion).' Post',
+            default => $rules->d['structures'][$kind]['name'] ?? $kind,
+        };
         $credit = collect($e->credit)->sortDesc();
         $total = max(1, (int) $credit->sum());
         $leaked = collect($e->last['enemies'] ?? [])->filter(fn (array $en) => ($en['end'][1] ?? null) === 'leaked');

@@ -54,7 +54,9 @@ class GameView
             'claimable' => $game->status === Game::FINISHED && $game->puzzle === null && $viewer !== null && $viewer->user_id === null && ! $viewer->is_bot,
             'seats' => $seats->map(fn (Seat $s) => [
                 'number' => $s->number, 'name' => $s->name, 'champion' => $s->champion, 'coach' => $s->coach, 'sponsor' => $s->sponsor,
-                'champion_name' => $this->registry->componentName('champions', $s->champion), 'coach_name' => $this->registry->componentName('coaches', $s->coach), 'sponsor_name' => $this->registry->componentName('sponsors', $s->sponsor),
+                'champion_name' => $this->registry->componentName('champions', $s->champion),
+                'coach_name' => $this->registry->componentName('coaches', $s->coach),
+                'sponsor_name' => $this->registry->componentName('sponsors', $s->sponsor),
                 'team' => $game->team_mode ? Game::teamOf($s->number) : null, 'is_host' => $s->isHost(), 'is_bot' => $s->is_bot, 'bot_style' => $s->bot_style, 'bot_level' => $s->bot_level,
             ])->all(),
             'match' => null,
