@@ -104,7 +104,7 @@ export interface SiegePartner {
     id: string;
     name: string;
     hex: string | null;
-    gold: number;
+    gold: number | null; // null in a Lapse: nobody sees another purse
     target: string;
     ready: boolean;
     /** voted out or left, and the role that gave away (everyone is told when the siege is over) */
