@@ -139,14 +139,24 @@ class SiegeController extends Controller
     {
         $seat = $this->seatOf($request, $game);
         $this->seats->remember($game, $seat);
-        $engine = $this->games->engine($game);
-        assert($engine instanceof SiegeEngine);
+        // the engine is read from the saved game only when a prop that needs it is asked for: a poll that wants the version alone never loads it
+        $loaded = null;
+        $engine = function () use ($game, &$loaded): SiegeEngine {
+            $loaded ??= $this->games->engine($game);
+            assert($loaded instanceof SiegeEngine);
+
+            return $loaded;
+        };
 
         return Inertia::render('Siege/Play', [
-            'siege' => $this->views->for($game, $engine, $seat->number),
+            // the version alone: what a poll asks for, to know whether anything changed before it fetches the rest
+            'sync' => fn () => ['version' => $game->version],
+            'siege' => fn () => $this->views->for($game, $engine(), $seat->number, withReplay: false),
+            // the last wave's replay is the biggest part of the page and changes only when a wave is fought: reloads leave it out until asked
+            'last' => fn () => $this->views->replay($engine(), $seat->number),
             // the map and the structure list never change during a siege: sent once, not with every action
-            'board' => Inertia::once(fn () => $this->views->board($engine)),
-            'catalogue' => Inertia::once(fn () => $this->views->catalogue($engine)),
+            'board' => Inertia::once(fn () => $this->views->board($engine())),
+            'catalogue' => Inertia::once(fn () => $this->views->catalogue($engine())),
         ]);
     }
 
@@ -162,9 +172,8 @@ class SiegeController extends Controller
 
     public function act(SiegeActionRequest $request, Game $game): RedirectResponse
     {
-        $seat = $this->seatOf($request, $game);
         try {
-            $this->games->act($game, $seat, $request->validated());
+            $this->games->act($game, $request->seat(), $request->validated());
         } catch (RuleViolation $e) {
             return back()->withErrors(['action' => $e->getMessage()]);
         }

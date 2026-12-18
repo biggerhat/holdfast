@@ -9,26 +9,43 @@ use App\Game\Siege\SiegeRules;
 use App\Game\Siege\Weekly;
 use App\Models\Game;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 /** What the Siege page shows: the board, your defences, the coming wave and the last one's replay. */
 final class SiegeView
 {
     public function __construct(private readonly CardRegistry $registry) {}
 
-    /** @return array<string, mixed> */
-    public function for(Game $game, SiegeEngine $e, ?int $seat = null): array
+    /**
+     * Everything the page shows for one seat, the last wave's replay (`last`) included unless `$withReplay` is false: the page then gets it as a
+     * prop of its own, which a reload leaves out until a wave has been fought (it is the biggest part, and it only changes then).
+     *
+     * @return array<string, mixed>
+     */
+    public function for(Game $game, SiegeEngine $e, ?int $seat = null, bool $withReplay = true): array
     {
         // in a co-op siege each defender sees their own Champion, gold and ability; the others' are told apart as `partners`
         $e->actAs($seat ?? 1);
         try {
-            return $this->build($game, $e, $seat);
+            return $this->build($game, $e, $seat, $withReplay);
+        } finally {
+            $e->actAs(1);
+        }
+    }
+
+    /** The last wave's replay as one seat sees it (their own purse's numbers at the top). @return ?array<string, mixed> */
+    public function replay(SiegeEngine $e, ?int $seat = null): ?array
+    {
+        $e->actAs($seat ?? 1);
+        try {
+            return $this->lastWave($e);
         } finally {
             $e->actAs(1);
         }
     }
 
     /** @return array<string, mixed> */
-    private function build(Game $game, SiegeEngine $e, ?int $seat): array
+    private function build(Game $game, SiegeEngine $e, ?int $seat, bool $withReplay): array
     {
         $next = $e->isFinished() ? null : $e->nextWave();
 
@@ -36,10 +53,29 @@ final class SiegeView
             ...$this->progress($game, $e, $seat),
             ...$this->defenders($game, $e),
             ...$this->defences($e),
-            'next' => $next === null ? null : $this->scout($e, $next),
-            'last' => $this->lastWave($e),
+            // the scout's forecast is the same for every seat and costs a flow field per kind of walker: work it out once for a version of the game
+            'next' => $next === null ? null : $this->cached($game, 'scout', fn () => $this->scout($e, $next)),
+            'last_wave' => $e->last['wave'] ?? null,
+            ...($withReplay ? ['last' => $this->lastWave($e)] : []),
             'tick_ms' => 100,
         ];
+    }
+
+    /**
+     * What is the same for everyone at one version of a game, kept for a few minutes (each save of the game is a new version).
+     *
+     * @template T
+     *
+     * @param  callable(): T  $make
+     * @return T
+     */
+    private function cached(Game $game, string $what, callable $make): mixed
+    {
+        if (! $game->exists) {
+            return $make();
+        }
+
+        return Cache::remember("siege:{$game->uuid}:v{$game->version}:{$what}", now()->addMinutes(10), $make);
     }
 
     /**

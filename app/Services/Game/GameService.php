@@ -329,7 +329,8 @@ class GameService
      */
     public function act(Game $game, Seat $seat, array $action): void
     {
-        DB::transaction(function () use ($game, $seat, $action) {
+        $events = [];
+        DB::transaction(function () use ($game, $seat, $action, &$events) {
             $locked = Game::query()->lockForUpdate()->find($game->id);
             if (! $locked || $locked->status !== Game::ACTIVE) {
                 throw new RuleViolation('This game is not being played.');
@@ -344,7 +345,10 @@ class GameService
             }
             $this->save($locked, $match, $events);
         });
-        $this->announce($game->fresh());
+        // a plant's quiet sabotage is private to them: announcing it would have every other client reload at that moment, and give it away
+        if ($events === [] || array_filter($events, fn (Event $e) => ! ($e->type === 'noted' && ! $e->isPublic())) !== []) {
+            $this->announce($game->fresh());
+        }
     }
 
     /**

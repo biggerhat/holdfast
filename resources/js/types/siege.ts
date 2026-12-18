@@ -242,7 +242,8 @@ export interface SiegeState {
         /** what to know before the wave: a Tunneler's surfacing tile, Siege Towers, Catapults */
         special: { kind: 'tunnel' | 'ladder' | 'artillery'; count: number; tile: string | null; seconds: number | null }[];
     } | null;
-    last: SiegeWave | null;
+    /** the wave of the last replay (the replay itself is the page's `last` prop) */
+    last_wave: number | null;
     tick_ms: number;
 }
 
