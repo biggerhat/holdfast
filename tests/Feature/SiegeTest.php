@@ -157,7 +157,7 @@ it('starts a siege from the page and plays it through the site', function () {
     expect($game->game_type)->toBe(Game::TYPE_SIEGE)->and($game->state['champion'])->toBe('rootwarden');
 
     $this->actingAs($user)->get(route('siege.show', $game))->assertOk()->assertInertia(fn (Assert $p) => $p
-        ->component('Siege/Play')->where('siege.wave', 0)->where('siege.lives', 20)->has('siege.next.paths')->where('siege.last', null));
+        ->component('Siege/Play')->where('siege.wave', 0)->where('siege.lives', 20)->has('siege.next.paths')->where('siege.last_wave', null)->where('last', null));
     $this->actingAs($user)->post(route('siege.actions', $game), ['type' => 'build', 'kind' => 'tower', 'hex' => '0,0'])->assertSessionHasErrors('action');
     $this->actingAs($user)->post(route('siege.actions', $game), ['type' => 'place', 'hex' => '1,0'])->assertSessionHasNoErrors();
     $this->actingAs($user)->post(route('siege.actions', $game), ['type' => 'start_wave'])->assertSessionHasNoErrors();

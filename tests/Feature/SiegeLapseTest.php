@@ -1,12 +1,16 @@
 <?php
 
+use App\Events\GameUpdated;
 use App\Game\Engine\RuleViolation;
 use App\Game\Gauntlet\UnitRegistry;
 use App\Game\Siege\SiegeEngine;
 use App\Game\Siege\SiegeRules;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Game;
 use App\Models\User;
 use App\Services\Game\GameService;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event as Events;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /** A Lapse of $seats defenders, begun, with the roles fixed: seats in $plants are plants. */
@@ -196,7 +200,8 @@ it('is played through the pages: your own role only, and the plants know each ot
     foreach ($users as $u) {
         $this->actingAs($u)->post(route('siege.actions', $game), ['type' => 'start_wave'])->assertSessionHasNoErrors();
     }
-    $json = json_encode($this->actingAs($users[1])->get(route('siege.show', $game))->viewData('page')['props']['siege']);
+    $props = $this->actingAs($users[1])->get(route('siege.show', $game))->viewData('page')['props'];
+    $json = json_encode([$props['siege'], $props['last']]);   // the replay is a prop of its own
     expect($json)->not->toContain('earned_by')->not->toContain('income_by')->not->toContain('"golds"');
 });
 
@@ -229,4 +234,90 @@ it('keeps a plant\'s name out of everything the table is told', function () {
     sendWave($e);
     $told = json_encode([$e->history, $e->notes, $e->last['jammed'], $e->last['expelled']]);
     expect($told)->not->toContain('plant')->and($told)->not->toContain('skim')->and($e->history[0]['jammed'])->toBe(['2,1']);
+});
+
+it('turns away a seat that is out: it cannot vote, jam or skim, even with a hand-made request', function () {
+    $e = lapseEngine(5, [3, 4]);
+    $e->act(1, ['type' => 'vote', 'seat' => 3]);
+    $e->act(2, ['type' => 'vote', 'seat' => 3]);
+    $e->act(5, ['type' => 'vote', 'seat' => 3]);
+    sendWave($e);
+    expect($e->out)->toHaveKey(3);
+    foreach ([['vote', ['seat' => 1]], ['skim', ['seat' => 1]], ['jam', ['hex' => '3,0']]] as [$type, $extra]) {
+        expect(fn () => $e->act(3, ['type' => $type, ...$extra]))->toThrow(RuleViolation::class, 'This is not your siege.');
+    }
+});
+
+it('only lets a plant jam a tower that shoots', function () {
+    $e = lapseEngine(4, [2]);
+    $e->act(1, ['type' => 'build', 'kind' => 'depot', 'hex' => '2,1']);
+    expect(fn () => $e->act(2, ['type' => 'jam', 'hex' => '2,1']))->toThrow(RuleViolation::class, 'Only a tower that shoots can be jammed.');
+    expect(fn () => $e->act(2, ['type' => 'jam', 'hex' => '5,5']))->toThrow(RuleViolation::class);
+});
+
+it('does not announce a plant\'s sabotage, so no client reloads at that moment, but does announce a vote', function () {
+    $users = collect(['Ada', 'Bo', 'Cy'])->map(fn (string $n) => User::factory()->create(['name' => $n]));
+    $this->actingAs($users[0])->post(route('siege.lapse'), ['champion' => 'warden']);
+    $game = Game::query()->latest('id')->firstOrFail();
+    foreach ([1, 2] as $i) {
+        auth()->logout();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($users[$i])->post(route('siege.join.store', $game), ['name' => $users[$i]->name, 'champion' => 'marksman']);
+    }
+    $this->actingAs($users[0])->post(route('siege.actions', $game), ['type' => 'begin']);
+    $roles = $game->fresh()->state['roles'];
+    $plant = array_search('plant', $roles, true);
+    $victim = $plant === 1 ? 2 : 1;
+
+    Events::fake([GameUpdated::class]);
+    $this->actingAs($users[$plant - 1])->post(route('siege.actions', $game), ['type' => 'skim', 'seat' => $victim])->assertSessionHasNoErrors();
+    Events::assertNotDispatched(GameUpdated::class);
+    $this->actingAs($users[$victim - 1])->post(route('siege.actions', $game), ['type' => 'vote', 'seat' => $plant])->assertSessionHasNoErrors();
+    Events::assertDispatched(GameUpdated::class);
+});
+
+it('sends the replay as a prop of its own, which a reload for the rest leaves out, and a poll can ask for the version alone', function () {
+    $users = collect(['Ada', 'Bo', 'Cy'])->map(fn (string $n) => User::factory()->create(['name' => $n]));
+    $this->actingAs($users[0])->post(route('siege.lapse'), ['champion' => 'warden']);
+    $game = Game::query()->latest('id')->firstOrFail();
+    foreach ([1, 2] as $i) {
+        auth()->logout();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($users[$i])->post(route('siege.join.store', $game), ['name' => $users[$i]->name, 'champion' => 'marksman']);
+    }
+    $this->actingAs($users[0])->post(route('siege.actions', $game), ['type' => 'begin']);
+    foreach ($users as $u) {
+        $this->actingAs($u)->post(route('siege.actions', $game), ['type' => 'start_wave']);
+    }
+    $version = app(HandleInertiaRequests::class)->version(request());
+    $partial = fn (string $only) => $this->actingAs($users[1])->get(route('siege.show', $game), [
+        'X-Inertia' => 'true', 'X-Inertia-Version' => (string) $version, 'X-Inertia-Partial-Component' => 'Siege/Play', 'X-Inertia-Partial-Data' => $only,
+    ])->assertOk()->json('props');
+
+    $full = $this->actingAs($users[1])->get(route('siege.show', $game))->viewData('page')['props'];
+    expect($full['last']['wave'])->toBe(1)->and($full['siege']['last_wave'])->toBe(1)->and($full['siege'])->not->toHaveKey('last');
+
+    $siege = $partial('siege');
+    expect($siege)->toHaveKey('siege')->not->toHaveKey('last')->not->toHaveKey('sync')->and($siege['siege']['last_wave'])->toBe(1);
+    expect($partial('last')['last']['wave'])->toBe(1);
+    expect($partial('sync')['sync'])->toBe(['version' => $game->fresh()->version])->and($partial('sync'))->not->toHaveKey('siege');
+});
+
+it('works out the scout once for a version of the game, whoever asks', function () {
+    $users = collect(['Ada', 'Bo', 'Cy'])->map(fn (string $n) => User::factory()->create(['name' => $n]));
+    $this->actingAs($users[0])->post(route('siege.lapse'), ['champion' => 'warden']);
+    $game = Game::query()->latest('id')->firstOrFail();
+    foreach ([1, 2] as $i) {
+        auth()->logout();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($users[$i])->post(route('siege.join.store', $game), ['name' => $users[$i]->name, 'champion' => 'marksman']);
+    }
+    $this->actingAs($users[0])->post(route('siege.actions', $game), ['type' => 'begin']);
+    $game->refresh();
+    $key = "siege:{$game->uuid}:v{$game->version}:scout";
+    Cache::forget($key);
+    $first = $this->actingAs($users[0])->get(route('siege.show', $game))->viewData('page')['props']['siege']['next'];
+    expect(Cache::has($key))->toBeTrue();
+    $second = $this->actingAs($users[1])->get(route('siege.show', $game))->viewData('page')['props']['siege']['next'];
+    expect($second)->toBe($first);
 });

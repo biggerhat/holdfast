@@ -35,13 +35,21 @@ import SiegeBoard from '@/components/siege/SiegeBoard.vue';
 import { useGameSync } from '@/composables/useGameSync';
 import { play, soundOn } from '@/lib/sound';
 import SiteLayout from '@/components/site/SiteLayout.vue';
-import type { SiegeBoardData, SiegeCatalogue, SiegeState, StructureKind } from '@/types/siege';
+import type { SiegeBoardData, SiegeCatalogue, SiegeState, SiegeWave, StructureKind } from '@/types/siege';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 defineOptions({ layout: SiteLayout });
 
-const props = defineProps<{ siege: SiegeState; board: SiegeBoardData; catalogue: SiegeCatalogue }>();
+const props = defineProps<{
+    siege: SiegeState;
+    /** the last wave's replay: its own prop, so a reload need not carry it (see `SiegeController::show`) */
+    last: SiegeWave | null;
+    /** the version alone, which a poll asks for */
+    sync: { version: number };
+    board: SiegeBoardData;
+    catalogue: SiegeCatalogue;
+}>();
 const page = usePage();
 const error = computed(() => (page.props.errors as Record<string, string> | undefined)?.action ?? null);
 
@@ -107,6 +115,8 @@ const send = (action: Record<string, string | null>, after?: () => void) => {
     const sound = ACTION_SOUND[String(action.type)];
     if (sound) play(sound);
     router.post(route('siege.actions', props.siege.uuid), action, {
+        // the replay is the big part of the page and only a wave changes it
+        only: action.type === 'start_wave' ? ['siege', 'last', 'sync'] : ['siege', 'sync'],
         preserveScroll: true,
         preserveState: true,
         onFinish: () => {
@@ -168,7 +178,7 @@ let raf = 0;
 let lastFrame = 0;
 /** the replay's sounds: what happened between the last frame and this one */
 const soundsBetween = (from: number, to: number) => {
-    const w = props.siege.last;
+    const w = props.last;
     if (!w) return;
     if (w.shots.some(([t]) => t > from && t <= to)) play('shot');
     // the horn goes up when they first strike a wall or tower: that is where they are breaking in
@@ -181,7 +191,7 @@ const soundsBetween = (from: number, to: number) => {
     }
 };
 const frame = (now: number) => {
-    const w = props.siege.last;
+    const w = props.last;
     if (!replaying.value || !w) return;
     const before = tick.value;
     tick.value += ((now - lastFrame) / props.siege.tick_ms) * speed.value;
@@ -195,7 +205,7 @@ const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
 };
 const watchWave = () => {
-    if (!props.siege.last) return;
+    if (!props.last) return;
     selected.value = null;
     tick.value = 0;
     replaying.value = true;
@@ -207,13 +217,20 @@ const skip = () => {
     cancelAnimationFrame(raf);
 };
 // co-op: the others' moves arrive by the game's channel, and a wave any of you sends is watched by all
-if (props.siege.coop) useGameSync(props.siege.uuid, () => props.siege.version, ['siege']);
+if (props.siege.coop) useGameSync(props.siege.uuid, () => props.siege.version, ['siege'], 'sync');
+// a wave was fought (here or by the others): the reload that said so left the replay out, so fetch it
+watch(
+    () => props.siege.last_wave,
+    (wave) => {
+        if (wave && wave !== props.last?.wave) router.reload({ only: ['last'] });
+    },
+);
 const startWave = () => {
     play('horn');
     send({ type: 'start_wave' }, props.siege.coop ? undefined : () => watchWave());
 };
 watch(
-    () => props.siege.last?.wave,
+    () => props.last?.wave,
     (now, before) => {
         if (props.siege.coop && now && now !== before && !replaying.value) watchWave();
     },
@@ -299,16 +316,16 @@ onBeforeUnmount(() => {
 });
 
 const shown = computed(() =>
-    replaying.value && props.siege.last
+    replaying.value && props.last
         ? {
-              lives: props.siege.last.before.lives,
-              gold: props.siege.last.before.gold,
-              wave: props.siege.last.wave - 1,
-              kills: props.siege.kills - props.siege.last.kills,
+              lives: props.last.before.lives,
+              gold: props.last.before.gold,
+              wave: props.last.wave - 1,
+              kills: props.siege.kills - props.last.kills,
           }
         : { lives: props.siege.lives, gold: props.siege.gold, wave: props.siege.wave, kills: props.siege.kills },
 );
-const report = computed(() => (!replaying.value && props.siege.last ? props.siege.last : null));
+const report = computed(() => (!replaying.value && props.last ? props.last : null));
 const over = computed(() => props.siege.finished && !replaying.value);
 /** who the last wave's vote sent away: a name, or "You" */
 const expelledWho = computed(() => {
@@ -622,14 +639,15 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                     :selected="selected"
                     :edge="edgeId"
                     :picking="picking"
-                    :replay="replaying ? siege.last : null"
+                    :replay="replaying ? last : null"
+                    :last="last"
                     :tick="tick"
                     @pick="pick"
                     @edge="pickEdge"
                 />
             </div>
             <div v-if="replaying" class="mt-2 flex flex-wrap items-center gap-2 text-sm" data-testid="siege-replay">
-                <span class="text-amber-200">Wave {{ siege.last?.wave }} is coming in…</span>
+                <span class="text-amber-200">Wave {{ last?.wave }} is coming in…</span>
                 <button
                     v-for="s in [1, 2, 4]"
                     :key="s"
@@ -1124,7 +1142,7 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
         data-testid="siege-bar"
     >
         <template v-if="replaying">
-            <span class="min-w-0 flex-1 truncate text-sm text-amber-200">Wave {{ siege.last?.wave }} is coming in…</span>
+            <span class="min-w-0 flex-1 truncate text-sm text-amber-200">Wave {{ last?.wave }} is coming in…</span>
             <button
                 type="button"
                 class="min-h-11 rounded-sm border border-slate-600 px-3 text-slate-200"

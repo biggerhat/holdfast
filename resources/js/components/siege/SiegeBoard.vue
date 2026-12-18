@@ -16,6 +16,8 @@ const props = defineProps<{
     picking?: boolean;
     /** the wave being replayed, and how far into it (in ticks); null when nobody is walking */
     replay: SiegeWave | null;
+    /** the last wave fought (the towers a plant jammed show as quiet) */
+    last?: SiegeWave | null;
     tick: number;
     /** what the enemy's reading of the board is drawn as: nothing, the routes each kind will take, or how costly each tile is to them */
     overlay?: 'off' | 'routes' | 'cost';
@@ -443,7 +445,7 @@ const breaches = computed(() => {
 });
 /** towers a plant held back: the ones that went quiet last wave (told to all), and the ones a plant has queued for the next (told to them) */
 const silenced = computed(() => [
-    ...(props.replay ? [] : (props.siege.last?.jammed ?? [])).map((hex) => ({ hex, c: at(hex), queued: false })),
+    ...(props.replay ? [] : (props.last?.jammed ?? [])).map((hex) => ({ hex, c: at(hex), queued: false })),
     ...(props.siege.lapse?.jammed ?? []).map((hex) => ({ hex, c: at(hex), queued: true })),
 ]);
 const heat = computed(() => {
