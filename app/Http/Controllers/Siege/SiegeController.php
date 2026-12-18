@@ -154,8 +154,9 @@ class SiegeController extends Controller
             'siege' => fn () => $this->views->for($game, $engine(), $seat->number, withReplay: false),
             // the last wave's replay is the biggest part of the page and changes only when a wave is fought: reloads leave it out until asked
             'last' => fn () => $this->views->replay($engine(), $seat->number),
-            // the map and the structure list never change during a siege: sent once, not with every action
-            'board' => Inertia::once(fn () => $this->views->board($engine())),
+            // the map is sent once, not with every action: but a co-op board grows when the host begins, so its key follows the radius
+            'board' => Inertia::once(fn () => $this->views->board($engine()))->as('siege-board-'.(int) ($game->state['radius'] ?? 0)),
+            // and the structure list never changes during a siege
             'catalogue' => Inertia::once(fn () => $this->views->catalogue($engine())),
         ]);
     }

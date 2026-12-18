@@ -218,6 +218,13 @@ const skip = () => {
 };
 // co-op: the others' moves arrive by the game's channel, and a wave any of you sends is watched by all
 if (props.siege.coop) useGameSync(props.siege.uuid, () => props.siege.version, ['siege'], 'sync');
+// a co-op board grows when the host begins: the map this page was sent in the lobby is the old size, so fetch the new one
+watch(
+    () => props.siege.map_radius,
+    (radius) => {
+        if (radius !== props.board.radius) router.reload({ only: ['board'] });
+    },
+);
 // a wave was fought (here or by the others): the reload that said so left the replay out, so fetch it
 watch(
     () => props.siege.last_wave,

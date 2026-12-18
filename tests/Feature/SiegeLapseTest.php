@@ -425,3 +425,33 @@ it('keeps the damage each defender dealt, by kind of shooter, for the result', f
     $again = SiegeEngine::fromArray($e->toArray(), UnitRegistry::default());
     expect($again->creditBy)->toBe($e->creditBy)->and($again->left)->toBe($e->left)->and($again->abstained)->toBe($e->abstained);
 });
+
+it('sends a fresh map when the host begins and the board grows, even though the page had the lobby\'s', function () {
+    $users = collect(['Ada', 'Bo', 'Cy', 'Di', 'Ed'])->map(fn (string $n) => User::factory()->create(['name' => $n]));
+    $this->actingAs($users[0])->post(route('siege.lapse'), ['champion' => 'warden']);
+    $game = Game::query()->latest('id')->firstOrFail();
+    foreach ($users->slice(1) as $i => $u) {
+        auth()->logout();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($u)->post(route('siege.join.store', $game), ['name' => $u->name, 'champion' => 'marksman']);
+    }
+    $lobby = $this->actingAs($users[1])->get(route('siege.show', $game))->viewData('page')['props'];
+    $before = $lobby['board']['radius'];
+    expect($lobby['siege']['map_radius'])->toBe($before);
+
+    $this->actingAs($users[0])->post(route('siege.actions', $game), ['type' => 'begin'])->assertSessionHasNoErrors();
+
+    $version = app(HandleInertiaRequests::class)->version(request());
+    $reload = $this->actingAs($users[1])->get(route('siege.show', $game), [
+        'X-Inertia' => 'true', 'X-Inertia-Version' => (string) $version, 'X-Inertia-Partial-Component' => 'Siege/Play',
+        'X-Inertia-Partial-Data' => 'siege', 'X-Inertia-Except-Once-Props' => "siege-board-{$before},catalogue",
+    ])->assertOk()->json('props');
+    $after = $reload['siege']['map_radius'];
+    expect($after)->toBeGreaterThan($before);   // five defenders: a bigger board than the lobby's
+    // the page sees the radius moved on, and asks for the map: it is sent again, at the new size, though the page held the old one
+    $map = $this->actingAs($users[1])->get(route('siege.show', $game), [
+        'X-Inertia' => 'true', 'X-Inertia-Version' => (string) $version, 'X-Inertia-Partial-Component' => 'Siege/Play',
+        'X-Inertia-Partial-Data' => 'board', 'X-Inertia-Except-Once-Props' => "siege-board-{$before},catalogue",
+    ])->assertOk()->json('props');
+    expect($map['board']['radius'])->toBe($after)->and(count($map['board']['tiles']))->toBeGreaterThan(count($lobby['board']['tiles']));
+});

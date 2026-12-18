@@ -31,6 +31,10 @@
             {
                 "tag": "Screen",
                 "text": "The result page splits the damage by player, and by what each one fired. A winning plant is told its side won."
+            },
+            {
+                "tag": "Screen",
+                "text": "Fixed: when the host began a bigger Lapse or co-op siege, guests who had been waiting in the lobby kept the smaller map, so enemies appeared outside the board and the dotted paths missed their starting tile."
             }
         ]
     },

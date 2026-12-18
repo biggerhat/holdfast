@@ -96,6 +96,8 @@ final class SiegeView
             'finished' => $e->isFinished(),
             'won' => in_array($seat ?? 1, $e->winningSeats(), true),
             'wave' => $e->wave,
+            // the map the siege is on: a co-op board grows when the host begins, and the page's copy of the map must follow
+            'map_radius' => $e->map()->radius,
             'waves' => $e->totalWaves(),
             'endless' => $e->endless,
             'coop' => $e->coop ? [
@@ -204,7 +206,7 @@ final class SiegeView
     /**
      * The map as the page draws it. It never changes during a siege, so the page gets it once.
      *
-     * @return array{tiles: list<array<string, mixed>>, walls: list<string>, spawns: list<string>, core: string}
+     * @return array{tiles: list<array<string, mixed>>, walls: list<string>, spawns: list<string>, core: string, radius: int}
      */
     public function board(SiegeEngine $e): array
     {
@@ -215,6 +217,7 @@ final class SiegeView
             'walls' => $map->board->walls(),
             'spawns' => array_map(fn ($h) => $h->key(), $map->spawns()),
             'core' => SiegeMap::core()->key(),
+            'radius' => $map->radius,
         ];
     }
 

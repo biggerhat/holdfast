@@ -2,12 +2,12 @@ import { expect, ok } from '../lib.mjs';
 
 export const solo = true;
 
-// The Lapse: four players, one of them a secret plant. Ada opens it, the others join from the link, Ada begins. Each is told only their own
-// role; the three defenders vote the plant out, the wave goes, and the table is told what the one who went was.
+// The Lapse: five players (a bigger board than the lobby's), two of them secret plants. Ada opens it, the others join from the link, Ada begins. Each is told only their own
+// role; the three defenders vote one plant out, the wave goes, and the table is told what the one who went was.
 export default async function ({ a, b, base }) {
     const browser = a.context().browser();
     const open = async () => (await browser.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
-    const pages = [a, b, await open(), await open()];
+    const pages = [a, b, await open(), await open(), await open()];
 
     await a.goto(`${base}/siege`);
     await a.click('[data-testid="siege-lapse-begin"]');
@@ -16,16 +16,23 @@ export default async function ({ a, b, base }) {
     for (const [i, page] of pages.slice(1).entries()) {
         await page.goto(link);
         await page.waitForSelector('[data-testid="siege-join"]');
-        await page.fill('input[maxlength="30"]', ['Bo', 'Cy', 'Di'][i]);
+        await page.fill('input[maxlength="30"]', ['Bo', 'Cy', 'Di', 'Ed'][i]);
         await page.click('[data-testid="siege-join-go"]');
         await page.waitForSelector('[data-testid="siege-board"]');
     }
-    ok('four players join the Lapse from the link');
+    ok('five players join the Lapse from the link');
 
     await a.reload();
     await a.waitForSelector('[data-testid="siege-begin"]:not([disabled])');
     await a.click('[data-testid="siege-begin"]');
     await a.waitForSelector('[data-testid="siege-begin"]', { state: 'detached' });
+
+    // the board grew when the host began (five defenders, a bigger map than the lobby's): every page, even one that held the lobby's map,
+    // draws the whole of it, and the enemies' corners are on it
+    for (const page of pages) {
+        await page.waitForFunction(() => document.querySelectorAll('[data-hex]').length >= 169, null, { timeout: 15000 });
+    }
+    ok('the board grows with the table and every page draws the new map');
 
     // everyone is told their own role, and a defender is not told who the plant is
     const roles = [];
@@ -34,8 +41,9 @@ export default async function ({ a, b, base }) {
         await page.waitForSelector('[data-testid="siege-role"]');
         roles.push((await page.textContent('[data-testid="siege-role"]')).includes('You are a plant') ? 'plant' : 'defender');
     }
-    expect(roles.filter((r) => r === 'plant').length === 1, 'exactly one plant is dealt');
-    const plant = roles.indexOf('plant') + 1;
+    expect(roles.filter((r) => r === 'plant').length === 2, 'two plants are dealt at a table of five');
+    const plants = roles.flatMap((r, i) => (r === 'plant' ? [i + 1] : []));
+    const plant = plants[0]; // the one the defenders name
     for (const [i, page] of pages.entries()) {
         const told = await page.locator('[data-testid^="siege-role-"]').count();
         expect(told === 0, `seat ${i + 1} is not told anyone else's role`);
@@ -44,9 +52,9 @@ export default async function ({ a, b, base }) {
 
     // each puts their Champion down beside the core and a tower behind it, so the core outlasts the third wave
     for (const [i, page] of pages.entries()) {
-        await page.click(`[data-hex="${['1,0', '-1,0', '0,1', '0,-1'][i]}"]`);
+        await page.click(`[data-hex="${['1,0', '-1,0', '0,1', '0,-1', '1,-1'][i]}"]`);
         await page.click('[data-testid="siege-place"]');
-        await page.click(`[data-hex="${['2,0', '-2,0', '-1,2', '1,-2'][i]}"]`);
+        await page.click(`[data-hex="${['2,0', '-2,0', '-1,2', '1,-2', '2,-2'][i]}"]`);
         await page.click('[data-testid="siege-build-tower"]');
         await page.waitForSelector('[data-testid="siege-sell"]');
     }
@@ -72,7 +80,7 @@ export default async function ({ a, b, base }) {
     for (const page of pages) await page.waitForSelector('[data-testid="siege-vote-banner"]');
     expect(await pages[0].locator('[data-testid="siege-start"]').isDisabled(), 'readying up waits for the vote');
     for (const [i, page] of pages.entries()) {
-        if (i + 1 === plant) {
+        if (plants.includes(i + 1)) {
             await page.click('[data-testid="siege-abstain"]');
             await page.waitForSelector('[data-testid="siege-abstain"]:has-text("Abstaining")');
             continue;

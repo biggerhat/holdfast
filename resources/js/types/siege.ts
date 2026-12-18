@@ -144,6 +144,8 @@ export interface SiegeState {
     finished: boolean;
     won: boolean;
     wave: number;
+    /** the radius of the map the siege is on (the page's copy of the map follows it) */
+    map_radius: number;
     waves: number;
     /** no last wave: it goes on until the core falls */
     endless: boolean;
@@ -287,6 +289,7 @@ export interface SiegeBoardData {
     walls: string[];
     spawns: string[];
     core: string;
+    radius: number;
 }
 
 /** What each structure kind is and costs, also sent once. */
