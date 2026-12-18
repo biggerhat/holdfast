@@ -33,17 +33,17 @@ it('lets only the host act until a partner joins, then both, and goes alone at o
     expect(fn () => (new SiegeEngine(3, 'warden', UnitRegistry::default(), SiegeRules::default()))->join())->toThrow(RuleViolation::class);
 });
 
-it('holds a wave until both are ready, and takes the readiness back when the plan changes', function () {
+it('holds a wave until both are ready, and keeps a seat ready through anything built, until it takes it back', function () {
     $e = coopEngine();
     $e->join();
     $e->act(1, ['type' => 'start_wave']);
     expect($e->wave)->toBe(0)->and($e->ready)->toBe([1]);
     $e->act(2, ['type' => 'build', 'kind' => 'tower', 'hex' => '3,0']);
+    expect($e->ready)->toBe([1]);   // building does not reset anyone
+    $e->act(1, ['type' => 'unready']);
     expect($e->ready)->toBe([]);
-    $e->act(2, ['type' => 'start_wave']);
-    $e->act(2, ['type' => 'start_wave']);
-    expect($e->wave)->toBe(0);
     $e->act(1, ['type' => 'start_wave']);
+    $e->act(2, ['type' => 'start_wave']);
     expect($e->wave)->toBe(1)->and($e->ready)->toBe([]);
     // it is saved and loads again
     $e->act(1, ['type' => 'start_wave']);

@@ -2,6 +2,8 @@ export interface SiegeBoon {
     id: string;
     name: string;
     text: string;
+    /** the seats that voted for it (only on an offer) */
+    votes?: number[];
 }
 
 export type StructureKind = 'tower' | 'post' | 'frost' | 'mortar' | 'arc' | 'barricade' | 'depot' | 'mine' | 'oil' | 'moat';
@@ -62,7 +64,7 @@ export interface SiegeWave {
     life_back: number;
     /** the structures a plant held back (the table is not told who), and who was voted out this wave */
     jammed?: string[];
-    expelled?: { seat: number; role: string; cleared?: boolean } | null;
+    expelled?: { seat: number; role: string } | null;
     ticks: number;
     lanes: number[];
     /** [tick, name, radius, the Champion's tile] for every ability that went off */
@@ -118,8 +120,14 @@ export interface SiegeLapse {
     /** the plants' seats, told to a plant only */
     plants: number[] | null;
     out: Record<string, string>;
-    /** defenders the table named by mistake: cleared, and they stay */
-    cleared: number[];
+    /** the next wave is one the table votes before (every third): vote, or abstain */
+    vote_wave: boolean;
+    vote_every: number;
+    /** you have named someone or abstained */
+    voted: boolean;
+    abstained: number[];
+    /** voted out: no Champion and no say on the wave, but you still build and vote on boons */
+    ghost: boolean;
     /** seat -> the seat they would expel, this wave */
     ballots: Record<string, number>;
     /** a plant that has not sabotaged this wave */
@@ -142,6 +150,10 @@ export interface SiegeState {
     /** the boons taken, and the three on offer now (which hold the next wave back) */
     boons: SiegeBoon[];
     offer: SiegeBoon[] | null;
+    /** the seats that voted to take the gold instead, your own vote ('' is the gold, null none yet) and how many may vote */
+    skip_votes: number[];
+    my_boon_vote: string | null;
+    boon_voters: number;
     skip_gold: number;
     held: number;
     lives: number;
@@ -199,6 +211,8 @@ export interface SiegeState {
     /** the barricades, each on the edge between two tiles (`a|b`, the smaller key first) */
     barricades: {
         edge: string;
+        /** the seat that built it (null for one from before they had owners) */
+        owner: number | null;
         refund: number;
         level: number;
         max_level: number;
@@ -250,6 +264,8 @@ export interface SiegeState {
 export interface SiegeResult {
     uuid: string;
     lapse: { side: 'defenders' | 'plants' | null; roles: { player: string; champion: string; role: string; out: boolean }[] } | null;
+    /** the damage split by defender, and by kind of shooter within each */
+    by_player: { seat: number; player: string; champion: string; damage: number; pct: number; kinds: { name: string; damage: number }[] }[];
     who: string;
     champion: string;
     won: boolean;

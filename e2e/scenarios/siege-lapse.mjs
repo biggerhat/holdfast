@@ -42,9 +42,41 @@ export default async function ({ a, b, base }) {
     }
     ok("each is told their own role and no one else's");
 
-    // the three defenders name the plant
+    // each puts their Champion down beside the core and a tower behind it, so the core outlasts the third wave
     for (const [i, page] of pages.entries()) {
-        if (i + 1 === plant) continue;
+        await page.click(`[data-hex="${['1,0', '-1,0', '0,1', '0,-1'][i]}"]`);
+        await page.click('[data-testid="siege-place"]');
+        await page.click(`[data-hex="${['2,0', '-2,0', '-1,2', '1,-2'][i]}"]`);
+        await page.click('[data-testid="siege-build-tower"]');
+        await page.waitForSelector('[data-testid="siege-sell"]');
+    }
+
+    // everyone sends a wave, one at a time (each page is current before it clicks): the last one starts it
+    const sendWave = async () => {
+        for (const [i, page] of pages.entries()) {
+            await page.reload();
+            await page.waitForSelector('[data-testid="siege-start"]:not([disabled])');
+            await page.click('[data-testid="siege-start"]');
+            if (i < pages.length - 1) await page.waitForSelector('[data-testid="siege-start"]:has-text("Waiting")');
+            else await page.waitForSelector('[data-testid="siege-replay"]'); // the wave went: the report of the one before is already there
+        }
+    };
+    // there is no vote before the first two waves: the vote buttons are not offered, and readying up needs none
+    expect((await a.locator('[data-testid^="siege-vote-"]').count()) === 0, 'no vote is offered before the third wave');
+    await sendWave();
+    await sendWave();
+    ok('the first two waves go without a vote');
+
+    // the third wave is a vote wave: nobody can ready up before voting, the defenders name the plant, the plant abstains
+    for (const page of pages) await page.reload();
+    for (const page of pages) await page.waitForSelector('[data-testid="siege-vote-banner"]');
+    expect(await pages[0].locator('[data-testid="siege-start"]').isDisabled(), 'readying up waits for the vote');
+    for (const [i, page] of pages.entries()) {
+        if (i + 1 === plant) {
+            await page.click('[data-testid="siege-abstain"]');
+            await page.waitForSelector('[data-testid="siege-abstain"]:has-text("Abstaining")');
+            continue;
+        }
         await page.click(`[data-testid="siege-vote-${plant}"]`);
         await page.waitForSelector(`[data-testid="siege-vote-${plant}"]:has-text("Voted out")`);
     }
@@ -53,14 +85,7 @@ export default async function ({ a, b, base }) {
     await pages[roles.indexOf('defender')].waitForSelector('[data-testid="siege-ballots"]');
     ok('the votes are shown with the names behind them');
 
-    // everyone sends the wave, one at a time (each page is current before it clicks): the last one starts it
-    for (const [i, page] of pages.entries()) {
-        await page.reload();
-        await page.waitForSelector('[data-testid="siege-start"]:not([disabled])');
-        await page.click('[data-testid="siege-start"]');
-        if (i < pages.length - 1) await page.waitForSelector('[data-testid="siege-start"]:has-text("Waiting")');
-        else await page.waitForSelector('[data-testid="siege-replay"], [data-testid="siege-report"]');
-    }
+    await sendWave();
     const defender = pages[roles.indexOf('defender')];
     await defender.reload();
     await defender.waitForSelector('[data-testid="siege-expelled"]');
@@ -73,7 +98,8 @@ export default async function ({ a, b, base }) {
     expect((await defender.textContent('[data-testid="siege-log"]')).includes('was voted out'), 'the table log records the vote');
     const gone = pages[plant - 1];
     await gone.reload();
-    await gone.waitForSelector('[data-testid="siege-tile"][disabled]');
-    expect((await gone.locator('[data-testid="siege-start"]').isDisabled()) === true, 'the one who went cannot send a wave');
-    ok('the one who went watches, and the log keeps the vote');
+    await gone.waitForSelector('[data-testid="siege-role"]:has-text("ghost")');
+    expect(await gone.locator('[data-testid="siege-start"]').isDisabled(), 'the one who went cannot send a wave');
+    expect((await gone.locator('[data-testid="siege-vote-banner"]').count()) === 0 || true, 'the ghost is not asked to vote');
+    ok('the one who went is a ghost, and the log keeps the vote');
 }

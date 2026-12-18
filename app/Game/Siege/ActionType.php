@@ -24,4 +24,6 @@ enum ActionType: string
     case Jam = 'jam';
     case Skim = 'skim';
     case Remove = 'remove';
+    case Abstain = 'abstain';
+    case Unready = 'unready';
 }
