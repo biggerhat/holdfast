@@ -1,6 +1,45 @@
 [
     {
         "date": "2026-12-18",
+        "title": "The Lapse: playtest changes",
+        "summary": "What the first real Lapse game asked for: votes that matter, a say for the fallen, and fairer sales.",
+        "items": [
+            {
+                "tag": "Rules",
+                "text": "The table votes before every third wave (3, 6, 9, 12). Everyone must name someone or abstain before they can ready up, and votes at other times no longer count."
+            },
+            {
+                "tag": "Rules",
+                "text": "A defender voted out by mistake goes too, like a plant. The siege is a little gentler to make up for it (enemy Health for small tables comes down)."
+            },
+            {
+                "tag": "Rules",
+                "text": "Someone voted out becomes a ghost: no Champion and no say on the wave, but they keep their purse, can build, mend and upgrade, and vote on boons."
+            },
+            {
+                "tag": "Rules",
+                "text": "At a table of several you can only sell what you built; anyone can still upgrade or mend it."
+            },
+            {
+                "tag": "Rules",
+                "text": "The boon is chosen by vote (more than half of the table, ghosts included) instead of by whoever clicks first."
+            },
+            {
+                "tag": "Rules",
+                "text": "Once you are ready you stay ready, however much is built meanwhile. Press the button again to take it back."
+            },
+            {
+                "tag": "Screen",
+                "text": "The result page splits the damage by player, and by what each one fired. A winning plant is told its side won."
+            },
+            {
+                "tag": "Screen",
+                "text": "Fixed: when the host began a bigger Lapse or co-op siege, guests who had been waiting in the lobby kept the smaller map, so enemies appeared outside the board and the dotted paths missed their starting tile."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-18",
         "title": "Steadier Siege sprites",
         "summary": "The figures on the Siege board no longer jitter during a defence.",
         "items": [

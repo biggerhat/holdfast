@@ -59,6 +59,29 @@ const share = async () => {
             </div>
         </header>
 
+        <section v-if="result.by_player.length > 1" aria-label="Who did the work, by player">
+            <h2 class="text-lg font-semibold uppercase tracking-wide">By player</h2>
+            <ul class="mt-2 space-y-3" data-testid="siege-credit-players">
+                <li v-for="p in result.by_player" :key="p.seat">
+                    <div class="flex justify-between gap-2 text-sm">
+                        <span>
+                            <span class="font-semibold">{{ p.player || `Defender ${p.seat}` }}</span>
+                            <span class="text-slate-300"> · {{ p.champion }}</span>
+                        </span>
+                        <span class="text-amber-200">{{ p.damage.toLocaleString() }} damage · {{ p.pct }}%</span>
+                    </div>
+                    <div class="mt-1 h-2 rounded-sm bg-slate-800" role="presentation">
+                        <div class="h-2 rounded-sm bg-amber-400" :style="{ width: `${Math.max(2, p.pct)}%` }"></div>
+                    </div>
+                    <p v-if="p.kinds.length" class="mt-1 text-xs text-slate-300">
+                        <template v-for="(k, i) in p.kinds" :key="k.name"
+                            ><template v-if="i"> · </template>{{ k.name }} {{ k.damage.toLocaleString() }}</template
+                        >
+                    </p>
+                </li>
+            </ul>
+        </section>
+
         <section v-if="result.credit.length" aria-label="Who did the work">
             <h2 class="text-lg font-semibold uppercase tracking-wide">Who did the work</h2>
             <ul class="mt-2 space-y-2" data-testid="siege-credit">

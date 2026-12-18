@@ -26,7 +26,7 @@ class LapseSimulate extends Command
         if ($this->option('rules')) {
             $rules = $rules->with(json_decode((string) $this->option('rules'), true, flags: JSON_THROW_ON_ERROR));
         }
-        $this->line(sprintf('detect %.2f, suspect %.2f, %s plants', (float) $this->option('detect'), (float) $this->option('suspect'), $this->option('quiet-plants') ? 'quiet' : 'sabotaging'));
+        $this->line(sprintf('detect %.2f, suspect %.2f (per vote), %s plants', (float) $this->option('detect'), (float) $this->option('suspect'), $this->option('quiet-plants') ? 'quiet' : 'sabotaging'));
         $this->line('seats  plants  defenders won  plants won  held (median)  plants caught  defenders lost');
         foreach (array_map('intval', explode(',', (string) $this->option('seats'))) as $seats) {
             $r = ['defenders' => 0, 'plants' => 0, 'held' => [], 'caught' => 0, 'plantsDealt' => 0, 'lost' => 0];
@@ -83,6 +83,10 @@ class LapseSimulate extends Command
             $defenders = array_values(array_diff($active, $plants));
             $this->sabotage($e, $plants, $defenders);
             $this->vote($e, $plants, $defenders);
+            // every seat still in, a ghost too, votes the first boon on offer
+            while ($this->boonOpen($e) && ($voter = array_values(array_diff($e->boonVoters(), array_keys($e->boonVotes)))[0] ?? null) !== null) {
+                $e->act($voter, ['type' => 'pick_boon', 'boon' => $e->offer[0] ?? '']);
+            }
             foreach ($active as $seat) {
                 if ($e->isFinished()) {
                     break;
@@ -120,25 +124,33 @@ class LapseSimulate extends Command
         }
     }
 
-    /** Defenders name a real plant with the `detect` chance, an innocent with the `suspect` chance; plants all name the same defender. @param list<int> $plants @param list<int> $defenders */
+    private function boonOpen(SiegeEngine $e): bool
+    {
+        return $e->offer !== null && ! $e->isFinished();
+    }
+
+    /**
+     * On a vote wave (every third) defenders name a real plant with the `detect` chance, an innocent with the `suspect` chance, and otherwise
+     * abstain; plants all name the same defender. @param list<int> $plants @param list<int> $defenders
+     */
     private function vote(SiegeEngine $e, array $plants, array $defenders): void
     {
-        $nameable = array_values(array_diff($defenders, $e->cleared));
-        $framed = $nameable === [] ? null : $nameable[array_rand($nameable)];
+        if (! $e->voteWave()) {
+            return;
+        }
+        $framed = $defenders === [] ? null : $defenders[array_rand($defenders)];
         foreach ($plants as $plant) {
-            if ($framed !== null) {
-                $e->act($plant, ['type' => 'vote', 'seat' => $framed]);
-            }
+            $framed !== null ? $e->act($plant, ['type' => 'vote', 'seat' => $framed]) : $e->act($plant, ['type' => 'abstain']);
         }
         foreach ($defenders as $d) {
             $roll = mt_rand() / mt_getrandmax();
             if ($plants !== [] && $roll < (float) $this->option('detect')) {
                 $e->act($d, ['type' => 'vote', 'seat' => $plants[0]]);   // a table that has spotted one names the same one
-            } elseif ($roll < (float) $this->option('detect') + (float) $this->option('suspect')) {
-                $others = array_values(array_diff($nameable, [$d]));
-                if ($others !== []) {
-                    $e->act($d, ['type' => 'vote', 'seat' => $others[array_rand($others)]]);
-                }
+            } elseif ($roll < (float) $this->option('detect') + (float) $this->option('suspect') && array_diff($defenders, [$d]) !== []) {
+                $others = array_values(array_diff($defenders, [$d]));
+                $e->act($d, ['type' => 'vote', 'seat' => $others[array_rand($others)]]);
+            } else {
+                $e->act($d, ['type' => 'abstain']);
             }
         }
     }

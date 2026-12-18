@@ -45,6 +45,9 @@ final class SiegeBot implements BotDriver
         if ($engine->offer !== null) {
             array_push($this->events, ...$engine->act($this->seat, ['type' => 'pick_boon', 'boon' => $engine->offer[0]]));
             $engine->actAs($this->seat);
+            if ($engine->offer !== null) {
+                return true;   // the table has not settled it yet: the others vote too
+            }
         }
         $this->spend($engine);
         if (! $engine->armed && $engine->abilityCd === 0 && $engine->championHex !== null && $this->level !== 'none') {

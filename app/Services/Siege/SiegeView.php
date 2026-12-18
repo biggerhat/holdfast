@@ -88,6 +88,7 @@ final class SiegeView
         $rules = $e->rules();
         $boon = fn (string $id) => ['id' => $id, 'name' => $rules->d['boons'][$id]['name'], 'text' => $rules->d['boons'][$id]['text']];
         $week = $e->weekly === null ? null : Weekly::challenge($e->weekly);
+        $votesFor = fn (string $id) => array_map('intval', array_keys(array_filter($e->boonVotes, fn (string $v) => $v === $id)));   // who has voted for each boon (public, like the ballots)
 
         return [
             'uuid' => $game->uuid,
@@ -95,6 +96,8 @@ final class SiegeView
             'finished' => $e->isFinished(),
             'won' => in_array($seat ?? 1, $e->winningSeats(), true),
             'wave' => $e->wave,
+            // the map the siege is on: a co-op board grows when the host begins, and the page's copy of the map must follow
+            'map_radius' => $e->map()->radius,
             'waves' => $e->totalWaves(),
             'endless' => $e->endless,
             'coop' => $e->coop ? [
@@ -114,7 +117,10 @@ final class SiegeView
             'twist' => $week === null ? null : ['week' => $e->weekly, 'name' => $week['name'], 'text' => $week['text']],
             'daily' => $e->daily,
             'boons' => array_map($boon, $e->boons),
-            'offer' => $e->offer === null ? null : array_map($boon, $e->offer),
+            'offer' => $e->offer === null ? null : array_map(fn (string $id) => [...$boon($id), 'votes' => $votesFor($id)], $e->offer),
+            'skip_votes' => $votesFor(''),
+            'my_boon_vote' => $e->boonVotes[$seat ?? 1] ?? null,
+            'boon_voters' => count($e->boonVoters()),
             'skip_gold' => (int) ($rules->d['boon_skip_gold'] ?? 0),
             'held' => $e->held(),
             'lives' => $e->lives,
@@ -177,7 +183,7 @@ final class SiegeView
             $level = (int) ($b['level'] ?? 1);
 
             return [
-                'edge' => $edge, 'refund' => $e->refund($b['spent']), 'level' => $level, 'max_level' => $maxBarricadeLevel,
+                'edge' => $edge, 'owner' => $b['owner'] ?? null, 'refund' => $e->refund($b['spent']), 'level' => $level, 'max_level' => $maxBarricadeLevel,
                 'hp' => $e->hpOf($edge, true), 'max_hp' => $e->maxHp($edge, true), 'repair' => $e->repairCost($edge),
                 'upgrade' => $level < $maxBarricadeLevel ? (int) $rules->level('barricade', $level + 1)['cost'] : null,
             ];
@@ -200,7 +206,7 @@ final class SiegeView
     /**
      * The map as the page draws it. It never changes during a siege, so the page gets it once.
      *
-     * @return array{tiles: list<array<string, mixed>>, walls: list<string>, spawns: list<string>, core: string}
+     * @return array{tiles: list<array<string, mixed>>, walls: list<string>, spawns: list<string>, core: string, radius: int}
      */
     public function board(SiegeEngine $e): array
     {
@@ -211,6 +217,7 @@ final class SiegeView
             'walls' => $map->board->walls(),
             'spawns' => array_map(fn ($h) => $h->key(), $map->spawns()),
             'core' => SiegeMap::core()->key(),
+            'radius' => $map->radius,
         ];
     }
 
@@ -292,7 +299,7 @@ final class SiegeView
                 $text .= ' '.(count($h['jammed']) === 1 ? 'A tower went quiet' : count($h['jammed']).' towers went quiet').' at '.implode(', ', $h['jammed']).'.';
             }
             if (! empty($h['expelled'])) {
-                $text .= ' '.$who($h['expelled']['seat']).(empty($h['expelled']['cleared']) ? ' was voted out, and was '.$role($h['expelled']['role']).'.' : ' was named, and was cleared: a defender, who stays.');
+                $text .= ' '.$who($h['expelled']['seat']).' was voted out, and was '.$role($h['expelled']['role']).'.';
             }
             $entries[] = ['wave' => $h['wave'], 'order' => 1, 'text' => $text];
         }
@@ -319,7 +326,11 @@ final class SiegeView
             'you' => $role,
             'plants' => $role === 'plant' ? array_keys(array_filter($e->roles, fn (string $r) => $r === 'plant')) : null,
             'out' => $e->out,
-            'cleared' => $e->cleared,
+            'vote_wave' => $e->voteWave(),
+            'vote_every' => (int) $e->rules()->d['lapse']['vote_every'],
+            'voted' => $e->voted($seat),
+            'abstained' => $e->abstained,
+            'ghost' => $e->isGhost($seat),
             'ballots' => $e->ballots,
             'sabotage' => $role === 'plant' && ! isset($e->out[$seat]) && ! in_array($seat, $e->sabotaged, true),
             'jammed' => $role === 'plant' ? array_keys($e->jammed) : [],
@@ -384,12 +395,41 @@ final class SiegeView
             'endless' => $e->endless,
             'daily' => $e->daily,
             'kills' => $e->kills,
+            'by_player' => $this->byPlayer($game, $e, $name),
             'credit' => $credit->map(fn (int $dealt, string $kind) => ['name' => $name($kind), 'damage' => $dealt, 'pct' => (int) round($dealt * 100 / $total)])->values()->all(),
             'history' => array_map(fn (array $h) => [...$h, 'mutator' => $h['mutator'] === null ? null : ($mutators[$h['mutator']]['name'] ?? null)], $e->history),
             'leaked' => $leaked->groupBy('name')->map(fn ($g, string $n) => ['name' => $n, 'unit' => $g[0]['unit'], 'count' => count($g), 'kind' => $g[0]['kind']])->values()->all(),
             'boons' => array_map(fn (string $id) => $rules->d['boons'][$id]['name'], $e->boons),
             'advice' => $e->lapse || $e->winnerSeat() === 1 ? [] : $this->advice($e, $leaked, $credit->all()),
         ];
+    }
+
+    /**
+     * The damage split by defender: each one's total and share, and by kind of shooter (their Champion, the towers they built).
+     *
+     * @param  callable(string): string  $name
+     * @return list<array{seat: int, player: string, champion: string, damage: int, pct: int, kinds: list<array{name: string, damage: int}>}>
+     */
+    private function byPlayer(Game $game, SiegeEngine $e, callable $name): array
+    {
+        $total = max(1, array_sum(array_map('array_sum', $e->creditBy)));
+        $rows = [];
+        foreach ($e->seats() as $seat => $d) {
+            $kinds = $e->creditBy[$seat] ?? [];
+            arsort($kinds);
+            $damage = array_sum($kinds);
+            $rows[] = [
+                'seat' => $seat,
+                'player' => (string) ($game->seats->firstWhere('number', $seat)->name ?? ''),
+                'champion' => $this->championName($d['champion']),
+                'damage' => $damage,
+                'pct' => (int) round($damage * 100 / $total),
+                'kinds' => array_map(fn (string $kind, int $dealt) => ['name' => $name($kind), 'damage' => $dealt], array_keys($kinds), array_values($kinds)),
+            ];
+        }
+        usort($rows, fn (array $a, array $b) => $b['damage'] <=> $a['damage']);
+
+        return $rows;
     }
 
     /**

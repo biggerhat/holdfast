@@ -20,7 +20,7 @@ trait Lapse
     /** @var array<int, string> seat => `defender` or `plant`, drawn when the host begins and told only to the seat itself */
     public array $roles = [];
 
-    /** @var array<int, string> the seats that were voted out or left, with the role that gave away (the table is told at once) */
+    /** @var array<int, string> the seats that were voted out or left, with the role that gave them away (the table is told at once) */
     public array $out = [];
 
     /** @var array<int, int> seat => the seat they would expel: counted when the wave is sent, and every wave starts afresh */
@@ -32,8 +32,11 @@ trait Lapse
     /** @var list<int> the plants that have already sabotaged since the last wave (each gets one go a wave) */
     public array $sabotaged = [];
 
-    /** @var list<int> defenders the table named by mistake: shown to be innocent, and they stay */
-    public array $cleared = [];
+    /** @var list<int> the seats that said they would name nobody this time (a vote wave asks everyone to vote or abstain) */
+    public array $abstained = [];
+
+    /** @var list<int> the seats that quit or were taken off the table: gone for good. The others that are `out` were voted out and are ghosts: they still build and vote on boons. */
+    public array $left = [];
 
     /** @var array<int, int> victim seat => gold a plant skimmed from them since the last wave: told only to the victim */
     public array $skims = [];
@@ -87,16 +90,63 @@ trait Lapse
         return $this->lives > 0 && ! $this->plantsWin() ? 'defenders' : 'plants';
     }
 
-    /** Name the seat you would expel when the wave is sent (0 takes the vote back). @return list<Event> */
-    private function vote(int $seat, int $target): array
+    /**
+     * Is the next wave one the table must vote before (`lapse.vote_every`: every third)? Votes are taken, and counted, only then.
+     */
+    public function voteWave(): bool
+    {
+        $every = (int) ($this->rules->d['lapse']['vote_every'] ?? 0);
+
+        return $this->lapse && ! $this->open && $every > 0 && ($this->wave + 1) % $every === 0;
+    }
+
+    /** Has this seat cast its vote, or said it would name nobody? */
+    public function voted(int $seat): bool
+    {
+        return isset($this->ballots[$seat]) || in_array($seat, $this->abstained, true);
+    }
+
+    /** A seat voted out of the siege: it has no Champion on the board, but it keeps its purse and what it built. */
+    public function isGhost(int $seat): bool
+    {
+        return isset($this->out[$seat]) && ! in_array($seat, $this->left, true);
+    }
+
+    /** @throws RuleViolation unless this seat may vote on the expulsion now */
+    private function needBallot(int $seat): void
     {
         $this->needLapse();
+        if (! $this->voteWave()) {
+            throw new RuleViolation('There is no vote before this wave: the table votes every '.(int) $this->rules->d['lapse']['vote_every'].' waves.');
+        }
+        if (! in_array($seat, $this->activeSeats(), true)) {
+            throw new RuleViolation('Only those still at the table vote on who goes.');
+        }
+    }
+
+    /** Name the seat you would expel before this wave (0 takes the vote back). @return list<Event> */
+    private function vote(int $seat, int $target): array
+    {
+        $this->needBallot($seat);
+        $this->abstained = array_values(array_diff($this->abstained, [$seat]));
         if ($target === 0) {
             unset($this->ballots[$seat]);
-        } elseif ($target === $seat || ! in_array($target, $this->activeSeats(), true) || in_array($target, $this->cleared, true)) {
-            throw new RuleViolation('Vote for another defender at the table (one already cleared cannot be named again).');
+        } elseif ($target === $seat || ! in_array($target, $this->activeSeats(), true)) {
+            throw new RuleViolation('Vote for another defender at the table.');
         } else {
             $this->ballots[$seat] = $target;
+        }
+
+        return [new Event('voted', [])];
+    }
+
+    /** Say you would name nobody this time: the vote is asked of everyone, and this counts as yours. @return list<Event> */
+    private function abstain(int $seat): array
+    {
+        $this->needBallot($seat);
+        unset($this->ballots[$seat]);
+        if (! in_array($seat, $this->abstained, true)) {
+            $this->abstained[] = $seat;
         }
 
         return [new Event('voted', [])];
@@ -153,7 +203,8 @@ trait Lapse
     }
 
     /**
-     * The wave is sent: whoever more than half the table named is voted out (the role they had is told to everyone).
+     * The wave is sent, and it was a vote wave: whoever more than half the table named is voted out, whatever they were (the role is told to
+     * everyone). A defender named by mistake goes too: the vote has to cost something.
      *
      * @return ?array{seat: int, role: string}
      */
@@ -162,32 +213,40 @@ trait Lapse
         $active = $this->activeSeats();
         $counts = array_count_values(array_filter($this->ballots, fn (int $by) => in_array($by, $active, true), ARRAY_FILTER_USE_KEY));
         $this->ballots = [];
+        $this->abstained = [];
         arsort($counts);
         $target = (int) (array_key_first($counts) ?? 0);
         if ($target === 0 || count($active) >= $counts[$target] * 2) {
             return null;
         }
-        if (($this->roles[$target] ?? 'defender') === 'defender') {
-            // a wrong vote costs the table a reprieve, not a defender: they are cleared and stay (and cannot be named again)
-            $this->cleared[] = $target;
-
-            return ['seat' => $target, 'role' => 'defender', 'cleared' => true];
-        }
 
         return $this->leave($target);
     }
 
-    /** A defender goes: voted out, or left. Their Champion comes off the board; what they built keeps shooting. @return array{seat: int, role: string} */
-    private function leave(int $seat): array
+    /**
+     * A defender goes. Voted out, they become a ghost (`$gone` false): their Champion comes off the board, what they built keeps shooting and
+     * stays theirs, and they can still build and vote on boons. Quit or taken off the siege (`$gone`), they are done.
+     *
+     * @return array{seat: int, role: string}
+     */
+    private function leave(int $seat, bool $gone = false): array
     {
         $role = $this->roles[$seat] ?? 'defender';
         $this->out[$seat] = $role;
+        if ($gone && ! in_array($seat, $this->left, true)) {
+            $this->left[] = $seat;
+        }
         $this->flush();
         $this->seatData[$seat]['hex'] = null;
         $this->seatData[$seat]['armed'] = false;
         $this->load();
         $this->ballots = array_filter($this->ballots, fn (int $for, int $by) => $by !== $seat && $for !== $seat, ARRAY_FILTER_USE_BOTH);
+        $this->abstained = array_values(array_diff($this->abstained, [$seat]));
         $this->ready = array_values(array_diff($this->ready, [$seat]));
+        unset($this->boonVotes[$seat]);
+        if ($this->offer !== null) {
+            $this->resolveBoons();   // the vote that was waiting on them may be settled now
+        }
 
         return ['seat' => $seat, 'role' => $role];
     }

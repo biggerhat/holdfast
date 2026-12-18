@@ -22,7 +22,7 @@ final class SiegeEngine implements GameEngine
     /** @var array<string, array{kind: string, level: int, spent: int, owner?: int}> tile => structure (`owner`: the seat that built it, 1 if missing) */
     public array $structures = [];
 
-    /** @var array<string, array{spent: int, level?: int}> edge key (`Board::edgeKey`) => the barricade standing on it */
+    /** @var array<string, array{spent: int, level?: int, owner?: int}> edge key (`Board::edgeKey`) => the barricade standing on it */
     public array $barricades = [];
 
     /** @var array<string, int> Health lost by each damaged structure (by tile) and barricade (by edge): it stays worn until it is repaired */
@@ -102,10 +102,16 @@ final class SiegeEngine implements GameEngine
     /** @var array<string, string> who each shooter aims at (`siege.json` `targeting`), by its tile; `champion` for the Champion; a missing one is the default, `first` */
     public array $targets = [];
 
+    /** @var array<int, string> seat => the boon they voted for ('' to take the gold instead): a boon needs more than half of those still in */
+    public array $boonVotes = [];
+
+    /** @var array<int, array<string, int>> seat => damage by kind of shooter, for the shooters that seat owns (the result page splits it by player) */
+    public array $creditBy = [];
+
     /** @var array<string, int> the damage each kind of shooter has dealt over the siege (`champion`, `tower`, `mortar`...), for the result page */
     public array $credit = [];
 
-    /** @var list<array{wave: int, kills: int, leaked: int, lives_lost: int, mutator: ?string, jammed?: list<string>, expelled?: ?array{seat: int, role: string, cleared?: bool}}> how every wave went (the last two are a Lapse's) */
+    /** @var list<array{wave: int, kills: int, leaked: int, lives_lost: int, mutator: ?string, jammed?: list<string>, expelled?: ?array{seat: int, role: string}}> how every wave went (the last two are a Lapse's) */
     public array $history = [];
 
     /** @param  bool  $endless  no last wave: it goes on until the core falls, and the waves held are the score */
@@ -302,7 +308,7 @@ final class SiegeEngine implements GameEngine
         if ($target === 1 || ! in_array($target, $this->activeSeats(), true)) {
             throw new RuleViolation('Pick another defender at the table.');
         }
-        $this->leave($target);
+        $this->leave($target, true);
         $this->notes[] = ['wave' => $this->wave, 'seat' => $target, 'kind' => 'removed'];
 
         return [new Event('left', ['seat' => $target])];
@@ -329,8 +335,8 @@ final class SiegeEngine implements GameEngine
 
     private function mine(int $seat): bool
     {
-        if (isset($this->out[$seat])) {
-            return false;
+        if (in_array($seat, $this->left, true)) {
+            return false;   // a seat voted out is a ghost and still plays a part; one that quit or was taken off is done
         }
 
         return $seat === 1 || ($this->coop && $seat >= 2 && $seat <= $this->present);
@@ -348,8 +354,8 @@ final class SiegeEngine implements GameEngine
             throw new RuleViolation('The host has not begun the siege yet.');
         }
 
-        if (in_array($action['type'] ?? null, ['build', 'build_wall', 'sell_wall', 'upgrade', 'upgrade_wall', 'repair', 'repair_all', 'sell', 'place', 'arm_ability'], true)) {
-            $this->ready = [];   // the plan changed: a partner's ready no longer stands
+        if ($this->isGhost($seat) && in_array($action['type'] ?? null, ['place', 'arm_ability', 'start_wave', 'unready', 'vote', 'abstain'], true)) {
+            throw new RuleViolation('You are out of the siege: you can still build and vote on boons.');
         }
 
         $this->actAs($seat);
@@ -378,8 +384,10 @@ final class SiegeEngine implements GameEngine
             'arm_ability' => $this->armAbility(),
             'set_target' => $this->setTarget($this->hex($action), (string) ($action['mode'] ?? '')),
             'start_wave' => $this->ready($seat),
+            'unready' => $this->unready($seat),
             'begin' => $this->begin($seat),
             'vote' => $this->vote($seat, (int) ($action['seat'] ?? 0)),
+            'abstain' => $this->abstain($seat),
             'remove' => $this->remove($seat, (int) ($action['seat'] ?? 0)),
             'jam' => $this->jam($seat, $this->hex($action)),
             'skim' => $this->skim($seat, (int) ($action['seat'] ?? 0)),
@@ -398,7 +406,7 @@ final class SiegeEngine implements GameEngine
         }
         if ($this->lapse && ! $this->open) {
             // one defender leaving the table does not end it for the rest
-            $this->leave($seat);
+            $this->leave($seat, true);
             $this->notes[] = ['wave' => $this->wave, 'seat' => $seat, 'kind' => 'left'];
 
             return [new Event('left', ['seat' => $seat])];
@@ -474,7 +482,7 @@ final class SiegeEngine implements GameEngine
         }
         $cost = (int) $this->rules->level('barricade', 1)['cost'];
         $this->pay($cost);
-        $this->barricades[$edge] = ['spent' => $cost, 'level' => 1];
+        $this->barricades[$edge] = ['spent' => $cost, 'level' => 1, 'owner' => $this->actor];
         if (! $this->pathsOpen()) {
             unset($this->barricades[$edge]);
             $this->gold += $cost;
@@ -489,6 +497,7 @@ final class SiegeEngine implements GameEngine
     {
         $edge = Board::edgeKey($a, $b);
         $s = $this->barricades[$edge] ?? throw new RuleViolation('There is no barricade there.');
+        $this->ownOnly($s['owner'] ?? null);
         unset($this->barricades[$edge], $this->wear[$edge]);
         $refund = $this->refund($s['spent']);
         $this->gold += $refund;
@@ -524,7 +533,7 @@ final class SiegeEngine implements GameEngine
         }
         $cost = (int) $this->rules->level('barricade', $level + 1)['cost'];
         $this->pay($cost);
-        $this->barricades[$edge] = ['spent' => $w['spent'] + $cost, 'level' => $level + 1];
+        $this->barricades[$edge] = [...$w, 'spent' => $w['spent'] + $cost, 'level' => $level + 1];
         unset($this->wear[$edge]);
 
         return [new Event('upgraded', ['kind' => 'barricade', 'hex' => $a->key(), 'to' => $b->key(), 'level' => $level + 1])];
@@ -719,14 +728,74 @@ final class SiegeEngine implements GameEngine
             array_splice($pool, $k, 1);
         }
         $this->offer = $offer === [] ? null : $offer;
+        $this->boonVotes = [];
     }
 
-    /** @return list<Event> */
+    /** The seats that have a say in the boons: everyone still part of the siege, a ghost included. @return list<int> */
+    public function boonVoters(): array
+    {
+        if (! $this->coop) {
+            return [1];
+        }
+
+        return array_values(array_filter(range(1, $this->present), fn (int $seat) => ! in_array($seat, $this->left, true)));
+    }
+
+    /** @return list<Event> your vote for one of the boons on offer: it is taken when more than half of those voting want it (or when all have voted, the most wanted) */
     private function pickBoon(string $id): array
     {
         if ($this->offer === null || ! in_array($id, $this->offer, true)) {
             throw new RuleViolation('That is not on offer.');
         }
+        $this->boonVotes[$this->actor] = $id;
+
+        return $this->resolveBoons() ?? [new Event('boon_vote', ['seat' => $this->actor])];
+    }
+
+    /** @return list<Event> */
+    private function skipBoon(): array
+    {
+        if ($this->offer === null) {
+            throw new RuleViolation('Nothing is on offer.');
+        }
+        $this->boonVotes[$this->actor] = '';
+
+        return $this->resolveBoons() ?? [new Event('boon_vote', ['seat' => $this->actor])];
+    }
+
+    /**
+     * Settle the boon vote if it can be: an option with more than half of those who may vote, or every vote in (the most wanted wins; a tie
+     * goes to the one listed first, taking the gold last).
+     *
+     * @return ?list<Event> null while it is still open
+     */
+    private function resolveBoons(): ?array
+    {
+        $voters = $this->boonVoters();
+        $votes = array_intersect_key($this->boonVotes, array_flip($voters));
+        $counts = array_count_values($votes);
+        $options = [...($this->offer ?? []), ''];
+        $winner = null;
+        foreach ($options as $option) {
+            if (($counts[$option] ?? 0) * 2 > count($voters)) {
+                $winner = $option;
+            }
+        }
+        if ($winner === null && count($votes) >= count($voters)) {
+            $best = max($counts);
+            $winner = collect($options)->first(fn (string $o) => ($counts[$o] ?? 0) === $best);
+        }
+        if ($winner === null) {
+            return null;
+        }
+        $this->boonVotes = [];
+
+        return $winner === '' ? $this->takeGold() : $this->takeBoon($winner);
+    }
+
+    /** @return list<Event> */
+    private function takeBoon(string $id): array
+    {
         $this->boons[] = $id;
         $this->offer = null;
         // the ones that pay out at once do so now, from this boon alone
@@ -737,6 +806,15 @@ final class SiegeEngine implements GameEngine
         return [new Event('boon', ['boon' => $id])];
     }
 
+    /** @return list<Event> */
+    private function takeGold(): array
+    {
+        $this->offer = null;
+        $this->payAll((int) ($this->rules->d['boon_skip_gold'] ?? 0));
+
+        return [new Event('boon', ['boon' => null])];
+    }
+
     /** Gold into every defender's purse. */
     private function payAll(int $gold): void
     {
@@ -745,18 +823,6 @@ final class SiegeEngine implements GameEngine
             $this->seatData[$seat]['gold'] += $gold;
         }
         $this->load();
-    }
-
-    /** @return list<Event> */
-    private function skipBoon(): array
-    {
-        if ($this->offer === null) {
-            throw new RuleViolation('Nothing is on offer.');
-        }
-        $this->offer = null;
-        $this->payAll((int) ($this->rules->d['boon_skip_gold'] ?? 0));
-
-        return [new Event('boon', ['boon' => null])];
     }
 
     /** How many barricades may stand at once. */
@@ -780,10 +846,19 @@ final class SiegeEngine implements GameEngine
         return [new Event('upgraded', ['kind' => $s['kind'], 'hex' => $hex->key(), 'level' => $s['level'] + 1])];
     }
 
+    /** At a table of several, a structure is sold only by whoever built it (the refund is theirs); `null` is a barricade from before they had owners. */
+    public function ownOnly(?int $owner): void
+    {
+        if ($this->coop && $owner !== null && $owner !== $this->actor) {
+            throw new RuleViolation('Only the one who built it can sell it.');
+        }
+    }
+
     /** @return list<Event> */
     private function sell(Hex $hex): array
     {
         $s = $this->structures[$hex->key()] ?? throw new RuleViolation('There is nothing there to sell.');
+        $this->ownOnly($s['owner'] ?? 1);
         unset($this->structures[$hex->key()], $this->targets[$hex->key()], $this->wear[$hex->key()]);
         $refund = $this->refund($s['spent']);
         $this->gold += $refund;
@@ -849,7 +924,7 @@ final class SiegeEngine implements GameEngine
         return [new Event('armed', ['armed' => $this->armed])];
     }
 
-    /** @return list<Event> alone, the wave goes at once; with others, when all are ready (any other change takes the readiness back) */
+    /** @return list<Event> alone, the wave goes at once; with others, when all are ready (a seat stays ready through anything built, until it takes it back) */
     private function ready(int $seat): array
     {
         if (! $this->coop || count($this->activeSeats()) < 2) {
@@ -857,6 +932,9 @@ final class SiegeEngine implements GameEngine
         }
         if ($this->offer !== null) {
             throw new RuleViolation('Choose a boon first (or leave them).');
+        }
+        if ($this->voteWave() && ! $this->voted($seat)) {
+            throw new RuleViolation('The table votes before this wave: name someone, or abstain, first.');
         }
         if (! in_array($seat, $this->ready, true)) {
             $this->ready[] = $seat;
@@ -868,6 +946,14 @@ final class SiegeEngine implements GameEngine
         return $this->startWave();
     }
 
+    /** @return list<Event> take back your ready: you stay ready through anything built, until you say otherwise or the wave goes */
+    private function unready(int $seat): array
+    {
+        $this->ready = array_values(array_diff($this->ready, [$seat]));
+
+        return [new Event('ready', ['seat' => $seat, 'ready' => false])];
+    }
+
     private function startWave(): array
     {
         if ($this->offer !== null) {
@@ -875,7 +961,7 @@ final class SiegeEngine implements GameEngine
         }
         $this->ready = [];
         $this->skims = [];
-        $expelled = $this->lapse ? $this->expel() : null;
+        $expelled = $this->voteWave() ? $this->expel() : null;
         if ($expelled !== null && $expelled['role'] === 'plant') {
             // the table got one: every defender still here is paid for it
             $this->flush();
@@ -890,6 +976,7 @@ final class SiegeEngine implements GameEngine
         }
         $n = $this->wave + 1;
         $wave = $this->nextWave();
+        $builtBy = array_map(fn (array $st) => ['kind' => $st['kind'], 'owner' => (int) ($st['owner'] ?? 1)], $this->structures);   // who owned what as the wave came in
         $mines = [];
         foreach ($this->structures as $key => $s) {
             if ($s['kind'] === 'mine') {
@@ -965,15 +1052,18 @@ final class SiegeEngine implements GameEngine
         $this->lives = max(0, min((int) $this->rules->d['lives'], $this->lives - $r['lives_lost'] + $lifeBack));
         $this->kills += $r['kills'];
         foreach ($r['credit'] as $hex => $dealt) {
-            $label = in_array($hex, array_column($this->seats(), 'hex'), true) ? 'champion' : ($this->structures[$hex]['kind'] ?? 'tower');
+            $champion = array_key_first(array_filter($this->seats(), fn (array $d) => $d['hex'] === $hex));
+            $label = $champion !== null ? 'champion' : ($builtBy[$hex]['kind'] ?? 'tower');
+            $by = $champion ?? ($builtBy[$hex]['owner'] ?? 1);
             $this->credit[$label] = ($this->credit[$label] ?? 0) + $dealt;
+            $this->creditBy[$by][$label] = ($this->creditBy[$by][$label] ?? 0) + $dealt;
         }
         $this->history[] = ['wave' => $n, 'kills' => $r['kills'], 'leaked' => $r['leaked'], 'lives_lost' => $r['lives_lost'], 'mutator' => $wave['mutator'], 'jammed' => $jammed, 'expelled' => $expelled];
         $this->wave = $n;
         $this->maybeOffer($n);
         $held = $this->lives > 0;
         // the bounty is shared between the defenders, the wave's bonus and a Depot's income are each one's own
-        $seats = $this->lapse ? $this->activeSeats() : array_keys($seatNow);
+        $seats = array_values(array_diff(array_keys($seatNow), $this->left));   // a ghost still earns: it can go on building
         // the walls cost to keep up: a gold for every few barricades standing (the siege splits it between the defenders)
         $upkeepEvery = (int) ($this->rules->d['pathing']['upkeep_every'] ?? 0);
         $upkeep = $upkeepEvery > 0 ? (int) ceil(intdiv(count($this->barricades) + count($r['wrecked']), $upkeepEvery) / count($seats)) : 0;
@@ -1158,7 +1248,10 @@ final class SiegeEngine implements GameEngine
             'sabotaged' => $this->sabotaged,
             'skims' => $this->skims,
             'notes' => $this->notes,
-            'cleared' => $this->cleared,
+            'abstained' => $this->abstained,
+            'left' => $this->left,
+            'boon_votes' => $this->boonVotes,
+            'credit_by' => $this->creditBy,
             'winners' => $this->winningSeats(),
             'radius' => $this->map->radius,
             'ready' => $this->ready,
@@ -1196,7 +1289,14 @@ final class SiegeEngine implements GameEngine
         $e->jammed = $d['jammed'] ?? [];
         $e->sabotaged = $d['sabotaged'] ?? [];
         $e->notes = $d['notes'] ?? [];
-        $e->cleared = $d['cleared'] ?? [];
+        $e->abstained = array_map('intval', $d['abstained'] ?? []);
+        $e->left = array_map('intval', $d['left'] ?? []);
+        $e->boonVotes = $d['boon_votes'] ?? [];
+        $e->boonVotes = array_combine(array_map('intval', array_keys($e->boonVotes)), array_values($e->boonVotes));
+        $e->creditBy = [];
+        foreach ($d['credit_by'] ?? [] as $by => $kinds) {
+            $e->creditBy[(int) $by] = $kinds;
+        }
         $e->skims = array_map('intval', array_combine(array_map('intval', array_keys($d['skims'] ?? [])), $d['skims'] ?? []));
         if (isset($d['radius']) && (int) $d['radius'] !== $e->map->radius) {
             $e->map = new SiegeMap((int) $d['radius']);
