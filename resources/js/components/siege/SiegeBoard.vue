@@ -3,7 +3,7 @@ import SpriteFigure from '@/components/game/SpriteFigure.vue';
 import { nearestAim, SPRITE_FRAMES, spriteArt, structureArt, terrainArt, unitIcon, unitSpriteArt, type SpriteSheet } from '@/lib/art';
 import { boardBounds, hexCenter, hexPoints, parseKey } from '@/lib/hex';
 import type { SiegeBoardData, SiegeEnemy, SiegeState, SiegeWave, StructureKind } from '@/types/siege';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 const props = defineProps<{
     siege: SiegeState;
@@ -150,6 +150,22 @@ onMounted(() => {
     if (!reducedMotion) clock = setInterval(() => beat.value++, 100);
 });
 onBeforeUnmount(() => clock && clearInterval(clock));
+// every sheet is its own image: load the ones this wave's units use before they first show, so a turn does not flash an empty frame
+const preloaded = new Set<string>();
+watch(
+    () => props.replay,
+    (w) => {
+        for (const e of w?.enemies ?? []) {
+            for (const href of Object.values(unitSpriteArt(e.unit)?.sheets ?? {})) {
+                if (href && !preloaded.has(href)) {
+                    preloaded.add(href);
+                    new Image().src = href;
+                }
+            }
+        }
+    },
+    { immediate: true },
+);
 /** the way a figure faces: the nearest drawn direction to a step, mirrored for the left */
 const heading = (dx: number, dy: number) => ({ key: nearestAim((Math.atan2(dy, Math.abs(dx)) * 180) / Math.PI), flip: (dx < 0 ? -1 : 1) as 1 | -1 });
 /** a walker's sheet: its walk while it is crossing between tiles, its stance otherwise, turned the way it faces when it has the turned loops */
@@ -163,6 +179,34 @@ const SIDE = '#fb7185';
 const PARTNER_COLOURS = ['#e879f9', '#34d399', '#fb923c', '#a78bfa', '#f472b6'];
 const CHAMPION = '#fbbf24';
 
+/**
+ * Which way a walker faces on its i-th tile. A hex path zigzags, so one step says little (up-left, up-right, up-left would mirror the
+ * sprite at every tile): the heading is the drift over a few steps either side. When that drift is nearly straight up or down the sprite
+ * keeps the side it last had, found by looking back along the path, so the result depends only on the tile, not on how the replay is played.
+ */
+const driftAt = (e: SiegeEnemy, i: number) => {
+    const from = at(e.steps[Math.max(0, i - 2)][1]);
+    const to = at(e.steps[Math.min(e.steps.length - 1, i + 3)][1]);
+    return { dx: to.x - from.x, dy: to.y - from.y };
+};
+const faceAt = (e: SiegeEnemy, i: number) => {
+    const d = driftAt(e, i);
+    let flip: 1 | -1 = 1;
+    for (let j = i; j >= 0; j--) {
+        const dx = j === i ? d.dx : driftAt(e, j).dx;
+        if (Math.abs(dx) >= SIZE * 0.5) {
+            flip = dx < 0 ? -1 : 1;
+            break;
+        }
+    }
+    if (d.dx === 0 && d.dy === 0) {
+        const here = at(e.steps[i][1]);
+        return heading(-here.x * flip, -here.y);
+    }
+    return { ...heading(Math.abs(d.dx) * flip, d.dy), flip };
+};
+/** a walker slides over this many ticks at most before a step (longer waits are spent standing where it is) */
+const SLIDE_TICKS = 12;
 /** where a replayed enemy is at a tick (sliding between tiles), and which way it faces */
 const placeAt = (e: SiegeEnemy, t: number) => {
     let i = 0;
@@ -170,18 +214,11 @@ const placeAt = (e: SiegeEnemy, t: number) => {
     const here = at(e.steps[i][1]);
     const next = e.steps[i + 1];
     let { x, y } = here;
-    // facing: towards the next tile, or the way it last came when it has nowhere left to go
-    const ahead = next ? at(next[1]) : null;
-    const behind = i > 0 ? at(e.steps[i - 1][1]) : null;
-    const face = ahead
-        ? heading(ahead.x - here.x, ahead.y - here.y)
-        : behind
-          ? heading(here.x - behind.x, here.y - behind.y)
-          : heading(-here.x, -here.y);
+    const face = faceAt(e, i);
     let sliding = false;
     if (next) {
-        // slide toward the next tile over the last few ticks before the step
-        const span = Math.min(6, next[0] - e.steps[i][0]);
+        // slide toward the next tile over the last ticks before the step
+        const span = Math.min(SLIDE_TICKS, next[0] - e.steps[i][0]);
         const f = Math.max(0, 1 - (next[0] - t) / span);
         const there = at(next[1]);
         x += (there.x - x) * f;
@@ -236,33 +273,41 @@ const shots = computed(() => {
         .filter((s) => s.to);
 });
 /**
- * The Champion's own sprite: attacking while it keeps shooting (one unbroken swing of the attack sheet, however fast the shots come, not a
- * restart at each shot), turned towards the walker it last shot; standing otherwise. It only turns to face the other way when the target
- * is clearly on that side, so it does not flip back and forth between targets straight above and below it.
+ * The Champion's own sprite: one unbroken swing of the attack sheet while it keeps shooting, standing otherwise. Shots come every 8 to 10
+ * ticks while a swing is 8 frames, so a pose that ended with the swing would drop to idle and restart between every pair of shots: the
+ * Champion stays in its attack pose for `LINGER` ticks after a shot and any shot inside that belongs to the same burst. Frames are whole
+ * numbers (the tick is fractional, and a fractional frame shows two blended). It turns to face the target of the burst's first shot and
+ * keeps that aim for `HOLD_AIM` ticks, then follows the target of the latest shot, so it does not snap between the five aim sheets as
+ * the shots go to walkers on different sides.
  */
+const SWING = SPRITE_FRAMES.attack;
+const LINGER = 10;
+const HOLD_AIM = 24;
 const facings = new Map<string, 1 | -1>();
 type Figure = { c: { x: number; y: number }; hex: string };
 const frameFor = (c: Figure | null): { sheet: SpriteSheet; frame: number; flip: 1 | -1 } => {
     let facing = facings.get(c?.hex ?? '') ?? 1;
     const w = props.replay;
     if (c && w) {
-        const mine = w.shots.filter((s) => s[1] === c.hex && s[0] <= props.tick).map((s) => s[0]);
-        const lastAt = mine.length ? mine[mine.length - 1] : -99;
-        if (props.tick - lastAt < 8) {
-            // the burst this shot belongs to: back while each shot follows the one before within the swing
+        const mine = w.shots.filter((s) => s[1] === c.hex && s[0] <= props.tick);
+        const lastAt = mine.length ? mine[mine.length - 1][0] : -99;
+        if (props.tick - lastAt < SWING + LINGER) {
             let first = mine.length - 1;
-            while (first > 0 && mine[first] - mine[first - 1] < 8) first--;
-            // aimed from where the target stood when the shot went off: a target that dies on that shot is gone from the walkers by
-            // now, and one that walks on would otherwise swing the aim (and the sheet) about while the shot plays out
-            const shot = [...w.shots].reverse().find((s) => s[1] === c.hex && s[0] === lastAt);
-            const enemy = shot && w.enemies.find((e) => e.id === shot[2]);
-            const target = enemy ? placeAt(enemy, lastAt) : null;
+            while (first > 0 && mine[first][0] - mine[first - 1][0] < SWING + LINGER) first--;
+            // the shot the aim follows: the burst's first, then the one at the start of each HOLD_AIM stretch of it
+            const startAt = mine[first][0];
+            const anchorAt = startAt + Math.floor((lastAt - startAt) / HOLD_AIM) * HOLD_AIM;
+            let anchor = first;
+            while (anchor + 1 < mine.length && mine[anchor + 1][0] <= anchorAt) anchor++;
+            // aimed from where the target stood when the shot went off: a target that dies on that shot is gone from the walkers by now
+            const enemy = w.enemies.find((e) => e.id === mine[anchor][2]);
+            const target = enemy ? placeAt(enemy, mine[anchor][0]) : null;
             if (target) {
                 const dx = target.x - c.c.x;
                 if (Math.abs(dx) > SIZE * 0.5) facing = dx < 0 ? -1 : 1;
                 facings.set(c.hex, facing);
                 const f = heading(Math.abs(dx) * facing, target.y - c.c.y);
-                return { sheet: `attack-${f.key}`, frame: (props.tick - mine[first]) % SPRITE_FRAMES.attack, flip: facing };
+                return { sheet: `attack-${f.key}`, frame: Math.floor(props.tick - startAt) % SWING, flip: facing };
             }
         }
     }
