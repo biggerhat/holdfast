@@ -1,5 +1,20 @@
 [
     {
+        "date": "2026-12-18",
+        "title": "Steadier Siege sprites",
+        "summary": "The figures on the Siege board no longer jitter during a defence.",
+        "items": [
+            {
+                "tag": "Art",
+                "text": "Your Champion keeps one smooth attack swing while it shoots, instead of pulsing between attacking and standing between shots, and it no longer snaps between aim directions as shots go to different enemies."
+            },
+            {
+                "tag": "Art",
+                "text": "Enemies face the way they are heading over a few steps, so they stop mirroring at every tile of a zigzag path, and they walk continuously between tiles."
+            }
+        ]
+    },
+    {
         "date": "2026-12-17",
         "title": "Playtest fixes",
         "summary": "What the first playtest asked for: a ready button, Energy and Speed on the player list, a clearer map key and a gentler respawn.",
