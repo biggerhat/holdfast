@@ -1,5 +1,16 @@
 [
     {
+        "date": "2026-12-19",
+        "title": "Your account name, everywhere",
+        "summary": "Signed-in players now take their account name into every game. Only guests are asked for a name.",
+        "items": [
+            {
+                "tag": "Screen",
+                "text": "Creating or joining a game, a Gauntlet table or a co-op siege no longer asks a signed-in player for a name: they play as their account name. Guests still type one."
+            }
+        ]
+    },
+    {
         "date": "2026-12-18",
         "title": "The Lapse: playtest changes",
         "summary": "What the first real Lapse game asked for: votes that matter, a say for the fallen, and fairer sales.",

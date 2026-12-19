@@ -16,7 +16,7 @@ export default async function ({ a, b, base }) {
     await b.goto(link);
     await b.waitForSelector('[data-testid="siege-join"]');
     await fitsPhone(b, 'the co-op join page');
-    await b.fill('input[maxlength="30"]', 'Bo');
+    await b.fill('[data-testid="siege-join-name"]', 'Bo');
     await b.click('[data-testid="siege-join-go"]');
     await b.waitForSelector('[data-testid="siege-board"]');
     ok('Bo joins from the link and lands on the same board');

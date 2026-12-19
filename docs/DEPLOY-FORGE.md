@@ -114,9 +114,35 @@ Games created with a Daily or Relaxed pace give each decision 24 or 72 hours. Tw
 
 Compiled Blade views are cached. After the Inertia 3 upgrade a stale cache still renders the old page markup (Inertia 3 sends the first page in a `<script data-page>` tag, not a `data-page` attribute), and the whole site fails to start in the browser. The deploy script must clear it: `php artisan view:clear` (or `php artisan optimize:clear`) after `composer install`. Laravel 13 needs PHP 8.3 or later (the server runs 8.4).
 
-## Live game server (spike, optional)
+## Live game server (`/live` and `/delve`, optional)
 
-`/live` needs one more long-running process beside Reverb: `php artisan live:serve` under Supervisor (a Forge daemon), listening on
-`LIVE_PORT` (default 8090). Either open that port, or proxy a path of the site to it with the websocket upgrade headers (as for Reverb)
-and set `LIVE_URL=wss://your.domain/live-ws`. `LIVE_ENABLED=false` hides the page. Restarting the daemon ends every live room. About
-1,000 connections is the most one process can hold unless `ext-ev`, `ext-event` or `ext-uv` is installed. Notes in `docs/LIVE.md`.
+The arena (`/live`) and the dungeon crawler (`/delve`) are not served by Laravel: they talk to a second long-running process, `php artisan live:serve`
+(ReactPHP, plain websockets), beside Reverb. **Merging the code does not start it.** If a page sits on "Connecting…", the browser cannot reach this
+process.
+
+1. **Daemon (Forge → Daemons):** command `php artisan live:serve`, directory the app's current release, user `forge`. It listens on `LIVE_PORT`
+   (default 8090). Restart it on every deploy (add it to the deploy script) and expect a restart to end every live room: rooms are in memory.
+2. **Make it reachable.** Either:
+   - open TCP `LIVE_PORT` in the firewall; the page then uses `ws://<host>:8090`. This only works on a plain-HTTP site: an HTTPS page cannot open `ws://`
+     (mixed content, the connection is blocked and the page just keeps saying "Connecting…"); or
+   - proxy a path of the site to it (the right way on HTTPS), in the site's nginx config, as for Reverb:
+
+     ```nginx
+     location /live-ws {
+         proxy_pass http://127.0.0.1:8090;
+         proxy_http_version 1.1;
+         proxy_set_header Upgrade $http_upgrade;
+         proxy_set_header Connection "Upgrade";
+         proxy_set_header Host $host;
+         proxy_read_timeout 3600s;
+     }
+     ```
+
+     and set `LIVE_URL=wss://your.domain/live-ws` in `.env` (then `php artisan config:clear`, or redeploy).
+3. `LIVE_ENABLED=false` hides both pages. Other variables: `LIVE_HOST` (default `0.0.0.0`; use `127.0.0.1` when proxying), `LIVE_PORT`.
+
+**Checking it:** on the server `ss -ltn | grep 8090` shows the listener; `php artisan live:serve` in a terminal prints errors; in the browser the console shows a
+mixed-content or failed-handshake error when the socket cannot open. `GET /health` does not cover this process yet.
+
+Capacity is about 1,000 connections a process unless `ext-ev`, `ext-event` or `ext-uv` is installed (`stream_select` limit); measurements and next
+steps are in `docs/LIVE.md`.

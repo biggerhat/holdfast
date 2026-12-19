@@ -573,3 +573,18 @@ it('tells a seat which tiles it holds all game, so it can pick one to build a ba
     asSeat($host)->post(route('games.actions', $game), ['type' => 'build', 'kind' => 'barricade', 'hex' => $mine[0], 'toward' => $toward])->assertSessionHasNoErrors();
     expect($view()['walls'])->toContain(Board::edgeKey($from, Hex::fromKey($toward)));
 });
+
+it('plays a signed-in player under their account name and asks only a guest for one', function () {
+    $user = User::factory()->create(['name' => 'Account Ada']);
+    $this->actingAs($user)->post(route('games.store'), ['name' => 'Typed Name', 'max_players' => 2])->assertSessionHasNoErrors();
+    $game = Game::query()->latest('id')->firstOrFail();
+    expect($game->seats()->where('number', 1)->value('name'))->toBe('Account Ada');
+    // no name needed when signed in; a guest still has to give one
+    $this->actingAs($user)->post(route('games.store'), ['max_players' => 2])->assertSessionHasNoErrors();
+    auth()->logout();
+    $this->post(route('games.store'), ['max_players' => 2])->assertSessionHasErrors('name');
+
+    $bo = User::factory()->create(['name' => 'Account Bo']);
+    $this->actingAs($bo)->post(route('games.join.store', $game), [])->assertSessionHasNoErrors();
+    expect($game->seats()->where('number', 2)->value('name'))->toBe('Account Bo');
+});

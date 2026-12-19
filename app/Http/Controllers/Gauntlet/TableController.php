@@ -44,7 +44,7 @@ class TableController extends Controller
 
     public function store(TablePicksRequest $request): RedirectResponse
     {
-        [$game, $seat] = $this->games->startTable($request->validated('name') ?: ($request->user()->name ?? 'You'), $request->user(), $request->picks(),
+        [$game, $seat] = $this->games->startTable($request->user()->name ?? ($request->validated('name') ?: 'You'), $request->user(), $request->picks(),
             (int) ($request->validated('shop_seconds') ?? 0), $request->validated('difficulty') ?? Rules::DEFAULT_DIFFICULTY);
         $this->seats->remember($game, $seat);
 
@@ -108,7 +108,7 @@ class TableController extends Controller
         if ($this->seats->resolve($request, $game) !== null) {
             return redirect()->route('gauntlet.tables.show', $game);
         }
-        $seat = $this->games->joinTable($game, $request->validated('name') ?: ($request->user()->name ?? 'Guest'), $request->user(), $request->picks());
+        $seat = $this->games->joinTable($game, $request->user()->name ?? ($request->validated('name') ?: 'Guest'), $request->user(), $request->picks());
         if ($seat === null) {
             return back()->withErrors(['table' => 'This table is full, or has already started.']);
         }

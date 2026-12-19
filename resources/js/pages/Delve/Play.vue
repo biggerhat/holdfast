@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlayerName from '@/components/site/PlayerName.vue';
 import PageMeta from '@/components/site/PageMeta.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { useLiveRoom } from '@/composables/useLiveRoom';
@@ -10,7 +11,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 defineOptions({ layout: SiteLayout });
 const props = defineProps<{
     socket: { url: string | null; port: number };
-    champions: { id: string; hp: number; speed: number; range: number; attack: number; base: string }[];
+    champions: { id: string; name: string; hp: number; speed: number; range: number; attack: number; base: string }[];
 }>();
 
 const SIZE = 30;
@@ -203,21 +204,17 @@ const lines = computed(() =>
                         class="has-checked:border-cyan-400 has-checked:bg-cyan-400/15 has-checked:text-cyan-100 cursor-pointer rounded-sm border border-slate-600 px-3 py-1.5 text-sm capitalize text-slate-200"
                     >
                         <input v-model="champion" type="radio" name="champion" :value="c.id" class="sr-only" :data-testid="`delve-pick-${c.id}`" />
-                        {{ c.id }}
+                        {{ c.name }}
                     </label>
                 </div>
             </fieldset>
             <div class="flex flex-wrap items-end gap-3">
-                <label class="text-sm text-slate-200"
-                    >Name
-                    <input
-                        v-model="name"
-                        maxlength="20"
-                        placeholder="Guest"
-                        class="mt-1 block rounded-sm border border-slate-600 bg-slate-950 px-2 py-1.5 text-slate-100"
-                        data-testid="delve-name"
-                    />
-                </label>
+                <PlayerName
+                    v-model="name"
+                    placeholder="Guest"
+                    input-class="mt-1 block rounded-sm border border-slate-600 bg-slate-950 px-2 py-1.5 text-slate-100"
+                    testid="delve-name"
+                />
                 <label class="text-sm text-slate-200"
                     >Party code
                     <input
@@ -312,7 +309,7 @@ const lines = computed(() =>
                         <circle r="14" :fill="COLOURS[(Number(k) - 1) % 3]" :stroke="Number(k) === seat ? '#fff' : '#020617'" stroke-width="2.5" />
                         <circle v-if="p.shield" r="18" fill="none" stroke="#38bdf8" stroke-width="2" />
                         <text text-anchor="middle" dy="5" font-size="13" font-weight="700" fill="#0f172a" class="uppercase">
-                            {{ p.champion.slice(0, 1) }}
+                            {{ p.title.slice(0, 1) }}
                         </text>
                         <rect x="-14" y="-24" width="28" height="4" fill="#1e293b" />
                         <rect x="-14" y="-24" :width="28 * (p.hp / p.max)" height="4" :fill="p.hp / p.max > 0.4 ? '#4ade80' : '#f87171'" />
@@ -416,9 +413,7 @@ const lines = computed(() =>
                         <li v-for="(p, k) in state.players" :key="k" class="flex items-center gap-2">
                             <span class="size-2.5 rounded-full" :style="{ background: COLOURS[(Number(k) - 1) % 3] }" aria-hidden="true"></span>
                             <span :class="Number(k) === seat ? 'font-semibold text-amber-200' : 'text-slate-100'">{{ p.name }}</span>
-                            <span class="ml-auto text-xs capitalize text-slate-300"
-                                >{{ p.champion }} · {{ p.down ? 'down' : `${p.hp}/${p.max}` }}</span
-                            >
+                            <span class="ml-auto text-xs capitalize text-slate-300">{{ p.title }} · {{ p.down ? 'down' : `${p.hp}/${p.max}` }}</span>
                         </li>
                     </ul>
                 </section>

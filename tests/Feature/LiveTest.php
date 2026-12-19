@@ -1,6 +1,7 @@
 <?php
 
 use App\Game\Live\LiveToken;
+use App\Models\User;
 
 it('shows the live page without linking to it from the front door', function () {
     $this->get('/live')->assertOk()->assertInertia(fn ($page) => $page->component('Live/Play')->has('socket.port'));
@@ -20,4 +21,10 @@ it('refuses a room name that is not a plain code, and can be switched off', func
     config(['live.enabled' => false]);
     $this->get('/live')->assertNotFound();
     $this->postJson('/live/join', [])->assertNotFound();
+});
+
+it('signs a signed-in player in under their account name, whatever they type', function () {
+    config(['live.enabled' => true]);
+    $user = User::factory()->create(['name' => 'Account Ada']);
+    $this->actingAs($user)->postJson('/live/join', ['name' => 'Typed', 'room' => 'main'])->assertOk()->assertJsonPath('name', 'Account Ada');
 });

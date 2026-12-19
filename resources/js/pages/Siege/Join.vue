@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import PlayerName from '@/components/site/PlayerName.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
+import { useAccountName } from '@/composables/useAccountName';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
@@ -16,6 +18,7 @@ const props = defineProps<{
     taken: string;
 }>();
 const name = ref(props.name);
+const { named } = useAccountName();
 const champion = ref(props.champions.find((c) => c.id !== props.taken)?.id ?? props.champions[0]?.id ?? '');
 const errors = computed(() => usePage().props.errors as Record<string, string>);
 const submit = () => router.post(route('siege.join.store', { game: props.uuid }), { name: name.value, champion: champion.value });
@@ -35,11 +38,7 @@ const submit = () => router.post(route('siege.join.store', { game: props.uuid })
                     >
                     <template v-if="wave > 0">They are at wave {{ wave + 1 }}.</template>
                 </p>
-                <label class="block text-sm">
-                    <span class="text-slate-300">Your name</span>
-                    <input v-model="name" maxlength="30" autofocus class="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2" />
-                    <span v-if="errors.name" class="text-rose-300">{{ errors.name }}</span>
-                </label>
+                <PlayerName v-model="name" :maxlength="30" testid="siege-join-name" :error="errors.name" autofocus />
                 <fieldset>
                     <legend class="text-sm text-slate-300">Your Champion</legend>
                     <div class="mt-1 grid gap-1">
@@ -66,7 +65,7 @@ const submit = () => router.post(route('siege.join.store', { game: props.uuid })
                 <button
                     type="submit"
                     class="min-h-11 rounded-sm border border-amber-400 bg-amber-400/15 px-5 font-semibold text-amber-100 disabled:opacity-50"
-                    :disabled="!name.trim()"
+                    :disabled="!named(name)"
                     data-testid="siege-join-go"
                 >
                     Take the second seat

@@ -100,9 +100,9 @@ class SiegeController extends Controller
 
     public function join(Request $request, Game $game): RedirectResponse
     {
-        $data = $request->validate(['name' => ['required', 'string', 'max:30'], 'champion' => ['required', Rule::in(SiegeRules::default()->championIds())]]);
+        $data = $request->validate(['name' => [Rule::requiredIf($request->user() === null), 'nullable', 'string', 'max:30'], 'champion' => ['required', Rule::in(SiegeRules::default()->championIds())]]);
         abort_unless($game->game_type === Game::TYPE_SIEGE && in_array($game->mode, ['coop', 'lapse'], true), 404);
-        $seat = $this->games->joinSiege($game, $data['name'], $request->user(), $data['champion']);
+        $seat = $this->games->joinSiege($game, $request->user()->name ?? (string) $data['name'], $request->user(), $data['champion']);
         if ($seat === null) {
             return back()->withErrors(['name' => 'That siege is full, or has already begun.']);
         }

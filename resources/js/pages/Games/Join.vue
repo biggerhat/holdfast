@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import PlayerName from '@/components/site/PlayerName.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
+import { useAccountName } from '@/composables/useAccountName';
 import { Button } from '@/components/ui/button';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
@@ -8,6 +10,7 @@ defineOptions({ layout: SiteLayout });
 
 const props = defineProps<{ uuid: string; status: string; full: boolean; players: string[] }>();
 const name = ref('');
+const { named } = useAccountName();
 const errors = computed(() => usePage().props.errors as Record<string, string>);
 const closed = computed(() => props.full || props.status !== 'lobby');
 const submit = () => router.post(route('games.join.store', { game: props.uuid }), { name: name.value });
@@ -23,12 +26,8 @@ const submit = () => router.post(route('games.join.store', { game: props.uuid })
                 This game is {{ full ? 'full' : 'already under way' }}. If you were playing, use the rejoin link you saved.
             </p>
             <template v-else>
-                <label class="block text-sm">
-                    <span class="text-slate-400">Your name</span>
-                    <input v-model="name" maxlength="40" autofocus class="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2" />
-                    <span v-if="errors.name" class="text-rose-400">{{ errors.name }}</span>
-                </label>
-                <Button type="submit" :disabled="!name.trim()">Take a seat</Button>
+                <PlayerName v-model="name" :error="errors.name" autofocus />
+                <Button type="submit" :disabled="!named(name)">Take a seat</Button>
             </template>
         </form>
     </div>
