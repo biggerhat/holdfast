@@ -21,6 +21,15 @@ final class DelveRules
         );
     }
 
+    /** The name players know a Champion by (`warden` is the Juggernaut), from the card game's components. */
+    public function championName(string $id): string
+    {
+        static $names = null;
+        $names ??= array_column(json_decode((string) file_get_contents(resource_path('game/components.json')), true, flags: JSON_THROW_ON_ERROR)['champions'], 'name', 'id');
+
+        return $names[$id] ?? ucfirst($id);
+    }
+
     /** @return list<string> */
     public function championIds(): array
     {

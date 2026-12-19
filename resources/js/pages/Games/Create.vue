@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import PlayerName from '@/components/site/PlayerName.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
+import { useAccountName } from '@/composables/useAccountName';
 import { Button } from '@/components/ui/button';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
@@ -21,6 +23,8 @@ const maps: Record<string, string> = {
     fortress: 'Fortress: a walled keep in the middle',
     random: 'Random: a new shape every game',
 };
+const { named } = useAccountName();
+const ready = computed(() => named(name.value));
 const errors = computed(() => usePage().props.errors as Record<string, string>);
 const submit = () =>
     router.post(route('games.store'), {
@@ -39,11 +43,7 @@ const submit = () =>
     <div class="flex items-center justify-center p-6 py-10">
         <form class="w-full max-w-sm space-y-5 rounded-lg border border-slate-800 bg-slate-900 p-6" @submit.prevent="submit">
             <h1 class="text-xl font-bold">New game</h1>
-            <label class="block text-sm">
-                <span class="text-slate-400">Your name</span>
-                <input v-model="name" maxlength="40" autofocus class="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2" />
-                <span v-if="errors.name" class="text-rose-400">{{ errors.name }}</span>
-            </label>
+            <PlayerName v-model="name" :error="errors.name" autofocus />
             <fieldset class="text-sm">
                 <legend class="text-slate-400">Players (up to)</legend>
                 <div class="mt-1 flex gap-2">
@@ -119,8 +119,8 @@ const submit = () =>
                 <span class="mt-1 block text-xs text-slate-400">Special shapes are for two players; bigger games use the classic hexagon.</span>
             </label>
             <div class="flex items-center gap-3">
-                <Button type="submit" :disabled="!name.trim()">Create game</Button>
-                <span v-if="!name.trim()" class="text-xs text-slate-400">Enter your name to start</span>
+                <Button type="submit" :disabled="!ready">Create game</Button>
+                <span v-if="!ready" class="text-xs text-slate-400">Enter your name to start</span>
                 <Link href="/" class="text-sm text-slate-400 hover:underline">Back</Link>
             </div>
         </form>

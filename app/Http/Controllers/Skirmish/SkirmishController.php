@@ -60,7 +60,7 @@ class SkirmishController extends Controller
         if ($this->seats->resolve($request, $game) !== null) {
             return redirect()->route('skirmish.show', $game);
         }
-        $seat = $this->games->joinSkirmish($game, $request->validated('name') ?: ($request->user()->name ?? 'Guest'), $request->user(), array_values($request->validated('team')));
+        $seat = $this->games->joinSkirmish($game, $request->user()->name ?? ($request->validated('name') ?: 'Guest'), $request->user(), array_values($request->validated('team')));
         if ($seat === null) {
             return back()->withErrors(['team' => 'Somebody else got there first.']);
         }

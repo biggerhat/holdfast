@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlayerName from '@/components/site/PlayerName.vue';
 import PageMeta from '@/components/site/PageMeta.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { useLiveRoom } from '@/composables/useLiveRoom';
@@ -150,16 +151,12 @@ const newRoom = () => {
         </p>
 
         <form v-if="status === 'idle' || status === 'closed'" class="mt-4 flex flex-wrap items-end gap-3" @submit.prevent="start">
-            <label class="text-sm text-slate-200"
-                >Name
-                <input
-                    v-model="name"
-                    maxlength="20"
-                    placeholder="Guest"
-                    class="mt-1 block rounded-sm border border-slate-600 bg-slate-950 px-2 py-1.5 text-slate-100"
-                    data-testid="live-name"
-                />
-            </label>
+            <PlayerName
+                v-model="name"
+                placeholder="Guest"
+                input-class="mt-1 block rounded-sm border border-slate-600 bg-slate-950 px-2 py-1.5 text-slate-100"
+                testid="live-name"
+            />
             <label class="text-sm text-slate-200"
                 >Room
                 <input

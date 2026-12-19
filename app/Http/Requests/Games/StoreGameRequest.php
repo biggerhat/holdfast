@@ -17,7 +17,7 @@ class StoreGameRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:40'],
+            'name' => [Rule::requiredIf(fn () => $this->user() === null), 'nullable', 'string', 'max:40'],
             'max_players' => ['required', 'integer', 'between:2,6'],
             'mode' => ['nullable', Rule::in(['standard', 'draft'])],
             'deploy_choice' => ['nullable', 'boolean'],
