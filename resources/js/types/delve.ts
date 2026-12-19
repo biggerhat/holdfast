@@ -35,6 +35,8 @@ export interface DelveSlot {
 export interface DelvePlayer {
     name: string;
     champion: string;
+    /** the Champion's name as players know it (`warden` is the Juggernaut) */
+    title: string;
     hex: string;
     hp: number;
     max: number;

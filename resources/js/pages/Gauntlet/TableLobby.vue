@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlayerName from '@/components/site/PlayerName.vue';
 import PickTeam from '@/components/gauntlet/PickTeam.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { useGameSync } from '@/composables/useGameSync';
@@ -145,17 +146,13 @@ const start = () => router.post(route('gauntlet.tables.start', props.uuid));
             </template>
             <template v-else>
                 <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">Join</h2>
-                <label class="block text-sm text-slate-300">
-                    <span class="mb-1 block">Your name at the table</span>
-                    <input
-                        v-model="name"
-                        type="text"
-                        maxlength="40"
-                        placeholder="Bo"
-                        class="w-full max-w-xs rounded-sm border border-slate-600 bg-slate-900 px-2 py-1.5"
-                        data-testid="join-name"
-                    />
-                </label>
+                <PlayerName
+                    v-model="name"
+                    label="Your name at the table"
+                    placeholder="Bo"
+                    input-class="w-full max-w-xs rounded-sm border border-slate-600 bg-slate-900 px-2 py-1.5"
+                    testid="join-name"
+                />
                 <PickTeam v-model="chosen" :picks="picks" prefix="join" />
                 <button
                     type="button"

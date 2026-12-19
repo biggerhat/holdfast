@@ -16,7 +16,7 @@ export default async function ({ a, b, base }) {
     for (const [i, page] of pages.slice(1).entries()) {
         await page.goto(link);
         await page.waitForSelector('[data-testid="siege-join"]');
-        await page.fill('input[maxlength="30"]', ['Bo', 'Cy', 'Di', 'Ed'][i]);
+        await page.fill('[data-testid="siege-join-name"]', ['Bo', 'Cy', 'Di', 'Ed'][i]);
         await page.click('[data-testid="siege-join-go"]');
         await page.waitForSelector('[data-testid="siege-board"]');
     }

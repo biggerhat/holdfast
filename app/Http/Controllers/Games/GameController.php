@@ -35,7 +35,7 @@ class GameController extends Controller
     public function store(StoreGameRequest $request): RedirectResponse
     {
         [$game, $seat] = $this->games->create(
-            hostName: $request->validated('name'),
+            hostName: $request->user()->name ?? (string) $request->validated('name'),
             maxPlayers: (int) $request->validated('max_players'),
             user: $request->user(),
             map: $request->validated('map') ?? 'classic',
@@ -169,7 +169,7 @@ class GameController extends Controller
         if ($seat = $this->seats->resolve($request, $game)) {
             return redirect()->route('games.show', $game);
         }
-        $seat = $this->games->join($game, $request->validated('name'), $request->user());
+        $seat = $this->games->join($game, $request->user()->name ?? (string) $request->validated('name'), $request->user());
         if ($seat === null) {
             return back()->withErrors(['name' => 'This game is full or has already started.']);
         }

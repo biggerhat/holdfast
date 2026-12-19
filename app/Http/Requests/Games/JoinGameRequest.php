@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Games;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class JoinGameRequest extends FormRequest
 {
@@ -14,6 +15,6 @@ class JoinGameRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return ['name' => ['required', 'string', 'max:40']];
+        return ['name' => [Rule::requiredIf(fn () => $this->user() === null), 'nullable', 'string', 'max:40']];
     }
 }

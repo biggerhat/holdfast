@@ -206,7 +206,7 @@ final class Delve implements LiveSim
         $players = [];
         foreach ($this->players as $seat => $p) {
             $players[$seat] = [
-                'name' => $p['name'], 'champion' => $p['champion'], 'hex' => $p['hex'], 'hp' => $p['hp'], 'max' => $p['max'], 'down' => $p['down'], 'revive' => $p['revive'],
+                'name' => $p['name'], 'champion' => $p['champion'], 'title' => $this->rules->championName($p['champion']), 'hex' => $p['hex'], 'hp' => $p['hp'], 'max' => $p['max'], 'down' => $p['down'], 'revive' => $p['revive'],
                 'away' => $p['away'] !== null, 'kills' => $p['kills'], 'points' => $p['points'], 'learned' => $p['learned'], 'shield' => $p['shield'], 'focus' => $p['focus'],
                 'rooted' => $p['rootUntil'] > $this->tick, 'rally' => $p['rallyUntil'] > $this->tick,
                 'slots' => array_map(fn (array $a) => ['id' => $a['id'], 'ready_at' => $a['readyAt'], 'cd' => $this->effective($p, $a['id'])['cooldown']], $p['abilities']),

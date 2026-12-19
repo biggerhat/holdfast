@@ -31,7 +31,7 @@ class LiveController extends Controller
 
         return Inertia::render('Delve/Play', [
             'socket' => ['url' => config('live.url'), 'port' => (int) config('live.port')],
-            'champions' => array_map(fn (string $id) => ['id' => $id, ...DelveRules::default()->champion($id)], DelveRules::default()->championIds()),
+            'champions' => array_map(fn (string $id) => ['id' => $id, 'name' => DelveRules::default()->championName($id), ...DelveRules::default()->champion($id)], DelveRules::default()->championIds()),
         ]);
     }
 
@@ -47,7 +47,7 @@ class LiveController extends Controller
         $game = $data['game'] ?? 'arena';
         // a session id the game server keeps a seat for, so a dropped connection can come back to its place
         $sid = $request->session()->get('live.sid') ?? tap(Str::random(24), fn (string $s) => $request->session()->put('live.sid', $s));
-        $name = trim((string) ($data['name'] ?? '')) ?: ($request->user() instanceof User ? $request->user()->name : 'Guest '.random_int(100, 999));
+        $name = $request->user() instanceof User ? $request->user()->name : (trim((string) ($data['name'] ?? '')) ?: 'Guest '.random_int(100, 999));
 
         return response()->json([
             'token' => LiveToken::issue((string) config('app.key'), $data['room'] ?? 'main', $sid, $name, game: $game, opts: $game === 'delve' ? ['champion' => $data['champion'] ?? 'warden'] : []),
