@@ -1,6 +1,25 @@
 [
     {
         "date": "2026-12-19",
+        "title": "Siege: every piece has its picture",
+        "summary": "Mines, Barricades and Champion Posts are drawn now, and the build panel shows what you are buying.",
+        "items": [
+            {
+                "tag": "Art",
+                "text": "Each Champion's Post has its own crest on the flagpole: a shield, crosshair, hood, ringed orb, skull, leaves, hive or wings."
+            },
+            {
+                "tag": "Art",
+                "text": "Barricades are timber stakes along the tile edge (thicker at higher levels, fading as they take damage), and Mines are drawn as the trap they are."
+            },
+            {
+                "tag": "Screen",
+                "text": "The build buttons and the selected-tile panel show the structure's picture."
+            }
+        ]
+    },
+    {
+        "date": "2026-12-19",
         "title": "Your account name, everywhere",
         "summary": "Signed-in players now take their account name into every game. Only guests are asked for a name.",
         "items": [
