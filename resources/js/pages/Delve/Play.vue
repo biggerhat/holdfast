@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import SpriteFigure from '@/components/game/SpriteFigure.vue';
 import PlayerName from '@/components/site/PlayerName.vue';
 import PageMeta from '@/components/site/PageMeta.vue';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import { useLiveRoom } from '@/composables/useLiveRoom';
+import { nearestAim, spriteArt, unitSpriteArt, type AimedSprite, type AimKey, type SpriteSheet } from '@/lib/art';
 import { distance, hexCenter, hexPoints, parseKey, type Point } from '@/lib/hex';
 import type { DelveEffect, DelveEvent, DelveExtra, DelveLayout, DelveNode, DelveState } from '@/types/delve';
 import { Head } from '@inertiajs/vue3';
@@ -43,9 +45,29 @@ const glide: Record<string, { from: Point; to: Point; t0: number; ms: number }> 
 const clock = ref(0);
 const heard = ref(0);
 let raf = 0;
+// What each figure is doing, for its sprite: which way it faces, and when it last struck or was struck (the sheets play from that moment).
+interface Pose {
+    flip: 1 | -1;
+    aim?: AimKey;
+    attack?: { start: number; aim: AimKey };
+    hit?: number;
+}
+const poses: Record<string, Pose> = {};
+const pose = (k: string): Pose => (poses[k] ??= { flip: 1 });
+const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const SPRITE = SIZE * 2.8;
+/** Turn a figure towards a point and return the sheet direction for it (the sheets are drawn facing right and mirrored for the left). */
+const faceTowards = (k: string, from: Point, to: Point): AimKey => {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const p = pose(k);
+    if (Math.abs(dx) > SIZE * 0.4) p.flip = dx < 0 ? -1 : 1;
+    return nearestAim((Math.atan2(dy, Math.abs(dx)) * 180) / Math.PI);
+};
 const place = (k: string, hex: string, ms: number, now: number) => {
     const to = centre(hex);
     const here = drawn[k];
+    if (here && (here.x !== to.x || here.y !== to.y)) pose(k).aim = faceTowards(k, here, to);
     if (!here) {
         drawn[k] = to;
         glide[k] = { from: to, to, t0: now, ms };
@@ -56,7 +78,11 @@ watch(state, (s) => {
     const now = performance.now();
     for (const [k, p] of Object.entries(s.players)) place(`p${k}`, p.hex, 220, now);
     for (const [k, m] of Object.entries(s.monsters)) place(`m${k}`, m.hex, 420, now);
-    for (const k of Object.keys(drawn)) if (!(k[0] === 'p' ? s.players[k.slice(1)] : s.monsters[k.slice(1)])) delete drawn[k];
+    for (const k of Object.keys(drawn))
+        if (!(k[0] === 'p' ? s.players[k.slice(1)] : s.monsters[k.slice(1)])) {
+            delete drawn[k];
+            delete poses[k];
+        }
     heard.value = now;
 });
 const frame = () => {
@@ -93,12 +119,46 @@ watch(feed, (f) => {
     const s = state.value;
     for (const { at, event } of f) {
         if (at <= lastFeed || !s) continue;
-        if (event.e === 'hit' && s.monsters[event.m]) pop(s.monsters[event.m].hex, String(event.dmg), 'fill-amber-200');
-        if (event.e === 'hurt' && s.players[event.seat]) pop(s.players[event.seat].hex, `-${event.dmg}`, 'fill-rose-300');
-        if (event.e === 'cast') pop(event.at, layout.value?.abilities[event.ability]?.name ?? '', 'fill-cyan-200');
+        const now = performance.now();
+        const strike = (from: string, toKey: string | null, toHex: string) => {
+            const a = drawn[from];
+            if (!a) return;
+            pose(from).attack = { start: now, aim: faceTowards(from, a, toKey && drawn[toKey] ? drawn[toKey] : centre(toHex)) };
+        };
+        if (event.e === 'hit' && s.monsters[event.m]) {
+            pop(s.monsters[event.m].hex, String(event.dmg), 'fill-amber-200');
+            pose(`m${event.m}`).hit = now;
+            if (event.seat > 0 && event.how !== 'ability') strike(`p${event.seat}`, `m${event.m}`, s.monsters[event.m].hex);
+        }
+        if (event.e === 'hurt' && s.players[event.seat]) {
+            pop(s.players[event.seat].hex, `-${event.dmg}`, 'fill-rose-300');
+            pose(`p${event.seat}`).hit = now;
+            if (event.m !== null && s.monsters[event.m]) strike(`m${event.m}`, `p${event.seat}`, s.players[event.seat].hex);
+        }
+        if (event.e === 'cast') {
+            pop(event.at, layout.value?.abilities[event.ability]?.name ?? '', 'fill-cyan-200');
+            strike(`p${event.seat}`, null, event.at);
+        }
     }
     lastFeed = f[f.length - 1]?.at ?? lastFeed;
 });
+
+/** The sheet and frame a figure shows now: its strike or wince when one is playing, else walking or standing, turned the way it last went. */
+const figureFrame = (k: string, art: AimedSprite): { sheet: SpriteSheet; frame: number; flip: 1 | -1 } => {
+    const p = pose(k);
+    const now = clock.value;
+    const step = (from: number) => (reducedMotion ? 0 : Math.floor((now - from) / 100));
+    if (p.attack && now - p.attack.start < 800) return { sheet: `attack-${p.attack.aim}`, frame: step(p.attack.start) % 8, flip: p.flip };
+    if (p.hit && now - p.hit < 400) return { sheet: 'hit', frame: step(p.hit) % 4, flip: p.flip };
+    const g = glide[k];
+    const base = g && now - g.t0 < g.ms ? 'move' : 'idle';
+    const sheet: SpriteSheet = p.aim && art.turned.includes(base) ? `${base}-${p.aim}` : base;
+    return { sheet, frame: step(0) % 8, flip: p.flip };
+};
+
+/** Health bars sit above the head: higher for a rendered sprite (taller than its tile), a beast higher still. */
+const barY = (m: { u: string; boss: boolean }) => (unitSpriteArt(m.u) ? (m.boss ? -56 : -40) : m.boss ? -30 : -23);
+const playerBarY = (p: { champion: string }) => (spriteArt(p.champion) ? -46 : -24);
 
 const monsterAt = (key: string) => Object.entries(state.value?.monsters ?? {}).find(([, m]) => m.hex === key)?.[0] ?? null;
 const clickTile = (key: string) => {
@@ -288,15 +348,23 @@ const lines = computed(() =>
                     >
                         <circle
                             :r="m.boss ? 20 : 13"
-                            :fill="m.boss ? '#7f1d1d' : '#44403c'"
-                            :stroke="m.marked ? '#fde047' : m.rooted ? '#4ade80' : '#f87171'"
+                            :fill="unitSpriteArt(m.u) ? 'transparent' : m.boss ? '#7f1d1d' : '#44403c'"
+                            :stroke="m.marked ? '#fde047' : m.rooted ? '#4ade80' : unitSpriteArt(m.u) ? '#f8717166' : '#f87171'"
                             stroke-width="2.5"
                         />
-                        <text text-anchor="middle" dy="5" :font-size="m.boss ? 16 : 12" font-weight="700" fill="#fecaca" pointer-events="none">
+                        <g v-if="unitSpriteArt(m.u)" :transform="`translate(0 ${SIZE * 0.35})`" pointer-events="none">
+                            <SpriteFigure
+                                :art="unitSpriteArt(m.u)!"
+                                v-bind="figureFrame(`m${k}`, unitSpriteArt(m.u)!)"
+                                colour="#ef4444"
+                                :size="SPRITE"
+                            />
+                        </g>
+                        <text v-else text-anchor="middle" dy="5" :font-size="m.boss ? 16 : 12" font-weight="700" fill="#fecaca" pointer-events="none">
                             {{ m.name.slice(0, 1) }}
                         </text>
-                        <rect x="-14" :y="m.boss ? -30 : -23" width="28" height="4" fill="#1e293b" pointer-events="none" />
-                        <rect x="-14" :y="m.boss ? -30 : -23" :width="28 * (m.hp / m.max)" height="4" fill="#f87171" pointer-events="none" />
+                        <rect x="-14" :y="barY(m)" width="28" height="4" fill="#1e293b" pointer-events="none" />
+                        <rect x="-14" :y="barY(m)" :width="28 * (m.hp / m.max)" height="4" fill="#f87171" pointer-events="none" />
                     </g>
                     <g
                         v-for="(p, k) in state.players"
@@ -306,13 +374,26 @@ const lines = computed(() =>
                         pointer-events="none"
                         :data-player="k"
                     >
-                        <circle r="14" :fill="COLOURS[(Number(k) - 1) % 3]" :stroke="Number(k) === seat ? '#fff' : '#020617'" stroke-width="2.5" />
+                        <circle
+                            r="14"
+                            :fill="spriteArt(p.champion) ? 'none' : COLOURS[(Number(k) - 1) % 3]"
+                            :stroke="Number(k) === seat ? '#fff' : spriteArt(p.champion) ? COLOURS[(Number(k) - 1) % 3] : '#020617'"
+                            stroke-width="2.5"
+                        />
                         <circle v-if="p.shield" r="18" fill="none" stroke="#38bdf8" stroke-width="2" />
-                        <text text-anchor="middle" dy="5" font-size="13" font-weight="700" fill="#0f172a" class="uppercase">
+                        <g v-if="spriteArt(p.champion)" :transform="`translate(0 ${SIZE * 0.35})`">
+                            <SpriteFigure
+                                :art="spriteArt(p.champion)!"
+                                v-bind="figureFrame(`p${k}`, spriteArt(p.champion)!)"
+                                :colour="COLOURS[(Number(k) - 1) % 3]"
+                                :size="SPRITE"
+                            />
+                        </g>
+                        <text v-else text-anchor="middle" dy="5" font-size="13" font-weight="700" fill="#0f172a" class="uppercase">
                             {{ p.title.slice(0, 1) }}
                         </text>
-                        <rect x="-14" y="-24" width="28" height="4" fill="#1e293b" />
-                        <rect x="-14" y="-24" :width="28 * (p.hp / p.max)" height="4" :fill="p.hp / p.max > 0.4 ? '#4ade80' : '#f87171'" />
+                        <rect x="-14" :y="playerBarY(p)" width="28" height="4" fill="#1e293b" />
+                        <rect x="-14" :y="playerBarY(p)" :width="28 * (p.hp / p.max)" height="4" :fill="p.hp / p.max > 0.4 ? '#4ade80' : '#f87171'" />
                         <rect v-if="p.down" x="-14" y="18" width="28" height="3" fill="#1e293b" />
                         <rect v-if="p.down" x="-14" y="18" :width="28 * (p.revive / layout.revive_ticks)" height="3" fill="#38bdf8" />
                     </g>
