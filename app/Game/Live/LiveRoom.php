@@ -13,7 +13,7 @@ use App\Game\Hex\HexGrid;
  * back after `RESPAWN_TICKS`; the first to `WIN_KILLS` ends the room. Clients send **intents** (`intent()`), the server applies them on
  * the next step and tells everyone what changed in `snapshot()`.
  */
-final class LiveRoom
+final class LiveRoom implements LiveSim
 {
     public const TICK_MS = 100;
 
@@ -76,7 +76,7 @@ final class LiveRoom
     }
 
     /** A free seat for a player with this session id (the same one again gets their old seat back), or null when the room is full or over. */
-    public function join(string $sid, string $name): ?int
+    public function join(string $sid, string $name, array $opts = []): ?int
     {
         $this->touched = true;
         foreach ($this->players as $seat => $p) {
@@ -116,6 +116,21 @@ final class LiveRoom
     {
         unset($this->players[$seat]);
         $this->touched = true;
+    }
+
+    public function tickNumber(): int
+    {
+        return $this->tick;
+    }
+
+    public function layoutVersion(): int
+    {
+        return 1;
+    }
+
+    public function privateFor(int $seat): array
+    {
+        return [];
     }
 
     public function isEmpty(): bool

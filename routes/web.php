@@ -77,6 +77,7 @@ Route::post('/holdfast/puzzles/{puzzle}', [PuzzleController::class, 'start'])->n
 
 // the real-time game spike: not linked from the site
 Route::get('/live', [LiveController::class, 'show'])->name('live.show');
+Route::get('/delve', [LiveController::class, 'delve'])->name('delve.show');
 Route::post('/live/join', [LiveController::class, 'join'])->name('live.join')->middleware('throttle:30,1,live-join');
 Route::get('/siege', [SiegeController::class, 'index'])->name('siege.index');
 Route::post('/siege', [SiegeController::class, 'start'])->name('siege.start')->middleware('throttle:20,1,siege-start');

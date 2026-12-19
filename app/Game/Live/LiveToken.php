@@ -8,14 +8,15 @@ namespace App\Game\Live;
  */
 final class LiveToken
 {
-    public static function issue(string $key, string $room, string $sid, string $name, int $ttl = 300, ?int $now = null): string
+    /** @param array<string, string> $opts what the game wants to know about the player (a Champion) */
+    public static function issue(string $key, string $room, string $sid, string $name, int $ttl = 300, ?int $now = null, string $game = 'arena', array $opts = []): string
     {
-        $body = rtrim(strtr(base64_encode(json_encode(['r' => $room, 's' => $sid, 'n' => $name, 'x' => ($now ?? time()) + $ttl], JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
+        $body = rtrim(strtr(base64_encode(json_encode(['r' => $room, 's' => $sid, 'n' => $name, 'g' => $game, 'o' => $opts, 'x' => ($now ?? time()) + $ttl], JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
 
         return $body.'.'.self::sign($key, $body);
     }
 
-    /** @return ?array{room: string, sid: string, name: string} null for anything forged, mangled or past its time */
+    /** @return ?array{room: string, sid: string, name: string, game: string, opts: array<string, string>} null for anything forged, mangled or past its time */
     public static function verify(string $key, string $token, ?int $now = null): ?array
     {
         $parts = explode('.', $token);
@@ -27,7 +28,9 @@ final class LiveToken
             return null;
         }
 
-        return ['room' => $claim['r'], 'sid' => $claim['s'], 'name' => $claim['n']];
+        $opts = is_array($claim['o'] ?? null) ? array_filter($claim['o'], is_string(...)) : [];
+
+        return ['room' => $claim['r'], 'sid' => $claim['s'], 'name' => $claim['n'], 'game' => is_string($claim['g'] ?? null) ? $claim['g'] : 'arena', 'opts' => $opts];
     }
 
     private static function sign(string $key, string $body): string

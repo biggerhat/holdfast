@@ -128,7 +128,7 @@ it('ignores a client that sends rubbish', function () {
 
 it('signs a token that only the app key can make, and that runs out', function () {
     $token = LiveToken::issue('secret', 'main', 'sid-1', 'Ada', 300, 1000);
-    expect(LiveToken::verify('secret', $token, 1100))->toBe(['room' => 'main', 'sid' => 'sid-1', 'name' => 'Ada'])
+    expect(LiveToken::verify('secret', $token, 1100))->toBe(['room' => 'main', 'sid' => 'sid-1', 'name' => 'Ada', 'game' => 'arena', 'opts' => []])
         ->and(LiveToken::verify('other-key', $token, 1100))->toBeNull()
         ->and(LiveToken::verify('secret', $token, 1301))->toBeNull()
         ->and(LiveToken::verify('secret', 'x.y', 1100))->toBeNull()

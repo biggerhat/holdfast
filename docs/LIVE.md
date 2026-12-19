@@ -47,3 +47,7 @@ Limits found:
    (`game_type`; every seat query must filter it).
 3. Deltas instead of whole snapshots, and the event extension for the loop.
 4. Hosting: see `docs/DEPLOY-FORGE.md` ("Live game server").
+
+## Delve (dungeon prototype)
+
+The same server hosts a second game, `Delve`: `/delve` joins room `delve:<code>`. The simulation is `App\Game\Delve\Delve` (a `LiveSim`, like `LiveRoom`), rules in `resources/game/delve.json`. Bots (`DelveBot`) play it with `php artisan delve:simulate`; a tick with two bots costs about 0.2 ms, so the per-room cost is in line with the arena.

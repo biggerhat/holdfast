@@ -1,0 +1,625 @@
+{
+    "tick_ms": 100,
+    "party_max": 3,
+    "room_radius": 3,
+    "room_gap": 9,
+    "max_actives": 4,
+    "start_points": 1,
+    "champion": {
+        "hp_x": 5,
+        "damage_x": 2,
+        "attack_ticks": 8,
+        "step_ticks": {
+            "2": 5,
+            "3": 4,
+            "4": 3
+        },
+        "range_cap": 4
+    },
+    "monster": {
+        "hp_div": 25,
+        "damage_div": 14,
+        "min_damage": 2,
+        "hp_floor_pct": 18,
+        "damage_floor_pct": 10,
+        "aggro": 9,
+        "boss_hp_pct": 140,
+        "range_cap": 4,
+        "tiers": [
+            {
+                "from": 1,
+                "tiers": [1]
+            },
+            {
+                "from": 3,
+                "tiers": [1, 2]
+            },
+            {
+                "from": 5,
+                "tiers": [2, 3]
+            },
+            {
+                "from": 7,
+                "tiers": [2, 3, 4]
+            },
+            {
+                "from": 9,
+                "tiers": [3, 4]
+            }
+        ],
+        "base_count": 3,
+        "count_per_floor": 1,
+        "max_count": 8,
+        "party_extra": 1,
+        "adds": 2
+    },
+    "revive": {
+        "ticks": 40,
+        "hp_pct": 40
+    },
+    "collision_damage": 3,
+    "grace_ticks": 300,
+    "stairs_ticks": 15,
+    "champions": {
+        "warden": {
+            "hp": 14,
+            "speed": 2,
+            "range": 1,
+            "attack": 4,
+            "base": "seismic-slam"
+        },
+        "marksman": {
+            "hp": 9,
+            "speed": 3,
+            "range": 3,
+            "attack": 3,
+            "base": "aimed-shot"
+        },
+        "shade": {
+            "hp": 10,
+            "speed": 4,
+            "range": 1,
+            "attack": 4,
+            "base": "shadowstep"
+        },
+        "graviton": {
+            "hp": 12,
+            "speed": 3,
+            "range": 2,
+            "attack": 3,
+            "base": "gravity-well"
+        },
+        "revenant": {
+            "hp": 10,
+            "speed": 3,
+            "range": 1,
+            "attack": 4,
+            "base": "haunt"
+        },
+        "rootwarden": {
+            "hp": 10,
+            "speed": 3,
+            "range": 2,
+            "attack": 3,
+            "base": "entangle"
+        },
+        "swarmkeeper": {
+            "hp": 10,
+            "speed": 3,
+            "range": 2,
+            "attack": 3,
+            "base": "swarm"
+        },
+        "aeronaut": {
+            "hp": 8,
+            "speed": 4,
+            "range": 2,
+            "attack": 3,
+            "base": "dive"
+        }
+    },
+    "abilities": {
+        "seismic-slam": {
+            "name": "Seismic Slam",
+            "mode": "self",
+            "cooldown": 70,
+            "text": "{amount} damage to every enemy within {radius}.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "at": "self",
+                    "radius": 2,
+                    "amount": 10
+                }
+            ]
+        },
+        "aimed-shot": {
+            "name": "Aimed Shot",
+            "mode": "enemy",
+            "range": 5,
+            "cooldown": 50,
+            "text": "{amount} damage to one enemy within {range}.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "at": "target",
+                    "radius": 0,
+                    "amount": 16
+                }
+            ]
+        },
+        "shadowstep": {
+            "name": "Shadowstep",
+            "mode": "tile",
+            "range": 4,
+            "cooldown": 60,
+            "text": "Step to a tile within {range} and cut everything beside it for {amount}.",
+            "effects": [
+                {
+                    "type": "dash",
+                    "to": "dest"
+                },
+                {
+                    "type": "damage",
+                    "at": "self",
+                    "radius": 1,
+                    "amount": 8
+                }
+            ]
+        },
+        "gravity-well": {
+            "name": "Gravity Well",
+            "mode": "enemy",
+            "range": 4,
+            "cooldown": 60,
+            "text": "{amount} damage, and drag the enemy 2 tiles towards you.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "at": "target",
+                    "radius": 0,
+                    "amount": 6
+                },
+                {
+                    "type": "pull",
+                    "at": "target",
+                    "amount": 2
+                }
+            ]
+        },
+        "haunt": {
+            "name": "Haunt",
+            "mode": "enemy",
+            "range": 3,
+            "cooldown": 50,
+            "text": "{amount} damage to an enemy, and heal 4.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "at": "target",
+                    "radius": 0,
+                    "amount": 8
+                },
+                {
+                    "type": "heal",
+                    "amount": 4
+                }
+            ]
+        },
+        "entangle": {
+            "name": "Entangle",
+            "mode": "enemy",
+            "range": 4,
+            "cooldown": 70,
+            "text": "{amount} damage and root the enemy for 3 seconds.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "at": "target",
+                    "radius": 0,
+                    "amount": 6
+                },
+                {
+                    "type": "root",
+                    "at": "target",
+                    "ticks": 30
+                }
+            ]
+        },
+        "swarm": {
+            "name": "Swarm",
+            "mode": "self",
+            "cooldown": 60,
+            "text": "{amount} damage to every enemy within {radius}.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "at": "self",
+                    "radius": 2,
+                    "amount": 7
+                }
+            ]
+        },
+        "dive": {
+            "name": "Dive",
+            "mode": "tile",
+            "range": 5,
+            "cooldown": 70,
+            "text": "Dive to a tile within {range}: {amount} damage to everything beside where you land.",
+            "effects": [
+                {
+                    "type": "dash",
+                    "to": "dest"
+                },
+                {
+                    "type": "damage",
+                    "at": "self",
+                    "radius": 1,
+                    "amount": 7
+                }
+            ]
+        },
+        "bulwark": {
+            "name": "Bulwark",
+            "mode": "self",
+            "cooldown": 120,
+            "text": "A ward of {amount} that lasts {ticks} ticks' worth of fighting (6 seconds).",
+            "effects": [
+                {
+                    "type": "ward",
+                    "amount": 14,
+                    "ticks": 60
+                }
+            ]
+        },
+        "shoulder-charge": {
+            "name": "Shoulder Charge",
+            "mode": "enemy",
+            "range": 4,
+            "cooldown": 90,
+            "text": "Charge an enemy within {range}: {amount} damage and a shove back.",
+            "effects": [
+                {
+                    "type": "dash",
+                    "to": "target"
+                },
+                {
+                    "type": "damage",
+                    "at": "target",
+                    "radius": 0,
+                    "amount": 7
+                },
+                {
+                    "type": "push",
+                    "at": "target",
+                    "amount": 1
+                }
+            ]
+        },
+        "war-cry": {
+            "name": "War Cry",
+            "mode": "self",
+            "cooldown": 140,
+            "text": "You and your allies within {radius} deal 25% more for 6 seconds.",
+            "effects": [
+                {
+                    "type": "rally",
+                    "radius": 4,
+                    "pct": 25,
+                    "ticks": 60
+                }
+            ]
+        },
+        "mark-quarry": {
+            "name": "Mark Quarry",
+            "mode": "enemy",
+            "range": 6,
+            "cooldown": 80,
+            "text": "Mark an enemy within {range}: it takes 30% more from everyone for 8 seconds.",
+            "effects": [
+                {
+                    "type": "mark",
+                    "at": "target",
+                    "pct": 30,
+                    "ticks": 80
+                }
+            ]
+        },
+        "snare-shot": {
+            "name": "Snare Shot",
+            "mode": "enemy",
+            "range": 5,
+            "cooldown": 90,
+            "text": "{amount} damage and root the enemy for 3 seconds.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "at": "target",
+                    "radius": 0,
+                    "amount": 4
+                },
+                {
+                    "type": "root",
+                    "at": "target",
+                    "ticks": 30
+                }
+            ]
+        }
+    },
+    "trees": {
+        "warden": [
+            {
+                "id": "hold",
+                "name": "Hold the Line",
+                "text": "Stand in front and soak it up.",
+                "nodes": [
+                    {
+                        "id": "stand-firm",
+                        "tier": 1,
+                        "name": "Stand Firm",
+                        "text": "+25% Health.",
+                        "type": "passive",
+                        "mods": {
+                            "hp_pct": 25
+                        }
+                    },
+                    {
+                        "id": "bulwark",
+                        "tier": 2,
+                        "name": "Bulwark",
+                        "text": "Active: a ward of 14 for 6 seconds.",
+                        "type": "active",
+                        "ability": "bulwark"
+                    },
+                    {
+                        "id": "spiked-plate",
+                        "tier": 3,
+                        "name": "Spiked Plate",
+                        "text": "Enemies that hit you in melee take 3.",
+                        "type": "passive",
+                        "mods": {
+                            "thorns": 3
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "break",
+                "name": "Break Them",
+                "text": "Forced movement: shove, charge, scatter.",
+                "nodes": [
+                    {
+                        "id": "heavy-hands",
+                        "tier": 1,
+                        "name": "Heavy Hands",
+                        "text": "+30% damage.",
+                        "type": "passive",
+                        "mods": {
+                            "damage_pct": 30
+                        }
+                    },
+                    {
+                        "id": "shoulder-charge",
+                        "tier": 2,
+                        "name": "Shoulder Charge",
+                        "text": "Active: charge an enemy, hit it and shove it back.",
+                        "type": "active",
+                        "ability": "shoulder-charge"
+                    },
+                    {
+                        "id": "aftershock",
+                        "tier": 3,
+                        "name": "Aftershock",
+                        "text": "Seismic Slam reaches 1 further and shoves everything back a tile.",
+                        "type": "upgrade",
+                        "ability": "seismic-slam",
+                        "upgrade": {
+                            "radius": 1,
+                            "push": 1
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "rally",
+                "name": "Rally the Party",
+                "text": "Make everyone beside you better.",
+                "nodes": [
+                    {
+                        "id": "second-wind",
+                        "tier": 1,
+                        "name": "Second Wind",
+                        "text": "Regain 1 Health every second.",
+                        "type": "passive",
+                        "mods": {
+                            "regen": 2
+                        }
+                    },
+                    {
+                        "id": "war-cry",
+                        "tier": 2,
+                        "name": "War Cry",
+                        "text": "Active: you and nearby allies deal 25% more for 6 seconds.",
+                        "type": "active",
+                        "ability": "war-cry"
+                    },
+                    {
+                        "id": "inspiring-voice",
+                        "tier": 3,
+                        "name": "Inspiring Voice",
+                        "text": "War Cry reaches 2 further and rests 30% less.",
+                        "type": "upgrade",
+                        "ability": "war-cry",
+                        "upgrade": {
+                            "radius": 2,
+                            "cooldown_pct": -30
+                        }
+                    }
+                ]
+            }
+        ],
+        "marksman": [
+            {
+                "id": "aim",
+                "name": "Marksmanship",
+                "text": "Reach and punishment.",
+                "nodes": [
+                    {
+                        "id": "steady-aim",
+                        "tier": 1,
+                        "name": "Steady Aim",
+                        "text": "+1 range.",
+                        "type": "passive",
+                        "mods": {
+                            "range": 1
+                        }
+                    },
+                    {
+                        "id": "piercing-round",
+                        "tier": 2,
+                        "name": "Piercing Round",
+                        "text": "Aimed Shot deals 50% more.",
+                        "type": "upgrade",
+                        "ability": "aimed-shot",
+                        "upgrade": {
+                            "amount_pct": 50
+                        }
+                    },
+                    {
+                        "id": "dead-eye",
+                        "tier": 3,
+                        "name": "Dead Eye",
+                        "text": "+100% damage to enemies under 30% Health.",
+                        "type": "passive",
+                        "mods": {
+                            "execute": 100
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "hunt",
+                "name": "The Hunt",
+                "text": "Pick the one that matters and finish it.",
+                "nodes": [
+                    {
+                        "id": "mark-quarry",
+                        "tier": 1,
+                        "name": "Mark Quarry",
+                        "text": "Active: mark an enemy, so everyone deals 30% more to it.",
+                        "type": "active",
+                        "ability": "mark-quarry"
+                    },
+                    {
+                        "id": "bounty",
+                        "tier": 2,
+                        "name": "Bounty",
+                        "text": "Kills refund half of every rest.",
+                        "type": "passive",
+                        "mods": {
+                            "kill_refund": 50
+                        }
+                    },
+                    {
+                        "id": "predator",
+                        "tier": 3,
+                        "name": "Predator",
+                        "text": "Mark Quarry rests 40% less and lasts longer.",
+                        "type": "upgrade",
+                        "ability": "mark-quarry",
+                        "upgrade": {
+                            "cooldown_pct": -40,
+                            "ticks": 40
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "trap",
+                "name": "Snare and Run",
+                "text": "Control the space, keep moving.",
+                "nodes": [
+                    {
+                        "id": "snare-shot",
+                        "tier": 1,
+                        "name": "Snare Shot",
+                        "text": "Active: hit an enemy and root it for 3 seconds.",
+                        "type": "active",
+                        "ability": "snare-shot"
+                    },
+                    {
+                        "id": "fleet-foot",
+                        "tier": 2,
+                        "name": "Fleet Foot",
+                        "text": "Walk a tick faster.",
+                        "type": "passive",
+                        "mods": {
+                            "step_ticks": -1
+                        }
+                    },
+                    {
+                        "id": "quick-hands",
+                        "tier": 3,
+                        "name": "Quick Hands",
+                        "text": "Attack 3 ticks faster.",
+                        "type": "passive",
+                        "mods": {
+                            "attack_ticks": -3
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    "shared": [
+        {
+            "id": "training",
+            "name": "Training",
+            "text": "What any Champion can learn.",
+            "nodes": [
+                {
+                    "id": "tough",
+                    "tier": 1,
+                    "name": "Tough",
+                    "text": "+15% Health.",
+                    "type": "passive",
+                    "mods": {
+                        "hp_pct": 15
+                    }
+                },
+                {
+                    "id": "strong",
+                    "tier": 1,
+                    "name": "Strong",
+                    "text": "+15% damage.",
+                    "type": "passive",
+                    "mods": {
+                        "damage_pct": 15
+                    }
+                },
+                {
+                    "id": "focus",
+                    "tier": 2,
+                    "name": "Focus",
+                    "text": "Everything rests 15% less.",
+                    "type": "passive",
+                    "mods": {
+                        "cooldown_pct": -15
+                    }
+                },
+                {
+                    "id": "hardened",
+                    "tier": 2,
+                    "name": "Hardened",
+                    "text": "+25% Health and regain 1 Health every second.",
+                    "type": "passive",
+                    "mods": {
+                        "hp_pct": 25,
+                        "regen": 2
+                    }
+                }
+            ]
+        }
+    ],
+    "clear_heal_pct": 30
+}

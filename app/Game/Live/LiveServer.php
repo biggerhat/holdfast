@@ -2,6 +2,7 @@
 
 namespace App\Game\Live;
 
+use App\Game\Delve\Delve;
 use Closure;
 use GuzzleHttp\Psr7\Message;
 use GuzzleHttp\Psr7\Response;
@@ -36,8 +37,11 @@ final class LiveServer
     /** an empty room is dropped after this many seconds */
     private const EMPTY_ROOM_SECONDS = 60;
 
-    /** @var array<string, LiveRoom> */
+    /** @var array<string, LiveSim> keyed `game:code` */
     private array $rooms = [];
+
+    /** @var array<string, int> the layout version each room's players last got */
+    private array $layouts = [];
 
     /** @var array<string, float> room code => when it became empty */
     private array $emptySince = [];
@@ -93,11 +97,12 @@ final class LiveServer
         $this->socket->close();
     }
 
-    public function room(string $code): LiveRoom
+    /** A room by its key (`game:code`), made on first use. */
+    public function room(string $key): LiveSim
     {
-        unset($this->emptySince[$code]);
+        unset($this->emptySince[$key]);
 
-        return $this->rooms[$code] ??= new LiveRoom;
+        return $this->rooms[$key] ??= str_starts_with($key, 'delve:') ? new Delve(crc32($key)) : new LiveRoom;
     }
 
     /** @return array<string, int|float> */
@@ -152,13 +157,13 @@ final class LiveServer
         foreach ($this->rooms as $code => $room) {
             $room->step();
             // only when something changed, and a heartbeat now and then so a client can keep its clock
-            if ($room->changed() || $room->tick % 5 === 0) {
+            if ($room->changed() || $room->tickNumber() % 5 === 0) {
                 $this->broadcast($code, $room);
             }
             if ($this->occupants($code) === 0 && $room->isEmpty()) {
                 $this->emptySince[$code] ??= $this->now();
                 if ($this->now() - $this->emptySince[$code] > self::EMPTY_ROOM_SECONDS) {
-                    unset($this->rooms[$code], $this->emptySince[$code]);
+                    unset($this->rooms[$code], $this->emptySince[$code], $this->layouts[$code]);
                 }
             }
         }
@@ -179,8 +184,18 @@ final class LiveServer
     }
 
     /** One snapshot, encoded and framed once for the room, then written as it is to everyone in it. */
-    private function broadcast(string $code, LiveRoom $room): void
+    private function broadcast(string $code, LiveSim $room): void
     {
+        // a new floor: everyone in the room gets its map before the state that stands on it
+        if (($this->layouts[$code] ?? 1) !== $room->layoutVersion()) {
+            $this->layouts[$code] = $room->layoutVersion();
+            $layout = (new Frame(json_encode(['t' => 'layout', 'layout' => $room->layout()], JSON_THROW_ON_ERROR)))->getContents();
+            foreach ($this->conns as $c) {
+                if ($this->conns[$c]['room'] === $code && $this->conns[$c]['ws']) {
+                    $c->write($layout);
+                }
+            }
+        }
         $frame = null;
         foreach ($this->conns as $c) {
             if ($this->conns[$c]['room'] === $code && $this->conns[$c]['ws']) {
@@ -312,8 +327,9 @@ final class LiveServer
 
             return;
         }
-        $room = $this->room($claim['room']);
-        $seat = $room->join($claim['sid'], $claim['name']);
+        $key = $claim['game'].':'.$claim['room'];
+        $room = $this->room($key);
+        $seat = $room->join($claim['sid'], $claim['name'], $claim['opts']);
         if ($seat === null) {
             $this->send($c, json_encode(['t' => 'error', 'text' => 'The room is full, or its game is over.']));
             $c->end();
@@ -321,9 +337,10 @@ final class LiveServer
             return;
         }
         $state = $this->conns[$c];
-        $state['room'] = $claim['room'];
+        $state['room'] = $key;
         $state['seat'] = $seat;
         $this->conns[$c] = $state;
-        $this->send($c, json_encode(['t' => 'welcome', 'seat' => $seat, 'room' => $claim['room'], 'layout' => $room->layout(), ...$room->snapshot()], JSON_THROW_ON_ERROR));
+        $this->layouts[$key] ??= $room->layoutVersion();
+        $this->send($c, json_encode(['t' => 'welcome', 'seat' => $seat, 'room' => $claim['room'], 'layout' => $room->layout(), ...$room->privateFor($seat), ...$room->snapshot()], JSON_THROW_ON_ERROR));
     }
 }
