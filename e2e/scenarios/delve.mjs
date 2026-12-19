@@ -31,6 +31,8 @@ export default async function ({ a, b, base }) {
     await a.click('[data-hex="7,0"]');
     await a.waitForSelector('[data-monster]', { timeout: 30000 });
     ok('walking into the next room wakes its monsters');
+    await a.waitForTimeout(1500);
+    await a.screenshot({ path: 'e2e/results/delve-fight.png' });
 
     // fight: both Champions walk in, click monsters and cast the base ability until something dies
     await b.dispatchEvent('[data-hex="7,0"]', 'click');
