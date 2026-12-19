@@ -120,3 +120,7 @@ Compiled Blade views are cached. After the Inertia 3 upgrade a stale cache still
 `LIVE_PORT` (default 8090). Either open that port, or proxy a path of the site to it with the websocket upgrade headers (as for Reverb)
 and set `LIVE_URL=wss://your.domain/live-ws`. `LIVE_ENABLED=false` hides the page. Restarting the daemon ends every live room. About
 1,000 connections is the most one process can hold unless `ext-ev`, `ext-event` or `ext-uv` is installed. Notes in `docs/LIVE.md`.
+
+## Admin section
+
+After deploying, run `php artisan migrate --force`, then make the first administrator from the server: `php artisan holdfast:admin you@example.com` (the account must already exist; `--list` shows the administrators, `--revoke` takes it away). They get an Admin link in the header and `/admin`. The System page reads the scheduler's heartbeats and the live game server's report, so it shows those as failing until the Forge scheduler (`php artisan schedule:run` every minute) and the `live:serve` daemon are running.

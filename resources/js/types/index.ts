@@ -21,6 +21,9 @@ export interface SharedData extends Record<string, unknown> {
     name: string;
     quote: { message: string; author: string };
     auth: Auth;
+    /** a banner an administrator posted for everyone */
+    announcement: { message: string; level: 'info' | 'warning' } | null;
+    flash: { status: string | null };
     ziggy: {
         location: string;
         url: string;
@@ -35,6 +38,7 @@ export interface User {
     name: string;
     email: string;
     avatar?: string;
+    is_admin?: boolean;
     email_verified_at: string | null;
     created_at: string;
     updated_at: string;

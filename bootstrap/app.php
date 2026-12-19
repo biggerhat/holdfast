@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsureNotSuspended;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
@@ -18,7 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->alias(['admin' => EnsureAdmin::class]);
         $middleware->web(append: [
+            EnsureNotSuspended::class,
             HandleInertiaRequests::class,
             SecurityHeaders::class,
             AddLinkHeadersForPreloadedAssets::class,
