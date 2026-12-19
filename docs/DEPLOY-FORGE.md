@@ -146,3 +146,7 @@ mixed-content or failed-handshake error when the socket cannot open. `GET /healt
 
 Capacity is about 1,000 connections a process unless `ext-ev`, `ext-event` or `ext-uv` is installed (`stream_select` limit); measurements and next
 steps are in `docs/LIVE.md`.
+
+## Admin section
+
+After deploying, run `php artisan migrate --force`, then make the first administrator from the server: `php artisan holdfast:admin you@example.com` (the account must already exist; `--list` shows the administrators, `--revoke` takes it away). They get an Admin link in the header and `/admin`. The System page reads the scheduler's heartbeats and the live game server's report, so it shows those as failing until the Forge scheduler (`php artisan schedule:run` every minute) and the `live:serve` daemon are running.

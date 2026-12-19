@@ -51,6 +51,9 @@ final class LiveServer
 
     private ServerNegotiator $negotiator;
 
+    /** Called every few seconds with `stats()`, so a monitor in another process (the admin page) can see this one. */
+    public ?Closure $publish = null;
+
     private float $last;
 
     private float $owed = 0.0;
@@ -90,6 +93,15 @@ final class LiveServer
         // a fine timer, and a fixed step inside it: a late timer catches up instead of slowing the game down
         $this->loop->addPeriodicTimer(0.02, fn () => $this->pump());
         $this->loop->addPeriodicTimer(10, fn () => ($this->log)($this->report()));
+        $this->loop->addPeriodicTimer(5, function (): void {
+            if ($this->publish !== null) {
+                try {
+                    ($this->publish)($this->stats());
+                } catch (Throwable) {
+                    // monitoring must never take the game down
+                }
+            }
+        });
     }
 
     public function close(): void
@@ -114,6 +126,8 @@ final class LiveServer
 
         return [
             'rooms' => count($this->rooms), 'connections' => count($this->conns),
+            'arena_rooms' => count(array_filter(array_keys($this->rooms), fn (string $k) => str_starts_with($k, 'arena:'))),
+            'delve_rooms' => count(array_filter(array_keys($this->rooms), fn (string $k) => str_starts_with($k, 'delve:'))),
             'tick_avg_ms' => $n ? round(array_sum($t) / $n / 1000, 2) : 0, 'tick_p99_ms' => $n ? round($t[(int) floor(($n - 1) * 0.99)] / 1000, 2) : 0,
             'tick_max_ms' => $n ? round(max($t) / 1000, 2) : 0, 'budget_ms' => LiveRoom::TICK_MS, 'kb_sent' => (int) ($this->bytesSent / 1024),
         ];
