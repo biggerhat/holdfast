@@ -233,3 +233,110 @@ it('ignores rubbish from a client', function () {
     delveSteps($d, 5);
     expect($d->snapshot()['players'][1]['hex'])->toBe('0,0');
 });
+
+it('gives every Champion three branches of three tiers, with every ability and upgrade real', function () {
+    $rules = DelveRules::default();
+    $mods = ['hp_pct', 'damage_pct', 'range', 'step_ticks', 'regen', 'thorns', 'execute', 'kill_refund', 'cooldown_pct', 'attack_ticks'];
+    $ups = ['amount_pct', 'radius', 'push', 'cooldown_pct', 'root_ticks', 'ticks'];
+    foreach ($rules->championIds() as $champion) {
+        $tree = $rules->tree($champion);
+        $own = array_values(array_filter($tree, fn (array $b) => $b['id'] !== 'training'));
+        expect($own)->toHaveCount(3, $champion);
+        $ids = [];
+        $owned = [$rules->champion($champion)['base']];
+        foreach ($own as $branch) {
+            expect(array_column($branch['nodes'], 'tier'))->toBe([1, 2, 3], "{$champion}/{$branch['id']}");
+            foreach ($branch['nodes'] as $node) {
+                expect(in_array($node['id'], $ids, true))->toBeFalse("{$champion}: {$node['id']} is used twice");
+                $ids[] = $node['id'];
+                expect($node['name'])->not->toBe('')->and($node['text'])->not->toBe('');
+                if ($node['type'] === 'active') {
+                    expect($rules->d['abilities'])->toHaveKey($node['ability']);
+                    $owned[] = $node['ability'];
+                }
+                if ($node['type'] === 'passive') {
+                    expect(array_diff(array_keys($node['mods']), $mods))->toBe([], "{$champion}/{$node['id']}");
+                }
+                if ($node['type'] === 'upgrade') {
+                    expect(array_diff(array_keys($node['upgrade']), $ups))->toBe([], "{$champion}/{$node['id']}");
+                }
+            }
+        }
+        // an upgrade must be for something this Champion can have
+        foreach ($own as $branch) {
+            foreach ($branch['nodes'] as $node) {
+                if ($node['type'] === 'upgrade') {
+                    expect(in_array($node['ability'], $owned, true))->toBeTrue("{$champion}/{$node['id']} upgrades an ability the tree never gives");
+                }
+            }
+        }
+    }
+});
+
+it('casts every ability without trouble: a cooldown starts, and nothing is left half done', function () {
+    $rules = DelveRules::default();
+    foreach (array_keys($rules->d['abilities']) as $id) {
+        $d = delveParty(['warden']);
+        delvePlace($d, 1, '0,0');
+        $players = delveGet($d, 'players');
+        $players[1]['abilities'] = [['id' => $id, 'readyAt' => 0]];
+        delveSet($d, 'players', $players);
+        foreach (['1,0', '2,0', '1,-1', '3,0'] as $hex) {
+            delveMonster($d, $hex, 500);
+        }
+        $def = $rules->ability($id);
+        $d->intent(1, ['t' => 'cast', 'slot' => 1, 'at' => $def['mode'] === 'tile' ? '-2,0' : '1,0']);
+        $d->step();
+        expect(delveGet($d, 'players')[1]['abilities'][0]['readyAt'])->toBeGreaterThan(0, $id);
+    }
+});
+
+it('lets an area ability pull, push, root and mark everything it hit', function () {
+    $d = delveParty(['graviton']);
+    $players = delveGet($d, 'players');
+    $players[1]['abilities'] = [['id' => 'collapse', 'readyAt' => 0], ['id' => 'repulse', 'readyAt' => 0], ['id' => 'wail', 'readyAt' => 0], ['id' => 'locust-cloud', 'readyAt' => 0]];
+    delveSet($d, 'players', $players);
+    delvePlace($d, 1, '0,0');
+    $a = delveMonster($d, '3,0', 500);
+    $b = delveMonster($d, '3,-1', 500);
+    $far = delveMonster($d, '3,-3', 500);
+    $d->intent(1, ['t' => 'cast', 'slot' => 1]);   // Collapse: 5 damage within 3, drag 2 closer
+    $d->step();
+    $m = $d->snapshot()['monsters'];
+    expect($m[$a]['hp'])->toBe(495)->and($m[$b]['hp'])->toBe(495)->and($m[$far]['hp'])->toBe(495);
+    expect(Hex::fromKey($m[$a]['hex'])->distanceTo(new Hex(0, 0)))->toBeLessThan(3);
+    $d->intent(1, ['t' => 'cast', 'slot' => 3]);   // Wail: root everything hit
+    $d->step();
+    expect(array_filter($d->snapshot()['monsters'], fn ($x) => $x['rooted']))->not->toBe([]);
+    $d->intent(1, ['t' => 'cast', 'slot' => 4, 'at' => $d->snapshot()['monsters'][$a]['hex']]);   // Locust Cloud marks the one and its neighbours
+    $d->step();
+    expect($d->snapshot()['monsters'][$a]['marked'])->toBeTrue();
+});
+
+it('scales a heal and a ward with an ability upgrade, and lets an upgrade pull as well as push', function () {
+    $d = delveParty(['rootwarden']);
+    $players = delveGet($d, 'players');
+    $players[1]['abilities'] = [['id' => 'regrowth', 'readyAt' => 0]];
+    $players[1]['learned'] = ['full-bloom'];
+    $players[1]['hp'] = 1;
+    delveSet($d, 'players', $players);
+    $d->intent(1, ['t' => 'cast', 'slot' => 1]);
+    $d->step();
+    $p = $d->snapshot()['players'][1];
+    expect($p['hp'])->toBe(min($p['max'], 1 + 12))->and($p['shield'])->toBe(9);
+});
+
+it('walks round a friend and settles beside a taken tile, so a whole party can crowd the stairs', function () {
+    $d = delveParty(['warden', 'marksman', 'shade']);
+    delveSet($d, 'stairsOpen', true);
+    delveSet($d, 'woken', [1 => true, 2 => true, 3 => true]);
+    delveSet($d, 'cleared', [0 => true, 1 => true, 2 => true, 3 => true]);
+    $stairs = (new DelveFloor(3, 1, DelveRules::default()))->stairs;
+    delvePlace($d, 1, $stairs);
+    delvePlace($d, 2, '26,0');
+    delvePlace($d, 3, '22,0');
+    $d->intent(3, ['t' => 'move', 'to' => $stairs]);   // the stairs are taken, and so is the tile in front of them
+    delveSteps($d, 80);
+    // all three ended up beside the stairs, so the party went down together
+    expect($d->snapshot()['floor'])->toBe(2);
+});

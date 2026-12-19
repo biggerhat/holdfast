@@ -25,7 +25,7 @@ final class DelveRules
     public function championName(string $id): string
     {
         static $names = null;
-        $names ??= array_column(json_decode((string) file_get_contents(resource_path('game/components.json')), true, flags: JSON_THROW_ON_ERROR)['champions'], 'name', 'id');
+        $names ??= array_column(json_decode((string) file_get_contents(dirname(__DIR__, 3).'/resources/game/components.json'), true, flags: JSON_THROW_ON_ERROR)['champions'], 'name', 'id');
 
         return $names[$id] ?? ucfirst($id);
     }

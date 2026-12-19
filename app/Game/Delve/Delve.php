@@ -144,7 +144,7 @@ final class Delve implements LiveSim
             case 'move':
                 $to = $intent['to'] ?? null;
                 if (is_string($to) && preg_match('/^-?\d{1,3},-?\d{1,3}$/', $to) && $this->standable($to)) {
-                    $this->players[$seat]['path'] = $this->pathTo($p['hex'], $to);
+                    $this->players[$seat]['path'] = $this->pathTo($p['hex'], $to, $seat);
                     $this->players[$seat]['focus'] = null;
                 }
                 break;
@@ -282,12 +282,18 @@ final class Delve implements LiveSim
         return $center->key();
     }
 
-    /** @return list<string> the tiles to walk through, nearest first (empty when there is no way) */
-    private function pathTo(string $from, string $to): array
+    /**
+     * The tiles to walk through, nearest first (empty when there is no way). With `$around` it goes round whoever is standing in the way,
+     * and when the destination itself is taken it ends on the free tile nearest to it (so a whole party can crowd round the stairs).
+     *
+     * @return list<string>
+     */
+    private function pathTo(string $from, string $to, ?int $around = null): array
     {
         if ($from === $to) {
             return [];
         }
+        $blocked = fn (string $k): bool => $around !== null && $k !== $to && $this->occupant($k, $around);
         $prev = [$from => null];
         $queue = [Hex::fromKey($from)];
         for ($i = 0; $i < count($queue); $i++) {
@@ -297,17 +303,33 @@ final class Delve implements LiveSim
             }
             foreach ($at->neighbors() as $next) {
                 $k = $next->key();
-                if (! array_key_exists($k, $prev) && $this->standable($k)) {
+                if (! array_key_exists($k, $prev) && $this->standable($k) && ! $blocked($k)) {
                     $prev[$k] = $at->key();
                     $queue[] = $next;
                 }
             }
         }
-        if (! array_key_exists($to, $prev)) {
+        $end = $to;
+        if ($around !== null && ($this->occupant($to, $around) || ! array_key_exists($to, $prev))) {
+            // settle for the nearest tile to the one asked for that can be reached and is free
+            $goal = Hex::fromKey($to);
+            $best = null;
+            foreach ($queue as $h) {
+                $k = $h->key();
+                if ($k !== $from && ! $this->occupant($k, $around) && ($best === null || $h->distanceTo($goal) < $best[1])) {
+                    $best = [$k, $h->distanceTo($goal)];
+                }
+            }
+            if ($best === null) {
+                return [];
+            }
+            $end = $best[0];
+        }
+        if (! array_key_exists($end, $prev)) {
             return [];
         }
         $path = [];
-        for ($k = $to; $k !== $from; $k = $prev[$k]) {
+        for ($k = $end; $k !== $from; $k = $prev[$k]) {
             $path[] = $k;
         }
 
@@ -518,6 +540,9 @@ final class Delve implements LiveSim
                 $def['effects'][$i]['amount'] = (int) round($e['amount'] * (1 + $up['amount_pct'] / 100));
                 $def['effects'][$i]['radius'] = $e['radius'] + $up['radius'];
             }
+            if (in_array($e['type'], ['heal', 'ward'], true)) {
+                $def['effects'][$i]['amount'] = (int) round($e['amount'] * (1 + $up['amount_pct'] / 100));
+            }
             if (in_array($e['type'], ['ward', 'mark', 'rally'], true)) {
                 $def['effects'][$i]['ticks'] = $e['ticks'] + $up['ticks'];
             }
@@ -561,7 +586,7 @@ final class Delve implements LiveSim
         foreach ($def['effects'] as $e) {
             $this->applyEffect($seat, $e, $target, $dest, $hit);
         }
-        if ($def['push_after'] > 0) {
+        if ($def['push_after'] !== 0) {
             foreach ($hit as $id) {
                 $this->pushAway($id, $this->players[$seat]['hex'], (int) $def['push_after']);
             }
@@ -633,24 +658,24 @@ final class Delve implements LiveSim
                 }
                 break;
             case 'push':
-                if ($target !== null && $e['amount'] > 0) {
-                    $this->pushAway($target, $this->players[$seat]['hex'], (int) $e['amount']);
+                foreach ($this->aimedAt($e, $target, $hit) as $id) {
+                    $this->pushAway($id, $this->players[$seat]['hex'], (int) $e['amount']);
                 }
                 break;
             case 'pull':
-                if ($target !== null && isset($this->monsters[$target])) {
-                    $this->pushAway($target, $this->players[$seat]['hex'], -(int) $e['amount']);
+                foreach ($this->aimedAt($e, $target, $hit) as $id) {
+                    $this->pushAway($id, $this->players[$seat]['hex'], -(int) $e['amount']);
                 }
                 break;
             case 'root':
-                if ($target !== null && isset($this->monsters[$target])) {
-                    $this->monsters[$target]['rootUntil'] = $this->tick + (int) $e['ticks'];
+                foreach ($this->aimedAt($e, $target, $hit) as $id) {
+                    $this->monsters[$id]['rootUntil'] = $this->tick + (int) $e['ticks'];
                 }
                 break;
             case 'mark':
-                if ($target !== null && isset($this->monsters[$target])) {
-                    $this->monsters[$target]['markUntil'] = $this->tick + (int) $e['ticks'];
-                    $this->monsters[$target]['markPct'] = (int) $e['pct'];
+                foreach ($this->aimedAt($e, $target, $hit) as $id) {
+                    $this->monsters[$id]['markUntil'] = $this->tick + (int) $e['ticks'];
+                    $this->monsters[$id]['markPct'] = (int) $e['pct'];
                 }
                 break;
             case 'ward':
@@ -670,6 +695,20 @@ final class Delve implements LiveSim
                 }
                 break;
         }
+    }
+
+    /**
+     * Who an effect lands on: the one aimed at, or (`at: hit`) everything the ability's damage just reached.
+     *
+     * @param  array<string, mixed>  $e
+     * @param  list<int>  $hit
+     * @return list<int>
+     */
+    private function aimedAt(array $e, ?int $target, array $hit): array
+    {
+        $ids = ($e['at'] ?? 'target') === 'hit' ? $hit : ($target !== null ? [$target] : []);
+
+        return array_values(array_filter($ids, fn (int $id) => isset($this->monsters[$id])));
     }
 
     /** Shove a monster `$n` tiles straight away from a tile (a negative `$n` drags it closer); a wall or another body stops it, and costs it a little. */
