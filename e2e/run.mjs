@@ -31,6 +31,7 @@ if (reverbPort !== builtPort) {
             `Leave REVERB_PORT unset, or rebuild with VITE_REVERB_PORT=${reverbPort}.`,
     );
 }
+const livePort = Number(process.env.LIVE_PORT || 8090);
 const filter = process.argv[2] ?? '';
 const results = path.join(root, 'e2e', 'results');
 
@@ -55,9 +56,9 @@ if (!fs.existsSync('public/build/manifest.json')) {
     console.error('No built assets: run `npm run build` first.');
     process.exit(2);
 }
-for (const p of [port, reverbPort]) {
+for (const p of [port, reverbPort, livePort]) {
     if (!(await portFree(p))) {
-        console.error(`Port ${p} is in use. Stop the dev server first, or set E2E_PORT / REVERB_PORT.`);
+        console.error(`Port ${p} is in use. Stop the dev server first, or set E2E_PORT / REVERB_PORT / LIVE_PORT.`);
         process.exit(2);
     }
 }
@@ -71,6 +72,7 @@ const childEnv = {
     PHP_CLI_SERVER_WORKERS: '4',
     REVERB_PORT: String(reverbPort),
     REVERB_SERVER_PORT: String(reverbPort),
+    LIVE_PORT: String(livePort),
     HOLDFAST_SHUFFLE_TURN_ORDER: 'false',
     HOLDFAST_BOT_DELAY_MS: process.env.HOLDFAST_BOT_DELAY_MS ?? '250',
 };
@@ -102,8 +104,11 @@ try {
         }),
     );
     children.push(spawn('php', ['artisan', 'reverb:start', '--no-interaction'], { env: childEnv, stdio: 'ignore' }));
+    // the real-time game server (the live spike)
+    children.push(spawn('php', ['artisan', 'live:serve', `--port=${livePort}`], { env: childEnv, stdio: 'ignore' }));
     await waitFor(async () => (await fetch(`${base}/games/new`)).ok, 'the web server');
     await waitFor(async () => !(await portFree(reverbPort)), 'Reverb');
+    await waitFor(async () => !(await portFree(livePort)), 'the live game server');
 
     fs.rmSync(results, { recursive: true, force: true });
     fs.mkdirSync(results, { recursive: true });

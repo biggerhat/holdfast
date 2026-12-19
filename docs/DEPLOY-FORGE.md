@@ -113,3 +113,10 @@ Games created with a Daily or Relaxed pace give each decision 24 or 72 hours. Tw
 ## After upgrading Laravel or Inertia
 
 Compiled Blade views are cached. After the Inertia 3 upgrade a stale cache still renders the old page markup (Inertia 3 sends the first page in a `<script data-page>` tag, not a `data-page` attribute), and the whole site fails to start in the browser. The deploy script must clear it: `php artisan view:clear` (or `php artisan optimize:clear`) after `composer install`. Laravel 13 needs PHP 8.3 or later (the server runs 8.4).
+
+## Live game server (spike, optional)
+
+`/live` needs one more long-running process beside Reverb: `php artisan live:serve` under Supervisor (a Forge daemon), listening on
+`LIVE_PORT` (default 8090). Either open that port, or proxy a path of the site to it with the websocket upgrade headers (as for Reverb)
+and set `LIVE_URL=wss://your.domain/live-ws`. `LIVE_ENABLED=false` hides the page. Restarting the daemon ends every live room. About
+1,000 connections is the most one process can hold unless `ext-ev`, `ext-event` or `ext-uv` is installed. Notes in `docs/LIVE.md`.
