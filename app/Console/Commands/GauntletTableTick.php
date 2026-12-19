@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Game;
 use App\Services\Game\GameService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 
 class GauntletTableTick extends Command
 {
@@ -14,6 +15,7 @@ class GauntletTableTick extends Command
 
     public function handle(GameService $games): int
     {
+        Cache::forever('holdfast.table_tick_at', now()->timestamp);
         $moved = 0;
         Game::query()->where('game_type', Game::TYPE_TABLE)->where('status', Game::ACTIVE)->whereNotNull('turn_deadline')->where('turn_deadline', '<=', now())
             ->each(function (Game $game) use ($games, &$moved) {

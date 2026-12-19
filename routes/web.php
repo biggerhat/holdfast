@@ -1,5 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditController as AdminAuditController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\GamesController as AdminGamesController;
+use App\Http\Controllers\Admin\LogsController as AdminLogsController;
+use App\Http\Controllers\Admin\SystemController as AdminSystemController;
+use App\Http\Controllers\Admin\UsersController as AdminUsersController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Expedition\ExpeditionController;
 use App\Http\Controllers\Games\GameActionController;
@@ -118,3 +124,24 @@ Route::get('dashboard', DashboardController::class)->middleware(['auth', 'verifi
 
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';
+
+// The admin section: monitoring, games, accounts, the audit trail. Anyone who is not an administrator gets "not found".
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', AdminDashboardController::class)->name('index');
+    Route::get('/games', [AdminGamesController::class, 'index'])->name('games');
+    Route::get('/games/{game}', [AdminGamesController::class, 'show'])->name('games.show');
+    Route::post('/games/{game}/finish', [AdminGamesController::class, 'finish'])->name('games.finish');
+    Route::delete('/games/{game}', [AdminGamesController::class, 'destroy'])->name('games.destroy');
+    Route::get('/users', [AdminUsersController::class, 'index'])->name('users');
+    Route::get('/users/{user}', [AdminUsersController::class, 'show'])->whereNumber('user')->name('users.show');
+    Route::post('/users/{user}/suspend', [AdminUsersController::class, 'suspend'])->whereNumber('user')->name('users.suspend');
+    Route::post('/users/{user}/restore', [AdminUsersController::class, 'restore'])->whereNumber('user')->name('users.restore');
+    Route::post('/users/{user}/admin', [AdminUsersController::class, 'admin'])->whereNumber('user')->name('users.admin');
+    Route::get('/system', [AdminSystemController::class, 'index'])->name('system');
+    Route::post('/system/announcement', [AdminSystemController::class, 'announce'])->name('system.announce');
+    Route::post('/system/jobs/retry-all', [AdminSystemController::class, 'retryAll'])->name('system.retry-all');
+    Route::post('/system/jobs/{uuid}/retry', [AdminSystemController::class, 'retry'])->name('system.retry');
+    Route::delete('/system/jobs/{uuid}', [AdminSystemController::class, 'forget'])->name('system.forget');
+    Route::get('/logs', AdminLogsController::class)->name('logs');
+    Route::get('/audit', AdminAuditController::class)->name('audit');
+});

@@ -4,7 +4,8 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 
 const page = usePage();
-const user = computed(() => (page.props.auth as { user?: { name: string } | null } | undefined)?.user ?? null);
+const user = computed(() => (page.props.auth as { user?: { name: string; is_admin?: boolean } | null } | undefined)?.user ?? null);
+const announcement = computed(() => (page.props.announcement as { message: string; level: string } | null | undefined) ?? null);
 // the layout now outlives page visits, so reading the URL here is what makes every "is this page current" check re-run on a visit
 const here = (name: string) => page.url !== null && !!route().current(name);
 // a world link stays lit on its own sub-pages (a Champion's profile under Characters)
@@ -51,6 +52,13 @@ const worldClass = (name: string) => (inWorld(name) ? 'bg-slate-800 text-white' 
                             class="inline-flex min-h-8 items-center text-slate-300 hover:underline"
                             data-testid="nav-dashboard"
                             >{{ user.name }}</Link
+                        >
+                        <Link
+                            v-if="user.is_admin"
+                            :href="route('admin.index')"
+                            class="inline-flex min-h-8 items-center text-amber-300 hover:underline"
+                            data-testid="nav-admin"
+                            >Admin</Link
                         >
                         <Link :href="route('profile.edit')" class="inline-flex min-h-8 items-center text-slate-400 hover:underline">Settings</Link>
                         <button type="button" class="min-h-8 text-slate-400 hover:underline" data-testid="nav-logout" @click="logout">Log out</button>
@@ -147,6 +155,12 @@ const worldClass = (name: string) => (inWorld(name) ? 'bg-slate-800 text-white' 
                     <Link :href="route('dashboard')" class="block rounded-sm px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
                         >Dashboard ({{ user.name }})</Link
                     >
+                    <Link
+                        v-if="user.is_admin"
+                        :href="route('admin.index')"
+                        class="block rounded-sm px-3 py-2 text-sm text-amber-300 hover:bg-slate-800"
+                        >Admin</Link
+                    >
                     <Link :href="route('profile.edit')" class="block rounded-sm px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">Settings</Link>
                     <button
                         type="button"
@@ -162,6 +176,17 @@ const worldClass = (name: string) => (inWorld(name) ? 'bg-slate-800 text-white' 
                 </template>
             </div>
         </header>
+        <p
+            v-if="announcement"
+            class="border-b px-4 py-2 text-center text-sm"
+            :class="
+                announcement.level === 'warning' ? 'border-amber-500/50 bg-amber-950 text-amber-100' : 'border-cyan-500/40 bg-cyan-950 text-cyan-100'
+            "
+            role="status"
+            data-testid="announcement"
+        >
+            {{ announcement.message }}
+        </p>
         <main class="flex-1"><slot /></main>
         <footer class="border-t border-slate-800 bg-slate-950">
             <div class="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:grid-cols-2 lg:grid-cols-4">
