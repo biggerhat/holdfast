@@ -123,22 +123,22 @@ process.
 1. **Daemon (Forge → Daemons):** command `php artisan live:serve`, directory the app's current release, user `forge`. It listens on `LIVE_PORT`
    (default 8090). Restart it on every deploy (add it to the deploy script) and expect a restart to end every live room: rooms are in memory.
 2. **Make it reachable.** Either:
-   - open TCP `LIVE_PORT` in the firewall; the page then uses `ws://<host>:8090`. This only works on a plain-HTTP site: an HTTPS page cannot open `ws://`
-     (mixed content, the connection is blocked and the page just keeps saying "Connecting…"); or
-   - proxy a path of the site to it (the right way on HTTPS), in the site's nginx config, as for Reverb:
+    - open TCP `LIVE_PORT` in the firewall; the page then uses `ws://<host>:8090`. This only works on a plain-HTTP site: an HTTPS page cannot open `ws://`
+      (mixed content, the connection is blocked and the page just keeps saying "Connecting…"); or
+    - proxy a path of the site to it (the right way on HTTPS), in the site's nginx config, as for Reverb:
 
-     ```nginx
-     location /live-ws {
-         proxy_pass http://127.0.0.1:8090;
-         proxy_http_version 1.1;
-         proxy_set_header Upgrade $http_upgrade;
-         proxy_set_header Connection "Upgrade";
-         proxy_set_header Host $host;
-         proxy_read_timeout 3600s;
-     }
-     ```
+        ```nginx
+        location /live-ws {
+            proxy_pass http://127.0.0.1:8090;
+            proxy_http_version 1.1;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection "Upgrade";
+            proxy_set_header Host $host;
+            proxy_read_timeout 3600s;
+        }
+        ```
 
-     and set `LIVE_URL=wss://your.domain/live-ws` in `.env` (then `php artisan config:clear`, or redeploy).
+        and set `LIVE_URL=wss://your.domain/live-ws` in `.env` (then `php artisan config:clear`, or redeploy).
 3. `LIVE_ENABLED=false` hides both pages. Other variables: `LIVE_HOST` (default `0.0.0.0`; use `127.0.0.1` when proxying), `LIVE_PORT`.
 
 **Checking it:** on the server `ss -ltn | grep 8090` shows the listener; `php artisan live:serve` in a terminal prints errors; in the browser the console shows a
@@ -146,3 +146,7 @@ mixed-content or failed-handshake error when the socket cannot open. `GET /healt
 
 Capacity is about 1,000 connections a process unless `ext-ev`, `ext-event` or `ext-uv` is installed (`stream_select` limit); measurements and next
 steps are in `docs/LIVE.md`.
+
+## Admin section
+
+After deploying, run `php artisan migrate --force`, then make the first administrator from the server: `php artisan holdfast:admin you@example.com` (the account must already exist; `--list` shows the administrators, `--revoke` takes it away). They get an Admin link in the header and `/admin`. The System page reads the scheduler's heartbeats and the live game server's report, so it shows those as failing until the Forge scheduler (`php artisan schedule:run` every minute) and the `live:serve` daemon are running.
