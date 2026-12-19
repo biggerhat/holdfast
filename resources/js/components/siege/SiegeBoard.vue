@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import SpriteFigure from '@/components/game/SpriteFigure.vue';
 import { nearestAim, SPRITE_FRAMES, spriteArt, structureArt, terrainArt, unitIcon, unitSpriteArt, type SpriteSheet } from '@/lib/art';
+import { siegeArt } from '@/lib/siegeArt';
 import { boardBounds, hexCenter, hexPoints, parseKey } from '@/lib/hex';
 import type { SiegeBoardData, SiegeEnemy, SiegeState, SiegeWave, StructureKind } from '@/types/siege';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -92,6 +93,13 @@ const segment = (edge: string) => {
     const py = ((b.x - a.x) / len) * (SIZE / 2);
     return { x1: mx - px, y1: my - py, x2: mx + px, y2: my + py };
 };
+/** where a barricade's picture goes: the middle of the edge, turned to lie along it */
+const along = (edge: string) => {
+    const g = segment(edge);
+
+    return { mx: (g.x1 + g.x2) / 2, my: (g.y1 + g.y2) / 2, angle: (Math.atan2(g.y2 - g.y1, g.x2 - g.x1) * 180) / Math.PI };
+};
+const barricadeArt = structureArt('barricade');
 const walls = computed(() => props.board.walls.map(segment));
 const tileKeys = computed(() => new Set(props.board.tiles.map((t) => t.hex)));
 const edgeKey = (a: string, b: string) => (a <= b ? `${a}|${b}` : `${b}|${a}`);
@@ -114,7 +122,7 @@ const barricades = computed(() => {
         .filter((e) => !brokenNow.value.has(e))
         .map((e) => {
             const b = known.get(e);
-            return { edge: e, ...segment(e), chosen: e === props.edge, hp: b?.hp ?? 1, max_hp: b?.max_hp ?? 1, level: b?.level ?? 1 };
+            return { edge: e, ...segment(e), ...along(e), chosen: e === props.edge, hp: b?.hp ?? 1, max_hp: b?.max_hp ?? 1, level: b?.level ?? 1 };
         });
 });
 /** the edges round the selected tile where a barricade could go: shown so they can be picked */
@@ -480,11 +488,14 @@ const hpNow = (key: string, max: number, left: number): number => {
 };
 const fallenAt = computed(() => new Map((props.replay?.fallen ?? []).map((f) => [f[1], f[0]])));
 const gone = (key: string) => (fallenAt.value.get(key) ?? Infinity) <= props.tick;
+/** the Champion id a seat plays: a Post is drawn as theirs */
+const championOf = (seat: number): string | null =>
+    seat === (props.siege.coop?.you ?? 1) ? props.siege.champion.id : (props.siege.partners.find((p) => p.seat === seat)?.id ?? null);
 const standingNow = computed(() => {
     const out = props.siege.structures.map((s) => ({
         ...s,
         c: at(s.hex),
-        art: structureArt(s.kind),
+        art: siegeArt(s.kind, championOf(s.owner)),
         frac: hpNow(s.hex, s.max_hp, s.hp),
         shown: s.max_hp > 0 && (props.replay ? hpNow(s.hex, s.max_hp, s.hp) < 1 : s.hp < s.max_hp),
     }));
@@ -502,7 +513,7 @@ const standingNow = computed(() => {
                 max_hp: 1,
                 repair: 0,
                 c: at(f[1]),
-                art: structureArt(f[2]),
+                art: siegeArt(f[2], championOf(props.siege.coop?.you ?? 1)),
                 frac: hpNow(f[1], 1, 1),
                 shown: true,
             });
@@ -625,14 +636,25 @@ const wallColour = (f: number) => (f > 0.66 ? '#f59e0b' : f > 0.33 ? '#ea580c' :
                 @click.stop="emit('edge', ...(b.edge.split('|') as [string, string]))"
             >
                 <line :x1="b.x1" :y1="b.y1" :x2="b.x2" :y2="b.y2" stroke="transparent" stroke-width="16" stroke-linecap="round" />
+                <image
+                    v-if="barricadeArt"
+                    :href="barricadeArt"
+                    :x="-SIZE * 0.64"
+                    :y="-SIZE * 0.16 - b.level"
+                    :width="SIZE * 1.28"
+                    :height="SIZE * 0.32 + b.level * 2"
+                    :transform="`translate(${b.mx} ${b.my}) rotate(${b.angle})`"
+                    :opacity="0.5 + 0.5 * Math.min(1, wallHp(b) * 1.4)"
+                />
                 <line
                     :x1="b.x1"
                     :y1="b.y1"
                     :x2="b.x2"
                     :y2="b.y2"
                     :stroke="b.chosen ? '#fde68a' : wallColour(wallHp(b))"
-                    :stroke-width="4 + b.level"
+                    :stroke-width="barricadeArt ? (b.chosen ? 2 : 1.5) : 4 + b.level"
                     stroke-linecap="round"
+                    :stroke-opacity="barricadeArt && !b.chosen && wallHp(b) >= 0.5 ? 0.35 : 1"
                     :stroke-dasharray="wallHp(b) < 0.5 ? '6 2' : undefined"
                 />
             </g>
@@ -718,14 +740,8 @@ const wallColour = (f: number) => (f > 0.66 ? '#f59e0b' : f > 0.33 ? '#ea580c' :
                     stroke="#38bdf8"
                     stroke-dasharray="3 2"
                 />
-                <image
-                    v-else-if="s.art && s.kind !== 'mine'"
-                    :href="s.art"
-                    :x="-SIZE * 0.8"
-                    :y="-SIZE * 0.8"
-                    :width="SIZE * 1.6"
-                    :height="SIZE * 1.6"
-                />
+                <image v-else-if="s.art && s.kind === 'mine'" :href="s.art" :x="-SIZE * 0.5" :y="-SIZE * 0.5" :width="SIZE" :height="SIZE" />
+                <image v-else-if="s.art" :href="s.art" :x="-SIZE * 0.8" :y="-SIZE * 0.8" :width="SIZE * 1.6" :height="SIZE * 1.6" />
                 <circle v-else-if="s.kind === 'mine'" r="7" fill="#7f1d1d" stroke="#fca5a5" stroke-width="1.5" />
                 <polygon v-else :points="hexPoints(SIZE * 0.6)" :fill="SHOOTER_FILL[s.kind] ?? '#a16207'" stroke="#e2e8f0" />
                 <text

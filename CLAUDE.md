@@ -159,7 +159,7 @@
 
 ## Siege art
 
-- `components/siege/SiegeBoard.vue` draws enemies with `unitSpriteArt` (the Gauntlet unit and beast sheets) and your Champion with `spriteArt`, through `SiegeSprite.vue` (one frame of a sheet, glow tinted); a unit without sheets falls back to its icon. Walkers use the turned `move`/`idle` loops facing their next tile; the Champion plays its `attack-<dir>` sheet for a few ticks after each of its shots. New Siege enemies therefore need sprites like any unit (`tools/sprites`).
+- `components/siege/SiegeBoard.vue` draws enemies with `unitSpriteArt` (the Gauntlet unit and beast sheets) and your Champion with `spriteArt`, through `SiegeSprite.vue` (one frame of a sheet, glow tinted); a unit without sheets falls back to its icon. Structures go through `lib/siegeArt.ts` (`siegeArt(kind, championId)`): a Post is `structures/post-<champion>` for its owner's Champion (crests in `props.py` `crest()`), a Mine the trap render, a Barricade `structures/barricade` turned along its edge (the old line stays as a thin hit/health cue); the build buttons and tile panel show the same pictures. Walkers use the turned `move`/`idle` loops facing their next tile; the Champion plays its `attack-<dir>` sheet for a few ticks after each of its shots. New Siege enemies therefore need sprites like any unit (`tools/sprites`).
 
 ## Quitting a game
 

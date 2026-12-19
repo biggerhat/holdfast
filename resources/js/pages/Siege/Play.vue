@@ -33,6 +33,7 @@ import ChampionPortrait from '@/components/game/ChampionPortrait.vue';
 import UnitIcon from '@/components/gauntlet/UnitIcon.vue';
 import SiegeBoard from '@/components/siege/SiegeBoard.vue';
 import { useGameSync } from '@/composables/useGameSync';
+import { siegeArt } from '@/lib/siegeArt';
 import { play, soundOn } from '@/lib/sound';
 import SiteLayout from '@/components/site/SiteLayout.vue';
 import type { SiegeBoardData, SiegeCatalogue, SiegeState, SiegeWave, StructureKind } from '@/types/siege';
@@ -133,6 +134,13 @@ const partnerHere = computed(() => (selected.value === null ? null : (props.sieg
 const isChampion = computed(() => selected.value !== null && props.siege.champion_hex === selected.value);
 const ALL_KINDS: StructureKind[] = ['tower', 'post', 'frost', 'mortar', 'arc', 'oil', 'moat', 'depot', 'mine'];
 const KINDS = computed(() => ALL_KINDS.filter((k) => !props.siege.allowed || props.siege.allowed.includes(k)));
+/** a small picture of a kind for the build buttons and the tile panel: a Post is the viewer's own Champion's, a structure on the tile its owner's */
+const kindArt = (kind: string, seat?: number) => {
+    const you = props.siege.coop?.you ?? 1;
+    const id = !seat || seat === you ? props.siege.champion.id : props.siege.partners.find((p) => p.seat === seat)?.id;
+
+    return siegeArt(kind, id);
+};
 const cost = (kind: StructureKind, level = 1) => props.catalogue[kind].levels[level - 1]?.cost ?? 0;
 const PERK_TEXT: Record<string, string> = {
     slow: 'Slows what it hits to half speed for two seconds.',
@@ -1005,7 +1013,13 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                     </p>
                 </template>
                 <template v-else-if="structure">
-                    <p class="font-semibold">
+                    <p class="flex items-center gap-2 font-semibold">
+                        <img
+                            v-if="kindArt(structure.kind, structure.owner)"
+                            :src="kindArt(structure.kind, structure.owner)"
+                            alt=""
+                            class="h-12 w-12 object-contain"
+                        />
                         {{ catalogue[structure.kind].name }}
                         <span v-if="catalogue[structure.kind].levels.length > 1" class="text-slate-400">level {{ structure.level }}</span>
                     </p>
@@ -1140,8 +1154,13 @@ const wallsFull = computed(() => props.siege.barricades.length >= props.siege.ma
                             :data-testid="`siege-build-${k}`"
                             @click="send({ type: 'build', kind: k, hex: selected })"
                         >
-                            <span class="block font-semibold">{{ catalogue[k].name }}</span>
-                            <span class="block text-xs text-amber-200">{{ cost(k) }} gold</span>
+                            <span class="flex items-center gap-1.5">
+                                <img v-if="kindArt(k)" :src="kindArt(k)" alt="" class="h-9 w-9 shrink-0 object-contain max-lg:h-7 max-lg:w-7" />
+                                <span class="min-w-0">
+                                    <span class="block font-semibold">{{ catalogue[k].name }}</span>
+                                    <span class="block text-xs text-amber-200">{{ cost(k) }} gold</span>
+                                </span>
+                            </span>
                         </button>
                     </div>
                     <button
