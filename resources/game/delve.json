@@ -18,12 +18,12 @@
     },
     "monster": {
         "hp_div": 25,
-        "damage_div": 14,
+        "damage_div": 16,
         "min_damage": 2,
         "hp_floor_pct": 18,
         "damage_floor_pct": 10,
         "aggro": 9,
-        "boss_hp_pct": 140,
+        "boss_hp_pct": 110,
         "range_cap": 4,
         "tiers": [
             {
@@ -47,7 +47,7 @@
                 "tiers": [3, 4]
             }
         ],
-        "base_count": 3,
+        "base_count": 2,
         "count_per_floor": 1,
         "max_count": 8,
         "party_extra": 1,
@@ -344,6 +344,326 @@
                     "ticks": 30
                 }
             ]
+        },
+        "smoke-step": {
+            "name": "Smoke Step",
+            "mode": "tile",
+            "range": 3,
+            "cooldown": 100,
+            "text": "Step to a tile within {range} and gain a ward of {amount} for 4 seconds.",
+            "effects": [
+                {
+                    "type": "dash",
+                    "to": "dest"
+                },
+                {
+                    "type": "ward",
+                    "amount": 8,
+                    "ticks": 40
+                }
+            ]
+        },
+        "lunge": {
+            "name": "Lunge",
+            "mode": "enemy",
+            "range": 4,
+            "cooldown": 80,
+            "text": "Leap at an enemy within {range} and cut it for {amount}.",
+            "effects": [
+                {
+                    "type": "dash",
+                    "to": "target"
+                },
+                {
+                    "type": "damage",
+                    "at": "target",
+                    "radius": 0,
+                    "amount": 14
+                }
+            ]
+        },
+        "fade-mark": {
+            "name": "Fade Mark",
+            "mode": "enemy",
+            "range": 4,
+            "cooldown": 90,
+            "text": "Mark an enemy within {range}: it takes 30% more from everyone for 6 seconds.",
+            "effects": [
+                {
+                    "type": "mark",
+                    "at": "target",
+                    "pct": 30,
+                    "ticks": 60
+                }
+            ]
+        },
+        "collapse": {
+            "name": "Collapse",
+            "mode": "self",
+            "cooldown": 90,
+            "text": "{amount} damage to every enemy within {radius}, and drag them 2 tiles towards you.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "at": "self",
+                    "radius": 3,
+                    "amount": 5
+                },
+                {
+                    "type": "pull",
+                    "at": "hit",
+                    "amount": 2
+                }
+            ]
+        },
+        "mass-shield": {
+            "name": "Mass Shield",
+            "mode": "self",
+            "cooldown": 110,
+            "text": "A ward of {amount} for 6 seconds.",
+            "effects": [
+                {
+                    "type": "ward",
+                    "amount": 12,
+                    "ticks": 60
+                }
+            ]
+        },
+        "repulse": {
+            "name": "Repulse",
+            "mode": "self",
+            "cooldown": 80,
+            "text": "{amount} damage to every enemy within {radius}, and hurl them 2 tiles away.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "at": "self",
+                    "radius": 2,
+                    "amount": 6
+                },
+                {
+                    "type": "push",
+                    "at": "hit",
+                    "amount": 2
+                }
+            ]
+        },
+        "soul-siphon": {
+            "name": "Soul Siphon",
+            "mode": "self",
+            "cooldown": 80,
+            "text": "{amount} damage to every enemy within {radius}, and heal 6.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "at": "self",
+                    "radius": 2,
+                    "amount": 5
+                },
+                {
+                    "type": "heal",
+                    "amount": 6
+                }
+            ]
+        },
+        "wail": {
+            "name": "Wail",
+            "mode": "self",
+            "cooldown": 110,
+            "text": "{amount} damage to every enemy within {radius}, and root them for 2 seconds.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "at": "self",
+                    "radius": 3,
+                    "amount": 4
+                },
+                {
+                    "type": "root",
+                    "at": "hit",
+                    "ticks": 20
+                }
+            ]
+        },
+        "curse": {
+            "name": "Curse",
+            "mode": "enemy",
+            "range": 4,
+            "cooldown": 90,
+            "text": "{amount} damage, and the enemy takes 25% more from everyone for 8 seconds.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "at": "target",
+                    "radius": 0,
+                    "amount": 4
+                },
+                {
+                    "type": "mark",
+                    "at": "target",
+                    "pct": 25,
+                    "ticks": 80
+                }
+            ]
+        },
+        "bramble-burst": {
+            "name": "Bramble Burst",
+            "mode": "self",
+            "cooldown": 100,
+            "text": "{amount} damage to every enemy within {radius}, and root them for 2 seconds.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "at": "self",
+                    "radius": 2,
+                    "amount": 5
+                },
+                {
+                    "type": "root",
+                    "at": "hit",
+                    "ticks": 20
+                }
+            ]
+        },
+        "regrowth": {
+            "name": "Regrowth",
+            "mode": "self",
+            "cooldown": 130,
+            "text": "Heal {amount} and gain a ward of 6 for 4 seconds.",
+            "effects": [
+                {
+                    "type": "heal",
+                    "amount": 8
+                },
+                {
+                    "type": "ward",
+                    "amount": 6,
+                    "ticks": 40
+                }
+            ]
+        },
+        "thorn-volley": {
+            "name": "Thorn Volley",
+            "mode": "enemy",
+            "range": 4,
+            "cooldown": 60,
+            "text": "{amount} damage to one enemy within {range}.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "at": "target",
+                    "radius": 0,
+                    "amount": 12
+                }
+            ]
+        },
+        "locust-cloud": {
+            "name": "Locust Cloud",
+            "mode": "enemy",
+            "range": 4,
+            "cooldown": 80,
+            "text": "{amount} damage to the enemy and everything beside it, and mark them for 20% more for 5 seconds.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "at": "target",
+                    "radius": 1,
+                    "amount": 4
+                },
+                {
+                    "type": "mark",
+                    "at": "hit",
+                    "pct": 20,
+                    "ticks": 50
+                }
+            ]
+        },
+        "hive-mind": {
+            "name": "Hive Mind",
+            "mode": "self",
+            "cooldown": 120,
+            "text": "You and your allies within {radius} deal 20% more for 6 seconds.",
+            "effects": [
+                {
+                    "type": "rally",
+                    "radius": 3,
+                    "pct": 20,
+                    "ticks": 60
+                }
+            ]
+        },
+        "plague-bite": {
+            "name": "Plague Bite",
+            "mode": "enemy",
+            "range": 2,
+            "cooldown": 70,
+            "text": "{amount} damage to an enemy within {range}, and mark it for 25% more for 6 seconds.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "at": "target",
+                    "radius": 0,
+                    "amount": 6
+                },
+                {
+                    "type": "mark",
+                    "at": "target",
+                    "pct": 25,
+                    "ticks": 60
+                }
+            ]
+        },
+        "updraft": {
+            "name": "Updraft",
+            "mode": "tile",
+            "range": 5,
+            "cooldown": 100,
+            "text": "Rise to a tile within {range} and gain a ward of {amount} for 3 seconds.",
+            "effects": [
+                {
+                    "type": "dash",
+                    "to": "dest"
+                },
+                {
+                    "type": "ward",
+                    "amount": 6,
+                    "ticks": 30
+                }
+            ]
+        },
+        "strafe": {
+            "name": "Strafe",
+            "mode": "enemy",
+            "range": 4,
+            "cooldown": 60,
+            "text": "{amount} damage to an enemy within {range} and the one beside it.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "at": "target",
+                    "radius": 1,
+                    "amount": 10
+                }
+            ]
+        },
+        "gale": {
+            "name": "Gale",
+            "mode": "self",
+            "cooldown": 90,
+            "text": "{amount} damage to every enemy within {radius}, and blow them 2 tiles back.",
+            "effects": [
+                {
+                    "type": "damage",
+                    "at": "self",
+                    "radius": 3,
+                    "amount": 3
+                },
+                {
+                    "type": "push",
+                    "at": "hit",
+                    "amount": 2
+                }
+            ]
         }
     },
     "trees": {
@@ -565,6 +885,664 @@
                         "type": "passive",
                         "mods": {
                             "attack_ticks": -3
+                        }
+                    }
+                ]
+            }
+        ],
+        "shade": [
+            {
+                "id": "shadow",
+                "name": "Shadow",
+                "text": "Slip in, slip out.",
+                "nodes": [
+                    {
+                        "id": "fleet",
+                        "tier": 1,
+                        "name": "Fleet",
+                        "text": "Walk a tick faster.",
+                        "type": "passive",
+                        "mods": {
+                            "step_ticks": -1
+                        }
+                    },
+                    {
+                        "id": "smoke-step",
+                        "tier": 2,
+                        "name": "Smoke Step",
+                        "text": "Active: step to a tile and gain a small ward.",
+                        "type": "active",
+                        "ability": "smoke-step"
+                    },
+                    {
+                        "id": "long-night",
+                        "tier": 3,
+                        "name": "Long Night",
+                        "text": "Shadowstep reaches 1 further and rests 30% less.",
+                        "type": "upgrade",
+                        "ability": "shadowstep",
+                        "upgrade": {
+                            "radius": 1,
+                            "cooldown_pct": -30
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "knife",
+                "name": "The Knife",
+                "text": "Pick one and cut it down.",
+                "nodes": [
+                    {
+                        "id": "keen-edge",
+                        "tier": 1,
+                        "name": "Keen Edge",
+                        "text": "+30% damage.",
+                        "type": "passive",
+                        "mods": {
+                            "damage_pct": 30
+                        }
+                    },
+                    {
+                        "id": "lunge",
+                        "tier": 2,
+                        "name": "Lunge",
+                        "text": "Active: leap at an enemy and cut it for 14.",
+                        "type": "active",
+                        "ability": "lunge"
+                    },
+                    {
+                        "id": "exposed",
+                        "tier": 3,
+                        "name": "Exposed",
+                        "text": "+100% damage to enemies under 30% Health.",
+                        "type": "passive",
+                        "mods": {
+                            "execute": 100
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "veil",
+                "name": "The Veil",
+                "text": "Mark them and wear them down.",
+                "nodes": [
+                    {
+                        "id": "lingering",
+                        "tier": 1,
+                        "name": "Lingering",
+                        "text": "Regain 1 Health every second.",
+                        "type": "passive",
+                        "mods": {
+                            "regen": 2
+                        }
+                    },
+                    {
+                        "id": "fade-mark",
+                        "tier": 2,
+                        "name": "Fade Mark",
+                        "text": "Active: mark an enemy, so everyone deals 30% more to it.",
+                        "type": "active",
+                        "ability": "fade-mark"
+                    },
+                    {
+                        "id": "sharper-lunge",
+                        "tier": 3,
+                        "name": "Sharper Lunge",
+                        "text": "Lunge deals 50% more.",
+                        "type": "upgrade",
+                        "ability": "lunge",
+                        "upgrade": {
+                            "amount_pct": 50
+                        }
+                    }
+                ]
+            }
+        ],
+        "graviton": [
+            {
+                "id": "gravity",
+                "name": "Gravity",
+                "text": "Pull them where you want them.",
+                "nodes": [
+                    {
+                        "id": "deeper-well",
+                        "tier": 1,
+                        "name": "Deeper Well",
+                        "text": "Gravity Well deals 50% more.",
+                        "type": "upgrade",
+                        "ability": "gravity-well",
+                        "upgrade": {
+                            "amount_pct": 50
+                        }
+                    },
+                    {
+                        "id": "collapse",
+                        "tier": 2,
+                        "name": "Collapse",
+                        "text": "Active: hit everything around you and drag it closer.",
+                        "type": "active",
+                        "ability": "collapse"
+                    },
+                    {
+                        "id": "crushing-depth",
+                        "tier": 3,
+                        "name": "Crushing Depth",
+                        "text": "+25% damage.",
+                        "type": "passive",
+                        "mods": {
+                            "damage_pct": 25
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "mass",
+                "name": "Mass",
+                "text": "Dense, and hard to move.",
+                "nodes": [
+                    {
+                        "id": "dense",
+                        "tier": 1,
+                        "name": "Dense",
+                        "text": "+25% Health.",
+                        "type": "passive",
+                        "mods": {
+                            "hp_pct": 25
+                        }
+                    },
+                    {
+                        "id": "mass-shield",
+                        "tier": 2,
+                        "name": "Mass Shield",
+                        "text": "Active: a ward of 12 for 6 seconds.",
+                        "type": "active",
+                        "ability": "mass-shield"
+                    },
+                    {
+                        "id": "event-horizon",
+                        "tier": 3,
+                        "name": "Event Horizon",
+                        "text": "Enemies that hit you in melee take 3.",
+                        "type": "passive",
+                        "mods": {
+                            "thorns": 3
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "orbit",
+                "name": "Orbit",
+                "text": "Keep them at the edge.",
+                "nodes": [
+                    {
+                        "id": "long-orbit",
+                        "tier": 1,
+                        "name": "Long Orbit",
+                        "text": "+1 range.",
+                        "type": "passive",
+                        "mods": {
+                            "range": 1
+                        }
+                    },
+                    {
+                        "id": "repulse",
+                        "tier": 2,
+                        "name": "Repulse",
+                        "text": "Active: hit everything around you and hurl it back.",
+                        "type": "active",
+                        "ability": "repulse"
+                    },
+                    {
+                        "id": "slingshot",
+                        "tier": 3,
+                        "name": "Slingshot",
+                        "text": "Gravity Well rests 40% less and pulls 1 tile further.",
+                        "type": "upgrade",
+                        "ability": "gravity-well",
+                        "upgrade": {
+                            "cooldown_pct": -40,
+                            "push": -1
+                        }
+                    }
+                ]
+            }
+        ],
+        "revenant": [
+            {
+                "id": "drain",
+                "name": "Drain",
+                "text": "Live off what you cut.",
+                "nodes": [
+                    {
+                        "id": "hungry-touch",
+                        "tier": 1,
+                        "name": "Hungry Touch",
+                        "text": "Haunt deals 50% more.",
+                        "type": "upgrade",
+                        "ability": "haunt",
+                        "upgrade": {
+                            "amount_pct": 50
+                        }
+                    },
+                    {
+                        "id": "soul-siphon",
+                        "tier": 2,
+                        "name": "Soul Siphon",
+                        "text": "Active: hit everything around you and heal 6.",
+                        "type": "active",
+                        "ability": "soul-siphon"
+                    },
+                    {
+                        "id": "deathless",
+                        "tier": 3,
+                        "name": "Deathless",
+                        "text": "+25% Health.",
+                        "type": "passive",
+                        "mods": {
+                            "hp_pct": 25
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "grave",
+                "name": "The Grave",
+                "text": "Cold, and in the way.",
+                "nodes": [
+                    {
+                        "id": "grave-chill",
+                        "tier": 1,
+                        "name": "Grave Chill",
+                        "text": "Enemies that hit you in melee take 2.",
+                        "type": "passive",
+                        "mods": {
+                            "thorns": 2
+                        }
+                    },
+                    {
+                        "id": "wail",
+                        "tier": 2,
+                        "name": "Wail",
+                        "text": "Active: hit everything near you and root it for 2 seconds.",
+                        "type": "active",
+                        "ability": "wail"
+                    },
+                    {
+                        "id": "reaper",
+                        "tier": 3,
+                        "name": "Reaper",
+                        "text": "+100% damage to enemies under 30% Health.",
+                        "type": "passive",
+                        "mods": {
+                            "execute": 100
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "haunting",
+                "name": "Haunting",
+                "text": "They never rest.",
+                "nodes": [
+                    {
+                        "id": "harvest",
+                        "tier": 1,
+                        "name": "Harvest",
+                        "text": "Kills refund half of every rest.",
+                        "type": "passive",
+                        "mods": {
+                            "kill_refund": 50
+                        }
+                    },
+                    {
+                        "id": "curse",
+                        "tier": 2,
+                        "name": "Curse",
+                        "text": "Active: hit an enemy and mark it for 25% more.",
+                        "type": "active",
+                        "ability": "curse"
+                    },
+                    {
+                        "id": "lingering-dread",
+                        "tier": 3,
+                        "name": "Lingering Dread",
+                        "text": "Haunt rests 30% less and heals more of what it takes.",
+                        "type": "upgrade",
+                        "ability": "haunt",
+                        "upgrade": {
+                            "cooldown_pct": -30
+                        }
+                    }
+                ]
+            }
+        ],
+        "rootwarden": [
+            {
+                "id": "roots",
+                "name": "Roots",
+                "text": "Hold them in place.",
+                "nodes": [
+                    {
+                        "id": "tough-roots",
+                        "tier": 1,
+                        "name": "Tough Roots",
+                        "text": "Entangle roots 1.5 seconds longer.",
+                        "type": "upgrade",
+                        "ability": "entangle",
+                        "upgrade": {
+                            "root_ticks": 15
+                        }
+                    },
+                    {
+                        "id": "bramble-burst",
+                        "tier": 2,
+                        "name": "Bramble Burst",
+                        "text": "Active: hit everything around you and root it for 2 seconds.",
+                        "type": "active",
+                        "ability": "bramble-burst"
+                    },
+                    {
+                        "id": "deep-roots",
+                        "tier": 3,
+                        "name": "Deep Roots",
+                        "text": "+25% Health.",
+                        "type": "passive",
+                        "mods": {
+                            "hp_pct": 25
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "bloom",
+                "name": "Bloom",
+                "text": "Mend and endure.",
+                "nodes": [
+                    {
+                        "id": "photosynthesis",
+                        "tier": 1,
+                        "name": "Photosynthesis",
+                        "text": "Regain 1 Health every second.",
+                        "type": "passive",
+                        "mods": {
+                            "regen": 2
+                        }
+                    },
+                    {
+                        "id": "regrowth",
+                        "tier": 2,
+                        "name": "Regrowth",
+                        "text": "Active: heal 8 and gain a ward of 6.",
+                        "type": "active",
+                        "ability": "regrowth"
+                    },
+                    {
+                        "id": "full-bloom",
+                        "tier": 3,
+                        "name": "Full Bloom",
+                        "text": "Regrowth heals and wards 50% more.",
+                        "type": "upgrade",
+                        "ability": "regrowth",
+                        "upgrade": {
+                            "amount_pct": 50
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "thorns",
+                "name": "Thorns",
+                "text": "Make them pay for it.",
+                "nodes": [
+                    {
+                        "id": "barbs",
+                        "tier": 1,
+                        "name": "Barbs",
+                        "text": "Enemies that hit you in melee take 2.",
+                        "type": "passive",
+                        "mods": {
+                            "thorns": 2
+                        }
+                    },
+                    {
+                        "id": "thorn-volley",
+                        "tier": 2,
+                        "name": "Thorn Volley",
+                        "text": "Active: 12 damage to one enemy.",
+                        "type": "active",
+                        "ability": "thorn-volley"
+                    },
+                    {
+                        "id": "sharp-growth",
+                        "tier": 3,
+                        "name": "Sharp Growth",
+                        "text": "+25% damage.",
+                        "type": "passive",
+                        "mods": {
+                            "damage_pct": 25
+                        }
+                    }
+                ]
+            }
+        ],
+        "swarmkeeper": [
+            {
+                "id": "brood",
+                "name": "The Brood",
+                "text": "More of them, everywhere.",
+                "nodes": [
+                    {
+                        "id": "wider-swarm",
+                        "tier": 1,
+                        "name": "Wider Swarm",
+                        "text": "Swarm reaches 1 further.",
+                        "type": "upgrade",
+                        "ability": "swarm",
+                        "upgrade": {
+                            "radius": 1
+                        }
+                    },
+                    {
+                        "id": "locust-cloud",
+                        "tier": 2,
+                        "name": "Locust Cloud",
+                        "text": "Active: hit an enemy and the ones beside it, and mark them.",
+                        "type": "active",
+                        "ability": "locust-cloud"
+                    },
+                    {
+                        "id": "frenzy",
+                        "tier": 3,
+                        "name": "Frenzy",
+                        "text": "Attack 2 ticks faster.",
+                        "type": "passive",
+                        "mods": {
+                            "attack_ticks": -2
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "hive",
+                "name": "The Hive",
+                "text": "Together they are stronger.",
+                "nodes": [
+                    {
+                        "id": "thick-shell",
+                        "tier": 1,
+                        "name": "Thick Shell",
+                        "text": "+20% Health.",
+                        "type": "passive",
+                        "mods": {
+                            "hp_pct": 20
+                        }
+                    },
+                    {
+                        "id": "hive-mind",
+                        "tier": 2,
+                        "name": "Hive Mind",
+                        "text": "Active: you and nearby allies deal 20% more for 6 seconds.",
+                        "type": "active",
+                        "ability": "hive-mind"
+                    },
+                    {
+                        "id": "restless-hive",
+                        "tier": 3,
+                        "name": "Restless Hive",
+                        "text": "Swarm rests 30% less.",
+                        "type": "upgrade",
+                        "ability": "swarm",
+                        "upgrade": {
+                            "cooldown_pct": -30
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "plague",
+                "name": "The Plague",
+                "text": "A little at a time, to everything.",
+                "nodes": [
+                    {
+                        "id": "venom",
+                        "tier": 1,
+                        "name": "Venom",
+                        "text": "+20% damage.",
+                        "type": "passive",
+                        "mods": {
+                            "damage_pct": 20
+                        }
+                    },
+                    {
+                        "id": "plague-bite",
+                        "tier": 2,
+                        "name": "Plague Bite",
+                        "text": "Active: bite an enemy and mark it for 25% more.",
+                        "type": "active",
+                        "ability": "plague-bite"
+                    },
+                    {
+                        "id": "rot",
+                        "tier": 3,
+                        "name": "Rot",
+                        "text": "+60% damage to enemies under 30% Health.",
+                        "type": "passive",
+                        "mods": {
+                            "execute": 60
+                        }
+                    }
+                ]
+            }
+        ],
+        "aeronaut": [
+            {
+                "id": "wing",
+                "name": "On the Wing",
+                "text": "Never where they aimed.",
+                "nodes": [
+                    {
+                        "id": "light-frame",
+                        "tier": 1,
+                        "name": "Light Frame",
+                        "text": "Walk a tick faster.",
+                        "type": "passive",
+                        "mods": {
+                            "step_ticks": -1
+                        }
+                    },
+                    {
+                        "id": "updraft",
+                        "tier": 2,
+                        "name": "Updraft",
+                        "text": "Active: rise to a tile and gain a small ward.",
+                        "type": "active",
+                        "ability": "updraft"
+                    },
+                    {
+                        "id": "steeper-dive",
+                        "tier": 3,
+                        "name": "Steeper Dive",
+                        "text": "Dive reaches 1 further and rests 30% less.",
+                        "type": "upgrade",
+                        "ability": "dive",
+                        "upgrade": {
+                            "radius": 1,
+                            "cooldown_pct": -30
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "guns",
+                "name": "Guns",
+                "text": "Death from above.",
+                "nodes": [
+                    {
+                        "id": "long-barrel",
+                        "tier": 1,
+                        "name": "Long Barrel",
+                        "text": "+1 range.",
+                        "type": "passive",
+                        "mods": {
+                            "range": 1
+                        }
+                    },
+                    {
+                        "id": "strafe",
+                        "tier": 2,
+                        "name": "Strafe",
+                        "text": "Active: 10 damage to an enemy and the one beside it.",
+                        "type": "active",
+                        "ability": "strafe"
+                    },
+                    {
+                        "id": "hot-rounds",
+                        "tier": 3,
+                        "name": "Hot Rounds",
+                        "text": "+25% damage.",
+                        "type": "passive",
+                        "mods": {
+                            "damage_pct": 25
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "wind",
+                "name": "The Wind",
+                "text": "Push them about.",
+                "nodes": [
+                    {
+                        "id": "tailwind",
+                        "tier": 1,
+                        "name": "Tailwind",
+                        "text": "Everything rests 10% less.",
+                        "type": "passive",
+                        "mods": {
+                            "cooldown_pct": -10
+                        }
+                    },
+                    {
+                        "id": "gale",
+                        "tier": 2,
+                        "name": "Gale",
+                        "text": "Active: hit everything around you and blow it back.",
+                        "type": "active",
+                        "ability": "gale"
+                    },
+                    {
+                        "id": "storm-front",
+                        "tier": 3,
+                        "name": "Storm Front",
+                        "text": "Gale reaches 1 further and blows 1 tile more.",
+                        "type": "upgrade",
+                        "ability": "gale",
+                        "upgrade": {
+                            "radius": 1,
+                            "push": 1
                         }
                     }
                 ]
