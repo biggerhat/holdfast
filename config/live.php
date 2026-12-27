@@ -7,6 +7,6 @@ return [
     */
     'host' => env('LIVE_HOST', '0.0.0.0'),
     'port' => (int) env('LIVE_PORT', 8090),
-    'url' => env('LIVE_URL'),
+    'url' => env('LIVE_URL') ?: null, // an empty LIVE_URL= (as in .env.example) means "not set", not a websocket address
     'enabled' => (bool) env('LIVE_ENABLED', true),
 ];
